@@ -7,7 +7,7 @@ const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 
 const items = [
-  { href: "/", label: "記録する", icon: "📝" },
+  { href: "/", label: "記録する", icon: "📝", primary: true },
   { href: "/timeline", label: "これまで", icon: "📅" },
   { href: "/group", label: "共有", icon: "👨‍👩‍👧" },
 ] as const;
@@ -62,6 +62,38 @@ describe("BottomNav", () => {
     expect(onHomeReselect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("link", { name: /記録する/ }));
     expect(onHomeReselect).toHaveBeenCalledTimes(1);
+  });
+
+  it("primary を付けた項目(記録する)だけを丸いボタンにし、表示はアプリが渡した並び順のまま", () => {
+    const centered = [items[1], items[0], items[2]];
+    render(<BottomNav items={centered} hasDraft={false} onHomeReselect={vi.fn()} />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/timeline", "/", "/group"]);
+    expect(screen.getAllByTestId("bottom-nav-primary")).toHaveLength(1);
+    const primary = screen.getByTestId("bottom-nav-primary");
+    expect(primary.closest("a")?.getAttribute("href")).toBe("/");
+    expect(primary.className).toContain("rounded-full");
+  });
+
+  it("primary を付けた項目が無ければ、丸いボタンは出さない(さくひんノートのように / が普通のタブのアプリ)", () => {
+    const plain = items.map(({ href, label, icon }) => ({ href, label, icon }));
+    render(<BottomNav items={plain} hasDraft onHomeReselect={vi.fn()} />);
+    expect(screen.queryByTestId("bottom-nav-primary")).toBeNull();
+    // 入力途中の印は、丸いボタンが無くてもホームのタブに付く。
+    expect(screen.getByRole("link", { name: /記録する/ }).querySelector(".absolute")).toBeTruthy();
+  });
+
+  it("記録画面にいるときだけ、丸いボタンに輪を付ける", () => {
+    const { rerender } = render(<BottomNav items={items} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(screen.getByTestId("bottom-nav-primary").className).toContain("outline-2");
+    pathname.value = "/timeline";
+    rerender(<BottomNav items={items} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(screen.getByTestId("bottom-nav-primary").className).not.toContain("outline-2");
+  });
+
+  it("入力途中の記録があるとき、印は丸いボタンに付く", () => {
+    render(<BottomNav items={items} hasDraft onHomeReselect={vi.fn()} />);
+    expect(screen.getByTestId("bottom-nav-primary").querySelector(".rounded-full.absolute, .absolute.rounded-full")).toBeTruthy();
   });
 
   it("他の画面にいるときのホームのタブは、onHomeReselect を呼ばない", () => {
