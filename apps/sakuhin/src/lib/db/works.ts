@@ -189,3 +189,48 @@ export async function getPhotoUrls(paths: string[]): Promise<Map<string, string>
   }
   return urls;
 }
+
+// ---------------------------------------------------------------------
+// 作品の詳細での編集・削除(§5.5)。家族のメンバーなら、誰が収蔵した作品でも直せる・消せる(RLS)。
+// ---------------------------------------------------------------------
+
+export interface WorkPatch {
+  childId?: string;
+  madeOn?: string;
+  title?: string;
+  kind?: WorkKind;
+  memo?: string;
+  frame?: FrameChoice;
+  isFeatured?: boolean;
+  keepOriginal?: boolean;
+}
+
+/** 変える項目だけを送る(列の権限で、写真の置き場所などはもともと変えられない)。 */
+export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
+  const row: Record<string, unknown> = {};
+  if (patch.childId !== undefined) row.child_id = patch.childId;
+  if (patch.madeOn !== undefined) row.made_on = patch.madeOn;
+  if (patch.title !== undefined) row.title = patch.title.trim();
+  if (patch.kind !== undefined) row.kind = patch.kind;
+  if (patch.memo !== undefined) row.memo = patch.memo.trim();
+  if (patch.frame !== undefined) row.frame = patch.frame;
+  if (patch.isFeatured !== undefined) row.is_featured = patch.isFeatured;
+  if (patch.keepOriginal !== undefined) row.keep_original = patch.keepOriginal;
+  if (Object.keys(row).length === 0) return;
+  const { data, error } = await getSupabaseClient().from("sakuhin_works").update(row).eq("id", id).select("id");
+  if (error) throw error;
+  // RLS で弾かれると、エラーにならず0件になる(家族を抜けた後など)。
+  if (!data || data.length === 0) throw new Error("この作品は直せませんでした(見られなくなった可能性があります)");
+}
+
+/**
+ * 作品を削除する。写真を先に消してから行を消す(行を先に消すと、写真を使う作品が無くなり、
+ * 収蔵した人以外は写真を消せなくなるため。Storage のポリシー)。
+ */
+export async function deleteWork(work: Pick<Work, "id" | "imagePath" | "thumbPath">): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error: storageError } = await supabase.storage.from(WORKS_BUCKET).remove([work.imagePath, work.thumbPath]);
+  if (storageError) throw storageError;
+  const { error } = await supabase.from("sakuhin_works").delete().eq("id", work.id);
+  if (error) throw error;
+}

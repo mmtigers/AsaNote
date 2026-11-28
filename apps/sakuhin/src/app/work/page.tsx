@@ -1,0 +1,72 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Skeleton } from "@note/core/components/Skeleton";
+import { AppHeader } from "@/components/AppHeader";
+import { SignInPrompt } from "@/components/SignInPrompt";
+import { WorkDetail } from "@/components/work/WorkDetail";
+import { useChildProfiles } from "@/lib/useChildProfiles";
+import { useWorks } from "@/lib/useWorks";
+import { parseContext, siblingsOf } from "@/lib/workSiblings";
+
+// 作品の詳細(/work?id=<作品の id>&from=room|featured|keep。docs/SPEC.md §5.5)。
+// 見られるかどうかはサーバー(RLS)が決める。見られない・消された作品は「見つかりません」。
+function WorkPageContent() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const id = params.get("id") ?? "";
+  const context = parseContext(params.get("from"));
+  const { profiles, authLoading, signedIn } = useChildProfiles();
+  const { works, error, reload } = useWorks();
+  const work = works?.find((w) => w.id === id);
+  const loading = authLoading || (signedIn && (profiles === null || works === null));
+  const backHref = context === "featured" ? "/featured" : "/";
+
+  return (
+    <>
+      <AppHeader>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
+            className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--sub)]"
+          >
+            ← もどる
+          </button>
+          <p className="truncate text-[15px] font-bold">{work ? work.title || "無題" : "作品"}</p>
+        </div>
+      </AppHeader>
+      {loading ? (
+        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+          <Skeleton className="h-80 w-full" />
+          <Skeleton className="h-28 w-full" />
+        </main>
+      ) : !signedIn ? (
+        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+          <SignInPrompt message="作品を見るには、ログインしてください。" />
+        </main>
+      ) : !work || !works ? (
+        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+          <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">
+            {error ?? "この作品は見つかりませんでした。削除されたか、見られなくなった可能性があります。"}
+          </p>
+          <Link href={backHref} className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+            美術館へもどる
+          </Link>
+        </main>
+      ) : (
+        <WorkDetail key={work.id} work={work} siblings={siblingsOf(work, works, context)} context={context} profiles={profiles ?? []} onChanged={reload} />
+      )}
+    </>
+  );
+}
+
+export default function WorkPage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkPageContent />
+    </Suspense>
+  );
+}

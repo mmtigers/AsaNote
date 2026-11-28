@@ -1,19 +1,30 @@
+import Link from "next/link";
 import { FramedImage, hueFromId } from "@/components/FramedImage";
 import { resolveFrame } from "@/constants/works";
 import { formatAge } from "@/lib/age";
 import type { Work } from "@/lib/db/works";
 
+/** 詳細の画面で「前の作品・次の作品」をたどる範囲(どの一覧から開いたか)。 */
+export type WorkListContext = "room" | "featured" | "keep";
+
+export function workHref(id: string, from: WorkListContext): string {
+  return `/work?id=${encodeURIComponent(id)}&from=${from}`;
+}
+
 // 額縁に入れた作品を2列で並べる(docs/SPEC.md §6.2)。作品の下に、タイトル・制作日・制作時の年齢と、常設展・実物保管の印。
+// 作品を押すと、詳細の画面を開く(§5.5)。
 export function WorkGrid({
   works,
   thumbUrls,
   birthDate,
   emptyMessage,
+  context,
 }: {
   works: Work[];
   thumbUrls: Map<string, string>;
   birthDate: string | null | undefined;
   emptyMessage: string;
+  context: WorkListContext;
 }) {
   if (works.length === 0) {
     return <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">{emptyMessage}</p>;
@@ -24,7 +35,8 @@ export function WorkGrid({
         const url = thumbUrls.get(work.thumbPath);
         const title = work.title || "無題";
         return (
-          <li key={work.id} className="flex min-w-0 flex-col gap-2">
+          <li key={work.id} className="min-w-0">
+            <Link href={workHref(work.id, context)} className="flex min-w-0 flex-col gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
             {url ? (
               <FramedImage src={url} alt={title} width={work.width} height={work.height} frame={resolveFrame(work.frame, work.kind)} hue={hueFromId(work.id)} />
             ) : (
@@ -49,6 +61,7 @@ export function WorkGrid({
                 {work.keepOriginal && <span className="rounded-full bg-[var(--amber-soft)] px-2 text-[10px] font-bold text-[var(--amber)]">実物保管</span>}
               </small>
             </span>
+            </Link>
           </li>
         );
       })}
