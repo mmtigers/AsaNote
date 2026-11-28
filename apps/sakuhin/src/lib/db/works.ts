@@ -100,3 +100,92 @@ export async function saveWork(input: WorkInput, images: PreparedImages, today: 
   }
   throw error;
 }
+
+// ---------------------------------------------------------------------
+// 一覧(§5.1・§5.4・§5.7)
+// ---------------------------------------------------------------------
+
+/** 収蔵した作品(サーバーの行)。 */
+export interface Work {
+  id: string;
+  childId: string;
+  createdBy: string | null;
+  madeOn: string;
+  title: string;
+  kind: WorkKind;
+  memo: string;
+  frame: FrameChoice;
+  isFeatured: boolean;
+  keepOriginal: boolean;
+  imagePath: string;
+  thumbPath: string;
+  width: number;
+  height: number;
+  createdAt: string;
+}
+
+interface WorkRow {
+  id: string;
+  child_id: string;
+  created_by: string | null;
+  made_on: string;
+  title: string;
+  kind: WorkKind;
+  memo: string;
+  frame: FrameChoice;
+  is_featured: boolean;
+  keep_original: boolean;
+  image_path: string;
+  thumb_path: string;
+  width: number;
+  height: number;
+  created_at: string;
+}
+
+function toWork(row: WorkRow): Work {
+  return {
+    id: row.id,
+    childId: row.child_id,
+    createdBy: row.created_by,
+    madeOn: row.made_on,
+    title: row.title,
+    kind: row.kind,
+    memo: row.memo,
+    frame: row.frame,
+    isFeatured: row.is_featured,
+    keepOriginal: row.keep_original,
+    imagePath: row.image_path,
+    thumbPath: row.thumb_path,
+    width: row.width,
+    height: row.height,
+    createdAt: row.created_at,
+  };
+}
+
+/** 見られる作品をすべて読む(見られる範囲は RLS が決める: 見られる子どもの作品)。制作日の新しい順。 */
+export async function listWorks(): Promise<Work[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("sakuhin_works")
+    .select(
+      "id, child_id, created_by, made_on, title, kind, memo, frame, is_featured, keep_original, image_path, thumb_path, width, height, created_at",
+    )
+    .order("made_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as WorkRow[]).map(toWork);
+}
+
+/** 署名付き URL の有効期限。URL を知っていれば期限内は誰でも開けるため、短くする(おやノートと同じ考え方)。 */
+export const SIGNED_URL_TTL_SECONDS = 60 * 60;
+
+/** 写真の表示用の URL(非公開のバケットの署名付き URL)。読めなかった写真は含まない。 */
+export async function getPhotoUrls(paths: string[]): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map();
+  const { data, error } = await getSupabaseClient().storage.from(WORKS_BUCKET).createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
+  if (error) throw error;
+  const urls = new Map<string, string>();
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+  }
+  return urls;
+}
