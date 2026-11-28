@@ -144,6 +144,7 @@ export default function Home() {
               works={activeKey === KEEP ? keepWorks : (activeRoom?.works ?? [])}
               thumbUrls={thumbUrls}
               birthDate={selected.birth_date}
+              context={activeKey === KEEP ? "keep" : "room"}
               emptyMessage={
                 childWorks.length === 0
                   ? "まだ作品がありません。「収蔵する」から、最初の作品を飾りましょう。"

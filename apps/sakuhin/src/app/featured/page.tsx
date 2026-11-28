@@ -39,7 +39,7 @@ export default function FeaturedPage() {
               </p>
             )}
             <p className="px-0.5 text-[13px] leading-relaxed text-[var(--sub)]">お気に入りの作品を、年度を問わず集めた部屋です。収蔵するときに「常設展に飾る」をオンにすると、ここに並びます。</p>
-            <WorkGrid works={featured} thumbUrls={thumbUrls} birthDate={selected.birth_date} emptyMessage="常設展に飾った作品は、まだありません。" />
+            <WorkGrid works={featured} thumbUrls={thumbUrls} birthDate={selected.birth_date} context="featured" emptyMessage="常設展に飾った作品は、まだありません。" />
           </>
         )}
       </main>
