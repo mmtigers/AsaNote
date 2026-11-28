@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_ID } from "./appConfig";
 import { markVersionSeen } from "./releaseSeen";
+import { setSelectedChildId } from "./selectedChild";
 
 // 公開後は、ユーザーの端末にこれらのキー・イベント名で値が保存される。
 // 変えると保存済みの値が読めなくなるため、名前を固定する(あさノート・よるノートと同じ方式)。
@@ -20,5 +21,10 @@ describe("localStorage のキーとイベント名(変更禁止)", () => {
 
     expect(window.localStorage.getItem("sakuhin-note:lastSeenReleaseVersion")).toBe("1.2.3");
     expect(notified).toBe(1);
+  });
+
+  it("最後に開いた子どもの館: キー", () => {
+    setSelectedChildId("c1");
+    expect(window.localStorage.getItem("sakuhin-note:selectedChildId")).toBe("c1");
   });
 });
