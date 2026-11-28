@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_PHRASE, PHOTO_BATCH, runDeleteAccount, type DeleteAccountStore } from "./deleteAccountHandler";
 
-function makeStore(photoCount = 2) {
+function makeStore(photoCount = 2, sakuhinCount = 0) {
   const calls: string[] = [];
   const removed: string[][] = [];
   const store: DeleteAccountStore = {
@@ -16,6 +16,14 @@ function makeStore(photoCount = 2) {
     }),
     leaveGroup: vi.fn(async (userId: string) => {
       calls.push(`leaveGroup:${userId}`);
+    }),
+    sakuhinPhotoPaths: vi.fn(async (userId: string) => {
+      calls.push(`sakuhinPhotoPaths:${userId}`);
+      return Array.from({ length: sakuhinCount }, (_, i) => `${userId}/w${i}.jpg`);
+    }),
+    removeSakuhinPhotos: vi.fn(async (paths: string[]) => {
+      calls.push("removeSakuhinPhotos");
+      removed.push(paths);
     }),
     deleteUser: vi.fn(async (userId: string) => {
       calls.push(`deleteUser:${userId}`);
@@ -32,7 +40,7 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("写真の実体 → グループの所属 → アカウントの順に消す(子どもの引き継ぎを連鎖削除の順序に頼らない)", async () => {
     const { store, calls } = makeStore();
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
-    expect(calls).toEqual(["photoPaths:u1", "removePhotos", "leaveGroup:u1", "deleteUser:u1"]);
+    expect(calls).toEqual(["photoPaths:u1", "removePhotos", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "deleteUser:u1"]);
   });
 
   it("確認の文言が違えば、何も消さない", async () => {
@@ -47,7 +55,7 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("写真が無ければ Storage の削除は呼ばない", async () => {
     const { store, calls } = makeStore(0);
     await runDeleteAccount(store, "u1", CONFIRM_PHRASE);
-    expect(calls).toEqual(["photoPaths:u1", "leaveGroup:u1", "deleteUser:u1"]);
+    expect(calls).toEqual(["photoPaths:u1", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "deleteUser:u1"]);
   });
 
   it("写真が多ければ、分けて消す", async () => {
@@ -78,5 +86,19 @@ describe("runDeleteAccount(退会。#290)", () => {
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(logged).not.toContain("u1");
     expect(logged).not.toContain("secret");
+  });
+
+  it("さくひんノートの作品の写真は、グループの所属を消して子どもを引き継いだ後に、残っている分だけ消す", async () => {
+    const { store, calls, removed } = makeStore(1, 3);
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
+    expect(calls).toEqual(["photoPaths:u1", "removePhotos", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "removeSakuhinPhotos", "deleteUser:u1"]);
+    expect(removed[1]).toEqual(["u1/w0.jpg", "u1/w1.jpg", "u1/w2.jpg"]);
+  });
+
+  it("さくひんノートの写真を消せなければ、アカウントは消さない", async () => {
+    const { store, calls } = makeStore(0, 1);
+    vi.mocked(store.removeSakuhinPhotos).mockRejectedValueOnce(new Error("storage down"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("deleteUser:u1");
   });
 });

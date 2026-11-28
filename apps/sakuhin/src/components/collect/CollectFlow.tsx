@@ -21,7 +21,9 @@ import {
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
 import { museumNameOf, type ChildProfile } from "@/lib/db/childProfiles";
 import { saveWork, validateWork, type WorkInput } from "@/lib/db/works";
-import { ImageError, correctImage, loadImageFile, prepareImages, rotateClockwise, type PreparedImages } from "@/lib/image/canvas";
+import { clearCollectDraft, loadCollectDraft, saveCollectDraft, type CollectDraft } from "@/lib/collectDraft";
+import { ImageError, correctImage, loadImageFile, prepareImages, rotateClockwise, toJpeg, type PreparedImages } from "@/lib/image/canvas";
+import { readPhotoDate } from "@/lib/image/exif";
 import { initialQuad, isValidQuad, type Quad } from "@/lib/image/perspective";
 import { todayString } from "@/lib/today";
 
@@ -38,11 +40,14 @@ function newWorkId(): string {
   return crypto.randomUUID();
 }
 
-function blankForm(carry: Carry | null, fallbackChildId: string, corrected: boolean): WorkInput {
+const DRAFT_SAVE_DELAY_MS = 500;
+
+function blankForm(carry: Carry | null, fallbackChildId: string, corrected: boolean, photoDate: string | null): WorkInput {
   return {
     id: newWorkId(),
     childId: carry?.childId ?? fallbackChildId,
-    madeOn: carry?.madeOn ?? todayString(),
+    // 写真の撮影日が読めれば、それを制作日にする(§5.3)。続けて収蔵するときは前の作品の制作日。
+    madeOn: photoDate ?? carry?.madeOn ?? todayString(),
     title: "",
     kind: carry?.kind ?? (corrected ? "drawing" : "craft"),
     memo: "",
@@ -59,7 +64,8 @@ const pill = (active: boolean) =>
 
 // 収蔵の流れ(docs/SPEC.md §5.2・§5.6・§5.8): 写真を用意する → 四隅を合わせる → 作品の情報 → 収蔵。
 // 「手放しても大丈夫」の案内は、サーバーへの保存が成功してから出す。失敗したら入力を残したまま再試行できる。
-export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
+// 作品の情報の画面まで進んだら、入力途中の内容(補正した写真を含む)を端末に残し、次に開いたときに続きから収蔵できる(§7)。
+export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; userId: string }) {
   const today = todayString();
   const [step, setStep] = useState<Step>("pick");
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
@@ -71,6 +77,9 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<WorkInput | null>(null);
+  const [photoDate, setPhotoDate] = useState<string | null>(null);
+  const [draft, setDraft] = useState<CollectDraft | null>(null);
+  const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
   const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -81,6 +90,70 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
     window.scrollTo?.(0, 0);
   }, [step]);
 
+  // 前回の入力途中の作品があれば、続きから収蔵できるようにする。
+  useEffect(() => {
+    let cancelled = false;
+    loadCollectDraft(userId).then(
+      (found) => {
+        if (!cancelled) setDraft(found);
+      },
+      (e: unknown) => console.error(e),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // 作品の情報の画面では、入力のたびに(少し待ってから)端末へ残す。
+  useEffect(() => {
+    if (step !== "info" || !form || !corrected) return;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          if (draftImageRef.current?.canvas !== corrected) {
+            draftImageRef.current = { canvas: corrected, blob: await toJpeg(corrected) };
+          }
+          await saveCollectDraft({ userId, form, image: draftImageRef.current.blob, wasCorrected, savedAt: new Date().toISOString() });
+        } catch (e) {
+          // 残せなくても収蔵はできる(端末の保存領域が使えないブラウザなど)。
+          console.error(e);
+        }
+      })();
+    }, DRAFT_SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [step, form, corrected, wasCorrected, userId]);
+
+  async function resumeDraft() {
+    if (!draft) return;
+    setError(null);
+    setBusy("前回の続きを読み込んでいます…");
+    try {
+      const canvas = await loadImageFile(draft.image);
+      setCorrected(canvas);
+      draftImageRef.current = { canvas, blob: draft.image };
+      preparedRef.current = null;
+      setWasCorrected(draft.wasCorrected);
+      setForm(draft.form);
+      setDraft(null);
+      setStep("info");
+    } catch (e) {
+      console.error(e);
+      setError("前回の続きを読み込めませんでした。お手数ですが、写真からやり直してください。");
+      void discardDraft();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function discardDraft() {
+    setDraft(null);
+    try {
+      await clearCollectDraft();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -88,7 +161,8 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
     setError(null);
     setBusy("写真を読み込んでいます…");
     try {
-      const canvas = await loadImageFile(file);
+      const [canvas, taken] = await Promise.all([loadImageFile(file), readPhotoDate(file)]);
+      setPhotoDate(taken && taken <= today ? taken : null);
       setSource(canvas);
       setQuad(initialQuad(canvas.width, canvas.height));
       setStep("crop");
@@ -125,7 +199,7 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
         setCorrected(result);
         setWasCorrected(useCorrection);
         preparedRef.current = null;
-        setForm((prev) => prev ?? blankForm(carry, profiles[0]?.id ?? "", useCorrection));
+        setForm((prev) => prev ?? blankForm(carry, profiles[0]?.id ?? "", useCorrection, photoDate));
         setStep("info");
       } catch (e) {
         console.error(e);
@@ -150,6 +224,7 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
         preparedRef.current = { canvas: corrected, images: await prepareImages(corrected) };
       }
       await saveWork(form, preparedRef.current.images, today);
+      void clearCollectDraft().catch((e: unknown) => console.error(e));
       setSaved(form);
       setCarry({ childId: form.childId, madeOn: form.madeOn, kind: form.kind });
       setStep("done");
@@ -170,6 +245,8 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
     setSaved(null);
     setError(null);
     preparedRef.current = null;
+    draftImageRef.current = null;
+    setPhotoDate(null);
     if (!keepValues) setCarry(null);
     setStep("pick");
   }
@@ -219,6 +296,27 @@ export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
 
         {step === "pick" && (
           <>
+            {draft && (
+              <section className="flex flex-col gap-2.5 rounded-2xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-3.5">
+                <p className="text-sm font-bold">入力途中の作品があります</p>
+                <p className="text-xs text-[var(--sub)]">
+                  {draft.form.title.trim() || "無題"} ・ {draft.form.madeOn.replace(/-/g, "/")} の作品。続きから収蔵できます。
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void resumeDraft()}
+                    disabled={!!busy}
+                    className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                  >
+                    続きから収蔵する
+                  </button>
+                  <button type="button" onClick={() => void discardDraft()} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
+                    破棄する
+                  </button>
+                </div>
+              </section>
+            )}
             <p className="text-sm text-[var(--sub)]">
               {carry ? "作者・制作日・種類は、前の作品と同じにします。" : "持ち帰った作品を写真に撮って、美術館に飾りましょう。"}
             </p>

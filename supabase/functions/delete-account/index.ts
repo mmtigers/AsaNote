@@ -11,6 +11,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 import { type DeleteAccountStore, runDeleteAccount } from "../_shared/deleteAccountHandler.ts";
 
 const PHOTO_BUCKET = "evening-photos";
+// さくひんノートの作品の写真(apps/sakuhin/supabase/schema.sql)。
+const SAKUHIN_BUCKET = "sakuhin-works";
+// さくひんノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
+const isMissingTable = (error: { code?: string }) => error.code === "PGRST205" || error.code === "42P01";
 
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
@@ -58,6 +62,22 @@ Deno.serve(async (request) => {
     },
     leaveGroup: async (id) => {
       const { error } = await db.from("group_members").delete().eq("user_id", id);
+      if (error) throw error;
+    },
+    sakuhinPhotoPaths: async (id) => {
+      // 子どもの所有は leaveGroup の後に確定する(家族へ引き継がれた子どもは、ここで外れる)。
+      const { data, error } = await db
+        .from("sakuhin_works")
+        .select("image_path, thumb_path, children!inner(created_by)")
+        .eq("children.created_by", id);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).flatMap((row) => [String(row.image_path), String(row.thumb_path)]).filter(Boolean);
+    },
+    removeSakuhinPhotos: async (paths) => {
+      const { error } = await db.storage.from(SAKUHIN_BUCKET).remove(paths);
       if (error) throw error;
     },
     deleteUser: async (id) => {

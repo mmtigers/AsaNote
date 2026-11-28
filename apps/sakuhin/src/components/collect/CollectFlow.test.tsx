@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   correctImage: vi.fn(),
   prepareImages: vi.fn(),
   saveWork: vi.fn(),
+  readPhotoDate: vi.fn(),
+  loadDraft: vi.fn(),
+  saveDraft: vi.fn(),
+  clearDraft: vi.fn(),
 }));
 vi.mock("@/lib/image/canvas", () => ({
   ImageError: class extends Error {},
@@ -16,7 +20,10 @@ vi.mock("@/lib/image/canvas", () => ({
   correctImage: mocks.correctImage,
   prepareImages: mocks.prepareImages,
   rotateClockwise: (c: HTMLCanvasElement) => c,
+  toJpeg: async () => new Blob(["jpeg"]),
 }));
+vi.mock("@/lib/image/exif", () => ({ readPhotoDate: mocks.readPhotoDate }));
+vi.mock("@/lib/collectDraft", () => ({ loadCollectDraft: mocks.loadDraft, saveCollectDraft: mocks.saveDraft, clearCollectDraft: mocks.clearDraft }));
 vi.mock("@/lib/db/works", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/works")>()),
   saveWork: mocks.saveWork,
@@ -32,7 +39,7 @@ const hana: ChildProfile = { id: "c1", name: "はな", created_by: "me", created
 const sota: ChildProfile = { id: "c2", name: "そうた", created_by: "me", created_at: "y", birth_date: null, museum_name: null };
 
 async function goToInfo() {
-  render(<CollectFlow profiles={[hana, sota]} />);
+  render(<CollectFlow profiles={[hana, sota]} userId="me" />);
   const input = screen.getByTestId("library-input") as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] } });
   await screen.findByText("四隅合わせ");
@@ -46,6 +53,10 @@ beforeEach(() => {
   mocks.correctImage.mockReturnValue(fakeCanvas(800, 600));
   mocks.prepareImages.mockResolvedValue({ image: new Blob(["a"]), thumb: new Blob(["b"]), width: 800, height: 600 });
   vi.stubGlobal("crypto", { randomUUID: () => "work-1" });
+  mocks.readPhotoDate.mockResolvedValue(null);
+  mocks.loadDraft.mockResolvedValue(null);
+  mocks.saveDraft.mockResolvedValue(undefined);
+  mocks.clearDraft.mockResolvedValue(undefined);
 });
 afterEach(() => {
   cleanup();
@@ -120,8 +131,52 @@ describe("CollectFlow", () => {
 
   it("読み込めない写真は、理由を伝えて選び直してもらう", async () => {
     mocks.loadImageFile.mockRejectedValue(new Error("bad"));
-    render(<CollectFlow profiles={[hana]} />);
+    render(<CollectFlow profiles={[hana]} userId="me" />);
     fireEvent.change(screen.getByTestId("library-input"), { target: { files: [new File(["x"], "a.heic")] } });
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("この写真は読み込めませんでした"));
+  });
+
+  it("写真の撮影日が読めれば、それを制作日にする(未来の日付は使わない)", async () => {
+    mocks.readPhotoDate.mockResolvedValue("2026-10-04");
+    await goToInfo();
+    expect((screen.getByLabelText(/制作日/) as HTMLInputElement).value).toBe("2026-10-04");
+    cleanup();
+    mocks.readPhotoDate.mockResolvedValue("2027-01-01");
+    await goToInfo();
+    expect((screen.getByLabelText(/制作日/) as HTMLInputElement).value).toBe("2026-11-28");
+  });
+
+  it("作品の情報の画面では、入力途中の内容を端末に残し、収蔵できたら消す", async () => {
+    mocks.saveWork.mockResolvedValue(undefined);
+    await goToInfo();
+    fireEvent.change(screen.getByPlaceholderText("例: ママとうさぎ"), { target: { value: "にじ" } });
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ userId: "me", form: expect.objectContaining({ title: "にじ" }) })));
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    expect(mocks.clearDraft).toHaveBeenCalled();
+  });
+
+  it("前回の入力途中の作品があれば、続きから収蔵できる", async () => {
+    const draftForm = { id: "work-old", childId: "c2", madeOn: "2026-11-01", title: "どんぐり", kind: "craft", memo: "", frame: "auto", isFeatured: false, keepOriginal: true };
+    mocks.loadDraft.mockResolvedValue({ userId: "me", form: draftForm, image: new Blob(["x"]), wasCorrected: true, savedAt: "2026-11-01T10:00:00Z" });
+    mocks.saveWork.mockResolvedValue(undefined);
+    render(<CollectFlow profiles={[hana, sota]} userId="me" />);
+
+    expect(await screen.findByText("入力途中の作品があります")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "続きから収蔵する" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+    expect((screen.getByPlaceholderText("例: ママとうさぎ") as HTMLInputElement).value).toBe("どんぐり");
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    // 同じ作品の id のまま収蔵する(前回の保存が届いていても二重にならない)
+    expect((mocks.saveWork.mock.calls[0]![0] as { id: string }).id).toBe("work-old");
+  });
+
+  it("入力途中の作品は、破棄できる", async () => {
+    mocks.loadDraft.mockResolvedValue({ userId: "me", form: { id: "x", childId: "c1", madeOn: "2026-11-01", title: "", kind: "drawing", memo: "", frame: "auto", isFeatured: false, keepOriginal: false }, image: new Blob(["x"]), wasCorrected: true, savedAt: "x" });
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    fireEvent.click(await screen.findByRole("button", { name: "破棄する" }));
+    await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());
+    expect(screen.queryByText("入力途中の作品があります")).toBeNull();
   });
 });

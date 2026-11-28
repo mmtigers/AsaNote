@@ -9,9 +9,9 @@ import { useChildProfiles } from "@/lib/useChildProfiles";
 
 // 作品の収蔵(docs/SPEC.md §5.2)。ログインと、お子さまの登録が要る。
 export default function CollectPage() {
-  const { profiles, error, authLoading, signedIn } = useChildProfiles();
+  const { profiles, error, authLoading, signedIn, userId } = useChildProfiles();
 
-  if (!authLoading && signedIn && profiles && profiles.length > 0) return <CollectFlow profiles={profiles} />;
+  if (!authLoading && signedIn && userId && profiles && profiles.length > 0) return <CollectFlow profiles={profiles} userId={userId} />;
 
   return (
     <>

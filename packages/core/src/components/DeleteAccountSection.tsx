@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DELETE_CONFIRM_PHRASE, deleteMyAccount } from "../db/account";
 import { getSupabaseClient } from "../supabase/client";
 
@@ -14,15 +14,18 @@ interface Props {
   // このアプリと、同じアカウントを使うもう一方のアプリの名前(「よるノートの記録も消えます」の表示)。
   appName: string;
   otherAppName: string;
-  // 退会の前に書き出してもらうための、エクスポート画面のパス。
-  exportHref: string;
+  // 退会の前に書き出してもらうための、エクスポート画面のパス。書き出しの無いアプリ(さくひんノート)は渡さない。
+  exportHref?: string;
+  // 消えるものの一覧の最初の項目。既定は「{appName}の記録と、{otherAppName}の記録(写真を含む)」。
+  // 記録ではなく作品を持つアプリ(さくひんノート)が、自分に合った書き方で渡す。
+  summary?: ReactNode;
   // 退会の前に行う、この端末の準備(Push 購読の解除など。サーバーの行は退会で消えるので、失敗しても続ける)。
   prepare?: () => Promise<void>;
   // 退会できたあとに、この端末のデータを消す(ログアウトと同じ手順)。
   clearLocal: () => Promise<void>;
 }
 
-export function DeleteAccountSection({ appName, otherAppName, exportHref, prepare, clearLocal }: Props) {
+export function DeleteAccountSection({ appName, otherAppName, exportHref, summary, prepare, clearLocal }: Props) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -99,7 +102,11 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, prepar
           <p className="font-semibold text-red-600">退会すると、次のものがすべて削除され、元に戻せません。</p>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             <li>
-              {appName}の記録と、<strong>{otherAppName}の記録(写真を含む)</strong>。同じアカウントなので、両方とも消えます
+              {summary ?? (
+                <>
+                  {appName}の記録と、<strong>{otherAppName}の記録(写真を含む)</strong>。同じアカウントなので、両方とも消えます
+                </>
+              )}
             </li>
             <li>あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</li>
             <li>通知の設定と、ログインのためのアカウント</li>
@@ -108,13 +115,15 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, prepar
             あなたが登録したお子さまは、同じグループのパートナーがいれば、パートナーに引き継がれます(パートナーの記録も残ります)。
             グループに1人だけのときは、お子さまも削除されます。
           </p>
-          <p className="text-xs">
-            残しておきたい記録は、先に
-            <Link href={exportHref} className="underline underline-offset-2">
-              書き出し
-            </Link>
-            で保存してください。
-          </p>
+          {exportHref && (
+            <p className="text-xs">
+              残しておきたい記録は、先に
+              <Link href={exportHref} className="underline underline-offset-2">
+                書き出し
+              </Link>
+              で保存してください。
+            </p>
+          )}
           <label className="flex flex-col gap-1 text-xs">
             <span>確認のため「{DELETE_CONFIRM_PHRASE}」と入力してください</span>
             <input
