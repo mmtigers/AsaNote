@@ -1,0 +1,448 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/clientErrors";
+import { AppHeader } from "@/components/AppHeader";
+import { FramedImage } from "@/components/FramedImage";
+import { CornerCropper } from "@/components/collect/CornerCropper";
+import {
+  FRAMES,
+  MAX_MEMO_LENGTH,
+  MAX_TITLE_LENGTH,
+  WORK_KINDS,
+  autoFrame,
+  frameLabel,
+  resolveFrame,
+  type FrameChoice,
+  type WorkKind,
+} from "@/constants/works";
+import { fiscalYear, formatAge, roomName } from "@/lib/age";
+import { museumNameOf, type ChildProfile } from "@/lib/db/childProfiles";
+import { saveWork, validateWork, type WorkInput } from "@/lib/db/works";
+import { ImageError, correctImage, loadImageFile, prepareImages, rotateClockwise, type PreparedImages } from "@/lib/image/canvas";
+import { initialQuad, isValidQuad, type Quad } from "@/lib/image/perspective";
+import { todayString } from "@/lib/today";
+
+type Step = "pick" | "crop" | "info" | "done";
+
+/** 「続けて収蔵する」で、次の作品へ引き継ぐ値(§5.8)。 */
+interface Carry {
+  childId: string;
+  madeOn: string;
+  kind: WorkKind;
+}
+
+function newWorkId(): string {
+  return crypto.randomUUID();
+}
+
+function blankForm(carry: Carry | null, fallbackChildId: string, corrected: boolean): WorkInput {
+  return {
+    id: newWorkId(),
+    childId: carry?.childId ?? fallbackChildId,
+    madeOn: carry?.madeOn ?? todayString(),
+    title: "",
+    kind: carry?.kind ?? (corrected ? "drawing" : "craft"),
+    memo: "",
+    frame: "auto",
+    isFeatured: false,
+    keepOriginal: false,
+  };
+}
+
+const pill = (active: boolean) =>
+  `flex-none rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
+    active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
+  }`;
+
+// 収蔵の流れ(docs/SPEC.md §5.2・§5.6・§5.8): 写真を用意する → 四隅を合わせる → 作品の情報 → 収蔵。
+// 「手放しても大丈夫」の案内は、サーバーへの保存が成功してから出す。失敗したら入力を残したまま再試行できる。
+export function CollectFlow({ profiles }: { profiles: ChildProfile[] }) {
+  const today = todayString();
+  const [step, setStep] = useState<Step>("pick");
+  const [source, setSource] = useState<HTMLCanvasElement | null>(null);
+  const [quad, setQuad] = useState<Quad | null>(null);
+  const [corrected, setCorrected] = useState<HTMLCanvasElement | null>(null);
+  const [wasCorrected, setWasCorrected] = useState(true);
+  const [form, setForm] = useState<WorkInput | null>(null);
+  const [carry, setCarry] = useState<Carry | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<WorkInput | null>(null);
+  const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const libraryRef = useRef<HTMLInputElement>(null);
+
+  const previewUrl = useMemo(() => corrected?.toDataURL("image/jpeg", 0.85) ?? null, [corrected]);
+
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [step]);
+
+  async function onFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError(null);
+    setBusy("写真を読み込んでいます…");
+    try {
+      const canvas = await loadImageFile(file);
+      setSource(canvas);
+      setQuad(initialQuad(canvas.width, canvas.height));
+      setStep("crop");
+    } catch (e) {
+      setError(
+        e instanceof ImageError && e.reason === "too-large"
+          ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
+          : "この写真は読み込めませんでした。別の写真を選んでください。",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function rotate() {
+    if (!source) return;
+    const rotated = rotateClockwise(source);
+    setSource(rotated);
+    setQuad(initialQuad(rotated.width, rotated.height));
+  }
+
+  function finishCrop(useCorrection: boolean) {
+    if (!source || !quad) return;
+    if (useCorrection && !isValidQuad(quad)) {
+      setError("4つの点が交差しています。左上・右上・右下・左下の順に、作品の角へ合わせてください。");
+      return;
+    }
+    setError(null);
+    setBusy("写真を直しています…");
+    // 描画を先に済ませてから重い計算をする(「直しています」を表示するため)。
+    setTimeout(() => {
+      try {
+        const result = correctImage(source, useCorrection ? quad : null);
+        setCorrected(result);
+        setWasCorrected(useCorrection);
+        preparedRef.current = null;
+        setForm((prev) => prev ?? blankForm(carry, profiles[0]?.id ?? "", useCorrection));
+        setStep("info");
+      } catch (e) {
+        console.error(e);
+        setError("写真を直せませんでした。点の位置を変えて、もう一度お試しください。");
+      } finally {
+        setBusy(null);
+      }
+    }, 30);
+  }
+
+  async function save() {
+    if (!form || !corrected) return;
+    const problem = validateWork(form, today);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setError(null);
+    setBusy("保存しています…");
+    try {
+      if (preparedRef.current?.canvas !== corrected) {
+        preparedRef.current = { canvas: corrected, images: await prepareImages(corrected) };
+      }
+      await saveWork(form, preparedRef.current.images, today);
+      setSaved(form);
+      setCarry({ childId: form.childId, madeOn: form.madeOn, kind: form.kind });
+      setStep("done");
+    } catch (e) {
+      console.error(e);
+      reportHandledError("sakuhin/save-work", e);
+      setError(`${describeErrorForUser(e, "収蔵できませんでした")}。入力はそのまま残っています。もう一度「収蔵する」を押してください。`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function startNext(keepValues: boolean) {
+    setSource(null);
+    setQuad(null);
+    setCorrected(null);
+    setForm(null);
+    setSaved(null);
+    setError(null);
+    preparedRef.current = null;
+    if (!keepValues) setCarry(null);
+    setStep("pick");
+  }
+
+  const child = profiles.find((p) => p.id === form?.childId) ?? profiles[0];
+  const stepNumber = step === "pick" ? 1 : step === "crop" ? 2 : 3;
+  const back = step === "crop" ? () => setStep("pick") : step === "info" ? () => setStep("crop") : null;
+  const title =
+    step === "pick" ? (carry ? "続けて収蔵する" : "作品を収蔵する") : step === "crop" ? "四隅を合わせる" : step === "info" ? "作品の情報" : "収蔵しました";
+
+  return (
+    <>
+      <AppHeader>
+        <div className="flex items-center gap-2.5">
+          {back && (
+            <button
+              type="button"
+              onClick={back}
+              className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--sub)]"
+            >
+              ← もどる
+            </button>
+          )}
+          <p className="text-[15px] font-bold">{title}</p>
+        </div>
+      </AppHeader>
+
+      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
+        {step !== "done" && (
+          <div className="flex gap-1.5" aria-label={`ステップ ${stepNumber} / 3`}>
+            {[1, 2, 3].map((n) => (
+              <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= stepNumber ? "bg-[var(--accent)]" : "bg-[var(--line)]"}`} />
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+            {error}
+          </p>
+        )}
+        {busy && (
+          <p role="status" className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--sub)]">
+            {busy}
+          </p>
+        )}
+
+        {step === "pick" && (
+          <>
+            <p className="text-sm text-[var(--sub)]">
+              {carry ? "作者・制作日・種類は、前の作品と同じにします。" : "持ち帰った作品を写真に撮って、美術館に飾りましょう。"}
+            </p>
+            <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} data-testid="camera-input" />
+            <input ref={libraryRef} type="file" accept="image/*" hidden onChange={onFile} data-testid="library-input" />
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => cameraRef.current?.click()}
+              className="flex items-center gap-3.5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left disabled:opacity-60"
+            >
+              <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-[var(--accent-soft)] text-2xl">
+                📷
+              </span>
+              <span>
+                <b className="block text-[15px]">撮影する</b>
+                <small className="text-xs text-[var(--sub)]">作品を平らな場所に置いて、真上から撮るときれいです</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => libraryRef.current?.click()}
+              className="flex items-center gap-3.5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left disabled:opacity-60"
+            >
+              <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-[var(--accent-soft)] text-2xl">
+                🖼️
+              </span>
+              <span>
+                <b className="block text-[15px]">写真から選ぶ</b>
+                <small className="text-xs text-[var(--sub)]">撮っておいた写真を使います</small>
+              </span>
+            </button>
+            <p className="text-xs leading-relaxed text-[var(--sub)]">
+              写真は、位置情報などの撮影情報を取り除き、長い辺 1600px の JPEG にしてから保存します。
+            </p>
+          </>
+        )}
+
+        {step === "crop" && source && quad && (
+          <>
+            <p className="text-sm text-[var(--sub)]">4つの点を、作品の角に合わせてください。ななめに撮った写真も、まっすぐに直ります。</p>
+            <CornerCropper source={source} quad={quad} onChange={setQuad} />
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={rotate} className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] text-[var(--sub)]">
+                ↻ 90°回す
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuad(initialQuad(source.width, source.height))}
+                className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] text-[var(--sub)]"
+              >
+                点を元に戻す
+              </button>
+              <button
+                type="button"
+                onClick={() => finishCrop(false)}
+                disabled={!!busy}
+                className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] text-[var(--sub)]"
+              >
+                補正しない(立体の作品)
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => finishCrop(true)}
+              disabled={!!busy}
+              className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+            >
+              この形で直す
+            </button>
+          </>
+        )}
+
+        {step === "info" && form && corrected && previewUrl && (
+          <>
+            <div className="grid place-items-center rounded-[20px] bg-[var(--surface-2)] px-6 py-6">
+              <FramedImage
+                src={previewUrl}
+                alt="収蔵する作品"
+                width={corrected.width}
+                height={corrected.height}
+                frame={resolveFrame(form.frame, form.kind)}
+                large
+                style={{ width: `min(100%, ${corrected.width >= corrected.height ? 300 : 210}px)` }}
+              />
+            </div>
+
+            {profiles.length > 1 && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1.5 text-[13px] font-bold">作者</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {profiles.map((p) => (
+                    <button key={p.id} type="button" aria-pressed={p.id === form.childId} onClick={() => setForm({ ...form, childId: p.id })} className={pill(p.id === form.childId)}>
+                      {p.name}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+              制作日
+              <input
+                type="date"
+                value={form.madeOn}
+                max={today}
+                onChange={(e) => setForm({ ...form, madeOn: e.target.value })}
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal"
+              />
+              {child?.birth_date && form.madeOn && (
+                <span className="text-xs text-[var(--accent)]">
+                  {formatAge(child.birth_date, form.madeOn)}のとき ・ {museumNameOf(child)}の{roomName(child.birth_date, fiscalYear(form.madeOn))}に飾ります
+                </span>
+              )}
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+              <span>
+                タイトル<span className="ml-1.5 text-xs font-medium text-[var(--sub)]">任意</span>
+              </span>
+              <input
+                value={form.title}
+                maxLength={MAX_TITLE_LENGTH}
+                placeholder="例: ママとうさぎ"
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal placeholder:text-[var(--sub)]"
+              />
+            </label>
+
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-[13px] font-bold">種類</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {WORK_KINDS.map((k) => (
+                  <button key={k.value} type="button" aria-pressed={k.value === form.kind} onClick={() => setForm({ ...form, kind: k.value })} className={pill(k.value === form.kind)}>
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <label className="flex flex-col gap-1.5 text-[13px] font-bold">
+              <span>
+                ひとことメモ<span className="ml-1.5 text-xs font-medium text-[var(--sub)]">任意</span>
+              </span>
+              <textarea
+                value={form.memo}
+                maxLength={MAX_MEMO_LENGTH}
+                placeholder="例: うさぎがママをおむかえにきたところ"
+                onChange={(e) => setForm({ ...form, memo: e.target.value })}
+                className="min-h-[70px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal placeholder:text-[var(--sub)]"
+              />
+            </label>
+
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-[13px] font-bold">額縁</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {(["auto", ...FRAMES.map((f) => f.value)] as FrameChoice[]).map((value) => (
+                  <button key={value} type="button" aria-pressed={value === form.frame} onClick={() => setForm({ ...form, frame: value })} className={pill(value === form.frame)}>
+                    {value === "auto" ? `自動(${frameLabel(autoFrame(form.kind))})` : frameLabel(value)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <section className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
+              <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                <span>
+                  常設展に飾る<small className="block text-xs font-normal text-[var(--sub)]">お気に入りの部屋に並べます</small>
+                </span>
+                <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                <span>
+                  実物保管<small className="block text-xs font-normal text-[var(--sub)]">実物も手元に残す作品</small>
+                </span>
+                <input type="checkbox" checked={form.keepOriginal} onChange={(e) => setForm({ ...form, keepOriginal: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
+              </label>
+            </section>
+
+            <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10">
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={!!busy}
+                className="w-full rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+              >
+                {busy ? "保存しています…" : "収蔵する"}
+              </button>
+            </div>
+            {!wasCorrected && <p className="text-xs text-[var(--sub)]">補正していない写真を、そのまま額に入れて収蔵します。</p>}
+          </>
+        )}
+
+        {step === "done" && saved && corrected && previewUrl && (
+          <>
+            <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-6 text-center">
+              <span aria-hidden="true" className="text-4xl leading-none">
+                🎉
+              </span>
+              <h2 className="text-xl font-bold">収蔵しました</h2>
+              <FramedImage
+                src={previewUrl}
+                alt={saved.title.trim() || "無題"}
+                width={corrected.width}
+                height={corrected.height}
+                frame={resolveFrame(saved.frame, saved.kind)}
+                style={{ width: "min(62%, 220px)" }}
+              />
+              <p className="text-sm leading-relaxed">
+                {child ? museumNameOf(child) : "美術館"}に飾りました。
+                <br />
+                {saved.keepOriginal ? "実物も大切に保管しましょう。" : "実物は手放しても大丈夫です。"}
+              </p>
+            </section>
+            <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
+              📷 続けて収蔵する
+            </button>
+            <Link href="/" className="rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-center text-sm font-bold">
+              美術館へ
+            </Link>
+          </>
+        )}
+      </main>
+    </>
+  );
+}

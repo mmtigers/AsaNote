@@ -1,6 +1,42 @@
-import { ComingSoon } from "@/components/ComingSoon";
+"use client";
 
-// 収蔵(撮影・四隅合わせ・作品の情報)は、SPEC §13 のタスク6・7で作る。
+import Link from "next/link";
+import { Skeleton } from "@note/core/components/Skeleton";
+import { AppHeader } from "@/components/AppHeader";
+import { SignInPrompt } from "@/components/SignInPrompt";
+import { CollectFlow } from "@/components/collect/CollectFlow";
+import { useChildProfiles } from "@/lib/useChildProfiles";
+
+// 作品の収蔵(docs/SPEC.md §5.2)。ログインと、お子さまの登録が要る。
 export default function CollectPage() {
-  return <ComingSoon title="作品を収蔵する" message="ただいま準備中です。作品の写真を撮って収蔵する機能は、これから追加します。" />;
+  const { profiles, error, authLoading, signedIn } = useChildProfiles();
+
+  if (!authLoading && signedIn && profiles && profiles.length > 0) return <CollectFlow profiles={profiles} />;
+
+  return (
+    <>
+      <AppHeader>
+        <p className="text-[15px] font-bold">作品を収蔵する</p>
+      </AppHeader>
+      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+        {authLoading || (signedIn && profiles === null) ? (
+          <Skeleton className="h-40 w-full" />
+        ) : !signedIn ? (
+          <SignInPrompt message="作品を収蔵するには、ログインしてください。" />
+        ) : (
+          <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
+            {error && (
+              <p role="alert" className="text-sm text-[var(--holiday)]">
+                {error}
+              </p>
+            )}
+            <p className="text-sm leading-relaxed text-[var(--sub)]">収蔵する前に、「共有」からお子さまを登録してください。お子さまごとに美術館ができます。</p>
+            <Link href="/group" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+              お子さまを登録する
+            </Link>
+          </section>
+        )}
+      </main>
+    </>
+  );
 }
