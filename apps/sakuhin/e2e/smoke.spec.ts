@@ -71,7 +71,7 @@ test("未ログインでは、ホームと共有からログイン画面へ進�
   await expect(page.getByText("お子さまの登録と、家族との共有には、ログインが必要です。")).toBeVisible();
 
   await nav.getByRole("link", { name: /収蔵する/ }).click();
-  await expect(page.getByText(/作品の写真を撮って収蔵する機能は、これから追加します/)).toBeVisible();
+  await expect(page.getByText("作品を収蔵するには、ログインしてください。")).toBeVisible();
 
   await nav.getByRole("link", { name: /常設展/ }).click();
   await expect(page.getByText(/お気に入りの作品を集めた部屋は/)).toBeVisible();

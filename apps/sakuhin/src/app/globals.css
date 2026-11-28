@@ -94,3 +94,57 @@ h3 {
     animation-duration: 0.001ms !important;
   }
 }
+
+/* 額縁(docs/SPEC.md §6.1)。画像に焼き込まず、表示で付ける。素材の色(木・金など)は、ダークモードでも同じ見た目にする。 */
+.frame {
+  --frame-width: 7px;
+  --mat-width: 8%;
+  display: block;
+  padding: var(--frame-width);
+  box-shadow: 0 6px 12px -5px rgb(30 50 35 / 0.3), 0 1px 3px rgb(30 50 35 / 0.25);
+}
+.frame-mat {
+  display: block;
+  background: var(--mat);
+  padding: var(--mat-width);
+  box-shadow: inset 1px 1px 4px rgb(0 0 0 / 0.16);
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.frame[data-frame="wood"] {
+  background: linear-gradient(135deg, #d2a877, #a9783f 38%, #cda06c 60%, #98693a);
+}
+.frame[data-frame="white"] {
+  --frame-width: 5px;
+  background: #f7f7f4;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1), 0 6px 12px -5px rgb(30 50 35 / 0.3), 0 1px 3px rgb(30 50 35 / 0.25);
+}
+.frame[data-frame="black"] {
+  --frame-width: 5px;
+  background: #222220;
+}
+.frame[data-frame="gold"] {
+  --frame-width: 10px;
+  --mat-width: 6%;
+  background: linear-gradient(135deg, #7e5a1b, #e6c46e 22%, #9c7226 45%, #f2da90 68%, #85601e);
+  box-shadow: inset 0 0 0 2px rgb(80 50 10 / 0.5), inset 0 0 0 4px rgb(255 236 170 / 0.45), 0 6px 12px -5px rgb(30 50 35 / 0.3);
+}
+.frame[data-frame="color"] {
+  --frame-width: 8px;
+  --mat-width: 6%;
+  border-radius: 8px;
+  background: hsl(var(--frame-hue, 140) 65% 64%);
+}
+.frame-large {
+  --frame-width: 11px;
+}
+.frame-large[data-frame="gold"] {
+  --frame-width: 15px;
+}
+.frame-large[data-frame="white"],
+.frame-large[data-frame="black"] {
+  --frame-width: 7px;
+}
