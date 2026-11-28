@@ -7,6 +7,8 @@ export interface BottomNavItem {
   href: string;
   label: string;
   icon: string;
+  /** true の項目を、アクセント色の丸いボタンにしてバーの上へはみ出させる(1つだけ指定する想定)。 */
+  primary?: boolean;
 }
 
 // 入力途中の記録があることを示す小さなドット。件数に意味はないので数字は出さない。
@@ -22,9 +24,9 @@ function DraftBadge({ show }: { show: boolean }) {
 // 表示だけを持つ。メニューの項目・入力途中の記録の有無・ホームを再度押したときの処理は、アプリ側から渡す
 // (`/` を「記録する」のホームとして扱う)。
 //
-// 「記録する」(`/`)は、いちばん使う操作なので、アクセント色の丸いボタンにしてバーの上へはみ出させる。
-// 真ん中に置くのはアプリ側の並び順で決める(両アプリとも5項目の3番目)。
-// はみ出す分は、各アプリの本文の下の余白(layout.tsx の pb-28)と、画面下に固定するトースト・ボタンの位置(bottom-28 など)で空けている。
+// `primary` を付けた項目は、アクセント色の丸いボタンにしてバーの上へはみ出させる(あさノート・よるノートの「記録する」)。
+// どの項目を丸くするか・真ん中に置くかはアプリが決める(両アプリとも5項目の3番目。さくひんノートは使わない)。
+// 使うアプリは、はみ出す分を、本文の下の余白(layout.tsx の pb-28)と、画面下に固定するトースト・ボタンの位置(bottom-28 など)で空けている。
 // 丸の高さを変えたら、それらも合わせること。
 export function BottomNav({
   items,
@@ -44,6 +46,7 @@ export function BottomNav({
         {items.map((item) => {
           const active = pathname === item.href;
           const isHome = item.href === "/";
+          const isPrimary = item.primary === true;
           const showDraftBadge = isHome && hasDraft;
           // 既にホームにいると `/` へのLinkでは画面が作り直されず、入力途中の画面がそのまま残ってしまう。
           // その場合だけ最初の画面へ戻すよう通知する。
@@ -55,10 +58,10 @@ export function BottomNav({
                 onClick={resetRecordFlow}
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] focus:ring-2 focus:ring-[var(--accent)] ${
-                  isHome ? "pb-2" : "py-2"
-                } ${active ? `font-semibold text-[var(--accent)] ${isHome ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
+                  isPrimary ? "pb-2" : "py-2"
+                } ${active ? `font-semibold text-[var(--accent)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
               >
-                {isHome ? (
+                {isPrimary ? (
                   // 外側の白い縁(ring)でバーの線と切り離し、記録画面にいるときはさらに外側にアクセント色の輪(outline)を付ける。
                   <span
                     aria-hidden="true"
@@ -73,6 +76,7 @@ export function BottomNav({
                 ) : (
                   <span aria-hidden="true" className="relative text-lg leading-none">
                     {item.icon}
+                    <DraftBadge show={showDraftBadge} />
                   </span>
                 )}
                 {item.label}
