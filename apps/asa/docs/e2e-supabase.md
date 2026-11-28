@@ -33,7 +33,7 @@
 `e2e-supabase/group-flow.spec.ts`(2テスト、直列実行)。
 
 1. 未ログイン(anon)では `groups` / `group_members` / `group_invites` が空で返り、`create_group()` と `redeem_group_invite()` が失敗する。
-2. ユーザーAがログイン済みの状態で `/group` を開き「グループを作る」→ 招待コードが自動発行される。
+2. ユーザーAがログイン済みの状態で設定の「家族」(`/settings/family`)を開き「グループを作る」→ 招待コードが自動発行される。
 3. グループ外のBからは、Aのグループも招待コードもRLSで見えない。
 4. 別のブラウザコンテキストのBが、コードを入力して「参加する」→ 双方のメンバー一覧に2人が出る。
 5. Bは他人(A)の所属を消せない。使用済みコードは `invite_invalid` で再利用できない。

@@ -77,7 +77,7 @@ export function LiaisonMemoNotice() {
             連絡メモの下書きをオンにしました。毎週、記録(メモ欄を含む)が AI での要約に使われます。
           </span>
           <div className="flex gap-3">
-            <Link href="/group" className="underline underline-offset-2">
+            <Link href="/settings/liaison" className="underline underline-offset-2">
               設定を見る
             </Link>
             <button

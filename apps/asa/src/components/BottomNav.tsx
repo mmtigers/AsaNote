@@ -10,7 +10,7 @@ const items = [
   { href: "/stats", label: "傾向", icon: "📊" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
   { href: "/rules", label: "試したこと", icon: "💡" },
-  { href: "/group", label: "共有", icon: "👨‍👩‍👧" },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ] as const;
 
 // 表示は core の BottomNav。メニューの項目と、入力途中の記録・記録フローのリセットはアプリ側のものを渡す。

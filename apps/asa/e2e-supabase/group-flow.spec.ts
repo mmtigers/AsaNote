@@ -50,7 +50,7 @@ test.describe("実Supabase: グループの作成・招待・参加・脱退", (
     await client.from("group_members").delete().eq("user_id", userId);
   }
 
-  /** ログイン済み(localStorage にセッションを入れた)状態で /group を開く別コンテキストのページ。 */
+  /** ログイン済み(localStorage にセッションを入れた)状態で、設定の「家族」(/settings/family)を開く別コンテキストのページ。 */
   async function openGroupPageAs(browser: Browser, session: Session): Promise<Page> {
     const context = await browser.newContext();
     const key = authStorageKey(config.supabaseUrl);
@@ -61,7 +61,7 @@ test.describe("実Supabase: グループの作成・招待・参加・脱退", (
       [key, JSON.stringify(session)] as const,
     );
     const page = await context.newPage();
-    await page.goto("/group");
+    await page.goto("/settings/family");
     return page;
   }
 
