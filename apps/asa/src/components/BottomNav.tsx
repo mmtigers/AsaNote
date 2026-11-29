@@ -5,11 +5,12 @@ import { useHasDraft } from "@/lib/draft";
 import { requestRecordFlowReset } from "@/lib/recordFlowReset";
 
 // 「記録する」(`/`)は真ん中(3番目)。primary を付けると、core の BottomNav が丸いボタンにする。
+// 4番目は将来の機能の場所として「準備中」(/soon)を置いている。「試したこと」(/rules)はタブから外したが、画面は残している。
 const items = [
   { href: "/timeline", label: "これまで", icon: "📅" },
   { href: "/stats", label: "傾向", icon: "📊" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
-  { href: "/rules", label: "試したこと", icon: "💡" },
+  { href: "/soon", label: "準備中", icon: "🔜" },
   { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ] as const;
 

@@ -8,14 +8,19 @@ test("下部ナビは「記録する」を真ん中に置き、各タブの画�
 
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
   const labels = await nav.getByRole("link").allTextContents();
-  expect(labels.map((l) => l.trim())).toEqual(["📅これまで", "📊傾向", "📝記録する", "💡試したこと", "⚙️設定"]);
+  expect(labels.map((l) => l.trim())).toEqual(["📅これまで", "📊傾向", "📝記録する", "🔜準備中", "⚙️設定"]);
   await expect(nav.getByRole("link", { name: /記録する/ })).toHaveAttribute("aria-current", "page");
 
-  await nav.getByRole("link", { name: /試したこと/ }).click();
+  await nav.getByRole("link", { name: /準備中/ }).click();
+  await expect(page).toHaveURL(/\/soon$/);
+  await expect(page.getByRole("heading", { name: "🔜 準備中" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /準備中/ })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
+
+  // 「試したこと」はタブから外したが、URL を直接開けば使える。
+  await page.goto("/rules");
   await expect(page.getByRole("heading", { name: "💡 試したこと" })).toBeVisible();
   await expect(page.getByText("ログインすると、家族で共有できます。")).toBeVisible();
-  await expect(nav.getByRole("link", { name: /試したこと/ })).toHaveAttribute("aria-current", "page");
-  await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: /記録する/ }).click();
   await expect(page.getByRole("button", { name: "今日の様子を記録する" })).toBeVisible();
