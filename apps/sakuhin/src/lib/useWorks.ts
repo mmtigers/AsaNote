@@ -5,10 +5,12 @@ import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getPhotoUrls, listWorks, type Work } from "@/lib/db/works";
+import { OFFLINE_NOTICE, loadCachedList, loadCachedThumbUrls, saveCachedList, syncCachedThumbs } from "@/lib/offlineCache";
 
 /**
  * 見られる作品と、一覧用のサムネイルの URL。未ログイン・読み込み中は works が null。
  * 写真の URL を取れなくても、作品の一覧は出す(写真の枠だけ出る)。
+ * 読めたら一覧とサムネイルを端末に残し、通信できないときは残してある内容を出す(SPEC §11 D15)。
  */
 export function useWorks() {
   const { session, loading: authLoading } = useAuth();
@@ -17,27 +19,41 @@ export function useWorks() {
   const [thumbUrls, setThumbUrls] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
+  const [offline, setOffline] = useState(false);
+
   const load = useCallback(
     () =>
       listWorks().then(
         async (list) => {
           setWorks(list);
           setError(null);
+          setOffline(false);
+          if (userId) void saveCachedList("works", userId, list).catch((e: unknown) => console.error(e));
           try {
-            setThumbUrls(await getPhotoUrls(list.map((w) => w.thumbPath)));
+            const urls = await getPhotoUrls(list.map((w) => w.thumbPath));
+            setThumbUrls(urls);
+            void syncCachedThumbs(urls).catch((e: unknown) => console.error(e));
           } catch (e) {
             console.error(e);
             reportHandledError("sakuhin/thumb-urls", e);
           }
         },
-        (e: unknown) => {
+        async (e: unknown) => {
           console.error(e);
           reportHandledError("list/sakuhin-works", e);
+          const cached = userId ? await loadCachedList<Work>("works", userId).catch(() => null) : null;
+          if (cached) {
+            setWorks(cached);
+            setOffline(true);
+            setError(OFFLINE_NOTICE);
+            setThumbUrls(await loadCachedThumbUrls(cached.map((w) => w.thumbPath)).catch(() => new Map<string, string>()));
+            return;
+          }
           setError(describeErrorForUser(e, "作品の読み込みに失敗しました"));
           setWorks((prev) => prev ?? []);
         },
       ),
-    [],
+    [userId],
   );
 
   useEffect(() => {
@@ -45,5 +61,5 @@ export function useWorks() {
     void load();
   }, [authLoading, userId, load]);
 
-  return { works: userId ? works : null, thumbUrls, error, reload: load };
+  return { works: userId ? works : null, thumbUrls, error, offline, reload: load };
 }

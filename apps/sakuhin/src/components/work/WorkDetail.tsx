@@ -53,6 +53,7 @@ export function WorkDetail({
   context,
   profiles,
   onChanged,
+  fallbackUrl,
 }: {
   work: Work;
   /** 前後をたどる範囲の作品(並び順どおり)。 */
@@ -61,6 +62,8 @@ export function WorkDetail({
   profiles: ChildProfile[];
   /** 保存・削除のあとに、一覧を読み直す。 */
   onChanged: () => Promise<void>;
+  /** 大きな写真を読めないとき(通信できないときなど)に代わりに出す、一覧のサムネイル。 */
+  fallbackUrl?: string;
 }) {
   const router = useRouter();
   const today = todayString();
@@ -83,19 +86,22 @@ export function WorkDetail({
     getPhotoUrls([work.imagePath]).then(
       (urls) => {
         if (cancelled) return;
-        const url = urls.get(work.imagePath) ?? null;
+        const url = urls.get(work.imagePath) ?? fallbackUrl ?? null;
         setImageUrl(url);
         setImageFailed(!url);
       },
       (e: unknown) => {
         console.error(e);
-        if (!cancelled) setImageFailed(true);
+        if (cancelled) return;
+        // 通信できないときは、端末に残してあるサムネイルを代わりに出す(小さいので粗く見える)。
+        setImageUrl(fallbackUrl ?? null);
+        setImageFailed(!fallbackUrl);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [work.imagePath]);
+  }, [work.imagePath, fallbackUrl]);
 
   function go(target: Work | undefined) {
     if (target) router.replace(workHref(target.id, context));
