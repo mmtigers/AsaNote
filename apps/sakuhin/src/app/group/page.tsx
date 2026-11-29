@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DeleteAccountSection } from "@note/core/components/DeleteAccountSection";
 import { Skeleton } from "@note/core/components/Skeleton";
 import { GroupMemberSections } from "@note/core/components/group/GroupMemberSections";
 import { GroupOnboardingSections } from "@note/core/components/group/GroupOnboardingSections";
@@ -9,6 +10,8 @@ import { useGroupAdmin } from "@note/core/group/useGroupAdmin";
 import { AppHeader } from "@/components/AppHeader";
 import { ChildProfilesSection } from "@/components/ChildProfilesSection";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { SignOutSection } from "@/components/SignOutSection";
+import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 import { APP_NAME } from "@/lib/appConfig";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 
@@ -80,6 +83,18 @@ export default function GroupPage() {
                 createDescription="作成すると、招待コードで家族を招けます。同じグループの家族は、同じ美術館を見て、作品を収蔵できます(あさノート・よるノートの記録も共有されます)。"
               />
             )}
+            <SignOutSection />
+            {/* 退会(アカウントの削除)。あさノート・よるノートと同じアカウントなので、それらの記録も消える。元に戻せないので最後に置く。 */}
+            <DeleteAccountSection
+              appName={APP_NAME}
+              otherAppName="あさノート・よるノート"
+              summary={
+                <>
+                  さくひんノートの作品(写真を含む)と、<strong>あさノート・よるノートの記録(写真を含む)</strong>。同じアカウントなので、すべて消えます
+                </>
+              }
+              clearLocal={clearThisDevice}
+            />
           </>
         )}
       </main>

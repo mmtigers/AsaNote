@@ -84,4 +84,19 @@ describe("DeleteAccountSection(#290)", () => {
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
     vi.unstubAllGlobals();
   });
+
+  it("消えるものの一覧の最初の項目を差し替えられ、書き出しの無いアプリでは書き出しの案内を出さない", () => {
+    cleanup();
+    render(
+      <DeleteAccountSection
+        appName="さくひんノート"
+        otherAppName="あさノート・よるノート"
+        summary="さくひんノートの作品(写真を含む)と、あさノート・よるノートの記録"
+        clearLocal={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    expect(screen.getByText("さくひんノートの作品(写真を含む)と、あさノート・よるノートの記録")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "書き出し" })).toBeNull();
+  });
 });

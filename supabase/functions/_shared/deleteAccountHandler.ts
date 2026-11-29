@@ -8,7 +8,10 @@
 //   2. グループの所属(group_members)。transfer_children_on_group_leave が、退会者が作った子どもを
 //      同じグループのパートナーへ引き継ぐ。アカウントの削除の連鎖に任せると、children の連鎖削除との順序
 //      (外部キーのトリガーの作成順)に頼ることになるため、先に明示して消す。
-//   3. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
+//   3. さくひんノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
+//      所有している子ども(=次のアカウントの削除で連鎖して消える子ども)の作品の写真だけ。家族へ引き継がれた
+//      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 4. の連鎖で消える。
+//   4. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
 //      外部キーの on delete cascade で消える。グループ・招待コードの作成者などは null になる(#289)。
 // 途中で失敗したら、その先は行わずにエラーを返す(もう一度押せば、続きからやり直せる。消したものは戻らない)。
 
@@ -20,6 +23,10 @@ export interface DeleteAccountStore {
   photoPaths(userId: string): Promise<string[]>;
   removePhotos(paths: string[]): Promise<void>;
   leaveGroup(userId: string): Promise<void>;
+  // さくひんノート: 退会者がまだ所有している子どもの作品の写真の Storage のパス(本体とサムネイル)。
+  // さくひんノートの表がまだ無い DB(公開前)では、空にする(index.ts)。
+  sakuhinPhotoPaths(userId: string): Promise<string[]>;
+  removeSakuhinPhotos(paths: string[]): Promise<void>;
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -43,6 +50,11 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     }
     step = "group";
     await store.leaveGroup(userId);
+    step = "sakuhin-photos";
+    const sakuhinPaths = await store.sakuhinPhotoPaths(userId);
+    for (let i = 0; i < sakuhinPaths.length; i += PHOTO_BATCH) {
+      await store.removeSakuhinPhotos(sakuhinPaths.slice(i, i + PHOTO_BATCH));
+    }
     step = "user";
     await store.deleteUser(userId);
     return { ok: true };
