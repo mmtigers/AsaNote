@@ -164,7 +164,7 @@ test.describe("連絡メモ(/memo)", () => {
   });
 });
 
-test.describe("共有の「連絡メモ」の設定", () => {
+test.describe("設定の「連絡メモ」", () => {
   test("同意してオンにでき、項目を変えて保存できる", async ({ page, context }) => {
     await context.grantPermissions(["notifications"]);
     const assertNoErrors = failOnAppErrors(page);
@@ -172,7 +172,7 @@ test.describe("共有の「連絡メモ」の設定", () => {
       tables: { children: [CHILD], liaison_memo_settings: [] },
     });
 
-    await page.goto("/group");
+    await page.goto("/settings/liaison");
     await page.getByRole("switch", { name: "連絡メモの下書き", exact: true }).click();
     const consent = page.getByRole("dialog", { name: "AI に送る内容の確認" });
     await expect(consent).toContainText("Anthropic");

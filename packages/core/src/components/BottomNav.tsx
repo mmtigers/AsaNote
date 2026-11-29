@@ -9,6 +9,8 @@ export interface BottomNavItem {
   icon: string;
   /** true の項目を、アクセント色の丸いボタンにしてバーの上へはみ出させる(1つだけ指定する想定)。 */
   primary?: boolean;
+  /** true のとき、`href` の下の画面(例: /settings/family)でも、このタブを選ばれた状態にする。既定は完全一致。 */
+  matchPrefix?: boolean;
 }
 
 // 入力途中の記録があることを示す小さなドット。件数に意味はないので数字は出さない。
@@ -44,7 +46,7 @@ export function BottomNav({
     <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] print:hidden">
       <ul className="mx-auto flex max-w-md items-end gap-1 px-2 py-1.5">
         {items.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || (item.matchPrefix === true && pathname.startsWith(`${item.href}/`));
           const isHome = item.href === "/";
           const isPrimary = item.primary === true;
           const showDraftBadge = isHome && hasDraft;

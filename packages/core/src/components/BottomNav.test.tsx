@@ -83,6 +83,17 @@ describe("BottomNav", () => {
     expect(screen.getByRole("link", { name: /記録する/ }).querySelector(".absolute")).toBeTruthy();
   });
 
+  it("matchPrefix の項目は、下の画面にいるときも選ばれた状態にする(ほかの項目は完全一致のまま)", () => {
+    const withSettings = [...items, { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true }];
+    pathname.value = "/settings/family";
+    render(<BottomNav items={withSettings} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /設定/ }).getAttribute("aria-current")).toBe("page");
+    cleanup();
+    pathname.value = "/timeline/x";
+    render(<BottomNav items={withSettings} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /これまで/ }).getAttribute("aria-current")).toBeNull();
+  });
+
   it("記録画面にいるときだけ、丸いボタンに輪を付ける", () => {
     const { rerender } = render(<BottomNav items={items} hasDraft={false} onHomeReselect={vi.fn()} />);
     expect(screen.getByTestId("bottom-nav-primary").className).toContain("outline-2");

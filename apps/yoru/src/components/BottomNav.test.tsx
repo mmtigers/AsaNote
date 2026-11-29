@@ -10,7 +10,7 @@ describe("BottomNav", () => {
 
   it("5つのタブを表示する", () => {
     render(<BottomNav />);
-    for (const label of ["記録する", "これまで", "傾向", "試したこと", "共有"]) {
+    for (const label of ["記録する", "これまで", "傾向", "試したこと", "設定"]) {
       expect(screen.getByRole("link", { name: new RegExp(label) })).toBeTruthy();
     }
   });
@@ -27,6 +27,13 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     expect(screen.getByRole("navigation", { name: "メインメニュー" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /傾向/ }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: /共有/ }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: /設定/ }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("設定の下の画面(/settings/…)でも「設定」のタブを選ばれた状態にする", () => {
+    pathname.value = "/settings/liaison";
+    render(<BottomNav />);
+    expect(screen.getByRole("link", { name: /設定/ }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("link", { name: /設定/ }).getAttribute("aria-current")).toBe("page");
   });
 });

@@ -10,7 +10,7 @@ test("退会: 確認の文言を入れて退会すると、関数を呼び、こ
     tables: { children: [{ id: "c1", name: "ともや", created_by: USER.id, created_at: "2026-01-01T00:00:00Z" }] },
   });
 
-  await page.goto("/group");
+  await page.goto("/settings/account");
   const section = page.getByRole("region", { name: "退会" });
   await section.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }).click();
   await expect(section).toContainText("あさノートの記録(写真を含む)");

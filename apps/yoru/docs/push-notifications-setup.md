@@ -1,6 +1,6 @@
 # 夜のリマインドPush通知 デプロイ手順
 
-指定した時刻(既定21:00、`/group` 画面の「通知」で変更可)に、今夜まだ記録が無ければ、
+指定した時刻(既定21:00、設定の「通知」(`/settings/notifications`)で変更可)に、今夜まだ記録が無ければ、
 アプリを閉じていてもプッシュ通知で知らせる機能。家族のどなたか(同じグループ)が記録済みなら届かない。
 
 `supabase/schema.sql` の `evening_push_subscriptions` / `evening_notification_settings` は

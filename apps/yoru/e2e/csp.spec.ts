@@ -39,7 +39,7 @@ test("通常の操作(記録・一覧・各ページ)で CSP に弾かれるも�
   await page.getByRole("button", { name: "✓ この日の記録を保存する" }).click();
   await expect(page.getByRole("button", { name: /穏やかな夜/ })).toBeVisible();
 
-  for (const name of [/これまで/, /傾向/, /試したこと/, /共有/]) {
+  for (const name of [/これまで/, /傾向/, /試したこと/, /設定/]) {
     await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name }).click();
     await page.waitForLoadState("networkidle");
   }

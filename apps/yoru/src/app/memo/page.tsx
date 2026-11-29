@@ -110,7 +110,7 @@ export default function MemoPage() {
 
       {session && enabledChildren.length === 0 && (
         <p className="text-sm text-[var(--sub)]">
-          連絡メモの下書きがオフになっています。<Link href="/group" className="underline">共有</Link>の「連絡メモ」でオンにしてください。
+          連絡メモの下書きがオフになっています。<Link href="/settings/liaison" className="underline">設定の「連絡メモ」</Link>でオンにしてください。
         </p>
       )}
 

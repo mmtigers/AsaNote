@@ -6,7 +6,7 @@ const PAGES = [
   { link: /これまで/, heading: "これまでの記録" },
   { link: /傾向/, text: /記録がまだ無い/ },
   { link: /試したこと/, text: /試したこと/ },
-  { link: /共有/, text: /共有|ログイン/ },
+  { link: /設定/, heading: "設定" },
 ];
 
 test("全ページが空の状態でも開ける", async ({ page }) => {
