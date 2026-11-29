@@ -19,7 +19,7 @@ function WorkPageContent() {
   const id = params.get("id") ?? "";
   const context = parseContext(params.get("from"));
   const { profiles, authLoading, signedIn } = useChildProfiles();
-  const { works, error, reload } = useWorks();
+  const { works, thumbUrls, error, reload } = useWorks();
   const work = works?.find((w) => w.id === id);
   const loading = authLoading || (signedIn && (profiles === null || works === null));
   const backHref = context === "featured" ? "/featured" : "/";
@@ -57,7 +57,15 @@ function WorkPageContent() {
           </Link>
         </main>
       ) : (
-        <WorkDetail key={work.id} work={work} siblings={siblingsOf(work, works, context)} context={context} profiles={profiles ?? []} onChanged={reload} />
+        <WorkDetail
+          key={work.id}
+          work={work}
+          siblings={siblingsOf(work, works, context)}
+          context={context}
+          profiles={profiles ?? []}
+          onChanged={reload}
+          fallbackUrl={thumbUrls.get(work.thumbPath)}
+        />
       )}
     </>
   );
