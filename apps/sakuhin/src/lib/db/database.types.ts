@@ -645,7 +645,6 @@ export type Database = {
           id: string
           image_path: string
           is_featured: boolean
-          keep_original: boolean
           kind: string
           made_on: string
           memo: string
@@ -663,7 +662,6 @@ export type Database = {
           id?: string
           image_path: string
           is_featured?: boolean
-          keep_original?: boolean
           kind?: string
           made_on: string
           memo?: string
@@ -681,7 +679,6 @@ export type Database = {
           id?: string
           image_path?: string
           is_featured?: boolean
-          keep_original?: boolean
           kind?: string
           made_on?: string
           memo?: string

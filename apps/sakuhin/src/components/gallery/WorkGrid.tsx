@@ -5,13 +5,13 @@ import { formatAge } from "@/lib/age";
 import type { Work } from "@/lib/db/works";
 
 /** 詳細の画面で「前の作品・次の作品」をたどる範囲(どの一覧から開いたか)。 */
-export type WorkListContext = "room" | "featured" | "keep";
+export type WorkListContext = "room" | "featured";
 
 export function workHref(id: string, from: WorkListContext): string {
   return `/work?id=${encodeURIComponent(id)}&from=${from}`;
 }
 
-// 額縁に入れた作品を2列で並べる(docs/SPEC.md §6.2)。作品の下に、タイトル・制作日・制作時の年齢と、常設展・実物保管の印。
+// 額縁に入れた作品を2列で並べる(docs/SPEC.md §6.2)。作品の下に、タイトル・制作日・制作時の年齢と、お気に入り(常設展)の印。
 // 作品を押すと、詳細の画面を開く(§5.5)。
 export function WorkGrid({
   works,
@@ -57,8 +57,7 @@ export function WorkGrid({
               <small className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[var(--sub)]">
                 <span>{work.madeOn.slice(5).replace("-", "/")}</span>
                 {birthDate && <span>{formatAge(birthDate, work.madeOn)}</span>}
-                {work.isFeatured && <span className="rounded-full bg-[var(--accent-soft)] px-2 text-[10px] font-bold text-[var(--accent)]">常設展</span>}
-                {work.keepOriginal && <span className="rounded-full bg-[var(--amber-soft)] px-2 text-[10px] font-bold text-[var(--amber)]">実物保管</span>}
+                {work.isFeatured && <span className="rounded-full bg-[var(--accent-soft)] px-2 text-[10px] font-bold text-[var(--accent)]">⭐ お気に入り</span>}
               </small>
             </span>
             </Link>

@@ -30,7 +30,6 @@ function work(id: string, madeOn: string, extra: Partial<Work> = {}): Work {
     memo: "",
     frame: "auto",
     isFeatured: false,
-    keepOriginal: false,
     imagePath: `u/${id}.jpg`,
     thumbPath: `u/${id}_thumb.jpg`,
     width: 600,
@@ -89,11 +88,11 @@ describe("WorkDetail", () => {
     expect(mocks.replace).toHaveBeenLastCalledWith("/work?id=w1&from=room");
   });
 
-  it("額縁・常設展・実物保管は、その場で保存して一覧を読み直す", async () => {
+  it("額縁・お気に入りは、その場で保存して一覧を読み直す", async () => {
     const { onChanged } = setup(w1);
     fireEvent.click(screen.getByRole("button", { name: "金" }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { frame: "gold" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /常設展に飾る/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /お気に入りに入れる/ }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { isFeatured: true }));
     expect(onChanged).toHaveBeenCalledTimes(2);
   });

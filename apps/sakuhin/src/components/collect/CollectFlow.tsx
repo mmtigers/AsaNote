@@ -53,7 +53,6 @@ function blankForm(carry: Carry | null, fallbackChildId: string, corrected: bool
     memo: "",
     frame: "auto",
     isFeatured: false,
-    keepOriginal: false,
   };
 }
 
@@ -485,19 +484,13 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             <section className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
               <label className="flex items-center justify-between gap-3 text-sm font-medium">
                 <span>
-                  常設展に飾る<small className="block text-xs font-normal text-[var(--sub)]">お気に入りの部屋に並べます</small>
+                  お気に入りに入れる<small className="block text-xs font-normal text-[var(--sub)]">美術館の「⭐ お気に入り」にも並べます</small>
                 </span>
                 <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
               </label>
-              <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                <span>
-                  実物保管<small className="block text-xs font-normal text-[var(--sub)]">実物も手元に残す作品</small>
-                </span>
-                <input type="checkbox" checked={form.keepOriginal} onChange={(e) => setForm({ ...form, keepOriginal: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
-              </label>
             </section>
 
-            <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10">
+            <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
               <button
                 type="button"
                 onClick={() => void save()}
@@ -514,22 +507,24 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
         {step === "done" && saved && corrected && previewUrl && (
           <>
             <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-6 text-center">
-              <span aria-hidden="true" className="text-4xl leading-none">
-                🎉
-              </span>
               <h2 className="text-xl font-bold">収蔵しました</h2>
-              <FramedImage
-                src={previewUrl}
-                alt={saved.title.trim() || "無題"}
-                width={corrected.width}
-                height={corrected.height}
-                frame={resolveFrame(saved.frame, saved.kind)}
-                style={{ width: "min(62%, 220px)" }}
-              />
+              {/* 記念のアニメーション: 作品が額縁にふわっと収まり、「収蔵」の判子が押される(globals.css の .collected-*。動きを減らす設定では動かさない)。 */}
+              <div className="collected-work relative" data-testid="collected-work" style={{ width: "min(62%, 220px)" }}>
+                <FramedImage
+                  src={previewUrl}
+                  alt={saved.title.trim() || "無題"}
+                  width={corrected.width}
+                  height={corrected.height}
+                  frame={resolveFrame(saved.frame, saved.kind)}
+                />
+                <span aria-hidden="true" className="collected-stamp">
+                  収蔵
+                </span>
+              </div>
               <p className="text-sm leading-relaxed">
                 {child ? museumNameOf(child) : "美術館"}に飾りました。
                 <br />
-                {saved.keepOriginal ? "実物も大切に保管しましょう。" : "実物は手放しても大丈夫です。"}
+                ずっとここで、いつでも見返せます。
               </p>
             </section>
             <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">

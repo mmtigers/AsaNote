@@ -29,9 +29,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ChildProfilesSection", () => {
-  it("館の名前(既定は「〇〇ちゃん美術館」)と、いまの年齢を出す", () => {
+  it("館の名前(既定は「〇〇の美術館」)と、いまの年齢を出す", () => {
     setup();
-    expect(screen.getByText("はなちゃん美術館 ・ いま5歳3か月")).toBeTruthy();
+    expect(screen.getByText("はなの美術館 ・ いま5歳3か月")).toBeTruthy();
     expect(screen.getByText("SOTA MUSEUM ・ 誕生日は未設定")).toBeTruthy();
   });
 

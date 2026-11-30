@@ -29,7 +29,6 @@ describe("listWorks", () => {
           memo: "",
           frame: "auto",
           is_featured: true,
-          keep_original: false,
           image_path: "u1/w1.jpg",
           thumb_path: "u1/w1_thumb.jpg",
           width: 1200,
@@ -40,7 +39,7 @@ describe("listWorks", () => {
       error: null,
     });
     expect(await listWorks()).toEqual([
-      expect.objectContaining({ id: "w1", childId: "c1", madeOn: "2026-11-20", isFeatured: true, keepOriginal: false, thumbPath: "u1/w1_thumb.jpg" }),
+      expect.objectContaining({ id: "w1", childId: "c1", madeOn: "2026-11-20", isFeatured: true, thumbPath: "u1/w1_thumb.jpg" }),
     ]);
   });
 

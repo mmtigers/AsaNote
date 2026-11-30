@@ -39,7 +39,6 @@ function work(id: string, childId: string, madeOn: string, extra: Partial<Work> 
     memo: "",
     frame: "auto",
     isFeatured: false,
-    keepOriginal: false,
     imagePath: `u/${id}.jpg`,
     thumbPath: `u/${id}_thumb.jpg`,
     width: 600,
@@ -52,7 +51,7 @@ function work(id: string, childId: string, madeOn: string, extra: Partial<Work> 
 beforeEach(() => {
   state.profiles = [hana, sota];
   state.works = [
-    work("w1", "c1", "2026-11-20", { keepOriginal: true }),
+    work("w1", "c1", "2026-11-20", { isFeatured: true }),
     work("w2", "c1", "2026-05-08"),
     work("w3", "c1", "2025-09-20"),
     work("w4", "c2", "2026-10-01"),
@@ -65,7 +64,7 @@ afterEach(cleanup);
 describe("ホーム(美術館)", () => {
   it("最初の子どもの館を開き、いちばん新しい年度の部屋の作品を並べる", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { name: "はなちゃん美術館" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "はなの美術館" })).toBeTruthy();
     const rooms = within(screen.getByRole("group", { name: "部屋" }));
     expect(rooms.getByRole("button", { name: /年中の部屋/ }).getAttribute("aria-pressed")).toBe("true");
     expect(rooms.getByRole("button", { name: /年少の部屋/ })).toBeTruthy();
@@ -75,23 +74,23 @@ describe("ホーム(美術館)", () => {
     expect(screen.getByLabelText("無題(写真を読み込めませんでした)")).toBeTruthy();
   });
 
-  it("部屋を切り替えると、その年度の作品になる。実物保管で絞り込める", () => {
+  it("部屋を切り替えると、その年度の作品になる。お気に入りで絞り込める", () => {
     render(<Home />);
     fireEvent.click(screen.getByRole("button", { name: /年少の部屋/ }));
     expect(screen.getByText("2025年度 ・ 新しい順")).toBeTruthy();
     expect(screen.queryByText("ママとうさぎ")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^実物保管/ }));
-    expect(screen.getByText("実物も手元に残している作品")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^⭐ お気に入り/ }));
+    expect(screen.getByText("お気に入りの作品 ・ 年度を問わず新しい順")).toBeTruthy();
     expect(screen.getByText("ママとうさぎ")).toBeTruthy();
   });
 
-  it("件数(収蔵した作品・今月・実物保管)を出す", () => {
+  it("件数(収蔵した作品・今月・お気に入り)を出す", () => {
     render(<Home />);
     const stats = screen.getByText("収蔵した作品").parentElement!.parentElement!;
     expect(stats.textContent).toContain("3収蔵した作品");
     expect(stats.textContent).toContain("1今月");
-    expect(stats.textContent).toContain("1実物保管");
+    expect(stats.textContent).toContain("1お気に入り");
   });
 
   it("子どもを切り替えると、その子の館になる(館の名前を設定していればそれを使う)", () => {
@@ -105,8 +104,7 @@ describe("ホーム(美術館)", () => {
   it("作品がまだ無い館では、収蔵への案内を出す", () => {
     state.works = [];
     render(<Home />);
-    expect(screen.getByText("まだ作品がありません。「収蔵する」から、最初の作品を飾りましょう。")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /作品を収蔵する/ }).getAttribute("href")).toBe("/collect");
+    expect(screen.getByText("まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。")).toBeTruthy();
   });
 
   it("お子さまがいなければ、登録への案内を出す", () => {

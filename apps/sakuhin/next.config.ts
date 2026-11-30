@@ -21,6 +21,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // 常設展のタブは美術館の「お気に入り」に統合した。古い /featured のリンクは美術館へ送る(SPEC §5.7)。
+  async redirects() {
+    return [{ source: "/featured", destination: "/", permanent: false }];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

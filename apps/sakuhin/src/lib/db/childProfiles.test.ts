@@ -15,10 +15,10 @@ beforeEach(() => {
 });
 
 describe("館の名前", () => {
-  it("設定が無ければ「〇〇ちゃん美術館」", () => {
-    expect(defaultMuseumName("はな")).toBe("はなちゃん美術館");
-    expect(museumNameOf({ name: "はな", museum_name: null })).toBe("はなちゃん美術館");
-    expect(museumNameOf({ name: "はな", museum_name: "  " })).toBe("はなちゃん美術館");
+  it("設定が無ければ「〇〇の美術館」", () => {
+    expect(defaultMuseumName("はな")).toBe("はなの美術館");
+    expect(museumNameOf({ name: "はな", museum_name: null })).toBe("はなの美術館");
+    expect(museumNameOf({ name: "はな", museum_name: "  " })).toBe("はなの美術館");
     expect(museumNameOf({ name: "はな", museum_name: "HANA MUSEUM" })).toBe("HANA MUSEUM");
   });
 });
@@ -65,14 +65,32 @@ describe("saveChildProfile", () => {
   it("名前・誕生日は children へ、館の名前は sakuhin_child_settings へ保存する(空は null)", async () => {
     const eq = vi.fn().mockResolvedValue({ error: null });
     const update = vi.fn(() => ({ eq }));
-    const upsert = vi.fn().mockResolvedValue({ error: null });
-    mocks.from.mockImplementation((table: string) => (table === "children" ? { update } : { upsert }));
+    // 館の名前: まず update(行が無ければ 0 行)→ insert。upsert は child_id の更新権限が無く permission denied になる。
+    const settingsEq = vi.fn(() => ({ select: vi.fn().mockResolvedValue({ data: [], error: null }) }));
+    const settingsUpdate = vi.fn(() => ({ eq: settingsEq }));
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mocks.from.mockImplementation((table: string) => (table === "children" ? { update } : { update: settingsUpdate, insert }));
 
     await saveChildProfile("c1", { name: " はな ", birthDate: "", museumName: " " }, TODAY);
 
     expect(update).toHaveBeenCalledWith({ name: "はな", birth_date: null });
     expect(eq).toHaveBeenCalledWith("id", "c1");
-    expect(upsert).toHaveBeenCalledWith({ child_id: "c1", museum_name: null }, { onConflict: "child_id" });
+    expect(settingsUpdate).toHaveBeenCalledWith({ museum_name: null });
+    expect(settingsEq).toHaveBeenCalledWith("child_id", "c1");
+    expect(insert).toHaveBeenCalledWith({ child_id: "c1", museum_name: null });
+  });
+
+  it("館の名前の行が既にあれば、更新だけで追加はしない", async () => {
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const settingsEq = vi.fn(() => ({ select: vi.fn().mockResolvedValue({ data: [{ child_id: "c1" }], error: null }) }));
+    const insert = vi.fn();
+    mocks.from.mockImplementation((table: string) =>
+      table === "children" ? { update: () => ({ eq }) } : { update: () => ({ eq: settingsEq }), insert },
+    );
+
+    await saveChildProfile("c1", { name: "はな", birthDate: "", museumName: "HANA MUSEUM" }, TODAY);
+
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it("入力に問題があれば、保存せずにメッセージを投げる", async () => {
