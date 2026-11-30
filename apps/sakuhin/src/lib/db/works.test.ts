@@ -26,7 +26,6 @@ const input: WorkInput = {
   memo: "",
   frame: "auto",
   isFeatured: false,
-  keepOriginal: true,
 };
 const images = { image: new Blob(["a"]), thumb: new Blob(["b"]), width: 1200, height: 1640 };
 
@@ -59,7 +58,6 @@ describe("saveWork", () => {
         id: "w1",
         child_id: "c1",
         title: "ママとうさぎ",
-        keep_original: true,
         image_path: "u1/w1.jpg",
         thumb_path: "u1/w1_thumb.jpg",
         width: 1200,

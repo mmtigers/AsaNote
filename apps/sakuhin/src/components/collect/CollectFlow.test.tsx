@@ -64,32 +64,22 @@ afterEach(() => {
 });
 
 describe("CollectFlow", () => {
-  it("写真 → 四隅合わせ → 作品の情報 → 収蔵。保存が成功してから「手放しても大丈夫」を出す", async () => {
+  it("写真 → 四隅合わせ → 作品の情報 → 収蔵。保存が成功してから完了の案内と記念の判子を出す", async () => {
     mocks.saveWork.mockResolvedValue(undefined);
     await goToInfo();
 
-    expect(screen.getByText(/5歳3か月のとき ・ はなちゃん美術館の年中の部屋に飾ります/)).toBeTruthy();
+    expect(screen.getByText(/5歳3か月のとき ・ はなの美術館の年中の部屋に飾ります/)).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("例: ママとうさぎ"), { target: { value: "ママとうさぎ" } });
     fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
 
     await screen.findByText("収蔵しました", { selector: "h2" });
-    expect(screen.getByText(/実物は手放しても大丈夫です/)).toBeTruthy();
+    expect(screen.getByText(/ずっとここで、いつでも見返せます/)).toBeTruthy();
+    expect(screen.getByTestId("collected-work")).toBeTruthy();
     expect(mocks.saveWork).toHaveBeenCalledWith(
       expect.objectContaining({ id: "work-1", childId: "c1", madeOn: "2026-11-28", title: "ママとうさぎ", kind: "drawing", frame: "auto" }),
       expect.objectContaining({ width: 800, height: 600 }),
       "2026-11-28",
     );
-  });
-
-  it("実物保管をオンにすると、手放してよいとは言わない", async () => {
-    mocks.saveWork.mockResolvedValue(undefined);
-    await goToInfo();
-    fireEvent.click(screen.getByRole("checkbox", { name: /実物保管/ }));
-    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
-
-    await screen.findByText("収蔵しました", { selector: "h2" });
-    expect(screen.getByText(/実物も大切に保管しましょう/)).toBeTruthy();
-    expect(screen.queryByText(/手放しても大丈夫/)).toBeNull();
   });
 
   it("保存に失敗したら、完了の案内を出さず、入力を残して同じ id で再試行できる", async () => {
@@ -157,7 +147,7 @@ describe("CollectFlow", () => {
   });
 
   it("前回の入力途中の作品があれば、続きから収蔵できる", async () => {
-    const draftForm = { id: "work-old", childId: "c2", madeOn: "2026-11-01", title: "どんぐり", kind: "craft", memo: "", frame: "auto", isFeatured: false, keepOriginal: true };
+    const draftForm = { id: "work-old", childId: "c2", madeOn: "2026-11-01", title: "どんぐり", kind: "craft", memo: "", frame: "auto", isFeatured: false };
     mocks.loadDraft.mockResolvedValue({ userId: "me", form: draftForm, image: new Blob(["x"]), wasCorrected: true, savedAt: "2026-11-01T10:00:00Z" });
     mocks.saveWork.mockResolvedValue(undefined);
     render(<CollectFlow profiles={[hana, sota]} userId="me" />);
@@ -173,7 +163,7 @@ describe("CollectFlow", () => {
   });
 
   it("入力途中の作品は、破棄できる", async () => {
-    mocks.loadDraft.mockResolvedValue({ userId: "me", form: { id: "x", childId: "c1", madeOn: "2026-11-01", title: "", kind: "drawing", memo: "", frame: "auto", isFeatured: false, keepOriginal: false }, image: new Blob(["x"]), wasCorrected: true, savedAt: "x" });
+    mocks.loadDraft.mockResolvedValue({ userId: "me", form: { id: "x", childId: "c1", madeOn: "2026-11-01", title: "", kind: "drawing", memo: "", frame: "auto", isFeatured: false }, image: new Blob(["x"]), wasCorrected: true, savedAt: "x" });
     render(<CollectFlow profiles={[hana]} userId="me" />);
     fireEvent.click(await screen.findByRole("button", { name: "破棄する" }));
     await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());

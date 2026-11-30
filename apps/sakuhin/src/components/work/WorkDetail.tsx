@@ -45,7 +45,7 @@ interface EditForm {
   memo: string;
 }
 
-// 作品の詳細(docs/SPEC.md §5.5)。額に入れて大きく表示し、キャプション・前後の作品・額縁・常設展・実物保管、
+// 作品の詳細(docs/SPEC.md §5.5)。額に入れて大きく表示し、キャプション・前後の作品・額縁・お気に入り、
 // 情報の編集と削除。拡大はブラウザのピンチ(このアプリは拡大を禁止していない)。
 export function WorkDetail({
   work,
@@ -125,7 +125,7 @@ export function WorkDetail({
 
   async function saveEdit() {
     if (!editing) return;
-    const problem = validateWork({ ...editing, id: work.id, frame: work.frame, isFeatured: work.isFeatured, keepOriginal: work.keepOriginal }, today);
+    const problem = validateWork({ ...editing, id: work.id, frame: work.frame, isFeatured: work.isFeatured }, today);
     if (problem) {
       setError(problem);
       return;
@@ -339,25 +339,13 @@ export function WorkDetail({
         </fieldset>
         <label className="flex items-center justify-between gap-3 text-sm font-medium">
           <span>
-            常設展に飾る<small className="block text-xs font-normal text-[var(--sub)]">お気に入りの部屋に並べます</small>
+            お気に入りに入れる<small className="block text-xs font-normal text-[var(--sub)]">美術館の「⭐ お気に入り」にも並べます</small>
           </span>
           <input
             type="checkbox"
             checked={work.isFeatured}
             disabled={saving}
             onChange={(e) => void save({ isFeatured: e.target.checked })}
-            className="h-5 w-5 accent-[var(--accent)]"
-          />
-        </label>
-        <label className="flex items-center justify-between gap-3 text-sm font-medium">
-          <span>
-            実物保管<small className="block text-xs font-normal text-[var(--sub)]">実物も手元に残している印</small>
-          </span>
-          <input
-            type="checkbox"
-            checked={work.keepOriginal}
-            disabled={saving}
-            onChange={(e) => void save({ keepOriginal: e.target.checked })}
             className="h-5 w-5 accent-[var(--accent)]"
           />
         </label>
@@ -376,7 +364,7 @@ export function WorkDetail({
         この作品を削除する
       </button>
       <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent)] underline underline-offset-2">
-        {context === "featured" ? "常設展へもどる" : "美術館へもどる"}
+        {"美術館へもどる"}
       </Link>
 
       <ConfirmDialog

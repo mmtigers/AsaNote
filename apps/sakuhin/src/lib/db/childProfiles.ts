@@ -15,9 +15,9 @@ export interface ChildProfile extends Child {
   museum_name: string | null;
 }
 
-/** 館の名前の既定(「はなちゃん美術館」)。 */
+/** 館の名前の既定(「はなの美術館」)。男の子にも違和感がないよう、「ちゃん」は付けない。 */
 export function defaultMuseumName(childName: string): string {
-  return `${childName}ちゃん美術館`;
+  return `${childName}の美術館`;
 }
 
 export function museumNameOf(profile: Pick<ChildProfile, "name" | "museum_name">): string {
@@ -64,7 +64,8 @@ export function validateChildProfile(input: ChildProfileInput, today: string): s
 
 /**
  * 名前・誕生日・館の名前を保存する。家族の誰でも直せる(children の更新の RLS。SPEC §11 D10)。
- * 館の名前は、子どもごとに1行(child_id が主キー)なので upsert する。
+ * 館の名前は、子どもごとに1行(child_id が主キー)。更新できる列は museum_name だけに絞っている(schema.sql)ので、
+ * upsert(child_id も更新対象に含める)は使えない。まず更新し、行が無ければ追加する。
  */
 export async function saveChildProfile(childId: string, input: ChildProfileInput, today: string): Promise<void> {
   const problem = validateChildProfile(input, today);
@@ -78,8 +79,13 @@ export async function saveChildProfile(childId: string, input: ChildProfileInput
   if (childError) throw childError;
 
   const museumName = input.museumName.trim() || null;
-  const { error: settingsError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("sakuhin_child_settings")
-    .upsert({ child_id: childId, museum_name: museumName }, { onConflict: "child_id" });
-  if (settingsError) throw settingsError;
+    .update({ museum_name: museumName })
+    .eq("child_id", childId)
+    .select("child_id");
+  if (updateError) throw updateError;
+  if ((updated ?? []).length > 0) return;
+  const { error: insertError } = await supabase.from("sakuhin_child_settings").insert({ child_id: childId, museum_name: museumName });
+  if (insertError) throw insertError;
 }

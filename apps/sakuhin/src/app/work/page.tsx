@@ -11,7 +11,7 @@ import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
 import { parseContext, siblingsOf } from "@/lib/workSiblings";
 
-// 作品の詳細(/work?id=<作品の id>&from=room|featured|keep。docs/SPEC.md §5.5)。
+// 作品の詳細(/work?id=<作品の id>&from=room|featured。docs/SPEC.md §5.5)。
 // 見られるかどうかはサーバー(RLS)が決める。見られない・消された作品は「見つかりません」。
 function WorkPageContent() {
   const params = useSearchParams();
@@ -22,7 +22,7 @@ function WorkPageContent() {
   const { works, thumbUrls, error, reload } = useWorks();
   const work = works?.find((w) => w.id === id);
   const loading = authLoading || (signedIn && (profiles === null || works === null));
-  const backHref = context === "featured" ? "/featured" : "/";
+  const backHref = "/";
 
   return (
     <>

@@ -70,7 +70,6 @@ create table if not exists sakuhin_works (
   -- 額縁(§6.1)。auto は種類から決める。
   frame text not null default 'auto' check (frame in ('auto', 'wood', 'white', 'black', 'gold', 'color')),
   is_featured boolean not null default false,
-  keep_original boolean not null default false,
   -- 写真の置き場所(バケット sakuhin-works の中のパス)。収蔵した人のフォルダに、作品の id で置く。
   -- 形を固定して、ほかの人の写真を自分の作品として指せないようにする。
   image_path text not null,
@@ -116,9 +115,13 @@ create policy "sakuhin_works are deletable by those who can see the child"
   on sakuhin_works for delete to authenticated
   using (exists (select 1 from children c where c.id = sakuhin_works.child_id));
 
+-- 「実物保管」は、デジタルだけで完結する方針に合わせて廃止した(SPEC §1.3)。既に作った表からは列を落とす。
+-- 列を落とすと、その列への更新の権限も一緒に消える。
+alter table sakuhin_works drop column if exists keep_original;
+
 -- 画面から直せる列だけを更新できるようにする(収蔵した人・写真の置き場所・大きさは変えさせない)。
 revoke update on sakuhin_works from anon, authenticated;
-grant update (child_id, made_on, title, kind, memo, frame, is_featured, keep_original) on sakuhin_works to authenticated;
+grant update (child_id, made_on, title, kind, memo, frame, is_featured) on sakuhin_works to authenticated;
 
 -- 更新日時はサーバーで付ける(端末の時計に頼らない)。
 create or replace function sakuhin_touch_updated_at()

@@ -21,7 +21,6 @@ export interface WorkInput {
   memo: string;
   frame: FrameChoice;
   isFeatured: boolean;
-  keepOriginal: boolean;
 }
 
 export function imagePathFor(userId: string, workId: string): string {
@@ -82,7 +81,6 @@ export async function saveWork(input: WorkInput, images: PreparedImages, today: 
     memo: input.memo.trim(),
     frame: input.frame,
     is_featured: input.isFeatured,
-    keep_original: input.keepOriginal,
     image_path: imagePath,
     thumb_path: thumbPath,
     width: images.width,
@@ -116,7 +114,6 @@ export interface Work {
   memo: string;
   frame: FrameChoice;
   isFeatured: boolean;
-  keepOriginal: boolean;
   imagePath: string;
   thumbPath: string;
   width: number;
@@ -134,7 +131,6 @@ interface WorkRow {
   memo: string;
   frame: FrameChoice;
   is_featured: boolean;
-  keep_original: boolean;
   image_path: string;
   thumb_path: string;
   width: number;
@@ -153,7 +149,6 @@ function toWork(row: WorkRow): Work {
     memo: row.memo,
     frame: row.frame,
     isFeatured: row.is_featured,
-    keepOriginal: row.keep_original,
     imagePath: row.image_path,
     thumbPath: row.thumb_path,
     width: row.width,
@@ -167,7 +162,7 @@ export async function listWorks(): Promise<Work[]> {
   const { data, error } = await getSupabaseClient()
     .from("sakuhin_works")
     .select(
-      "id, child_id, created_by, made_on, title, kind, memo, frame, is_featured, keep_original, image_path, thumb_path, width, height, created_at",
+      "id, child_id, created_by, made_on, title, kind, memo, frame, is_featured, image_path, thumb_path, width, height, created_at",
     )
     .order("made_on", { ascending: false })
     .order("created_at", { ascending: false });
@@ -202,7 +197,6 @@ export interface WorkPatch {
   memo?: string;
   frame?: FrameChoice;
   isFeatured?: boolean;
-  keepOriginal?: boolean;
 }
 
 /** 変える項目だけを送る(列の権限で、写真の置き場所などはもともと変えられない)。 */
@@ -215,7 +209,6 @@ export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
   if (patch.memo !== undefined) row.memo = patch.memo.trim();
   if (patch.frame !== undefined) row.frame = patch.frame;
   if (patch.isFeatured !== undefined) row.is_featured = patch.isFeatured;
-  if (patch.keepOriginal !== undefined) row.keep_original = patch.keepOriginal;
   if (Object.keys(row).length === 0) return;
   const { data, error } = await getSupabaseClient().from("sakuhin_works").update(row).eq("id", id).select("id");
   if (error) throw error;

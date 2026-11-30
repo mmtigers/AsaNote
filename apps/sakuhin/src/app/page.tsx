@@ -16,7 +16,7 @@ import { todayString } from "@/lib/today";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
 
-const KEEP = "keep";
+const FEATURED = "featured";
 
 const pill = (active: boolean) =>
   `flex-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
@@ -34,9 +34,9 @@ export default function Home() {
   const loading = authLoading || (signedIn && (profiles === null || works === null));
   const childWorks = selected && works ? works.filter((w) => w.childId === selected.id) : [];
   const rooms = groupIntoRooms(childWorks, selected?.birth_date);
-  const keepWorks = sortNewestFirst(childWorks.filter((w) => w.keepOriginal));
+  const featuredWorks = sortNewestFirst(childWorks.filter((w) => w.isFeatured));
   // 選んだ部屋が無くなった(子どもを切り替えた)ときは、いちばん新しい部屋にする。
-  const activeKey = roomKey === KEEP || rooms.some((r) => String(r.fiscalYear) === roomKey) ? roomKey : rooms[0] ? String(rooms[0].fiscalYear) : null;
+  const activeKey = roomKey === FEATURED || rooms.some((r) => String(r.fiscalYear) === roomKey) ? roomKey : rooms[0] ? String(rooms[0].fiscalYear) : null;
   const activeRoom = rooms.find((r) => String(r.fiscalYear) === activeKey);
   const thisMonth = childWorks.filter((w) => w.madeOn.slice(0, 7) === today.slice(0, 7)).length;
 
@@ -104,7 +104,7 @@ export default function Home() {
                 {[
                   ["収蔵した作品", childWorks.length],
                   ["今月", thisMonth],
-                  ["実物保管", keepWorks.length],
+                  ["お気に入り", featuredWorks.length],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl bg-[var(--surface-2)] px-1.5 py-2">
                     <dd className="text-lg font-bold tabular-nums">{value}</dd>
@@ -128,35 +128,29 @@ export default function Home() {
                     <small className="ml-1 text-[11px] font-medium opacity-80">{room.works.length}</small>
                   </button>
                 ))}
-                <button type="button" aria-pressed={activeKey === KEEP} onClick={() => setRoomKey(KEEP)} className={pill(activeKey === KEEP)}>
-                  実物保管<small className="ml-1 text-[11px] font-medium opacity-80">{keepWorks.length}</small>
+                <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => setRoomKey(FEATURED)} className={pill(activeKey === FEATURED)}>
+                  ⭐ お気に入り<small className="ml-1 text-[11px] font-medium opacity-80">{featuredWorks.length}</small>
                 </button>
               </div>
             )}
 
             {childWorks.length > 0 && (
               <p className="px-0.5 text-[13px] font-bold text-[var(--sub)]">
-                {activeKey === KEEP ? "実物も手元に残している作品" : activeRoom ? `${activeRoom.fiscalYear}年度 ・ 新しい順` : ""}
+                {activeKey === FEATURED ? "お気に入りの作品 ・ 年度を問わず新しい順" : activeRoom ? `${activeRoom.fiscalYear}年度 ・ 新しい順` : ""}
               </p>
             )}
 
             <WorkGrid
-              works={activeKey === KEEP ? keepWorks : (activeRoom?.works ?? [])}
+              works={activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? [])}
               thumbUrls={thumbUrls}
               birthDate={selected.birth_date}
-              context={activeKey === KEEP ? "keep" : "room"}
+              context={activeKey === FEATURED ? "featured" : "room"}
               emptyMessage={
                 childWorks.length === 0
-                  ? "まだ作品がありません。「収蔵する」から、最初の作品を飾りましょう。"
-                  : "実物保管の印を付けた作品は、まだありません。"
+                  ? "まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。"
+                  : "お気に入りの作品は、まだありません。作品の詳細で「お気に入りに入れる」をオンにすると、ここに並びます。"
               }
             />
-
-            <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10">
-              <Link href="/collect" className="block rounded-full bg-[var(--accent)] py-3.5 text-center text-base font-bold text-[var(--accent-ink)] shadow-lg">
-                📷 作品を収蔵する
-              </Link>
-            </div>
           </>
         )}
 

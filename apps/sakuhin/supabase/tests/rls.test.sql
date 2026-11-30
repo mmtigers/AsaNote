@@ -231,8 +231,8 @@ select sk_test.eq('ママには、家族Aの作品(はな・そうた)が見え�
 
 :as_dad
 select sk_test.eq('パパにも、家族Aの作品が見える', sk_test.count('select * from sakuhin_works'), 2::bigint);
-select sk_test.eq('パパは、ママが収蔵した作品のタイトル・常設展・実物保管を直せる',
-  sk_test.count($$update sakuhin_works set title = 'ママとうさぎさん', is_featured = true, keep_original = true where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+select sk_test.eq('パパは、ママが収蔵した作品のタイトル・常設展を直せる',
+  sk_test.count($$update sakuhin_works set title = 'ママとうさぎさん', is_featured = true where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
 select sk_test.eq('更新日時はサーバーが付ける', (select updated_at = now() from sakuhin_works where id = 'bbbbbbbb-0000-0000-0000-000000000001'), true);
 select sk_test.raises('写真の置き場所は直せない(列の権限)',
   $$update sakuhin_works set image_path = 'x.jpg' where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'permission denied');
