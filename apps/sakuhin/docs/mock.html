@@ -57,7 +57,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .hdr { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 95%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 20px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); }
 .hdr-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .hdr h1 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
-.auth { font-size: 12px; color: var(--sub); }
 .hdr-sub { margin-top: 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .hdr-sub p { margin: 0; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back { flex: none; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; font-size: 13px; font-weight: 500; color: var(--sub); }
@@ -135,11 +134,44 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 .setting .lbl { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 500; }
 .switch small { display: block; color: var(--sub); font-size: 12px; font-weight: 400; }
-.switch input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
-.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px var(--shadow); transition: transform .15s; }
-.switch input:checked { background: var(--accent); }
-.switch input:checked::after { transform: translateX(18px); }
+.switch input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
 .danger { border: 0; background: none; color: var(--holiday); font-size: 13px; font-weight: 700; padding: 8px; justify-self: center; }
+.link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.link.center { justify-self: center; }
+.alert { margin: 0; border-radius: 12px; background: color-mix(in srgb, var(--holiday) 12%, var(--surface)); color: var(--holiday); padding: 12px 16px; font-size: 14px; }
+.status { margin: 0; border-radius: 12px; background: var(--surface-2); color: var(--sub); padding: 12px 16px; font-size: 14px; }
+.note { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.7; }
+.draft { display: grid; gap: 10px; border-radius: 16px; border: 1px solid var(--accent); background: var(--accent-soft); padding: 14px 16px; }
+.draft b { font-size: 14px; }
+.btn-ghost { flex: none !important; border: 0; background: none; color: var(--sub); font-size: 14px; padding: 10px 16px; }
+.btn-small { border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; font-size: 14px; font-weight: 700; }
+.btn-small:disabled { opacity: .6; cursor: default; }
+/* 「共有」の区画(core の GroupMemberSections などと同じ形) */
+.soft { display: grid; gap: 12px; border-radius: 16px; background: var(--surface-2); padding: 16px; }
+.soft h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--sub); }
+.soft ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.soft li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 12px; background: var(--surface); padding: 12px 16px; font-size: 14px; }
+.soft li .grow { flex: 1; min-width: 0; }
+.soft li small { display: block; color: var(--sub); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soft li .you { color: var(--accent); font-size: 12px; }
+.mini { flex: none; border: 0; background: none; color: var(--sub); font-size: 12px; padding: 4px 8px; text-decoration: underline; text-underline-offset: 2px; }
+.mini.del { color: var(--holiday); }
+.soft input:not([type="checkbox"]) { border: 0; border-radius: 12px; background: var(--surface); padding: 12px 16px; font-size: 16px; min-width: 0; }
+.soft li input:not([type="checkbox"]) { background: var(--surface-2); padding: 8px 12px; width: 100%; }
+.soft .edit { display: grid; gap: 12px; width: 100%; }
+.soft .edit label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.soft .edit label em { font-style: normal; font-weight: 400; font-size: 12px; color: var(--sub); }
+.code { margin: 0; text-align: center; font-size: 24px; font-weight: 700; letter-spacing: .3em; }
+.leave { border: 0; border-radius: 999px; background: var(--surface-2); color: #dc2626; padding: 12px; font-size: 14px; font-weight: 600; }
+/* 確認のダイアログ(core の ConfirmDialog と同じ役目) */
+.dialog { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.4); }
+.dialog > div { max-width: 360px; width: 100%; display: grid; gap: 16px; border-radius: 16px; background: var(--surface); padding: 20px; box-shadow: 0 10px 30px var(--shadow); }
+.dialog p { margin: 0; font-size: 14px; line-height: 1.7; }
+.dialog .row button { border-radius: 999px; padding: 10px; font-size: 14px; font-weight: 700; border: 1px solid var(--line); background: var(--surface); }
+.dialog .row .ok { border: 0; background: var(--holiday); color: #fff; }
+/* モック用の切り替え */
+.mockbar { border-style: dashed; }
+.mockbar .pills { margin-top: 8px; }
 
 /* 収蔵 */
 .steps { display: flex; gap: 6px; }
@@ -172,10 +204,7 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 .enter { animation: step-in .26s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes step-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
-/* 共有 */
-.member { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.member:first-of-type { border-top: 0; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+/* 注記 */
 .mocknote { font-size: 11px; color: var(--sub); text-align: center; margin: 8px 0 0; }
 
 /* 下のタブ(core の BottomNav と同じ形) */
@@ -190,11 +219,12 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 
 <div class="app">
   <header class="hdr">
-    <div class="hdr-top"><h1>🎨 さくひんノート</h1><span class="auth">まま でログイン中</span></div>
+    <div class="hdr-top"><h1>🎨 さくひんノート</h1></div>
     <div class="hdr-sub" id="hdrSub"></div>
   </header>
   <main id="app"></main>
-  <p class="mocknote">見た目を確かめるモックです。作品はサンプルで、保存はされません。</p>
+  <p class="mocknote">見た目を確かめるモックです(v0.7.0 の実装に合わせています)。作品はサンプルで、保存はされません。</p>
+  <div id="dialog"></div>
 </div>
 <nav class="nav" aria-label="メインメニュー">
   <ul>
@@ -210,9 +240,11 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 "use strict";
 // ---------- データ ----------
 const CHILDREN = [
-  { id: "hana", name: "はな", birth: "2021-08-20", museum: "はなちゃん美術館" },
-  { id: "sota", name: "そうた", birth: "2019-06-03", museum: "そうたくん美術館" },
+  // mine: 自分(まま)が登録したお子さま。削除できるのは登録した人だけ(SPEC §11 D10)。
+  { id: "hana", name: "はな", birth: "2021-08-20", museum: "はなちゃん美術館", mine: true },
+  { id: "sota", name: "そうた", birth: "2019-06-03", museum: "", mine: false },
 ];
+const museumOf = (c) => c.museum.trim() || `${c.name}ちゃん美術館`;
 const KINDS = ["絵", "工作", "書写・文字", "その他"];
 const FRAMES = [
   { id: "wood", name: "木" }, { id: "white", name: "白" }, { id: "black", name: "黒" },
@@ -506,13 +538,21 @@ function fakePhoto(drawing) {
 }
 
 // ---------- 状態 ----------
+// mode はモック用の切り替え: normal(ふだん)/ offline(通信できない)/ signedout(未ログイン)/ nochild(お子さま未登録)
 const state = {
-  child: "hana", room: null, frameOverride: null, workId: null,
+  child: "hana", room: null, frameOverride: null, workId: null, mode: "normal",
   works: [],
-  collect: { step: 1, src: null, pts: null, corrected: null, noCorrect: false, sampleIdx: 0, keepValues: null, saved: null },
+  collect: { step: 1, src: null, pts: null, corrected: null, noCorrect: false, sampleIdx: 0, keepValues: null, saved: null, error: null, busy: null },
+  // 入力途中の作品(SPEC §7)。作品の情報の画面まで進んで離れると、ここに残る。最初はサンプルを1つ置いておく。
+  draft: { form: { child: "hana", date: "2026-11-27", title: "どんぐり", kind: "絵", memo: "園のおさんぽで拾った", frame: "auto", featured: false, keep: false }, art: ["leaves", "landscape"], noCorrect: false },
+  dialog: null,
+  editingWork: null, editingChild: null, groupError: null, showDelete: false, invite: null,
 };
-const SAMPLES = [["leaves", "landscape"], ["fish", "landscape"], ["house", "landscape"]];
+const SAMPLES = [["fish", "landscape"], ["house", "landscape"], ["rainbowCar", "landscape"]];
 let nextId = 100;
+const VERSION = "0.7.0";
+const OFFLINE_NOTICE = "通信できないため、この端末に残っている前回の内容を表示しています。収蔵・編集は、通信できるときに行ってください。";
+const CHILD_HAS_WORKS = "さくひんノートにこのお子さまの作品があるため、削除できません。削除するときは、先にさくひんノートで作品を削除してください";
 
 function addWork(o) {
   const canvas = o.canvas; const url = canvas.toDataURL("image/jpeg", .86);
@@ -541,31 +581,65 @@ function seed() {
   });
 }
 
-// ---------- 描画 ----------
+// ---------- 描画の部品 ----------
 const $app = document.getElementById("app");
 const $sub = document.getElementById("hdrSub");
+const $dialog = document.getElementById("dialog");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const childOf = (id) => CHILDREN.find((c) => c.id === id);
 const frameOf = (w) => state.frameOverride || (w.frame === "auto" ? autoFrame(w.kind) : w.frame);
+const frameName = (id) => FRAMES.find((f) => f.id === id).name;
 function frameHTML(w, extraStyle = "") {
   return `<span class="frame" data-frame="${frameOf(w)}" style="--hue:${w.hue};${extraStyle}"><span class="mat"><img src="${w.src}" alt="${esc(w.title || "無題")}" width="${w.w}" height="${w.h}"></span></span>`;
 }
+const signedIn = () => state.mode !== "signedout";
+const hasChildren = () => state.mode !== "nochild";
+const offline = () => state.mode === "offline";
+const header = (html) => { $sub.innerHTML = html; };
+const backHeader = (label, onBack) => {
+  $sub.innerHTML = `<button type="button" class="back" id="back">← もどる</button><p>${esc(label)}</p>`;
+  $sub.querySelector("#back").onclick = onBack;
+};
+function confirmDialog(message, label, onOk) {
+  $dialog.innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><div><p>${esc(message)}</p><div class="row"><button type="button" id="dlg-cancel">キャンセル</button><button type="button" class="ok" id="dlg-ok">${esc(label)}</button></div></div></div>`;
+  const close = () => { $dialog.innerHTML = ""; };
+  $dialog.querySelector("#dlg-cancel").onclick = close;
+  $dialog.querySelector("#dlg-ok").onclick = () => { close(); onOk(); };
+  $dialog.querySelector("#dlg-ok").focus();
+}
+const signInPrompt = (message) => `
+  <section class="card" style="display:grid;gap:12px">
+    <p style="margin:0;font-size:14px">${esc(message)}</p>
+    <p class="note">あさノート・よるノートと同じアカウントで使えます。家族のグループとお子さまも、そのまま使えます。</p>
+    <button type="button" class="btn-small" data-mode-set="normal">ログインする</button>
+  </section>`;
+function bindModeLinks(rerender) { $app.querySelectorAll("[data-mode-set]").forEach((b) => b.onclick = () => { state.mode = b.dataset.modeSet; rerender(); }); }
+const mockBar = () => `
+  <section class="card mockbar">
+    <p class="sec-title" style="margin:0">表示の状態を切り替える(モック用)</p>
+    <div class="pills wrap" role="group" aria-label="表示の状態">
+      ${[["normal", "ふだん"], ["offline", "通信できない"], ["nochild", "お子さま未登録"], ["signedout", "未ログイン"]].map(([v, n]) => `<button type="button" class="pill" data-mode="${v}" aria-pressed="${state.mode === v}">${n}</button>`).join("")}
+    </div>
+  </section>`;
+function bindMockBar(rerender) { $app.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { state.mode = b.dataset.mode; rerender(); }); }
+
 function sortWorks(list) { return list.sort((a, b) => (b.date.localeCompare(a.date)) || (b.added - a.added)); }
 function roomsFor(childId) {
   const child = childOf(childId); const map = new Map();
   state.works.filter((w) => w.child === childId).forEach((w) => { const fy = fiscalYear(w.date); if (!map.has(fy)) map.set(fy, []); map.get(fy).push(w); });
-  return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([fy, list]) => ({ key: String(fy), name: roomName(child.birth, fy).replace(/の部屋$/, ""), fy, list: sortWorks(list) }));
+  return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([fy, list]) => ({ key: String(fy), name: roomName(child.birth, fy), fy, list: sortWorks(list) }));
 }
-function listFor(view) {
+// 詳細の画面で前後をたどる範囲(どの一覧から開いたか): room / keep / featured
+function listFor(from) {
   const childWorks = state.works.filter((w) => w.child === state.child);
-  if (view === "featured") return sortWorks(childWorks.filter((w) => w.featured));
-  if (state.room === "keep") return sortWorks(childWorks.filter((w) => w.keep));
+  if (from === "featured") return sortWorks(childWorks.filter((w) => w.featured));
+  if (from === "keep") return sortWorks(childWorks.filter((w) => w.keep));
   const room = roomsFor(state.child).find((r) => r.key === state.room); return room ? room.list : [];
 }
 const childPills = () => CHILDREN.length > 1 ? `<div class="pills" role="group" aria-label="子ども">${CHILDREN.map((c) => `<button type="button" class="pill" data-child="${c.id}" aria-pressed="${c.id === state.child}">${esc(c.name)}</button>`).join("")}</div>` : "";
 function bindChildPills(rerender) { $app.querySelectorAll("[data-child]").forEach((b) => b.onclick = () => { state.child = b.dataset.child; state.room = null; rerender(); }); }
-function gridHTML(list, child) {
-  if (!list.length) return `<p class="empty">まだ作品がありません。<br>「収蔵する」から、最初の作品を飾りましょう。</p>`;
+function gridHTML(list, child, emptyMessage) {
+  if (!list.length) return `<p class="empty">${esc(emptyMessage)}</p>`;
   return `<div class="grid">${list.map((w) => `
     <button type="button" class="piece" data-work="${w.id}">
       ${frameHTML(w)}
@@ -573,66 +647,106 @@ function gridHTML(list, child) {
     </button>`).join("")}</div>`;
 }
 function bindGrid(from) { $app.querySelectorAll("[data-work]").forEach((b) => b.onclick = () => { state.workId = Number(b.dataset.work); state.from = from; location.hash = "work"; }); }
+const offlineAlert = () => offline() ? `<p class="alert" role="alert">${OFFLINE_NOTICE}</p>` : "";
+const noChildBox = (full) => full
+  ? `<section class="empty" style="display:grid;gap:12px"><span>まだお子さまが登録されていません。「共有」から、お子さまを登録すると、その子の美術館ができます。</span><a class="btn-small" href="#group" style="justify-self:center;text-decoration:none">お子さまを登録する</a></section>`
+  : `<p class="empty">「共有」から、お子さまを登録してください。</p>`;
 
+// ---------- 美術館(ホーム) ----------
 function viewGallery() {
+  header(`<p>〜おうちの美術館〜</p>`);
+  const tail = `<button type="button" class="link">更新履歴(v${VERSION})</button>${mockBar()}`;
+  if (!signedIn()) {
+    $app.innerHTML = `
+      <section class="card"><p style="margin:0;font-size:15px">子どもが園や学校から持ち帰った絵や工作を、写真で「収蔵」して、額縁に入れて見返せるアプリです。</p></section>
+      ${signInPrompt("作品を収蔵するには、ログインしてください。")}${tail}`;
+    bindModeLinks(viewGallery); bindMockBar(viewGallery); return;
+  }
+  if (!hasChildren()) { $app.innerHTML = noChildBox(true) + tail; bindMockBar(viewGallery); return; }
   const child = childOf(state.child); const rooms = roomsFor(state.child);
-  if (!state.room || (state.room !== "keep" && !rooms.some((r) => r.key === state.room))) state.room = rooms[0]?.key || "keep";
   const all = state.works.filter((w) => w.child === state.child);
-  const list = listFor("gallery");
-  $sub.innerHTML = `<p>${fmtDate(today).replace(/^\d+年/, "")}の美術館</p>`;
+  const keep = all.filter((w) => w.keep);
+  if (state.room !== "keep" && !rooms.some((r) => r.key === state.room)) state.room = rooms[0]?.key || null;
+  const isKeep = state.room === "keep";
+  const room = rooms.find((r) => r.key === state.room);
+  const list = isKeep ? sortWorks([...keep]) : room ? room.list : [];
   $app.innerHTML = `
     ${childPills()}
+    ${offlineAlert()}
     <section class="card">
-      <div class="museum"><span class="ico" aria-hidden="true">🖼️</span><div><h2>${esc(child.museum)}</h2><p class="muted">${esc(child.name)} ・ いま ${ageText(child, today)}</p></div></div>
+      <div class="museum"><span class="ico" aria-hidden="true">🖼️</span><div style="min-width:0"><h2>${esc(museumOf(child))}</h2><p class="muted">${esc(child.name)}${child.birth ? ` ・ いま ${ageText(child, today)}` : ""}</p></div></div>
       <div class="stats">
         <div><b>${all.length}</b><span>収蔵した作品</span></div>
         <div><b>${all.filter((w) => w.date.slice(0, 7) === today.slice(0, 7)).length}</b><span>今月</span></div>
-        <div><b>${all.filter((w) => w.keep).length}</b><span>実物保管</span></div>
+        <div><b>${keep.length}</b><span>実物保管</span></div>
       </div>
     </section>
-    <div class="pills" role="group" aria-label="部屋">
-      ${rooms.map((r) => `<button type="button" class="pill" data-room="${r.key}" aria-pressed="${state.room === r.key}">${esc(r.name)}の部屋<small>${r.list.length}</small></button>`).join("")}
-      <button type="button" class="pill" data-room="keep" aria-pressed="${state.room === "keep"}">実物保管<small>${all.filter((w) => w.keep).length}</small></button>
+    ${all.length ? `<div class="pills" role="group" aria-label="部屋">
+      ${rooms.map((r) => `<button type="button" class="pill" data-room="${r.key}" aria-pressed="${state.room === r.key}">${esc(r.name)}<small>${r.list.length}</small></button>`).join("")}
+      <button type="button" class="pill" data-room="keep" aria-pressed="${isKeep}">実物保管<small>${keep.length}</small></button>
     </div>
-    <p class="sec-title">${state.room === "keep" ? "実物も手元に残している作品" : `${state.room}年度 ・ 新しい順`}</p>
-    ${gridHTML(list, child)}
+    <p class="sec-title">${isKeep ? "実物も手元に残している作品" : room ? `${room.fy}年度 ・ 新しい順` : ""}</p>` : ""}
+    ${gridHTML(list, child, all.length ? "実物保管の印を付けた作品は、まだありません。" : "まだ作品がありません。「収蔵する」から、最初の作品を飾りましょう。")}
     <div class="sticky-cta"><a class="btn-main" href="#collect">📷 作品を収蔵する</a></div>
-    <section class="card">
-      <p class="sec-title" style="margin:0 0 8px">額縁を見比べる(モック用)</p>
+    ${tail}
+    <section class="card mockbar">
+      <p class="sec-title" style="margin:0">額縁を見比べる(モック用)</p>
       <div class="pills wrap" role="group" aria-label="額縁">
         <button type="button" class="pill" data-fo="" aria-pressed="${!state.frameOverride}">作品ごと</button>
         ${FRAMES.map((f) => `<button type="button" class="pill" data-fo="${f.id}" aria-pressed="${state.frameOverride === f.id}">${f.name}</button>`).join("")}
       </div>
     </section>`;
-  bindChildPills(viewGallery); bindGrid("gallery");
+  bindChildPills(viewGallery); bindGrid(isKeep ? "keep" : "room"); bindMockBar(viewGallery);
   $app.querySelectorAll("[data-room]").forEach((b) => b.onclick = () => { state.room = b.dataset.room; viewGallery(); });
   $app.querySelectorAll("[data-fo]").forEach((b) => b.onclick = () => { state.frameOverride = b.dataset.fo || null; viewGallery(); });
 }
 
+// ---------- 常設展 ----------
 function viewFeatured() {
-  const child = childOf(state.child); const list = listFor("featured");
-  $sub.innerHTML = `<p>⭐ ${esc(child.name)}の常設展</p>`;
+  const ok = signedIn() && hasChildren();
+  const child = childOf(state.child);
+  header(`<p>⭐ ${ok ? `${esc(child.name)}の常設展` : "常設展"}</p>`);
+  if (!signedIn()) { $app.innerHTML = signInPrompt("常設展を見るには、ログインしてください。") + mockBar(); bindModeLinks(viewFeatured); bindMockBar(viewFeatured); return; }
+  if (!hasChildren()) { $app.innerHTML = noChildBox(false) + mockBar(); bindMockBar(viewFeatured); return; }
   $app.innerHTML = `
     ${childPills()}
-    <p class="muted" style="padding:0 2px">お気に入りの作品を、年度を問わず集めた部屋です。作品の詳細で「常設展に飾る」をオンにすると、ここに並びます。</p>
-    ${gridHTML(list, child)}`;
-  bindChildPills(viewFeatured); bindGrid("featured");
+    ${offlineAlert()}
+    <p class="muted" style="padding:0 2px">お気に入りの作品を、年度を問わず集めた部屋です。収蔵するときに「常設展に飾る」をオンにすると、ここに並びます。</p>
+    ${gridHTML(listFor("featured"), child, "常設展に飾った作品は、まだありません。")}
+    ${mockBar()}`;
+  bindChildPills(viewFeatured); bindGrid("featured"); bindMockBar(viewFeatured);
 }
 
+// ---------- 作品の詳細 ----------
+const pillsHTML = (items, current, attr) => items.map(([v, n]) => `<button type="button" class="pill" ${attr}="${esc(v)}" aria-pressed="${v === current}">${esc(n)}</button>`).join("");
 function viewWork() {
-  let w = state.works.find((x) => x.id === state.workId) || state.works[0];
-  state.workId = w.id; state.child = w.child;
-  const from = state.from || "gallery";
+  const w = state.works.find((x) => x.id === state.workId);
+  const from = state.from || "room";
+  const backTo = from === "featured" ? "featured" : "gallery";
+  if (!w) { backHeader("作品", () => { location.hash = backTo; }); $app.innerHTML = `<p class="empty">作品が見つかりませんでした。</p>`; return; }
+  state.child = w.child;
   let list = listFor(from);
-  if (!list.includes(w)) { state.room = String(fiscalYear(w.date)); list = listFor("gallery"); }
+  if (!list.includes(w)) { state.room = String(fiscalYear(w.date)); list = listFor("room"); }
   const i = list.indexOf(w); const child = childOf(w.child);
-  $sub.innerHTML = `<button type="button" class="back" id="back">← もどる</button><p>${esc(w.title || "無題")}</p>`;
-  $sub.querySelector("#back").onclick = () => { location.hash = from; };
+  const prev = list[i - 1], next = list[i + 1];
+  const title = w.title || "無題";
+  const ed = state.editingWork && state.editingWork.id === w.id ? state.editingWork : null;
+  backHeader(title, () => { state.editingWork = null; location.hash = backTo; });
   $app.innerHTML = `
-    <div class="showcase big">${frameHTML(w, `--maxw:${w.w >= w.h ? 400 : 290}px`)}</div>
-    <div class="pager"><button type="button" id="prev" ${i <= 0 ? "disabled" : ""}>← 前の作品</button><span>${i + 1} / ${list.length}</span><button type="button" id="next" ${i >= list.length - 1 ? "disabled" : ""}>次の作品 →</button></div>
+    <div class="showcase big" id="stage">${frameHTML(w, `--maxw:${w.w >= w.h ? 400 : 290}px`)}</div>
+    ${list.length > 1 ? `<div class="pager"><button type="button" id="prev" ${prev ? "" : "disabled"}>← 前の作品</button><span>${i + 1} / ${list.length}</span><button type="button" id="next" ${next ? "" : "disabled"}>次の作品 →</button></div>` : ""}
+    ${ed ? `
+    <section class="card" style="display:grid;gap:12px">
+      <h2 style="font-size:15px">情報を直す</h2>
+      ${CHILDREN.length > 1 ? `<div class="field"><span>作者</span><div class="pills wrap" role="group" aria-label="作者">${pillsHTML(CHILDREN.map((c) => [c.id, c.name]), ed.child, "data-ec")}</div></div>` : ""}
+      <label class="field"><span>制作日</span><input type="date" id="e-date" value="${ed.date}" max="${today}"></label>
+      <label class="field"><span>タイトル</span><input type="text" id="e-title" maxlength="50" value="${esc(ed.title)}" placeholder="無題"></label>
+      <div class="field"><span>種類</span><div class="pills wrap" role="group" aria-label="種類">${pillsHTML(KINDS.map((k) => [k, k]), ed.kind, "data-ek")}</div></div>
+      <label class="field"><span>ひとことメモ</span><textarea id="e-memo" maxlength="200">${esc(ed.memo)}</textarea></label>
+      <div class="row"><button type="button" class="btn-small" id="e-save" style="flex:1">保存</button><button type="button" class="btn-ghost" id="e-cancel">キャンセル</button></div>
+    </section>` : `
     <section class="card caption">
-      <p class="t">『${esc(w.title || "無題")}』</p>
+      <p class="t">『${esc(title)}』</p>
       <dl>
         <dt>作者</dt><dd>${esc(child.name)}${child.birth ? `(${ageText(child, w.date)})` : ""}</dd>
         <dt>制作日</dt><dd>${fmtDate(w.date)}</dd>
@@ -640,137 +754,265 @@ function viewWork() {
         <dt>部屋</dt><dd>${esc(roomName(child.birth, fiscalYear(w.date)))}</dd>
       </dl>
       ${w.memo ? `<p class="memo">${esc(w.memo)}</p>` : ""}
-    </section>
+    </section>`}
     <section class="card setting">
       <div><div class="lbl">額縁</div>
         <div class="pills wrap" role="group" aria-label="額縁">
-          <button type="button" class="pill" data-frame="auto" aria-pressed="${w.frame === "auto"}">自動(${FRAMES.find((f) => f.id === autoFrame(w.kind)).name})</button>
-          ${FRAMES.map((f) => `<button type="button" class="pill" data-frame="${f.id}" aria-pressed="${w.frame === f.id}">${f.name}</button>`).join("")}
+          ${pillsHTML([["auto", `自動(${frameName(autoFrame(w.kind))})`], ...FRAMES.map((f) => [f.id, f.name])], w.frame, "data-frame")}
         </div>
       </div>
       <label class="switch"><span>常設展に飾る<small>お気に入りの部屋に並べます</small></span><input type="checkbox" id="d-featured" ${w.featured ? "checked" : ""}></label>
       <label class="switch"><span>実物保管<small>実物も手元に残している印</small></span><input type="checkbox" id="d-keep" ${w.keep ? "checked" : ""}></label>
     </section>
-    <div class="row"><button type="button" class="btn-sub" id="edit">✏️ 情報を直す</button></div>
-    <button type="button" class="danger" id="del">この作品を削除する</button>`;
-  const go = (d) => { const n = list[i + d]; if (n) { state.workId = n.id; viewWork(); } };
-  $app.querySelector("#prev").onclick = () => go(-1);
-  $app.querySelector("#next").onclick = () => go(1);
+    ${ed ? "" : `<button type="button" class="btn-sub" id="edit">✏️ 情報を直す</button>`}
+    <button type="button" class="danger" id="del">この作品を削除する</button>
+    <button type="button" class="link center" id="backlink">${from === "featured" ? "常設展へもどる" : "美術館へもどる"}</button>`;
+  const go = (n) => { if (n) { state.workId = n.id; state.editingWork = null; viewWork(); } };
+  $app.querySelector("#prev")?.addEventListener("click", () => go(prev));
+  $app.querySelector("#next")?.addEventListener("click", () => go(next));
+  // 左右にスワイプしても前後の作品へ移れる
+  const stage = $app.querySelector("#stage"); let sx = null;
+  stage.addEventListener("touchstart", (e) => { sx = e.touches[0]?.clientX ?? null; }, { passive: true });
+  stage.addEventListener("touchend", (e) => { const ex = e.changedTouches[0]?.clientX; if (sx === null || ex === undefined) return; if (ex - sx > 50) go(prev); else if (sx - ex > 50) go(next); sx = null; });
   $app.querySelectorAll("[data-frame]").forEach((b) => b.onclick = () => { w.frame = b.dataset.frame; state.frameOverride = null; viewWork(); });
   $app.querySelector("#d-featured").onchange = (e) => { w.featured = e.target.checked; };
   $app.querySelector("#d-keep").onchange = (e) => { w.keep = e.target.checked; };
-  $app.querySelector("#edit").onclick = (e) => { e.target.textContent = "(モックでは編集できません)"; };
-  $app.querySelector("#del").onclick = (e) => { e.target.textContent = "(実際は確認のあとで削除します)"; };
+  $app.querySelector("#backlink").onclick = () => { state.editingWork = null; location.hash = backTo; };
+  $app.querySelector("#edit")?.addEventListener("click", () => { state.editingWork = { id: w.id, child: w.child, date: w.date, title: w.title, kind: w.kind, memo: w.memo }; viewWork(); });
+  if (ed) {
+    const sync = () => { ed.title = $app.querySelector("#e-title").value; ed.memo = $app.querySelector("#e-memo").value; ed.date = $app.querySelector("#e-date").value; };
+    $app.querySelectorAll("[data-ec]").forEach((b) => b.onclick = () => { sync(); ed.child = b.dataset.ec; viewWork(); });
+    $app.querySelectorAll("[data-ek]").forEach((b) => b.onclick = () => { sync(); ed.kind = b.dataset.ek; viewWork(); });
+    $app.querySelector("#e-cancel").onclick = () => { state.editingWork = null; viewWork(); };
+    $app.querySelector("#e-save").onclick = () => {
+      sync(); if (!ed.date) return;
+      Object.assign(w, { child: ed.child, date: ed.date, title: ed.title.trim(), kind: ed.kind, memo: ed.memo.trim() });
+      state.editingWork = null; viewWork();
+    };
+  }
+  $app.querySelector("#del").onclick = () => confirmDialog(`『${title}』を削除しますか？写真も消え、元に戻せません。`, "削除する", () => {
+    // 消した作品の次(無ければ前)へ移る。どちらも無ければ一覧へ戻る。
+    state.works = state.works.filter((x) => x !== w);
+    const target = next ?? prev;
+    if (target) { state.workId = target.id; viewWork(); } else location.hash = backTo;
+  });
 }
 
+// ---------- 共有 ----------
 function viewGroup() {
-  $sub.innerHTML = `<p>家族で共有</p>`;
+  header(`<p>家族との共有</p>`);
+  if (!signedIn()) { $app.innerHTML = signInPrompt("お子さまの登録と、家族との共有には、ログインが必要です。") + mockBar(); bindModeLinks(viewGroup); bindMockBar(viewGroup); return; }
+  const kids = hasChildren() ? CHILDREN : [];
+  const ec = state.editingChild;
   $app.innerHTML = `
-    <section class="card">
-      <h2>わが家</h2>
-      <p class="muted" style="margin-bottom:8px">同じ家族のメンバーは、同じ美術館を見て、作品を収蔵できます。あさノート・よるノートと同じ家族です。</p>
-      <div class="member"><span class="avatar">ま</span>まま(あなた)</div>
-      <div class="member"><span class="avatar">ぱ</span>ぱぱ</div>
+    <p class="note">家族でグループに入ると、同じ美術館を見て、どちらでも作品を収蔵できます。グループは、あさノート・よるノートと共通です。</p>
+    ${state.groupError ? `<p class="alert" role="alert">${esc(state.groupError)}</p>` : ""}
+    <section class="soft">
+      <h2>お子さま</h2>
+      <p class="note">お子さまごとに美術館ができます。誕生日を入れると、作品を作ったときの年齢と学年(年中の部屋・1年生の部屋など)がわかります。お子さまは、あさノート・よるノートと共通です。</p>
+      ${kids.length ? `<ul>${kids.map((c) => ec && ec.id === c.id ? `
+        <li><div class="edit">
+          <label>名前<input id="c-name" maxlength="20" value="${esc(ec.name)}"></label>
+          <label>誕生日<em>任意。年齢と学年の表示に使います</em><input type="date" id="c-birth" max="${today}" value="${ec.birth}"></label>
+          <label>館の名前<em>任意。空なら「${esc((ec.name.trim() || c.name) + "ちゃん美術館")}」</em><input id="c-museum" maxlength="30" value="${esc(ec.museum)}" placeholder="${esc((ec.name.trim() || c.name) + "ちゃん美術館")}"></label>
+          <div class="row"><button type="button" class="btn-small" id="c-save" style="flex:1">保存</button><button type="button" class="btn-ghost" id="c-cancel">キャンセル</button></div>
+        </div></li>` : `
+        <li><div class="grow"><b style="font-size:14px">${esc(c.name)}</b><small>${esc(museumOf(c))}${c.birth ? ` ・ いま${ageText(c, today)}` : " ・ 誕生日は未設定"}</small></div>
+          <button type="button" class="mini" data-edit-child="${c.id}">直す</button>
+          ${c.mine ? `<button type="button" class="mini del" data-del-child="${c.id}">削除</button>` : ""}</li>`).join("")}</ul>` : ""}
+      <div class="row"><input aria-label="追加するお子さまの名前" placeholder="お子さまの名前" maxlength="20" style="flex:1"><button type="button" class="btn-small" style="flex:none">＋追加</button></div>
     </section>
-    <section class="card">
-      <h2>子ども</h2>
-      ${CHILDREN.map((c) => `<div class="member"><span class="avatar">${esc(c.name[0])}</span><div style="flex:1">${esc(c.name)}<br><small class="muted">${fmtDate(c.birth)}生まれ ・ ${esc(c.museum)}</small></div></div>`).join("")}
+    <section class="soft">
+      <h2>メンバー</h2>
+      <ul><li>mama@example.com<span class="you">あなた</span></li><li>papa@example.com</li></ul>
     </section>
-    <button type="button" class="btn-sub">招待コードを発行する</button>`;
+    <section class="soft">
+      <h2>招待コード</h2>
+      ${state.invite ? `<p class="code">${state.invite}</p><p class="note">24時間以内に入力すると参加できます(1回のみ使用可)。</p>
+        <div class="row"><button type="button" class="btn-small">共有する</button><button type="button" class="btn-sub" id="reissue" style="padding:10px">新しく発行する</button></div>`
+        : `<button type="button" class="btn-small" id="issue" style="padding:12px">招待コードを発行する</button>`}
+    </section>
+    <button type="button" class="leave" id="leave">グループを抜ける</button>
+    <section class="soft" style="gap:8px">
+      <h2>ログアウト</h2>
+      <p class="note">収蔵した作品はサーバーに残ります。この端末に残っている入力途中の作品は消えます。</p>
+      <button type="button" class="btn-sub" style="justify-self:start;width:auto;padding:8px 16px" data-mode-set="signedout">ログアウトする</button>
+    </section>
+    <section class="soft" style="gap:8px">
+      <h2>退会</h2>
+      ${state.showDelete ? `
+        <p style="margin:0;color:#dc2626;font-weight:600;font-size:14px">退会すると、次のものがすべて削除され、元に戻せません。</p>
+        <ul style="display:block;list-style:disc;padding-left:20px;font-size:12px">
+          <li style="display:list-item;background:none;padding:0">さくひんノートの作品(写真を含む)と、<b>あさノート・よるノートの記録(写真を含む)</b>。同じアカウントなので、すべて消えます</li>
+          <li style="display:list-item;background:none;padding:0">あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</li>
+          <li style="display:list-item;background:none;padding:0">通知の設定と、ログインのためのアカウント</li>
+        </ul>
+        <p class="note">(モックでは退会できません)</p>`
+        : `<button type="button" class="mini" style="justify-self:start;padding:0" id="show-delete">退会する(アカウントと記録をすべて削除)</button>`}
+    </section>
+    ${mockBar()}`;
+  bindModeLinks(viewGroup); bindMockBar(viewGroup);
+  $app.querySelectorAll("[data-edit-child]").forEach((b) => b.onclick = () => { const c = childOf(b.dataset.editChild); state.groupError = null; state.editingChild = { id: c.id, name: c.name, birth: c.birth || "", museum: c.museum }; viewGroup(); });
+  $app.querySelectorAll("[data-del-child]").forEach((b) => b.onclick = () => {
+    const c = childOf(b.dataset.delChild);
+    confirmDialog(`${c.name}さんを削除しますか？あさノート・よるノートからも削除されます(記録は残りますが、お子さまの割り当ては外れます)。`, "削除する", () => {
+      // 作品があるお子さまは、サーバー(DB のトリガー)が削除を止める
+      state.groupError = state.works.some((w) => w.child === c.id) ? CHILD_HAS_WORKS : null; viewGroup();
+    });
+  });
+  if (ec) {
+    $app.querySelector("#c-name").oninput = (e) => { ec.name = e.target.value; };
+    $app.querySelector("#c-cancel").onclick = () => { state.editingChild = null; viewGroup(); };
+    $app.querySelector("#c-save").onclick = () => {
+      const c = childOf(ec.id); const name = $app.querySelector("#c-name").value.trim(); if (!name) return;
+      Object.assign(c, { name, birth: $app.querySelector("#c-birth").value, museum: $app.querySelector("#c-museum").value.trim() });
+      state.editingChild = null; viewGroup();
+    };
+  }
+  const issue = () => { state.invite = String(Math.floor(100000 + Math.random() * 900000)); viewGroup(); };
+  $app.querySelector("#issue")?.addEventListener("click", issue);
+  $app.querySelector("#reissue")?.addEventListener("click", issue);
+  $app.querySelector("#leave").onclick = () => confirmDialog("グループを抜けますか？家族の美術館が見えなくなり、あさノート・よるノートでもグループから抜けます。この操作は取り消せません。", "抜ける", () => {});
+  $app.querySelector("#show-delete")?.addEventListener("click", () => { state.showDelete = true; viewGroup(); });
 }
 
 // ---------- 収蔵 ----------
-const today = "2026-11-28";
+const today = "2026-11-29";
 const stepsBar = (n) => `<div class="steps" aria-label="ステップ ${n} / 3">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
 function collectHeader(label, onBack) {
-  $sub.innerHTML = onBack ? `<button type="button" class="back" id="back">← もどる</button><p>${label}</p>` : `<p>${label}</p>`;
-  if (onBack) $sub.querySelector("#back").onclick = onBack;
+  if (onBack) backHeader(label, onBack); else header(`<p>${esc(label)}</p>`);
+}
+const flash = () => { const c = state.collect; return `${c.error ? `<p class="alert" role="alert">${esc(c.error)}</p>` : ""}${c.busy ? `<p class="status" role="status">${esc(c.busy)}</p>` : ""}`; };
+function resetCollect(keepValues) {
+  Object.assign(state.collect, { step: 1, src: null, pts: null, corrected: null, form: null, saved: null, previewUrl: null, keepValues, error: null, busy: null });
+}
+/** 作品の情報の画面のまま離れたら、入力途中の作品として残す(実際のアプリは端末の IndexedDB に残す) */
+function keepDraftIfLeaving() {
+  const c = state.collect;
+  if (c.step === 3 && c.form) { state.draft = { form: { ...c.form }, canvas: c.corrected, noCorrect: c.noCorrect }; resetCollect(c.keepValues); }
 }
 function viewCollect() {
+  if (!signedIn()) { collectHeader("作品を収蔵する"); $app.innerHTML = signInPrompt("作品を収蔵するには、ログインしてください。") + mockBar(); bindModeLinks(viewCollect); bindMockBar(viewCollect); return; }
+  if (!hasChildren()) { collectHeader("作品を収蔵する"); $app.innerHTML = noChildBox(false) + mockBar(); bindMockBar(viewCollect); return; }
   const c = state.collect;
   if (c.step === 1) return collectPick();
   if (c.step === 2) return collectCrop();
   if (c.step === 3) return collectForm();
   return collectDone();
 }
+function initialPts(W, H) { const m = .08; return [[W * m, H * m], [W * (1 - m), H * m], [W * (1 - m), H * (1 - m)], [W * m, H * (1 - m)]]; }
 function loadSource(canvas) {
-  const c = state.collect; c.src = canvas; c.noCorrect = false;
-  const W = canvas.width, H = canvas.height, m = .08;
-  c.pts = [[W * m, H * m], [W * (1 - m), H * m], [W * (1 - m), H * (1 - m)], [W * m, H * (1 - m)]];
+  const c = state.collect; c.src = canvas; c.noCorrect = false; c.error = null; c.busy = null;
+  c.pts = initialPts(canvas.width, canvas.height);
   c.step = 2; viewCollect();
 }
+/** 4点が左上・右上・右下・左下の順に、交差せずに並んでいるか */
+function isValidQuad(q) {
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], d = q[(i + 2) % 4];
+    const cross = (b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]);
+    if (Math.abs(cross) < 1e-6) return false;
+    const s = Math.sign(cross); if (sign && s !== sign) return false; sign = s;
+  }
+  return sign > 0;
+}
 function collectPick() {
-  const c = state.collect;
+  const c = state.collect; const d = state.draft;
   collectHeader(c.keepValues ? "続けて収蔵する" : "作品を収蔵する");
   $app.innerHTML = `<div class="enter" style="display:grid;gap:12px">
     ${stepsBar(1)}
-    <p class="muted">${c.keepValues ? "作者・制作日・種類は、前の作品と同じにします。" : "持ち帰った作品を写真に撮って、美術館に飾りましょう。"}</p>
-    <label class="choice" for="file"><input type="file" id="file" accept="image/*"><span class="ico" aria-hidden="true">📷</span><span><b>撮影する・写真を選ぶ</b><small>手元の写真で試せます(送信はしません)</small></span></label>
-    <button type="button" class="choice" id="sample"><span class="ico" aria-hidden="true">🖼️</span><span><b>サンプルの写真で試す</b><small>机に置いた絵を、ななめから撮った写真</small></span></button>
+    ${flash()}
+    ${d ? `<section class="draft">
+      <b>入力途中の作品があります</b>
+      <p class="note" style="margin:0">${esc(d.form.title.trim() || "無題")} ・ ${d.form.date.replace(/-/g, "/")} の作品。続きから収蔵できます。</p>
+      <div class="row"><button type="button" class="btn-small" id="resume" style="flex:1">続きから収蔵する</button><button type="button" class="btn-ghost" id="discard">破棄する</button></div>
+    </section>` : ""}
+    <p class="muted" style="font-size:14px">${c.keepValues ? "作者・制作日・種類は、前の作品と同じにします。" : "持ち帰った作品を写真に撮って、美術館に飾りましょう。"}</p>
+    <label class="choice" for="camera"><input type="file" id="camera" accept="image/*" capture="environment"><span class="ico" aria-hidden="true">📷</span><span><b>撮影する</b><small>作品を平らな場所に置いて、真上から撮るときれいです</small></span></label>
+    <label class="choice" for="library"><input type="file" id="library" accept="image/*"><span class="ico" aria-hidden="true">🖼️</span><span><b>写真から選ぶ</b><small>撮っておいた写真を使います</small></span></label>
+    <button type="button" class="choice mockbar" id="sample"><span class="ico" aria-hidden="true">🧪</span><span><b>サンプルの写真で試す(モック用)</b><small>机に置いた絵を、ななめから撮った写真</small></span></button>
+    <p class="note">写真は、位置情報などの撮影情報を取り除き、長い辺 1600px の JPEG にしてから保存します。</p>
   </div>`;
+  $app.querySelector("#resume")?.addEventListener("click", () => {
+    const canvas = d.canvas || render(ART[d.art[0]], d.art[1]);
+    Object.assign(c, { corrected: canvas, noCorrect: d.noCorrect, form: { ...d.form }, previewUrl: null, step: 3, error: null });
+    state.draft = null; viewCollect();
+  });
+  $app.querySelector("#discard")?.addEventListener("click", () => { state.draft = null; collectPick(); });
   $app.querySelector("#sample").onclick = () => {
     const [name, size] = SAMPLES[c.sampleIdx % SAMPLES.length]; c.sampleIdx++;
-    const btn = $app.querySelector("#sample"); btn.disabled = true; btn.querySelector("b").textContent = "写真を用意しています…";
+    c.busy = "写真を読み込んでいます…"; c.error = null; collectPick();
     setTimeout(() => loadSource(fakePhoto(render(ART[name], size))), 30);
   };
-  $app.querySelector("#file").onchange = (e) => {
+  const onFile = (e) => {
     const f = e.target.files?.[0]; if (!f) return;
+    c.busy = "写真を読み込んでいます…"; c.error = null; collectPick();
     const img = new Image(); const url = URL.createObjectURL(f);
     img.onload = () => { const s = Math.min(1, 1200 / Math.max(img.width, img.height)); const cv = makeCanvas(Math.round(img.width * s), Math.round(img.height * s)); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); loadSource(cv); };
-    img.onerror = () => { URL.revokeObjectURL(url); const p = document.createElement("p"); p.className = "muted"; p.style.color = "var(--holiday)"; p.textContent = "この写真は読み込めませんでした。別の写真を選んでください。"; $app.firstElementChild.append(p); };
+    img.onerror = () => { URL.revokeObjectURL(url); c.busy = null; c.error = "この写真は読み込めませんでした。別の写真を選んでください。"; collectPick(); };
     img.src = url;
   };
+  $app.querySelector("#camera").onchange = onFile;
+  $app.querySelector("#library").onchange = onFile;
 }
 
 function collectCrop() {
   const c = state.collect;
-  collectHeader("四隅を合わせる", () => { c.step = 1; viewCollect(); });
+  collectHeader("四隅を合わせる", () => { c.step = 1; c.error = null; viewCollect(); });
   $app.innerHTML = `<div class="enter" style="display:grid;gap:12px">
     ${stepsBar(2)}
-    <p class="muted">4つの点を、作品の角に合わせてください。ななめに撮った写真も、まっすぐに直ります。</p>
-    <div class="cropper" id="cropper"><canvas class="src" id="srcCanvas"></canvas><svg aria-hidden="true"><polygon id="poly" fill="rgba(61,140,92,.14)" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"></polygon></svg></div>
+    ${flash()}
+    <p class="muted" style="font-size:14px">4つの点を、作品の角に合わせてください。ななめに撮った写真も、まっすぐに直ります。</p>
+    <div class="cropper" id="cropper"><canvas class="src" id="srcCanvas" style="max-height:60vh"></canvas><svg aria-hidden="true"><polygon id="poly" fill="rgba(61,140,92,.15)" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"></polygon></svg></div>
     <div class="tools"><button type="button" id="rot">↻ 90°回す</button><button type="button" id="reset">点を元に戻す</button><button type="button" id="skip">補正しない(立体の作品)</button></div>
     <button type="button" class="btn-main" id="apply">この形で直す</button>
   </div>`;
   const cv = $app.querySelector("#srcCanvas"); cv.width = c.src.width; cv.height = c.src.height; cv.getContext("2d").drawImage(c.src, 0, 0);
   const box = $app.querySelector("#cropper"); const poly = $app.querySelector("#poly"); const svg = box.querySelector("svg");
   svg.setAttribute("viewBox", `0 0 ${c.src.width} ${c.src.height}`); svg.setAttribute("preserveAspectRatio", "none");
-  const handles = c.pts.map((_, i) => { const h = document.createElement("button"); h.type = "button"; h.className = "handle"; h.setAttribute("aria-label", ["左上", "右上", "右下", "左下"][i] + "の角"); box.append(h); return h; });
+  const handles = c.pts.map((_, i) => { const h = document.createElement("button"); h.type = "button"; h.className = "handle"; h.setAttribute("aria-label", ["左上", "右上", "右下", "左下"][i] + "の角(矢印キーで動かせます)"); box.append(h); return h; });
   const loupe = makeCanvas(224, 224); loupe.className = "loupe"; loupe.hidden = true; box.append(loupe);
-  const scale = () => cv.getBoundingClientRect().width / c.src.width;
+  const scale = () => cv.getBoundingClientRect().width / c.src.width || 1;
   function place() {
     const s = scale(); handles.forEach((h, i) => { h.style.left = c.pts[i][0] * s + "px"; h.style.top = c.pts[i][1] * s + "px"; });
-    poly.setAttribute("points", c.pts.map((p) => p.join(",")).join(" ")); poly.setAttribute("stroke-width", String(2 / s));
+    poly.setAttribute("points", c.pts.map((p) => p.join(",")).join(" ")); poly.setAttribute("stroke-width", String(2 / s)); poly.setAttribute("stroke-dasharray", `${6 / s} ${4 / s}`);
   }
   function drawLoupe(i) {
-    const s = scale(); const [x, y] = c.pts[i]; const half = 112 / 3 / s;
+    const s = scale(); const [x, y] = c.pts[i]; const half = 112 / 3 / 2 / s;
     const g = loupe.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 224, 224);
     g.drawImage(c.src, x - half, y - half, half * 2, half * 2, 0, 0, 224, 224);
     g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(112, 90); g.lineTo(112, 134); g.moveTo(90, 112); g.lineTo(134, 112); g.stroke();
-    const bw = box.getBoundingClientRect().width; let lx = x * s - 56, ly = y * s - 140; if (ly < 0) ly = y * s + 36; lx = Math.max(0, Math.min(bw - 112, lx));
+    const bw = c.src.width * s; let lx = x * s - 56, ly = y * s - 112 - 28; if (ly < 0) ly = y * s + 28; lx = Math.max(0, Math.min(bw - 112, lx));
     loupe.style.left = lx + "px"; loupe.style.top = ly + "px";
   }
+  const clamp = (p) => [Math.max(0, Math.min(c.src.width, p[0])), Math.max(0, Math.min(c.src.height, p[1]))];
   handles.forEach((h, i) => {
     h.addEventListener("pointerdown", (e) => {
       e.preventDefault(); h.setPointerCapture(e.pointerId); loupe.hidden = false; drawLoupe(i);
-      const move = (ev) => { const r = cv.getBoundingClientRect(); const s = scale(); c.pts[i] = [Math.max(0, Math.min(c.src.width, (ev.clientX - r.left) / s)), Math.max(0, Math.min(c.src.height, (ev.clientY - r.top) / s))]; place(); drawLoupe(i); };
+      const move = (ev) => { const r = cv.getBoundingClientRect(); const s = scale(); c.pts[i] = clamp([(ev.clientX - r.left) / s, (ev.clientY - r.top) / s]); place(); drawLoupe(i); };
       const up = () => { h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); loupe.hidden = true; };
       h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
     });
-    h.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key]; if (d) { e.preventDefault(); c.pts[i] = [c.pts[i][0] + d[0], c.pts[i][1] + d[1]]; place(); } });
+    h.addEventListener("keydown", (e) => { const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key]; if (d) { e.preventDefault(); const s = scale(); c.pts[i] = clamp([c.pts[i][0] + d[0] / s, c.pts[i][1] + d[1] / s]); place(); } });
   });
   place(); new ResizeObserver(place).observe(cv);
   $app.querySelector("#rot").onclick = () => { const s = c.src; const r = makeCanvas(s.height, s.width); const g = r.getContext("2d"); g.translate(r.width, 0); g.rotate(Math.PI / 2); g.drawImage(s, 0, 0); loadSource(r); };
-  $app.querySelector("#reset").onclick = () => loadSource(c.src);
-  $app.querySelector("#skip").onclick = () => { c.corrected = c.src; c.noCorrect = true; c.step = 3; viewCollect(); };
-  $app.querySelector("#apply").onclick = (e) => {
-    e.target.disabled = true; e.target.textContent = "直しています…";
+  $app.querySelector("#reset").onclick = () => { c.pts = initialPts(c.src.width, c.src.height); place(); };
+  const finish = (useCorrection) => {
+    if (useCorrection && !isValidQuad(c.pts)) { c.error = "4つの点が交差しています。左上・右上・右下・左下の順に、作品の角へ合わせてください。"; collectCrop(); return; }
+    c.error = null; c.busy = "写真を直しています…"; collectCrop();
     setTimeout(() => {
-      const p = c.pts, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const w = (d(p[0], p[1]) + d(p[3], p[2])) / 2, h = (d(p[0], p[3]) + d(p[1], p[2])) / 2; const s = Math.min(1, 900 / Math.max(w, h));
-      c.corrected = warpToRect(c.src, p, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); c.noCorrect = false; c.step = 3; viewCollect();
+      if (useCorrection) {
+        const p = c.pts, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const w = (d(p[0], p[1]) + d(p[3], p[2])) / 2, h = (d(p[0], p[3]) + d(p[1], p[2])) / 2; const s = Math.min(1, 900 / Math.max(w, h));
+        c.corrected = warpToRect(c.src, p, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+      } else c.corrected = c.src;
+      c.noCorrect = !useCorrection; c.previewUrl = null; c.busy = null; c.step = 3; viewCollect();
     }, 30);
   };
+  $app.querySelector("#skip").onclick = () => finish(false);
+  $app.querySelector("#apply").onclick = () => finish(true);
 }
 
 function collectForm() {
@@ -779,37 +1021,42 @@ function collectForm() {
   if (!c.previewUrl) c.previewUrl = c.corrected.toDataURL("image/jpeg", .86);
   const preview = { w: c.corrected.width, h: c.corrected.height, src: c.previewUrl, title: f.title, kind: f.kind, frame: f.frame, hue: 140 };
   const child = childOf(f.child);
-  collectHeader("作品の情報", () => { c.step = 2; c.previewUrl = null; viewCollect(); });
-  $app.innerHTML = `<div style="display:grid;gap:14px">
+  collectHeader("作品の情報", () => { if (!c.src) { c.step = 1; viewCollect(); return; } c.step = 2; c.previewUrl = null; viewCollect(); });
+  $app.innerHTML = `<div style="display:grid;gap:12px">
     ${stepsBar(3)}
+    ${flash()}
     <div class="showcase big">${frameHTML(preview, `--maxw:${preview.w >= preview.h ? 300 : 210}px`)}</div>
-    ${CHILDREN.length > 1 ? `<div class="field"><span>作者</span><div class="pills" role="group" aria-label="作者">${CHILDREN.map((x) => `<button type="button" class="pill" data-fc="${x.id}" aria-pressed="${x.id === f.child}">${esc(x.name)}</button>`).join("")}</div></div>` : ""}
-    <label class="field"><span>制作日</span><input type="date" id="f-date" value="${f.date}" max="${today}"><span class="age">${child.birth ? `${ageText(child, f.date)}のとき ・ ${roomName(child.birth, fiscalYear(f.date))}に飾ります` : ""}</span></label>
+    ${CHILDREN.length > 1 ? `<div class="field"><span>作者</span><div class="pills wrap" role="group" aria-label="作者">${pillsHTML(CHILDREN.map((x) => [x.id, x.name]), f.child, "data-fc")}</div></div>` : ""}
+    <label class="field"><span>制作日</span><input type="date" id="f-date" value="${f.date}" max="${today}"><span class="age">${child.birth && f.date ? `${ageText(child, f.date)}のとき ・ ${esc(museumOf(child))}の${roomName(child.birth, fiscalYear(f.date))}に飾ります` : ""}</span></label>
     <label class="field"><span>タイトル<em>任意</em></span><input type="text" id="f-title" maxlength="50" value="${esc(f.title)}" placeholder="例: ママとうさぎ"></label>
-    <div class="field"><span>種類</span><div class="pills wrap" role="group" aria-label="種類">${KINDS.map((k) => `<button type="button" class="pill" data-kind="${k}" aria-pressed="${k === f.kind}">${k}</button>`).join("")}</div></div>
+    <div class="field"><span>種類</span><div class="pills wrap" role="group" aria-label="種類">${pillsHTML(KINDS.map((k) => [k, k]), f.kind, "data-kind")}</div></div>
     <label class="field"><span>ひとことメモ<em>任意</em></span><textarea id="f-memo" maxlength="200" placeholder="例: うさぎがママをおむかえにきたところ">${esc(f.memo)}</textarea></label>
-    <div class="field"><span>額縁</span><div class="pills wrap" role="group" aria-label="額縁"><button type="button" class="pill" data-ff="auto" aria-pressed="${f.frame === "auto"}">自動(${FRAMES.find((x) => x.id === autoFrame(f.kind)).name})</button>${FRAMES.map((x) => `<button type="button" class="pill" data-ff="${x.id}" aria-pressed="${f.frame === x.id}">${x.name}</button>`).join("")}</div></div>
+    <div class="field"><span>額縁</span><div class="pills wrap" role="group" aria-label="額縁">${pillsHTML([["auto", `自動(${frameName(autoFrame(f.kind))})`], ...FRAMES.map((x) => [x.id, x.name])], f.frame, "data-ff")}</div></div>
     <section class="card setting">
       <label class="switch"><span>常設展に飾る<small>お気に入りの部屋に並べます</small></span><input type="checkbox" id="f-featured" ${f.featured ? "checked" : ""}></label>
       <label class="switch"><span>実物保管<small>実物も手元に残す作品</small></span><input type="checkbox" id="f-keep" ${f.keep ? "checked" : ""}></label>
     </section>
     <div class="sticky-cta"><button type="button" class="btn-main" id="save">収蔵する</button></div>
+    ${c.noCorrect ? `<p class="note">補正していない写真を、そのまま額に入れて収蔵します。</p>` : ""}
   </div>`;
   const rerender = () => { const y = window.scrollY; collectForm(); window.scrollTo(0, y); };
   const sync = () => { f.title = $app.querySelector("#f-title").value; f.memo = $app.querySelector("#f-memo").value; };
   $app.querySelectorAll("[data-fc]").forEach((b) => b.onclick = () => { sync(); f.child = b.dataset.fc; rerender(); });
-  $app.querySelector("#f-date").onchange = (e) => { sync(); if (e.target.value) f.date = e.target.value; rerender(); };
+  $app.querySelector("#f-date").onchange = (e) => { sync(); f.date = e.target.value; rerender(); };
   $app.querySelector("#f-title").oninput = sync; $app.querySelector("#f-memo").oninput = sync;
   $app.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { sync(); f.kind = b.dataset.kind; rerender(); });
   $app.querySelectorAll("[data-ff]").forEach((b) => b.onclick = () => { sync(); f.frame = b.dataset.ff; rerender(); });
   $app.querySelector("#f-featured").onchange = (e) => { f.featured = e.target.checked; };
   $app.querySelector("#f-keep").onchange = (e) => { f.keep = e.target.checked; };
   $app.querySelector("#save").onclick = (e) => {
-    sync(); e.target.disabled = true; e.target.textContent = "保存しています…";
-    // 実際のアプリでは、サーバーへの保存の成功を確かめてから完了の案内を出す(SPEC §5.6)
+    sync();
+    if (!f.date) { c.error = "制作日を入れてください"; rerender(); return; }
+    if (offline()) { c.error = "収蔵できませんでした(通信できません)。入力はそのまま残っています。もう一度「収蔵する」を押してください。"; rerender(); return; }
+    c.error = null; e.target.disabled = true; e.target.textContent = "保存しています…";
+    // 「手放しても大丈夫」の案内は、サーバーへの保存の成功を確かめてから出す(SPEC §5.6)
     setTimeout(() => {
       const w = addWork({ child: f.child, date: f.date, title: f.title.trim(), kind: f.kind, memo: f.memo.trim(), frame: f.frame, featured: f.featured, keep: f.keep, canvas: c.corrected, hue: 140 });
-      c.saved = w; c.step = 4; c.previewUrl = null; viewCollect(); window.scrollTo(0, 0);
+      c.saved = w; c.step = 4; viewCollect(); window.scrollTo(0, 0);
     }, 500);
   };
 }
@@ -821,25 +1068,30 @@ function collectDone() {
       <span class="emoji" aria-hidden="true">🎉</span>
       <h2>収蔵しました</h2>
       ${frameHTML(w)}
-      <p>${w.keep ? `${esc(child.museum)}に飾りました。<br>実物も大切に保管しましょう。` : `${esc(child.museum)}に飾りました。<br>実物は手放しても大丈夫です。`}</p>
+      <p>${esc(museumOf(child))}に飾りました。<br>${w.keep ? "実物も大切に保管しましょう。" : "実物は手放しても大丈夫です。"}</p>
     </section>
     <button type="button" class="btn-main" id="more">📷 続けて収蔵する</button>
-    <button type="button" class="btn-sub" id="see">作品を見る</button>`;
-  const reset = (keep) => Object.assign(c, { step: 1, src: null, pts: null, corrected: null, form: null, saved: null, previewUrl: null, keepValues: keep });
-  $app.querySelector("#more").onclick = () => { const f = c.form; reset({ child: f.child, date: f.date, kind: f.kind }); viewCollect(); };
-  $app.querySelector("#see").onclick = () => { state.child = w.child; state.room = String(fiscalYear(w.date)); state.workId = w.id; state.from = "gallery"; reset(null); location.hash = "work"; };
+    <a class="btn-sub" href="#gallery" id="home" style="text-decoration:none">美術館へ</a>`;
+  $app.querySelector("#more").onclick = () => { const f = c.form; resetCollect({ child: f.child, date: f.date, kind: f.kind }); viewCollect(); };
+  $app.querySelector("#home").onclick = () => { state.child = w.child; state.room = String(fiscalYear(w.date)); resetCollect(null); };
 }
 
 // ---------- 画面の切り替え ----------
 const VIEWS = { gallery: viewGallery, featured: viewFeatured, work: viewWork, collect: viewCollect, group: viewGroup };
+let current = null;
 function route() {
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "gallery";
-  const tab = v === "work" ? (state.from || "gallery") : v;
+  if (current === "collect" && v !== "collect") keepDraftIfLeaving();
+  if (v !== "work") state.editingWork = null;
+  if (v !== "group") state.editingChild = null;
+  current = v; $dialog.innerHTML = "";
+  const tab = v === "work" ? (state.from === "featured" ? "featured" : "gallery") : v;
   document.querySelectorAll(".nav a").forEach((a) => { if (a.dataset.view === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   VIEWS[v](); window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
-document.querySelector('.nav a[data-view="collect"]').addEventListener("click", () => { if (location.hash === "#collect" && state.collect.step !== 1) { Object.assign(state.collect, { step: 1, src: null, pts: null, corrected: null, form: null, saved: null, previewUrl: null, keepValues: null }); route(); } });
+// 収蔵の途中で「収蔵する」のタブを押したら、最初の画面へ(作品の情報まで進んでいたら、入力途中の作品として残す)
+document.querySelector('.nav a[data-view="collect"]').addEventListener("click", () => { if (location.hash === "#collect" && state.collect.step !== 1) { keepDraftIfLeaving(); resetCollect(null); route(); } });
 
 const fontsReady = Promise.race([
   Promise.all([document.fonts.load('700 100px "Shippori Mincho"', "やまそうた"), document.fonts.load('700 30px "Zen Kaku Gothic New"', "ままぱぱはな"), document.fonts.load('700 16px "Zen Maru Gothic"', "さくひん")]).catch(() => {}),
