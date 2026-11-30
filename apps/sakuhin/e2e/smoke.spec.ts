@@ -36,6 +36,8 @@ test("ホーム・更新履歴・404 が表示でき、CSP に弾かれるもの
   // 水和・フォント・manifest・サービスワーカーまで一通り動く。
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBeTruthy();
 
+  // 更新履歴は、設定のカードから開く。
+  await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: /設定/ }).click();
   await page.getByRole("link", { name: /更新履歴/ }).click();
   await expect(page.getByRole("heading", { name: "更新履歴" })).toBeVisible();
 
