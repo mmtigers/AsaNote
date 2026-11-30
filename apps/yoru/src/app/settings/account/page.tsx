@@ -22,6 +22,11 @@ export default function AccountSettingsPage() {
       <DeleteAccountSection
         appName={APP_NAME}
         otherAppName="あさノート"
+        summary={
+          <>
+            {APP_NAME}の記録と、<strong>あさノートの記録(写真を含む)・さくひんノートの作品(写真を含む)</strong>。同じアカウントなので、すべて消えます
+          </>
+        }
         exportHref="/export"
         prepare={removeThisDevicePushSubscription}
         clearLocal={clearThisDevice}

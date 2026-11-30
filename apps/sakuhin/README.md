@@ -34,4 +34,4 @@ npm run check:schema   # schema.sql が sakuhin_* 以外に触れていないか
 
 あさノート・よるノートと同じ Supabase のログイン(メールのリンク。`@note/core` の `LoginView`)。
 リンクの戻り先にさくひんノートの URL を使うので、公開するときは Supabase の Authentication → URL Configuration の
-**Redirect URLs に、さくひんノートの本番 URL(`https://<本番のドメイン>/**`)を足す**(無いと Site URL=あさノートへ戻る。`docs/MONOREPO.md`)。
+**Redirect URLs に、さくひんノートの本番 URL(`https://sakuhin-note.vercel.app/**`)を足す**(無いと Site URL=あさノートへ戻る。`docs/MONOREPO.md`)。

@@ -365,4 +365,4 @@
 | 8 | ~~美術館・部屋・常設展の一覧~~(済、v0.4.0)。美術館・部屋・常設展の一覧(額縁の表示・学年の判定) | 学年の判定(4月2日生まれの境目など)を単体テストで確認 |
 | 9 | ~~作品の詳細~~(済、v0.5.0)。作品の詳細(キャプション・拡大・前後の移動・編集・削除) | E2E で収蔵 → 閲覧 → 編集 → 削除が通る(v0.5.0 時点は単体テストで確認。実際の Supabase を使う E2E は、DB を本番・テスト用へ適用した後に足す) |
 | 10 | ~~続けて収蔵するモード~~(済、v0.3.0。収蔵の流れと一緒に作った) | 作者・制作日・種類が引き継がれる |
-| 11 | 公開。済: `delete-account` で退会者の作品の写真を消す(手動デプロイが要る)・さくひんノートの退会とログアウト・プライバシーポリシーの下書き(v0.6.0)。残り: Vercel のプロジェクト・DB への反映(`SAKUHIN_DB_DEPLOY_ENABLED`)・Supabase の Redirect URLs・`docs/MONOREPO.md` の本番 URL・あさノート/よるノートの退会の説明にさくひんノートの作品を足す(公開に合わせて。`DeleteAccountSection` の `summary`) | 本番 URL で収蔵・閲覧できる |
+| 11 | ~~公開~~(済: 2026-11-30。`https://sakuhin-note.vercel.app`。`delete-account` のデプロイ・DB への反映(`SAKUHIN_DB_DEPLOY_ENABLED`)・Vercel のプロジェクト・Supabase の Redirect URLs・`docs/MONOREPO.md` の本番 URL・あさノート/よるノートの退会の説明) | 本番 URL で収蔵・閲覧できる |
