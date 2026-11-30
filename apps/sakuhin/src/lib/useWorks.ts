@@ -5,6 +5,7 @@ import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getPhotoUrls, listWorks, type Work } from "@/lib/db/works";
+import { normalizeFrame } from "@/constants/works";
 import { OFFLINE_NOTICE, loadCachedList, loadCachedThumbUrls, saveCachedList, syncCachedThumbs } from "@/lib/offlineCache";
 
 /**
@@ -43,7 +44,8 @@ export function useWorks() {
           reportHandledError("list/sakuhin-works", e);
           const cached = userId ? await loadCachedList<Work>("works", userId).catch(() => null) : null;
           if (cached) {
-            setWorks(cached);
+            // 更新前に控えた作品には、昔の額縁の値(木・自動など)が残っていることがある。
+            setWorks(cached.map((w) => ({ ...w, frame: normalizeFrame(w.frame) })));
             setOffline(true);
             setError(OFFLINE_NOTICE);
             setThumbUrls(await loadCachedThumbUrls(cached.map((w) => w.thumbPath)).catch(() => new Map<string, string>()));

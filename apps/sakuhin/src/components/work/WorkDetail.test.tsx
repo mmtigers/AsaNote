@@ -28,7 +28,7 @@ function work(id: string, madeOn: string, extra: Partial<Work> = {}): Work {
     title: "",
     kind: "drawing",
     memo: "",
-    frame: "auto",
+    frame: "copper",
     isFeatured: false,
     imagePath: `u/${id}.jpg`,
     thumbPath: `u/${id}_thumb.jpg`,
@@ -92,7 +92,7 @@ describe("WorkDetail", () => {
     const { onChanged } = setup(w1);
     fireEvent.click(screen.getByRole("button", { name: "金" }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { frame: "gold" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /お気に入りに入れる/ }));
+    fireEvent.click(screen.getByRole("button", { name: "お気に入り" }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { isFeatured: true }));
     expect(onChanged).toHaveBeenCalledTimes(2);
   });

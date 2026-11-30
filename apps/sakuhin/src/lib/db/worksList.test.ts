@@ -27,7 +27,7 @@ describe("listWorks", () => {
           title: "ママとうさぎ",
           kind: "drawing",
           memo: "",
-          frame: "auto",
+          frame: "wood",
           is_featured: true,
           image_path: "u1/w1.jpg",
           thumb_path: "u1/w1_thumb.jpg",

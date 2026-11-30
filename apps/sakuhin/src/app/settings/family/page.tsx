@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { GroupMemberSections } from "@note/core/components/group/GroupMemberSections";
+import { GroupOnboardingSections } from "@note/core/components/group/GroupOnboardingSections";
+import { runAction } from "@note/core/group/runAction";
+import { useGroupAdmin } from "@note/core/group/useGroupAdmin";
+import { APP_NAME } from "@/lib/appConfig";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { useChildProfiles } from "@/lib/useChildProfiles";
+
+// 端末内に記録を持たないので、グループに参加した後にクラウドから取り込むものは無い。
+async function nothingToPull() {}
+
+// 設定 › 家族。グループの作成・参加・招待・脱退。グループは、あさノート・よるノートと共通。
+export default function FamilySettingsPage() {
+  const { session, loading: authLoading } = useAuth();
+  const { reload } = useChildProfiles();
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const groupAdmin = useGroupAdmin({ appName: APP_NAME, pullFromCloud: nothingToPull, onError: setErrorMessage, onJoined: reload });
+  const refreshGroup = groupAdmin.refresh;
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!session) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 未ログイン確定後に一度だけローディング表示を止める後始末で、フェッチ自体は発生しない
+      setLoading(false);
+      return;
+    }
+    void runAction(refreshGroup, "共有設定の取得に失敗しました", setErrorMessage).finally(() => setLoading(false));
+  }, [authLoading, session, refreshGroup]);
+
+  return (
+    <SettingsPage
+      title="家族"
+      description="家族でグループに入ると、同じ美術館を見て、どちらでも作品を収蔵できます。グループは、あさノート・よるノートと共通です。"
+      requireLogin
+      signedIn={!!session}
+      loading={authLoading || loading}
+    >
+      {errorMessage && (
+        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          {errorMessage}
+        </p>
+      )}
+      {session &&
+        (groupAdmin.group ? (
+          <GroupMemberSections
+            admin={groupAdmin}
+            currentUserId={session.user.id}
+            leaveMessage="グループを抜けますか？家族の美術館が見えなくなり、あさノート・よるノートでもグループから抜けます。この操作は取り消せません。"
+          />
+        ) : (
+          <GroupOnboardingSections
+            admin={groupAdmin}
+            createDescription="作成すると、招待コードで家族を招けます。同じグループの家族は、同じ美術館を見て、作品を収蔵できます(あさノート・よるノートの記録も共有されます)。"
+          />
+        ))}
+    </SettingsPage>
+  );
+}

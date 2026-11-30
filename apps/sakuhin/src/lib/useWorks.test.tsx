@@ -22,7 +22,7 @@ vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { useWorks } from "./useWorks";
 
-const work = { id: "w1", thumbPath: "u1/w1_thumb.jpg" };
+const work = { id: "w1", thumbPath: "u1/w1_thumb.jpg", frame: "copper" };
 
 beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset());
@@ -55,6 +55,16 @@ describe("useWorks(通信できないときの閲覧。SPEC §11 D15)", () => {
     expect(result.current.thumbUrls.get("u1/w1_thumb.jpg")).toBe("blob:w1");
     expect(result.current.error).toContain("通信できないため");
     expect(mocks.loadCachedList).toHaveBeenCalledWith("works", "u1");
+  });
+
+  it("更新前に残した一覧の、昔の額縁の値(木など)は、銅・銀・金に読み替える", async () => {
+    mocks.listWorks.mockRejectedValue(new TypeError("Failed to fetch"));
+    mocks.loadCachedList.mockResolvedValue([{ ...work, frame: "wood" }, { ...work, id: "w2", frame: "white" }]);
+    mocks.loadCachedThumbUrls.mockResolvedValue(new Map());
+    const { result } = renderHook(() => useWorks());
+
+    await waitFor(() => expect(result.current.offline).toBe(true));
+    expect(result.current.works?.map((w) => w.frame)).toEqual(["copper", "silver"]);
   });
 
   it("端末にも残っていなければ、エラーを伝えて空の一覧にする", async () => {

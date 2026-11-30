@@ -1,7 +1,7 @@
 "use client";
 
 import { getSupabaseClient } from "@note/core/supabase/client";
-import { MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, type FrameChoice, type WorkKind } from "@/constants/works";
+import { MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, type FrameStyle, type WorkKind, normalizeFrame } from "@/constants/works";
 import type { PreparedImages } from "@/lib/image/canvas";
 
 // 作品の収蔵(docs/SPEC.md §5.2・§5.6・§7・§8)。
@@ -19,7 +19,7 @@ export interface WorkInput {
   title: string;
   kind: WorkKind;
   memo: string;
-  frame: FrameChoice;
+  frame: FrameStyle;
   isFeatured: boolean;
 }
 
@@ -112,7 +112,7 @@ export interface Work {
   title: string;
   kind: WorkKind;
   memo: string;
-  frame: FrameChoice;
+  frame: FrameStyle;
   isFeatured: boolean;
   imagePath: string;
   thumbPath: string;
@@ -129,7 +129,7 @@ interface WorkRow {
   title: string;
   kind: WorkKind;
   memo: string;
-  frame: FrameChoice;
+  frame: string;
   is_featured: boolean;
   image_path: string;
   thumb_path: string;
@@ -147,7 +147,7 @@ function toWork(row: WorkRow): Work {
     title: row.title,
     kind: row.kind,
     memo: row.memo,
-    frame: row.frame,
+    frame: normalizeFrame(row.frame),
     isFeatured: row.is_featured,
     imagePath: row.image_path,
     thumbPath: row.thumb_path,
@@ -195,7 +195,7 @@ export interface WorkPatch {
   title?: string;
   kind?: WorkKind;
   memo?: string;
-  frame?: FrameChoice;
+  frame?: FrameStyle;
   isFeatured?: boolean;
 }
 

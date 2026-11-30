@@ -24,7 +24,7 @@ const input: WorkInput = {
   title: " ママとうさぎ ",
   kind: "drawing",
   memo: "",
-  frame: "auto",
+  frame: "copper",
   isFeatured: false,
 };
 const images = { image: new Blob(["a"]), thumb: new Blob(["b"]), width: 1200, height: 1640 };

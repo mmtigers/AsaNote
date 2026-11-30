@@ -57,7 +57,7 @@ test("ホーム画面に追加するための manifest とアイコンを配信�
   expect((await request.get("/sw.js")).status()).toBe(200);
 });
 
-test("未ログインでは、ホームと共有からログイン画面へ進め、下のタブで画面を移れる", async ({ page }) => {
+test("未ログインでは、ホームと設定からログイン画面へ進め、下のタブで画面を移れる", async ({ page }) => {
   const violations = await collectViolations(page);
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -67,8 +67,10 @@ test("未ログインでは、ホームと共有からログイン画面へ進�
   await expect(page.getByLabel("メールアドレス")).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
-  await nav.getByRole("link", { name: /共有/ }).click();
-  await expect(page.getByText("お子さまの登録と、家族との共有には、ログインが必要です。")).toBeVisible();
+  await nav.getByRole("link", { name: /設定/ }).click();
+  await expect(page.getByRole("heading", { name: "設定" })).toBeVisible();
+  await page.getByRole("link", { name: /お子さま/ }).click();
+  await expect(page.getByText("この設定を使うにはログインが必要です。")).toBeVisible();
 
   await nav.getByRole("link", { name: /収蔵する/ }).click();
   await expect(page.getByText("作品を収蔵するには、ログインしてください。")).toBeVisible();

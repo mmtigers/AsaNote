@@ -6,7 +6,7 @@ import { BottomNav } from "@note/core/components/BottomNav";
 const items = [
   { href: "/", label: "美術館", icon: "🖼️" },
   { href: "/collect", label: "収蔵する", icon: "📷", primary: true },
-  { href: "/group", label: "共有", icon: "👨‍👩‍👧" },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ] as const;
 
 function noop() {}

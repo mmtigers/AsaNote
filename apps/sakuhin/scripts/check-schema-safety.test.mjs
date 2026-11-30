@@ -38,6 +38,8 @@ describe("findUnsafeStatements", () => {
     ["決まった名前でも children 以外の共通表のトリガー", "create trigger sakuhin_keep_child_with_works before delete on groups for each row execute function sakuhin_x();"],
     ["sakuhin でない関数", "create or replace function create_group() returns void as $$ select 1; $$ language sql;"],
     ["データの削除", "delete from sakuhin_works;"],
+    ["共通表のデータの更新", "update children set name = 'x';"],
+    ["あさノートの表のデータの更新", "update records set note = 'x';"],
     ["truncate", "truncate sakuhin_works;"],
     ["共通表への権限の付与", "grant all on groups to authenticated;"],
     ["共通表の権限の取り消し", "revoke update on children from authenticated;"],

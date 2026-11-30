@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { reportHandledError } from "@note/core/clientErrors";
 import { Skeleton } from "@note/core/components/Skeleton";
+import { describeErrorForUser } from "@note/core/errors";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";
 import { WorkGrid } from "@/components/gallery/WorkGrid";
 import { useSelectedProfile } from "@/components/gallery/useGallerySelection";
-import { releases } from "@/data/releases";
 import { formatAge } from "@/lib/age";
 import { museumNameOf } from "@/lib/db/childProfiles";
+import { updateWork, type Work } from "@/lib/db/works";
 import { groupIntoRooms, sortNewestFirst } from "@/lib/rooms";
 import { todayString } from "@/lib/today";
 import { useChildProfiles } from "@/lib/useChildProfiles";
@@ -26,10 +28,32 @@ const pill = (active: boolean) =>
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
 export default function Home() {
   const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
-  const { works, thumbUrls, error: worksError } = useWorks();
+  const { works, thumbUrls, error: worksError, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useState<string | null>(null);
   const today = todayString();
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
+
+  // 額縁の右上の☆(お気に入りのオン・オフ)。保存できたら一覧を読み直す。
+  async function toggleFavorite(work: Work) {
+    setFavoriteError(null);
+    setPendingIds((ids) => new Set(ids).add(work.id));
+    try {
+      await updateWork(work.id, { isFeatured: !work.isFeatured });
+      await reload();
+    } catch (e) {
+      console.error(e);
+      reportHandledError("sakuhin/toggle-favorite", e);
+      setFavoriteError(describeErrorForUser(e, "お気に入りを変えられませんでした"));
+    } finally {
+      setPendingIds((ids) => {
+        const next = new Set(ids);
+        next.delete(work.id);
+        return next;
+      });
+    }
+  }
 
   const loading = authLoading || (signedIn && (profiles === null || works === null));
   const childWorks = selected && works ? works.filter((w) => w.childId === selected.id) : [];
@@ -38,13 +62,10 @@ export default function Home() {
   // 選んだ部屋が無くなった(子どもを切り替えた)ときは、いちばん新しい部屋にする。
   const activeKey = roomKey === FEATURED || rooms.some((r) => String(r.fiscalYear) === roomKey) ? roomKey : rooms[0] ? String(rooms[0].fiscalYear) : null;
   const activeRoom = rooms.find((r) => String(r.fiscalYear) === activeKey);
-  const thisMonth = childWorks.filter((w) => w.madeOn.slice(0, 7) === today.slice(0, 7)).length;
 
   return (
     <>
-      <AppHeader>
-        <p className="text-[15px] font-bold">〜おうちの美術館〜</p>
-      </AppHeader>
+      <AppHeader />
 
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
         {loading ? (
@@ -69,9 +90,9 @@ export default function Home() {
               </p>
             )}
             <p className="text-sm leading-relaxed text-[var(--sub)]">
-              まだお子さまが登録されていません。「共有」から、お子さまを登録すると、その子の美術館ができます。
+              まだお子さまが登録されていません。「設定」から、お子さまを登録すると、その子の美術館ができます。
             </p>
-            <Link href="/group" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
               お子さまを登録する
             </Link>
           </section>
@@ -81,9 +102,9 @@ export default function Home() {
                 select(id);
                 setRoomKey(null);
               }} />
-            {(worksError ?? profileError) && (
+            {(favoriteError ?? worksError ?? profileError) && (
               <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
-                {worksError ?? profileError}
+                {favoriteError ?? worksError ?? profileError}
               </p>
             )}
 
@@ -100,18 +121,6 @@ export default function Home() {
                   </p>
                 </div>
               </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                {[
-                  ["収蔵した作品", childWorks.length],
-                  ["今月", thisMonth],
-                  ["お気に入り", featuredWorks.length],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-xl bg-[var(--surface-2)] px-1.5 py-2">
-                    <dd className="text-lg font-bold tabular-nums">{value}</dd>
-                    <dt className="text-[11px] text-[var(--sub)]">{label}</dt>
-                  </div>
-                ))}
-              </dl>
             </section>
 
             {childWorks.length > 0 && (
@@ -145,18 +154,17 @@ export default function Home() {
               thumbUrls={thumbUrls}
               birthDate={selected.birth_date}
               context={activeKey === FEATURED ? "featured" : "room"}
+              onToggleFavorite={(work) => void toggleFavorite(work)}
+              pendingIds={pendingIds}
               emptyMessage={
                 childWorks.length === 0
                   ? "まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。"
-                  : "お気に入りの作品は、まだありません。作品の詳細で「お気に入りに入れる」をオンにすると、ここに並びます。"
+                  : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
               }
             />
           </>
         )}
 
-        <Link href="/updates" className="self-start text-xs text-[var(--accent)] underline underline-offset-2">
-          更新履歴(v{releases[0]?.version})
-        </Link>
       </main>
     </>
   );

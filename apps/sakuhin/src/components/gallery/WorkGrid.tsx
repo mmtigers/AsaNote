@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { FramedImage, hueFromId } from "@/components/FramedImage";
-import { resolveFrame } from "@/constants/works";
+import { FavoriteStar } from "@/components/FavoriteStar";
+import { FramedImage } from "@/components/FramedImage";
 import { formatAge } from "@/lib/age";
 import type { Work } from "@/lib/db/works";
 
@@ -19,12 +19,18 @@ export function WorkGrid({
   birthDate,
   emptyMessage,
   context,
+  onToggleFavorite,
+  pendingIds,
 }: {
   works: Work[];
   thumbUrls: Map<string, string>;
   birthDate: string | null | undefined;
   emptyMessage: string;
   context: WorkListContext;
+  /** 額縁の右上の☆を押したとき(お気に入りのオン・オフ)。 */
+  onToggleFavorite: (work: Work) => void;
+  /** ☆を保存している作品の id(押せなくする)。 */
+  pendingIds?: ReadonlySet<string>;
 }) {
   if (works.length === 0) {
     return <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">{emptyMessage}</p>;
@@ -35,32 +41,28 @@ export function WorkGrid({
         const url = thumbUrls.get(work.thumbPath);
         const title = work.title || "無題";
         return (
-          <li key={work.id} className="min-w-0">
+          <li key={work.id} className="relative min-w-0">
             <Link href={workHref(work.id, context)} className="flex min-w-0 flex-col gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
-            {url ? (
-              <FramedImage src={url} alt={title} width={work.width} height={work.height} frame={resolveFrame(work.frame, work.kind)} hue={hueFromId(work.id)} />
-            ) : (
-              // 写真の URL を取れないときも、同じ大きさの枠を出す(並びを崩さない)。
-              <span
-                className="frame"
-                data-frame={resolveFrame(work.frame, work.kind)}
-                style={{ ["--frame-hue" as string]: hueFromId(work.id) }}
-                aria-label={`${title}(写真を読み込めませんでした)`}
-              >
-                <span className="frame-mat">
-                  <span className="block bg-[var(--surface-2)]" style={{ aspectRatio: `${work.width} / ${work.height}` }} />
+              {url ? (
+                <FramedImage src={url} alt={title} width={work.width} height={work.height} frame={work.frame} />
+              ) : (
+                // 写真の URL を取れないときも、同じ大きさの枠を出す(並びを崩さない)。
+                <span className="frame" data-frame={work.frame} aria-label={`${title}(写真を読み込めませんでした)`}>
+                  <span className="frame-mat">
+                    <span className="block bg-[var(--surface-2)]" style={{ aspectRatio: `${work.width} / ${work.height}` }} />
+                  </span>
                 </span>
+              )}
+              <span className="flex min-w-0 flex-col gap-px px-0.5">
+                <b className="truncate text-[13px]">{title}</b>
+                <small className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[var(--sub)]">
+                  <span>{work.madeOn.slice(5).replace("-", "/")}</span>
+                  {birthDate && <span>{formatAge(birthDate, work.madeOn)}</span>}
+                </small>
               </span>
-            )}
-            <span className="flex min-w-0 flex-col gap-px px-0.5">
-              <b className="truncate text-[13px]">{title}</b>
-              <small className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums text-[var(--sub)]">
-                <span>{work.madeOn.slice(5).replace("-", "/")}</span>
-                {birthDate && <span>{formatAge(birthDate, work.madeOn)}</span>}
-                {work.isFeatured && <span className="rounded-full bg-[var(--accent-soft)] px-2 text-[10px] font-bold text-[var(--accent)]">⭐ お気に入り</span>}
-              </small>
-            </span>
             </Link>
+            {/* ☆は作品を開くリンクの外に置く(押しても開かない)。li が基準なので、いちばん上にある額縁の右上に重なる。 */}
+            <FavoriteStar on={work.isFeatured} disabled={pendingIds?.has(work.id)} onToggle={() => onToggleFavorite(work)} />
           </li>
         );
       })}
