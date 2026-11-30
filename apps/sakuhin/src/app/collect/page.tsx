@@ -30,8 +30,8 @@ export default function CollectPage() {
                 {error}
               </p>
             )}
-            <p className="text-sm leading-relaxed text-[var(--sub)]">収蔵する前に、「共有」からお子さまを登録してください。お子さまごとに美術館ができます。</p>
-            <Link href="/group" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+            <p className="text-sm leading-relaxed text-[var(--sub)]">収蔵する前に、「設定」からお子さまを登録してください。お子さまごとに美術館ができます。</p>
+            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
               お子さまを登録する
             </Link>
           </section>

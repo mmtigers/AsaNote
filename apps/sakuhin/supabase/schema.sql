@@ -67,8 +67,8 @@ create table if not exists sakuhin_works (
   -- 種類(絵 / 工作 / 書写・文字 / その他)。表示名は画面の定義(1か所)で持つ。
   kind text not null default 'drawing' check (kind in ('drawing', 'craft', 'calligraphy', 'other')),
   memo text not null default '' check (char_length(memo) <= 200),
-  -- 額縁(§6.1)。auto は種類から決める。
-  frame text not null default 'auto' check (frame in ('auto', 'wood', 'white', 'black', 'gold', 'color')),
+  -- 額縁(§6.1)。銅・銀・金。
+  frame text not null default 'copper' check (frame in ('copper', 'silver', 'gold')),
   is_featured boolean not null default false,
   -- 写真の置き場所(バケット sakuhin-works の中のパス)。収蔵した人のフォルダに、作品の id で置く。
   -- 形を固定して、ほかの人の写真を自分の作品として指せないようにする。
@@ -118,6 +118,15 @@ create policy "sakuhin_works are deletable by those who can see the child"
 -- 「実物保管」は、デジタルだけで完結する方針に合わせて廃止した(SPEC §1.3)。既に作った表からは列を落とす。
 -- 列を落とすと、その列への更新の権限も一緒に消える。
 alter table sakuhin_works drop column if exists keep_original;
+
+-- 額縁を、木・白・黒・金・カラフル・自動 から 銅・銀・金 に変えた。既に作った表の値と制約・既定値を置き換える
+-- (木・自動 → 銅、白・黒 → 銀、カラフル・金 → 金)。何度流しても同じ結果になる。
+alter table sakuhin_works drop constraint if exists sakuhin_works_frame_check;
+update sakuhin_works
+  set frame = case frame when 'white' then 'silver' when 'black' then 'silver' when 'color' then 'gold' else 'copper' end
+  where frame not in ('copper', 'silver', 'gold');
+alter table sakuhin_works alter column frame set default 'copper';
+alter table sakuhin_works add constraint sakuhin_works_frame_check check (frame in ('copper', 'silver', 'gold'));
 
 -- 画面から直せる列だけを更新できるようにする(収蔵した人・写真の置き場所・大きさは変えさせない)。
 revoke update on sakuhin_works from anon, authenticated;

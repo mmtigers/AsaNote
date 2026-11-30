@@ -76,7 +76,7 @@ describe("CollectFlow", () => {
     expect(screen.getByText(/ずっとここで、いつでも見返せます/)).toBeTruthy();
     expect(screen.getByTestId("collected-work")).toBeTruthy();
     expect(mocks.saveWork).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "work-1", childId: "c1", madeOn: "2026-11-28", title: "ママとうさぎ", kind: "drawing", frame: "auto" }),
+      expect.objectContaining({ id: "work-1", childId: "c1", madeOn: "2026-11-28", title: "ママとうさぎ", kind: "drawing", frame: "copper" }),
       expect.objectContaining({ width: 800, height: 600 }),
       "2026-11-28",
     );

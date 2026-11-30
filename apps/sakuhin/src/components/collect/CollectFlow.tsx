@@ -8,14 +8,13 @@ import { AppHeader } from "@/components/AppHeader";
 import { FramedImage } from "@/components/FramedImage";
 import { CornerCropper } from "@/components/collect/CornerCropper";
 import {
+  DEFAULT_FRAME,
   FRAMES,
   MAX_MEMO_LENGTH,
   MAX_TITLE_LENGTH,
   WORK_KINDS,
-  autoFrame,
   frameLabel,
-  resolveFrame,
-  type FrameChoice,
+  normalizeFrame,
   type WorkKind,
 } from "@/constants/works";
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
@@ -51,7 +50,7 @@ function blankForm(carry: Carry | null, fallbackChildId: string, corrected: bool
     title: "",
     kind: carry?.kind ?? (corrected ? "drawing" : "craft"),
     memo: "",
-    frame: "auto",
+    frame: DEFAULT_FRAME,
     isFeatured: false,
   };
 }
@@ -132,7 +131,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
       draftImageRef.current = { canvas, blob: draft.image };
       preparedRef.current = null;
       setWasCorrected(draft.wasCorrected);
-      setForm(draft.form);
+      // 更新前に残した入力途中には、昔の額縁の値(木・自動など)があることがある。
+      setForm({ ...draft.form, frame: normalizeFrame(draft.form.frame) });
       setDraft(null);
       setStep("info");
     } catch (e) {
@@ -398,7 +398,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 alt="収蔵する作品"
                 width={corrected.width}
                 height={corrected.height}
-                frame={resolveFrame(form.frame, form.kind)}
+                frame={form.frame}
+                favorite={{ on: form.isFeatured, onToggle: () => setForm({ ...form, isFeatured: !form.isFeatured }) }}
                 large
                 style={{ width: `min(100%, ${corrected.width >= corrected.height ? 300 : 210}px)` }}
               />
@@ -473,22 +474,13 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-[13px] font-bold">額縁</legend>
               <div className="flex flex-wrap gap-1.5">
-                {(["auto", ...FRAMES.map((f) => f.value)] as FrameChoice[]).map((value) => (
+                {FRAMES.map(({ value }) => (
                   <button key={value} type="button" aria-pressed={value === form.frame} onClick={() => setForm({ ...form, frame: value })} className={pill(value === form.frame)}>
-                    {value === "auto" ? `自動(${frameLabel(autoFrame(form.kind))})` : frameLabel(value)}
+                    {frameLabel(value)}
                   </button>
                 ))}
               </div>
             </fieldset>
-
-            <section className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
-              <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                <span>
-                  お気に入りに入れる<small className="block text-xs font-normal text-[var(--sub)]">美術館の「⭐ お気に入り」にも並べます</small>
-                </span>
-                <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
-              </label>
-            </section>
 
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
               <button
@@ -515,7 +507,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                   alt={saved.title.trim() || "無題"}
                   width={corrected.width}
                   height={corrected.height}
-                  frame={resolveFrame(saved.frame, saved.kind)}
+                  frame={saved.frame}
                 />
                 <span aria-hidden="true" className="collected-stamp">
                   収蔵

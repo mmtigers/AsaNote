@@ -9,22 +9,28 @@ export const WORK_KINDS = [
 export type WorkKind = (typeof WORK_KINDS)[number]["value"];
 
 export const FRAMES = [
-  { value: "wood", label: "木" },
-  { value: "white", label: "白" },
-  { value: "black", label: "黒" },
+  { value: "copper", label: "銅" },
+  { value: "silver", label: "銀" },
   { value: "gold", label: "金" },
-  { value: "color", label: "カラフル" },
 ] as const;
 export type FrameStyle = (typeof FRAMES)[number]["value"];
-export type FrameChoice = "auto" | FrameStyle;
 
-/** 「自動」の額縁: 書写・文字は黒、それ以外は木(§11 D12)。 */
-export function autoFrame(kind: WorkKind): FrameStyle {
-  return kind === "calligraphy" ? "black" : "wood";
-}
+/** 新しく収蔵する作品の額縁。 */
+export const DEFAULT_FRAME: FrameStyle = "copper";
 
-export function resolveFrame(frame: FrameChoice, kind: WorkKind): FrameStyle {
-  return frame === "auto" ? autoFrame(kind) : frame;
+/** DB・端末の控えにある値を額縁にする。昔の値(木・白・黒・カラフル・自動)は、見た目の近い銅・銀・金に読み替える。 */
+export function normalizeFrame(value: string): FrameStyle {
+  switch (value) {
+    case "silver":
+    case "white":
+    case "black":
+      return "silver";
+    case "gold":
+    case "color":
+      return "gold";
+    default:
+      return "copper";
+  }
 }
 
 export function kindLabel(kind: WorkKind): string {
@@ -32,7 +38,7 @@ export function kindLabel(kind: WorkKind): string {
 }
 
 export function frameLabel(frame: FrameStyle): string {
-  return FRAMES.find((f) => f.value === frame)?.label ?? "木";
+  return FRAMES.find((f) => f.value === frame)?.label ?? "銅";
 }
 
 export const MAX_TITLE_LENGTH = 50;

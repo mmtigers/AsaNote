@@ -114,17 +114,18 @@ h3 {
   width: 100%;
   height: auto;
 }
-.frame[data-frame="wood"] {
-  background: linear-gradient(135deg, #d2a877, #a9783f 38%, #cda06c 60%, #98693a);
+.frame {
+  position: relative;
 }
-.frame[data-frame="white"] {
-  --frame-width: 5px;
-  background: #f7f7f4;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1), 0 6px 12px -5px rgb(30 50 35 / 0.3), 0 1px 3px rgb(30 50 35 / 0.25);
+.frame[data-frame="copper"] {
+  --frame-width: 8px;
+  background: linear-gradient(135deg, #7a3f1d, #e0976a 24%, #a85d33 48%, #f0b48c 70%, #86451f);
+  box-shadow: inset 0 0 0 1px rgb(70 30 10 / 0.5), inset 0 0 0 3px rgb(255 205 170 / 0.35), 0 6px 12px -5px rgb(30 50 35 / 0.3);
 }
-.frame[data-frame="black"] {
-  --frame-width: 5px;
-  background: #222220;
+.frame[data-frame="silver"] {
+  --frame-width: 8px;
+  background: linear-gradient(135deg, #7d828a, #eef0f3 24%, #a4a9b1 48%, #f7f8fa 70%, #8a8f97);
+  box-shadow: inset 0 0 0 1px rgb(40 45 55 / 0.45), inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 6px 12px -5px rgb(30 50 35 / 0.3);
 }
 .frame[data-frame="gold"] {
   --frame-width: 10px;
@@ -132,21 +133,45 @@ h3 {
   background: linear-gradient(135deg, #7e5a1b, #e6c46e 22%, #9c7226 45%, #f2da90 68%, #85601e);
   box-shadow: inset 0 0 0 2px rgb(80 50 10 / 0.5), inset 0 0 0 4px rgb(255 236 170 / 0.45), 0 6px 12px -5px rgb(30 50 35 / 0.3);
 }
-.frame[data-frame="color"] {
-  --frame-width: 8px;
-  --mat-width: 6%;
-  border-radius: 8px;
-  background: hsl(var(--frame-hue, 140) 65% 64%);
-}
 .frame-large {
   --frame-width: 11px;
 }
 .frame-large[data-frame="gold"] {
   --frame-width: 15px;
 }
-.frame-large[data-frame="white"],
-.frame-large[data-frame="black"] {
-  --frame-width: 7px;
+
+/* 額縁の右上の☆(お気に入り)。額縁にはみ出す丸いボタン。タップしやすいよう、見た目より広く押せる。 */
+.frame-star {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--sub);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.frame-star::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.frame-star[data-on="true"] {
+  color: #d99a00;
+  border-color: #e8bd4a;
+  background: #fff6d6;
+}
+.frame-star:disabled {
+  opacity: 0.6;
+}
+.frame-star:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* 収蔵した記念のアニメーション(収蔵の完了画面。docs/SPEC.md §5.6)。

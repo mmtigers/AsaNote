@@ -35,6 +35,7 @@ const ROLES = String.raw`(?:anon|authenticated|public)(?:\s*,\s*(?:anon|authenti
 const RULES = [
   { re: new RegExp(`^create table (?:if not exists )?${NAME}`, "i"), ok: (m) => isSakuhin(m[1]) },
   { re: new RegExp(`^alter table (?:if exists )?(?:only )?${NAME}`, "i"), ok: (m) => isSakuhin(m[1]) },
+  { re: new RegExp(`^update (?:only )?${NAME} set\\b`, "i"), ok: (m) => isSakuhin(m[1]) },
   { re: new RegExp(`^create (?:unique )?index (?:if not exists )?\\S+ on ${NAME}`, "i"), ok: (m) => isSakuhin(m[1]) },
   { re: new RegExp(`^create (?:or replace )?function ${NAME}`, "i"), ok: (m) => mentionsSakuhin(m[1]) },
   {

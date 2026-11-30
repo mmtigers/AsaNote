@@ -6,18 +6,16 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
 import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
-import { FramedImage, hueFromId } from "@/components/FramedImage";
+import { FavoriteStar } from "@/components/FavoriteStar";
+import { FramedImage } from "@/components/FramedImage";
 import { workHref, type WorkListContext } from "@/components/gallery/WorkGrid";
 import {
   FRAMES,
   MAX_MEMO_LENGTH,
   MAX_TITLE_LENGTH,
   WORK_KINDS,
-  autoFrame,
   frameLabel,
   kindLabel,
-  resolveFrame,
-  type FrameChoice,
   type WorkKind,
 } from "@/constants/works";
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
@@ -166,7 +164,8 @@ export function WorkDetail({
     else if (start - end > SWIPE_MIN_PX) go(next);
   }
 
-  const frame = resolveFrame(work.frame, work.kind);
+  const frame = work.frame;
+  const favorite = { on: work.isFeatured, disabled: saving, onToggle: () => void save({ isFeatured: !work.isFeatured }) };
   const isLandscape = work.width >= work.height;
 
   return (
@@ -185,7 +184,7 @@ export function WorkDetail({
             width={work.width}
             height={work.height}
             frame={frame}
-            hue={hueFromId(work.id)}
+            favorite={favorite}
             large
             style={{ width: `min(100%, ${isLandscape ? 400 : 290}px)` }}
           />
@@ -193,7 +192,7 @@ export function WorkDetail({
           <span
             className="frame frame-large"
             data-frame={frame}
-            style={{ ["--frame-hue" as string]: hueFromId(work.id), width: `min(100%, ${isLandscape ? 400 : 290}px)` }}
+            style={{ width: `min(100%, ${isLandscape ? 400 : 290}px)` }}
           >
             <span className="frame-mat">
               <span
@@ -203,6 +202,7 @@ export function WorkDetail({
                 {imageFailed ? "写真を読み込めませんでした" : "読み込んでいます…"}
               </span>
             </span>
+            <FavoriteStar {...favorite} />
           </span>
         )}
       </div>
@@ -323,7 +323,7 @@ export function WorkDetail({
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-bold">額縁</legend>
           <div className="flex flex-wrap gap-1.5">
-            {(["auto", ...FRAMES.map((f) => f.value)] as FrameChoice[]).map((value) => (
+            {FRAMES.map(({ value }) => (
               <button
                 key={value}
                 type="button"
@@ -332,23 +332,11 @@ export function WorkDetail({
                 onClick={() => value !== work.frame && void save({ frame: value })}
                 className={pill(value === work.frame)}
               >
-                {value === "auto" ? `自動(${frameLabel(autoFrame(work.kind))})` : frameLabel(value)}
+                {frameLabel(value)}
               </button>
             ))}
           </div>
         </fieldset>
-        <label className="flex items-center justify-between gap-3 text-sm font-medium">
-          <span>
-            お気に入りに入れる<small className="block text-xs font-normal text-[var(--sub)]">美術館の「⭐ お気に入り」にも並べます</small>
-          </span>
-          <input
-            type="checkbox"
-            checked={work.isFeatured}
-            disabled={saving}
-            onChange={(e) => void save({ isFeatured: e.target.checked })}
-            className="h-5 w-5 accent-[var(--accent)]"
-          />
-        </label>
       </section>
 
       {!editing && (

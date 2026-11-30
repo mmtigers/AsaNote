@@ -1,15 +1,16 @@
 import type { CSSProperties } from "react";
+import { FavoriteStar } from "@/components/FavoriteStar";
 import type { FrameStyle } from "@/constants/works";
 
 // 額縁に入れた作品(docs/SPEC.md §6)。額縁の見た目は globals.css の .frame。
-// カラフルの額縁の色は hue(0〜359)で決める(作品の id などから決めて、同じ作品はいつも同じ色にする)。
+// 右上の☆(お気に入りのオン・オフ)は、favorite を渡したときだけ出す。
 export function FramedImage({
   src,
   alt,
   width,
   height,
   frame,
-  hue = 140,
+  favorite,
   large = false,
   className = "",
   style,
@@ -19,29 +20,20 @@ export function FramedImage({
   width: number;
   height: number;
   frame: FrameStyle;
-  hue?: number;
+  /** お気に入りの☆。渡すと額縁の右上に出す(押すと onToggle)。 */
+  favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
   large?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
   return (
-    <span
-      className={`frame ${large ? "frame-large" : ""} ${className}`}
-      data-frame={frame}
-      style={{ ["--frame-hue" as string]: hue, ...style }}
-    >
+    <span className={`frame ${large ? "frame-large" : ""} ${className}`} data-frame={frame} style={style}>
       <span className="frame-mat">
         {/* 写真は端末で作った data/blob の URL か、署名付き URL(Next の Image の最適化は通さない) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} width={width} height={height} />
       </span>
+      {favorite && <FavoriteStar {...favorite} />}
     </span>
   );
-}
-
-/** 文字列から、カラフルの額縁の色(0〜359)を決める。 */
-export function hueFromId(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
-  return h;
 }

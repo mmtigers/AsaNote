@@ -1,7 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChildProfile } from "@/lib/db/childProfiles";
 import type { Work } from "@/lib/db/works";
+
+const mocks = vi.hoisted(() => ({ reload: vi.fn(async () => {}), updateWork: vi.fn(async () => {}) }));
+vi.mock("@/lib/db/works", async (orig) => ({ ...(await orig<typeof import("@/lib/db/works")>()), updateWork: mocks.updateWork }));
 
 const state = vi.hoisted(() => ({
   profiles: null as ChildProfile[] | null,
@@ -13,7 +16,7 @@ vi.mock("@/lib/useChildProfiles", () => ({
   useChildProfiles: () => ({ profiles: state.profiles, error: null, authLoading: false, signedIn: state.signedIn }),
 }));
 vi.mock("@/lib/useWorks", () => ({
-  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: null }),
+  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: null, reload: mocks.reload }),
 }));
 vi.mock("@/lib/selectedChild", () => ({
   useSelectedChildId: () => state.selected,
@@ -37,7 +40,7 @@ function work(id: string, childId: string, madeOn: string, extra: Partial<Work> 
     title: id === "w1" ? "ママとうさぎ" : "",
     kind: "drawing",
     memo: "",
-    frame: "auto",
+    frame: "copper",
     isFeatured: false,
     imagePath: `u/${id}.jpg`,
     thumbPath: `u/${id}_thumb.jpg`,
@@ -85,12 +88,22 @@ describe("ホーム(美術館)", () => {
     expect(screen.getByText("ママとうさぎ")).toBeTruthy();
   });
 
-  it("件数(収蔵した作品・今月・お気に入り)を出す", () => {
+  it("〜おうちの美術館〜 と、件数(収蔵した作品・今月・お気に入り)は出さない", () => {
     render(<Home />);
-    const stats = screen.getByText("収蔵した作品").parentElement!.parentElement!;
-    expect(stats.textContent).toContain("3収蔵した作品");
-    expect(stats.textContent).toContain("1今月");
-    expect(stats.textContent).toContain("1お気に入り");
+    expect(screen.queryByText("〜おうちの美術館〜")).toBeNull();
+    expect(screen.queryByText("収蔵した作品")).toBeNull();
+    expect(screen.queryByText("今月")).toBeNull();
+    expect(screen.queryByText("更新履歴", { exact: false })).toBeNull();
+  });
+
+  it("額縁の右上の☆で、お気に入りをオン・オフできる(作品は開かない)", async () => {
+    render(<Home />);
+    // 2026年度の部屋の作品(w1・w2)それぞれに☆がある。w1 はオン。
+    const star = screen.getAllByRole("button", { name: "お気に入り" })[0]!;
+    expect(star.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(star);
+    await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { isFeatured: false }));
+    expect(mocks.reload).toHaveBeenCalled();
   });
 
   it("子どもを切り替えると、その子の館になる(館の名前を設定していればそれを使う)", () => {
@@ -110,6 +123,6 @@ describe("ホーム(美術館)", () => {
   it("お子さまがいなければ、登録への案内を出す", () => {
     state.profiles = [];
     render(<Home />);
-    expect(screen.getByRole("link", { name: "お子さまを登録する" }).getAttribute("href")).toBe("/group");
+    expect(screen.getByRole("link", { name: "お子さまを登録する" }).getAttribute("href")).toBe("/settings/children");
   });
 });
