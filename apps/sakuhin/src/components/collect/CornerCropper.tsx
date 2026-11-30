@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import type { Point, Quad } from "@/lib/image/perspective";
 
 const CORNER_LABELS = ["左上", "右上", "右下", "左下"] as const;
-const LOUPE_SIZE = 112;
+const LOUPE_SIZE = 140;
 const LOUPE_ZOOM = 3;
 const KEY_STEP = 4;
 
 // 四隅合わせ(docs/SPEC.md §5.2)。写真の上に4つの点を出し、指で作品の角に合わせる。
-// 点を動かしている間は、指で隠れる場所を拡大鏡で見せる。キーボードの矢印でも少しずつ動かせる。
+// 点を動かしている間は、指で隠れる場所を拡大鏡で見せる。拡大鏡は指にかぶらないよう、点が写真の上半分なら
+// 枠の下側の真ん中に、下半分なら上側の真ん中に出す。キーボードの矢印でも少しずつ動かせる。
+// 写真は高さを固定した枠の中に収める。90°回して縦横が変わっても、下のボタンの位置が動かない。
 // 座標は元の画像のピクセル単位で持ち、表示の大きさ(画面の幅)に合わせて換算する。
 export function CornerCropper({
   source,
@@ -102,56 +104,52 @@ export function CornerCropper({
     moveCorner(index, [x + d[0] / scale, y + d[1] / scale]);
   }
 
-  const loupePosition = (() => {
-    if (dragging === null) return null;
-    const [x, y] = quad[dragging]!;
-    const displayWidth = source.width * scale;
-    const left = Math.max(0, Math.min(displayWidth - LOUPE_SIZE, x * scale - LOUPE_SIZE / 2));
-    const above = y * scale - LOUPE_SIZE - 28;
-    return { left, top: above >= 0 ? above : y * scale + 28 };
-  })();
+  // 動かしている点が写真の上半分なら下側に、下半分なら上側に出す(指から離す)。
+  const loupeAtBottom = dragging === null ? null : quad[dragging]![1] < source.height / 2;
 
   return (
-    <div className="relative mx-auto w-fit max-w-full touch-none select-none">
-      <canvas ref={canvasRef} className="block h-auto max-h-[60vh] max-w-full rounded-xl" aria-label="作品の写真" role="img" />
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-        viewBox={`0 0 ${source.width} ${source.height}`}
-        preserveAspectRatio="none"
-      >
-        <polygon
-          points={quad.map((p) => p.join(",")).join(" ")}
-          fill="rgba(61, 140, 92, 0.15)"
-          stroke="#ffffff"
-          strokeWidth={2 / scale}
-          strokeDasharray={`${6 / scale} ${4 / scale}`}
-        />
-      </svg>
-      {quad.map(([x, y], index) => (
-        <button
-          key={CORNER_LABELS[index]}
-          type="button"
-          aria-label={`${CORNER_LABELS[index]}の角(矢印キーで動かせます)`}
-          onPointerDown={(event) => onPointerDown(index, event)}
-          onPointerMove={(event) => onPointerMove(index, event)}
-          onPointerUp={() => setDragging(null)}
-          onPointerCancel={() => setDragging(null)}
-          onKeyDown={(event) => onKeyDown(index, event)}
-          className="absolute -ml-[22px] -mt-[22px] h-11 w-11 touch-none rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-          style={{ left: x * scale, top: y * scale }}
+    <div className="relative flex h-[55vh] touch-none select-none items-center justify-center" data-testid="cropper-frame">
+      <div className="relative w-fit max-w-full">
+        <canvas ref={canvasRef} className="block h-auto max-h-[55vh] max-w-full rounded-xl" aria-label="作品の写真" role="img" />
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+          viewBox={`0 0 ${source.width} ${source.height}`}
+          preserveAspectRatio="none"
         >
-          <span className="absolute inset-3 rounded-full border-[3px] border-[var(--accent)] bg-white shadow" />
-        </button>
-      ))}
-      {loupePosition && (
+          <polygon
+            points={quad.map((p) => p.join(",")).join(" ")}
+            fill="rgba(61, 140, 92, 0.15)"
+            stroke="#ffffff"
+            strokeWidth={2 / scale}
+            strokeDasharray={`${6 / scale} ${4 / scale}`}
+          />
+        </svg>
+        {quad.map(([x, y], index) => (
+          <button
+            key={CORNER_LABELS[index]}
+            type="button"
+            aria-label={`${CORNER_LABELS[index]}の角(矢印キーで動かせます)`}
+            onPointerDown={(event) => onPointerDown(index, event)}
+            onPointerMove={(event) => onPointerMove(index, event)}
+            onPointerUp={() => setDragging(null)}
+            onPointerCancel={() => setDragging(null)}
+            onKeyDown={(event) => onKeyDown(index, event)}
+            className="absolute -ml-[22px] -mt-[22px] h-11 w-11 touch-none rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            style={{ left: x * scale, top: y * scale }}
+          >
+            <span className="absolute inset-3 rounded-full border-[3px] border-[var(--accent)] bg-white shadow" />
+          </button>
+        ))}
+      </div>
+      {loupeAtBottom !== null && (
         <canvas
           ref={loupeRef}
           width={LOUPE_SIZE * 2}
           height={LOUPE_SIZE * 2}
           aria-hidden="true"
-          className="pointer-events-none absolute rounded-full border-[3px] border-white shadow-lg"
-          style={{ width: LOUPE_SIZE, height: LOUPE_SIZE, left: loupePosition.left, top: loupePosition.top }}
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full border-[3px] border-white shadow-lg ${loupeAtBottom ? "bottom-2" : "top-2"}`}
+          style={{ width: LOUPE_SIZE, height: LOUPE_SIZE }}
         />
       )}
     </div>

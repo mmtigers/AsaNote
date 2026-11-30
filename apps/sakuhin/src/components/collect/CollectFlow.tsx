@@ -332,7 +332,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               </span>
               <span>
                 <b className="block text-[15px]">撮影する</b>
-                <small className="text-xs text-[var(--sub)]">作品を平らな場所に置いて、真上から撮るときれいです</small>
+                <small className="text-xs text-[var(--sub)]">真上から撮るときれいです</small>
               </span>
             </button>
             <button
@@ -349,9 +349,6 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 <small className="text-xs text-[var(--sub)]">撮っておいた写真を使います</small>
               </span>
             </button>
-            <p className="text-xs leading-relaxed text-[var(--sub)]">
-              写真は、位置情報などの撮影情報を取り除き、長い辺 1600px の JPEG にしてから保存します。
-            </p>
           </>
         )}
 

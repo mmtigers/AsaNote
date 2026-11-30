@@ -10,11 +10,9 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";
 import { WorkGrid } from "@/components/gallery/WorkGrid";
 import { useSelectedProfile } from "@/components/gallery/useGallerySelection";
-import { formatAge } from "@/lib/age";
 import { museumNameOf } from "@/lib/db/childProfiles";
 import { updateWork, type Work } from "@/lib/db/works";
 import { groupIntoRooms, sortNewestFirst } from "@/lib/rooms";
-import { todayString } from "@/lib/today";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
 
@@ -31,7 +29,6 @@ export default function Home() {
   const { works, thumbUrls, error: worksError, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useState<string | null>(null);
-  const today = todayString();
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
@@ -113,13 +110,7 @@ export default function Home() {
                 <span aria-hidden="true" className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[var(--accent-soft)] text-xl">
                   🖼️
                 </span>
-                <div className="min-w-0">
-                  <h2 className="truncate text-lg font-bold">{museumNameOf(selected)}</h2>
-                  <p className="text-[13px] text-[var(--sub)]">
-                    {selected.name}
-                    {selected.birth_date ? ` ・ いま ${formatAge(selected.birth_date, today)}` : ""}
-                  </p>
-                </div>
+                <h2 className="min-w-0 truncate text-lg font-bold">{museumNameOf(selected)}</h2>
               </div>
             </section>
 
@@ -134,11 +125,10 @@ export default function Home() {
                     className={pill(String(room.fiscalYear) === activeKey)}
                   >
                     {room.name}
-                    <small className="ml-1 text-[11px] font-medium opacity-80">{room.works.length}</small>
                   </button>
                 ))}
                 <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => setRoomKey(FEATURED)} className={pill(activeKey === FEATURED)}>
-                  ⭐ お気に入り<small className="ml-1 text-[11px] font-medium opacity-80">{featuredWorks.length}</small>
+                  ⭐ お気に入り
                 </button>
               </div>
             )}
