@@ -209,14 +209,20 @@ ONにしている人へ通知する。VAPID鍵・シークレット(手順1〜4)
 
 ## 退会(アカウントとデータの削除)の関数(#290)
 
-「共有」→「退会」から呼ぶ `delete-account` は、ほかの関数と同じく**手動でデプロイする**(リポジトリのルートで実行。あさノート・よるノートの両方の画面から使う)。追加の secrets は要らない(`SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` は Supabase が自動で入れる)。
+「共有」→「退会」から呼ぶ `delete-account` は、ほかの関数と同じく**手動でデプロイする**(リポジトリのルートで実行。あさノート・よるノート・さくひんノートの画面から使う)。追加の secrets は要らない(`SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` は Supabase が自動で入れる)。
 
 ```bash
 npx supabase functions deploy delete-account --remote=<PROJECT_REF>
 ```
 
+`<PROJECT_REF>` は、`<>` ごと本番のプロジェクトの ID(`NEXT_PUBLIC_SUPABASE_URL` の `https://<ここ>.supabase.co`。Supabase での名前は `Asa-note`)に置き換える。
+そのまま打つと、bash が `<` `>` を記号として読んで `syntax error near unexpected token` になる。古い CLI では `--remote` が無く、`--project-ref <ID>` と書く(新しい CLI では `--project-ref` は非推奨の警告が出るが動く)。
+ID を付けずに実行すると、プロジェクトの一覧から選ぶ画面になる(カーソルを合わせた行にだけ名前が出る)。
+
+デプロイされるのは、手元のリポジトリの中身。**先に `git checkout main && git pull` で最新にしてから**デプロイする(古いままだと、古い関数で本番を上書きする)。
+
 - 呼び出した人の JWT(Authorization: Bearer)で本人を確かめ、本人のアカウントだけを消す。body の `confirm` が「退会する」でなければ何もしない(`400`)。
-- 消す順: よるノートの写真の実体(Storage `evening-photos`)→ グループの所属(`group_members`。退会者が作った子どもをパートナーへ引き継ぐ)→ アカウント(`auth.users`。記録などは連鎖して消える)。途中で失敗したら、その先は行わずに `500` を返す(もう一度押せば続きから消せる)。
+- 消す順: よるノートの写真の実体(Storage `evening-photos`)→ グループの所属(`group_members`。退会者が作った子どもをパートナーへ引き継ぐ)→ さくひんノートの作品の写真の実体(Storage `sakuhin-works`。引き継ぎ後も退会者のものとして残った子どもの作品だけ。家族に引き継いだ子どもの作品は残す)→ アカウント(`auth.users`。記録などは連鎖して消える)。途中で失敗したら、その先は行わずに `500` を返す(もう一度押せば続きから消せる)。
 - デプロイ前に画面から退会しようとすると、関数が無いため失敗する(何も消えない)。**アプリのデプロイ(main へのマージ)と同じ日に、関数もデプロイする。**
 - ログに個人の情報は出さない(どの段階で失敗したかだけ)。うまくいかないときは、Edge Functions の Logs を見る。
 
