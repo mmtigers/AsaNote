@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_LIAISON_SETTINGS, type LiaisonSettings } from "@/lib/liaisonMemo";
+import { DEFAULT_LIAISON_SETTINGS, type LiaisonSettings } from "@note/core/liaisonMemo";
 
 const mocks = vi.hoisted(() => ({
   fetchLiaisonSettings: vi.fn(),
   saveLiaisonSettings: vi.fn(),
 }));
-vi.mock("@/lib/db/liaisonMemos", () => mocks);
+vi.mock("@note/core/db/liaisonMemos", () => mocks);
 
 import { LiaisonSection } from "./LiaisonSection";
 

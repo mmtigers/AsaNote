@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_LIAISON_SETTINGS, type LiaisonMemo } from "@/lib/liaisonMemo";
+import { DEFAULT_LIAISON_SETTINGS, type LiaisonMemo } from "@note/core/liaisonMemo";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/AuthProvider", () => ({ useAuth: mocks.useAuth }));
 vi.mock("@/lib/db/children", () => ({ useChildren: mocks.useChildren }));
-vi.mock("@/lib/db/liaisonMemos", () => ({
+vi.mock("@note/core/db/liaisonMemos", () => ({
   fetchLiaisonSettings: mocks.fetchLiaisonSettings,
   fetchLiaisonMemos: mocks.fetchLiaisonMemos,
   saveMemoEdits: mocks.saveMemoEdits,

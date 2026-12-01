@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "../supabase/client";
 import {
   DEFAULT_LIAISON_SETTINGS,
   INSTRUCTION_MAX,
@@ -12,7 +12,7 @@ import {
   type LiaisonMemo,
   type LiaisonSettings,
   type MemoStatus,
-} from "@/lib/liaisonMemo";
+} from "../liaisonMemo";
 
 // 連絡メモの下書き(docs/liaison-memo.md)。設定と下書きは家族で共有する設定情報なので、
 // 試したこと・検討事項と同じく、オンライン時に Supabase へ直接読み書きする(Dexie へのミラーリングはしない)。

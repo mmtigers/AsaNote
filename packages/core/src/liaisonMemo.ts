@@ -144,3 +144,13 @@ export function parseMaskedNames(text: string): string[] {
     .filter(Boolean);
   return [...new Set(names)];
 }
+
+// ホームの「家族の方が連絡メモをオンにしました」のお知らせ(両アプリ共通。一度知らせたかは、端末ごとに覚える)。
+export function consentKey(settings: LiaisonSettings): string {
+  return `${settings.childId}@${settings.consentedAt ?? ""}`;
+}
+
+// 家族のほかの人がオンにして、この端末でまだ知らせていない設定。
+export function unseenConsents(settings: LiaisonSettings[], currentUserId: string, seen: string[]): LiaisonSettings[] {
+  return settings.filter((s) => s.enabled && s.consentedAt && s.consentedBy !== currentUserId && !seen.includes(consentKey(s)));
+}

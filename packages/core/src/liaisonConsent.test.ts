@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIAISON_SETTINGS } from "@/lib/liaisonMemo";
-import { consentKey, unseenConsents } from "./LiaisonMemoNotice";
+import { DEFAULT_LIAISON_SETTINGS, consentKey, unseenConsents } from "./liaisonMemo";
 
 const s = (over = {}) => ({ childId: "c1", ...DEFAULT_LIAISON_SETTINGS, enabled: true, consentedBy: "uB", consentedAt: "2026-11-01T00:00:00Z", ...over });
 

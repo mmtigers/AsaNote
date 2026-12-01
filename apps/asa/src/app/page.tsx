@@ -5,6 +5,7 @@ import { MonthCalendar } from "@/components/MonthCalendar";
 import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
 import { RecordReminderNotice } from "@/components/RecordReminderNotice";
+import { LiaisonMemoNotice } from "@/components/LiaisonMemoNotice";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren, useEffectiveChildId } from "@/lib/db/children";
@@ -238,6 +239,7 @@ export default function HomePage() {
           </div>
         )}
         {step === "home" && <RecordReminderNotice onStartRecording={handleReminderStartRecording} />}
+        {step === "home" && <LiaisonMemoNotice />}
         <div
           key={`${step}-${stepTransition.seq}`}
           className={`flex flex-1 flex-col justify-end gap-3.5 ${
