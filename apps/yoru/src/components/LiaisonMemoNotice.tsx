@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { APP_ID } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
-import { fetchLiaisonMemos, fetchLiaisonSettings } from "@/lib/db/liaisonMemos";
-import { noticeMemo, type LiaisonMemo, type LiaisonSettings } from "@/lib/liaisonMemo";
+import { fetchLiaisonMemos, fetchLiaisonSettings } from "@note/core/db/liaisonMemos";
+import { consentKey, noticeMemo, unseenConsents, type LiaisonMemo, type LiaisonSettings } from "@note/core/liaisonMemo";
 
 // ホームに出す連絡メモのお知らせ(docs/liaison-memo.md §3・§7)。
 //   1. 今週の下書きができていて、まだ「送った」にしていない(または作れなかった)とき。
@@ -29,15 +29,6 @@ function markSeen(keys: string[]) {
   } catch {
     // 保存できない環境では、次に開いたときにもう一度出る(害は無い)。
   }
-}
-
-export function consentKey(settings: LiaisonSettings): string {
-  return `${settings.childId}@${settings.consentedAt ?? ""}`;
-}
-
-// 家族のほかの人がオンにして、この端末でまだ知らせていない設定。
-export function unseenConsents(settings: LiaisonSettings[], currentUserId: string, seen: string[]): LiaisonSettings[] {
-  return settings.filter((s) => s.enabled && s.consentedAt && s.consentedBy !== currentUserId && !seen.includes(consentKey(s)));
 }
 
 export function LiaisonMemoNotice() {

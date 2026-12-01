@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { Child } from "@note/core/types/group";
 import { WEEKDAYS } from "@note/core/date";
 import { runAction } from "@note/core/group/runAction";
-import { fetchLiaisonSettings, saveLiaisonSettings } from "@/lib/db/liaisonMemos";
+import { fetchLiaisonSettings, saveLiaisonSettings } from "@note/core/db/liaisonMemos";
 import {
   HOUR_OPTIONS,
   MASKED_NAMES_MAX_COUNT,
@@ -15,7 +15,7 @@ import {
   TARGET_CHARS_OPTIONS,
   parseMaskedNames,
   type LiaisonSettings,
-} from "@/lib/liaisonMemo";
+} from "@note/core/liaisonMemo";
 
 // 「連絡メモ」セクション(docs/liaison-memo.md §3)。療育先などへ毎週送るメモの下書きを、記録から AI で作る設定。
 // 設定は子どもごとに家族で共有する(どちらの親が変えても同じ)。オンにするときに、AI に送る内容を示して同意を取る。

@@ -14,7 +14,7 @@ import {
   requestLiaisonDraft,
   saveMemoEdits,
   unmarkMemoSent,
-} from "@/lib/db/liaisonMemos";
+} from "@note/core/db/liaisonMemos";
 import {
   CONTACT_TEXT_MAX,
   INSTRUCTION_MAX,
@@ -29,7 +29,7 @@ import {
   upcomingDueDate,
   type LiaisonMemo,
   type LiaisonSettings,
-} from "@/lib/liaisonMemo";
+} from "@note/core/liaisonMemo";
 
 // 連絡メモ(docs/liaison-memo.md §7)。療育先などへ毎週送るメモの下書きを、読んで直し、手で書き写す(またはコピーする)画面。
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
