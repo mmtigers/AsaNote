@@ -119,6 +119,41 @@ describe("CollectFlow", () => {
     expect(screen.getByRole("button", { name: "工作" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("収蔵の記念の演出: 初回は full、続けて収蔵する2回目以降は short。札に題名と制作日を出す", async () => {
+    mocks.saveWork.mockResolvedValue(undefined);
+    await goToInfo();
+    fireEvent.change(screen.getByPlaceholderText("例: ママとうさぎ"), { target: { value: "ママとうさぎ" } });
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    const first = screen.getByTestId("collected-stage");
+    expect(first.getAttribute("data-variant")).toBe("full");
+    expect(first.textContent).toContain("ママとうさぎ");
+    expect(first.textContent).toContain("2026/11/28");
+
+    fireEvent.click(screen.getByRole("button", { name: /続けて収蔵する/ }));
+    fireEvent.change(screen.getByTestId("library-input"), { target: { files: [new File(["y"], "photo2.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText("四隅合わせ");
+    fireEvent.click(screen.getByRole("button", { name: "この形で直す" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    const second = screen.getByTestId("collected-stage");
+    expect(second.getAttribute("data-variant")).toBe("short");
+    // 題名が空なら「無題」
+    expect(second.textContent).toContain("無題");
+  });
+
+  it("収蔵の記念の演出は、舞台をタップすると飛ばして完成の姿にする", async () => {
+    mocks.saveWork.mockResolvedValue(undefined);
+    await goToInfo();
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    const stage = screen.getByTestId("collected-stage");
+    expect(stage.className).not.toContain("is-skipped");
+    fireEvent.pointerDown(stage);
+    expect(stage.className).toContain("is-skipped");
+  });
+
   it("読み込めない写真は、理由を伝えて選び直してもらう", async () => {
     mocks.loadImageFile.mockRejectedValue(new Error("bad"));
     render(<CollectFlow profiles={[hana]} userId="me" />);

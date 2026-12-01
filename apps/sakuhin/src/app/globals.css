@@ -174,18 +174,175 @@ h3 {
   outline-offset: 2px;
 }
 
-/* 収蔵した記念のアニメーション(収蔵の完了画面。docs/SPEC.md §5.6)。
-   作品が額縁にふわっと収まり、そのあと「収蔵」の判子がポンと押される。
-   「動きを減らす」設定の端末では、動かさずに最後の姿だけを出す(判子は最初から押されている)。 */
+/* 収蔵した記念のアニメーション(収蔵の完了画面。docs/SPEC.md §5.6。components/collect/CollectedStage.tsx)。
+   写真が壁に浮かぶ → マット・額縁が伸びて額装される → 釘に掛かって揺れる → ライトが点く → 札と「収蔵」の判子。
+   壁・札の色は、額縁と同じく、ライト/ダークで変えない(作品が沈まないように)。
+   基本の見た目が「完成した姿」で、アニメーションは「動きを減らさない」設定のときだけ足す(減らす設定では完成の姿がそのまま出る)。
+   --t は時間の倍率(初回 1 = 約3.0秒、続けて収蔵 0.47 = 約1.4秒)。 */
+@property --collected-mat {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --collected-frame {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.collected-stage {
+  --t: 1;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 68px 0 22px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 6px),
+    linear-gradient(#e3dccd, #cfc6b3);
+  box-shadow: inset 0 0 40px rgb(60 45 20 / 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.collected-stage[data-variant="short"] {
+  --t: 0.47;
+}
+.collected-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 244 214 / 0.75), transparent 70%);
+}
+.collected-wrap {
+  position: relative;
+  width: min(62%, 220px);
+}
+.collected-spacer {
+  visibility: hidden;
+}
+.collected-nail {
+  position: absolute;
+  left: 50%;
+  top: -31px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #f3efe6, #8d8573);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.collected-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(35 25 10 / 0.45);
+  filter: blur(9px);
+  transform: translate(6px, 12px);
+}
+.collected-hang {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% -28px;
+}
+.collected-cord {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  width: 100%;
+  height: 28px;
+  overflow: visible;
+}
+.collected-cord polyline {
+  fill: none;
+  stroke: #6e6552;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+/* 額装: マットと額縁の太さを 0 → 本来の太さへ(写真が額の中へ収まって見える)。 */
+.collected-work {
+  position: relative;
+}
+.collected-work .frame {
+  padding: calc(var(--frame-width) * var(--collected-frame));
+}
+.collected-work .frame-mat {
+  padding: calc(var(--mat-width) * var(--collected-mat));
+}
+/* 額に当たる光(ガラスの反射のように、斜めに一度だけ流れる) */
+.collected-work::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 35%, var(--collected-glint, rgb(255 240 200 / 0.55)) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+}
+.collected-work[data-frame="silver"] {
+  --collected-glint: rgb(255 255 255 / 0.6);
+}
+.collected-work[data-frame="gold"] {
+  --collected-glint: rgb(255 232 150 / 0.65);
+}
+.collected-spark {
+  position: absolute;
+  opacity: 0;
+  color: #fff4c2;
+  font-size: 14px;
+  line-height: 1;
+  text-shadow: 0 0 6px rgb(255 214 90 / 0.9);
+  pointer-events: none;
+}
+.collected-spark-1 {
+  left: -6px;
+  top: -6px;
+}
+.collected-spark-2 {
+  right: -7px;
+  top: 28%;
+  font-size: 11px;
+}
+.collected-spark-3 {
+  left: 18%;
+  bottom: -8px;
+  font-size: 12px;
+}
+.collected-plaque {
+  position: relative;
+  margin-top: 18px;
+  max-width: 72%;
+  min-width: 120px;
+  padding: 6px 14px;
+  border: 1px solid #d6cfbf;
+  border-radius: 2px;
+  background: #fbfaf7;
+  color: #3a3a36;
+  text-align: left;
+  box-shadow: 0 1px 3px rgb(60 45 20 / 0.25);
+}
+.collected-plaque-title {
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collected-plaque-date {
+  font-size: 11px;
+  color: #7a7468;
+}
 .collected-stamp {
   position: absolute;
-  right: -10px;
-  bottom: -10px;
+  right: -14px;
+  bottom: -14px;
   transform: rotate(-12deg);
   border: 3px solid var(--holiday);
   border-radius: 10px;
   padding: 2px 10px;
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  background: color-mix(in srgb, #fbfaf7 78%, transparent);
   color: var(--holiday);
   font-size: 18px;
   font-weight: 700;
@@ -194,21 +351,132 @@ h3 {
   pointer-events: none;
 }
 
-@keyframes collected-settle {
-  0% {
+@keyframes collected-photo-in {
+  from {
     opacity: 0;
-    transform: translateY(-18px) scale(1.12);
+    transform: scale(0.94) rotate(-2deg);
   }
-  70% {
+  to {
     opacity: 1;
-    transform: translateY(2px) scale(0.99);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
-
+@keyframes collected-mat-grow {
+  from {
+    --collected-mat: 0;
+  }
+  to {
+    --collected-mat: 1;
+  }
+}
+@keyframes collected-frame-grow {
+  from {
+    --collected-frame: 0;
+  }
+  to {
+    --collected-frame: 1;
+  }
+}
+/* 持ち上げた額が釘に落ちて掛かり、振り子のように揺れて止まる(釘が支点) */
+@keyframes collected-hang-full {
+  0% {
+    transform: translateY(-32px) rotate(0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.8, 1);
+  }
+  33% {
+    transform: translateY(0) rotate(2.5deg);
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: rotate(-1.4deg);
+    animation-timing-function: ease-in-out;
+  }
+  78% {
+    transform: rotate(0.6deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes collected-hang-short {
+  0% {
+    transform: translateY(-32px) rotate(0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.8, 1);
+  }
+  45% {
+    transform: translateY(0) rotate(2deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes collected-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes collected-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes collected-shadow-in {
+  from {
+    opacity: 0.1;
+    transform: translate(2px, 3px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(6px, 12px) scale(1);
+  }
+}
+@keyframes collected-glint {
+  from {
+    opacity: 1;
+    background-position: 100% 0;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position: 0% 0;
+  }
+}
+@keyframes collected-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(90deg);
+  }
+}
+@keyframes collected-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @keyframes collected-stamp-press {
   0% {
     opacity: 0;
@@ -226,9 +494,57 @@ h3 {
 
 @media (prefers-reduced-motion: no-preference) {
   .collected-work {
-    animation: collected-settle 0.7s ease-out both;
+    animation:
+      collected-photo-in calc(0.4s * var(--t)) ease-out both,
+      collected-mat-grow calc(0.35s * var(--t)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.4s * var(--t)) both,
+      collected-frame-grow calc(0.45s * var(--t)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.55s * var(--t)) both;
+  }
+  .collected-hang {
+    animation: collected-hang-full calc(0.9s * var(--t)) linear calc(1s * var(--t)) both;
+  }
+  .collected-stage[data-variant="short"] .collected-hang {
+    animation-name: collected-hang-short;
+  }
+  .collected-cord {
+    animation: collected-fade calc(0.2s * var(--t)) ease-out calc(1s * var(--t)) both;
+  }
+  .collected-nail {
+    animation: collected-pop calc(0.15s * var(--t)) ease-out calc(1s * var(--t)) both;
+  }
+  .collected-shadow {
+    animation: collected-shadow-in calc(0.6s * var(--t)) ease-out calc(1s * var(--t)) both;
+  }
+  .collected-work::after {
+    animation: collected-glint calc(0.6s * var(--t)) ease-in-out calc(1.3s * var(--t)) both;
+  }
+  .collected-work[data-frame="gold"]::after {
+    animation-duration: calc(0.7s * var(--t));
+  }
+  .collected-spark {
+    animation: collected-spark calc(0.35s * var(--t)) ease-out both;
+  }
+  .collected-spark-1 {
+    animation-delay: calc(1.3s * var(--t));
+  }
+  .collected-spark-2 {
+    animation-delay: calc(1.4s * var(--t));
+  }
+  .collected-spark-3 {
+    animation-delay: calc(1.5s * var(--t));
+  }
+  .collected-light {
+    animation: collected-fade calc(0.6s * var(--t)) ease-out calc(1.6s * var(--t)) both;
+  }
+  .collected-plaque {
+    animation: collected-rise calc(0.4s * var(--t)) ease-out calc(2.2s * var(--t)) both;
   }
   .collected-stamp {
-    animation: collected-stamp-press 0.35s ease-in 0.8s both;
+    animation: collected-stamp-press calc(0.35s * var(--t)) ease-in calc(2.6s * var(--t)) both;
+  }
+  /* 舞台をタップすると、演出を飛ばして完成の姿を出す */
+  .collected-stage.is-skipped *,
+  .collected-stage.is-skipped *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.001ms !important;
   }
 }
