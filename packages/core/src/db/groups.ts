@@ -97,12 +97,17 @@ export async function joinGroupByCode(code: string): Promise<string> {
     if (error.message?.includes("invite_invalid")) {
       throw new Error("招待コードが無効か、期限切れです");
     }
+    if (error.message?.includes("invite_locked")) {
+      throw new Error("招待コードの入力を何度も間違えたため、しばらく待ってからもう一度お試しください(15分ほど)");
+    }
     if (error.message?.includes("already_in_group")) {
       throw new Error("既にグループに所属しています");
     }
     throw error;
   }
-  return data as string;
+  // コードが合わないときは、失敗の回数を DB に残すため、例外ではなく null が返る(#291。例外だと記録も巻き戻る)。
+  if (!data) throw new Error("招待コードが無効か、期限切れです");
+  return data;
 }
 
 // グループを抜ける。自分の行のみ削除するため相手側のグループには影響しない。
