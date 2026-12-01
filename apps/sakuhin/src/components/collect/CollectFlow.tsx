@@ -6,6 +6,7 @@ import { describeErrorForUser } from "@note/core/errors";
 import { reportHandledError } from "@note/core/clientErrors";
 import { AppHeader } from "@/components/AppHeader";
 import { FramedImage } from "@/components/FramedImage";
+import { CollectedStage, type CollectedVariant } from "@/components/collect/CollectedStage";
 import { CornerCropper } from "@/components/collect/CornerCropper";
 import {
   DEFAULT_FRAME,
@@ -75,6 +76,9 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<WorkInput | null>(null);
+  // 収蔵の記念の演出は、この画面での1回目だけ長く(full)、続けて収蔵する2回目以降は短く(short)する。
+  const [variant, setVariant] = useState<CollectedVariant>("full");
+  const completedRef = useRef(0);
   const [photoDate, setPhotoDate] = useState<string | null>(null);
   const [draft, setDraft] = useState<CollectDraft | null>(null);
   const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
@@ -225,6 +229,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
       await saveWork(form, preparedRef.current.images, today);
       void clearCollectDraft().catch((e: unknown) => console.error(e));
       setSaved(form);
+      completedRef.current += 1;
+      setVariant(completedRef.current === 1 ? "full" : "short");
       setCarry({ childId: form.childId, madeOn: form.madeOn, kind: form.kind });
       setStep("done");
     } catch (e) {
@@ -497,19 +503,16 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           <>
             <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-6 text-center">
               <h2 className="text-xl font-bold">収蔵しました</h2>
-              {/* 記念のアニメーション: 作品が額縁にふわっと収まり、「収蔵」の判子が押される(globals.css の .collected-*。動きを減らす設定では動かさない)。 */}
-              <div className="collected-work relative" data-testid="collected-work" style={{ width: "min(62%, 220px)" }}>
-                <FramedImage
-                  src={previewUrl}
-                  alt={saved.title.trim() || "無題"}
-                  width={corrected.width}
-                  height={corrected.height}
-                  frame={saved.frame}
-                />
-                <span aria-hidden="true" className="collected-stamp">
-                  収蔵
-                </span>
-              </div>
+              {/* 記念のアニメーション: 作品が額縁に入り、美術館の壁に掛かって、札と「収蔵」の判子が付く(CollectedStage。動きを減らす設定では動かさない)。 */}
+              <CollectedStage
+                src={previewUrl}
+                title={saved.title}
+                madeOn={saved.madeOn}
+                width={corrected.width}
+                height={corrected.height}
+                frame={saved.frame}
+                variant={variant}
+              />
               <p className="text-sm leading-relaxed">
                 {child ? museumNameOf(child) : "美術館"}に飾りました。
                 <br />
