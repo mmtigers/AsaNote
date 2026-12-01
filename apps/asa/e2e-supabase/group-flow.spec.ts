@@ -156,7 +156,9 @@ test.describe("実Supabase: グループの作成・招待・参加・脱退", (
 
       // 使用済みの招待コードは再利用できない
       const reused = await clientA.rpc("redeem_group_invite", { p_code: code });
-      expect(reused.error?.message).toContain("invite_invalid");
+      // コードが合わないときは、失敗の回数を DB に残すため、例外ではなく null が返る(#291)
+      expect(reused.error).toBeNull();
+      expect(reused.data).toBeNull();
     }
 
     // ---- ユーザーB: 脱退する(確認ダイアログあり) ----

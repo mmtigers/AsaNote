@@ -180,6 +180,19 @@ describe("joinGroupByCode", () => {
     await expect(joinGroupByCode("ABCD1234")).rejects.toThrow("招待コードが無効か、期限切れです");
   });
 
+  it("コードが合わないとき(DB が null を返す)は、無効・期限切れのメッセージにする(#291)", async () => {
+    // 失敗の回数を DB に残すため、redeem_group_invite は例外ではなく null を返す(例外だと記録も巻き戻る)。
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    await expect(joinGroupByCode("ABCD1234")).rejects.toThrow("招待コードが無効か、期限切れです");
+  });
+
+  it("試行が多すぎてロックされているときは、待つよう案内する(#291)", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { message: "invite_locked" } });
+
+    await expect(joinGroupByCode("ABCD1234")).rejects.toThrow("しばらく待ってから");
+  });
+
   it("既に所属している場合は分かりやすいメッセージにする", async () => {
     rpcMock.mockResolvedValue({ data: null, error: { message: "already_in_group" } });
 

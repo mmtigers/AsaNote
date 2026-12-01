@@ -196,6 +196,27 @@ export type Database = {
         }
         Relationships: []
       }
+      invite_redeem_attempts: {
+        Row: {
+          failed_count: number
+          locked_until: string | null
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          failed_count?: number
+          locked_until?: string | null
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          failed_count?: number
+          locked_until?: string | null
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       liaison_memo_settings: {
         Row: {
           child_id: string
