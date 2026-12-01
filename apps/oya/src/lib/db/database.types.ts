@@ -30,6 +30,27 @@ export type Database = {
         }
         Relationships: []
       }
+      oya_invite_redeem_attempts: {
+        Row: {
+          failed_count: number
+          locked_until: string | null
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          failed_count?: number
+          locked_until?: string | null
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          failed_count?: number
+          locked_until?: string | null
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       oya_invites: {
         Row: {
           code: string

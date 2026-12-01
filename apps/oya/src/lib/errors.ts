@@ -4,6 +4,7 @@ import { describeErrorDetail, isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "@
 // DB の関数は `raise exception 'invite_invalid'` のように、決まった語をメッセージにして返す(supabase/schema.sql)。
 const KNOWN_MESSAGES: Record<string, string> = {
   invite_invalid: "招待コードが正しくないか、有効期限(24時間)が切れています。家族管理者に新しいコードを発行してもらってください。",
+  invite_locked: "招待コードの入力を何度も間違えたため、しばらく待ってからもう一度お試しください(15分ほど)。",
   already_in_family: "すでに家族に参加しています。",
   not_admin: "この操作は家族管理者だけができます。",
   last_admin: "家族管理者が誰もいなくなるため、この操作はできません。先に、ほかの人を家族管理者にしてください。",

@@ -92,11 +92,12 @@ language sql as $$ select value from oya_test.vars where key = k $$;
 \set outsider '''55555555-5555-5555-5555-555555555555'''
 \set admin2   '''66666666-6666-6666-6666-666666666666'''
 \set grandpa  '''77777777-7777-7777-7777-777777777777'''
+\set guest    '''88888888-8888-8888-8888-888888888888'''
 
 insert into auth.users (id, email) values
   (:father, 'father@example.com'), (:mother, 'mother@example.com'), (:admin, 'admin@example.com'),
   (:viewer, 'viewer@example.com'), (:outsider, 'outsider@example.com'), (:admin2, 'admin2@example.com'),
-  (:grandpa, 'grandpa@example.com');
+  (:grandpa, 'grandpa@example.com'), (:guest, 'guest@example.com');
 
 \set as_anon     'reset role; select set_config(''request.jwt.claim.sub'', '''', true); set local role anon;'
 \set as_father   'reset role; select set_config(''request.jwt.claim.sub'', ' :father ', true); set local role authenticated;'
@@ -106,6 +107,7 @@ insert into auth.users (id, email) values
 \set as_outsider 'reset role; select set_config(''request.jwt.claim.sub'', ' :outsider ', true); set local role authenticated;'
 \set as_admin2   'reset role; select set_config(''request.jwt.claim.sub'', ' :admin2 ', true); set local role authenticated;'
 \set as_grandpa  'reset role; select set_config(''request.jwt.claim.sub'', ' :grandpa ', true); set local role authenticated;'
+\set as_guest   'reset role; select set_config(''request.jwt.claim.sub'', ' :guest ', true); set local role authenticated;'
 \set as_postgres 'reset role; select set_config(''request.jwt.claim.sub'', '''', true);'
 
 \set QUIET 0
@@ -141,8 +143,8 @@ select oya_test.raises('親は招待コードを発行できない', $$select cr
 select oya_test.eq('親は招待コードを読めない', oya_test.count('select * from oya_invites'), 0::bigint);
 
 :as_mother
-select oya_test.raises('使用済みの招待コードは使えない', $$select redeem_oya_invite(oya_test.var('code_father'))$$, 'invite_invalid');
-select oya_test.raises('期限切れの招待コードは使えない', $$select redeem_oya_invite(oya_test.var('code_expired'))$$, 'invite_invalid');
+select oya_test.eq('使用済みの招待コードは使えない(null が返る)', redeem_oya_invite(oya_test.var('code_father')), null::uuid);
+select oya_test.eq('期限切れの招待コードは使えない(null が返る)', redeem_oya_invite(oya_test.var('code_expired')), null::uuid);
 select redeem_oya_invite(oya_test.var('code_mother'));
 
 :as_viewer
@@ -157,7 +159,30 @@ select oya_test.set_var('code_grandpa', create_oya_invite('parent', '祖父'));
 select redeem_oya_invite(oya_test.var('code_grandpa'));
 
 :as_father
-select oya_test.raises('家族に属している人は、別の家族の招待コードを使えない', $$select redeem_oya_invite('XXXXXXXX')$$, 'invite_invalid');
+select oya_test.eq('存在しないコードは使えない(null が返る)', redeem_oya_invite('XXXXXXXX'), null::uuid);
+
+-- 招待コードの総当たり対策(#291): 15分のうちに5回失敗すると、そこから15分は invite_locked。成功すると数え直す。
+-- (テストは1つのトランザクションなので now() が進まない。時間の経過は、postgres で試行の表の時刻をずらして再現する)
+:as_admin
+select oya_test.set_var('code_guest', create_oya_invite('viewer', '来客'));
+:as_guest
+select oya_test.eq('間違ったコードは null(1回目)', redeem_oya_invite('WRONG001'), null::uuid);
+select oya_test.eq('間違ったコードは null(2回目)', redeem_oya_invite('WRONG002'), null::uuid);
+select oya_test.eq('間違ったコードは null(3回目)', redeem_oya_invite('WRONG003'), null::uuid);
+select oya_test.eq('間違ったコードは null(4回目)', redeem_oya_invite('WRONG004'), null::uuid);
+select oya_test.eq('間違ったコードは null(5回目)', redeem_oya_invite('WRONG005'), null::uuid);
+select oya_test.raises('5回失敗すると、正しいコードでも invite_locked', $$select redeem_oya_invite(oya_test.var('code_guest'))$$, 'invite_locked');
+select oya_test.eq('試行の表は、利用者からは直接読めない', oya_test.count('select * from oya_invite_redeem_attempts'), 0::bigint);
+:as_postgres
+update oya_invite_redeem_attempts set locked_until = now() - interval '1 second', window_started_at = now() - interval '20 minutes';
+:as_guest
+select oya_test.eq('ロックが明ければ、正しいコードで参加できる', redeem_oya_invite(oya_test.var('code_guest')), oya_test.var('family1')::uuid);
+:as_postgres
+select oya_test.eq('参加できたら、失敗の回数は 0 に戻る', (select failed_count from oya_invite_redeem_attempts where user_id = :guest), 0);
+-- 後の確認(メンバー数・招待コード数)に影響しないよう、来客の参加と招待コードを片づける。
+delete from oya_members where user_id = :guest;
+delete from oya_invites where code = oya_test.var('code_guest');
+:as_father
 
 -- =====================================================================
 -- 2. メンバー・家族の見え方

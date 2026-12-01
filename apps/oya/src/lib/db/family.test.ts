@@ -46,6 +46,12 @@ describe("RPC の呼び出し", () => {
     expect(rpc).toHaveBeenCalledWith("set_oya_member_role", { p_user_id: "u1", p_role: "viewer" });
   });
 
+  it("コードが合わないとき(DB が null を返す)は、invite_invalid として投げる(#291)", async () => {
+    // 失敗の回数を DB に残すため、redeem_oya_invite は例外ではなく null を返す(例外だと記録も巻き戻る)。
+    rpc.mockResolvedValue({ data: null, error: null });
+    await expect(redeemInvite("XXXXXXXX")).rejects.toEqual({ message: "invite_invalid" });
+  });
+
   it("サーバーのエラーは、そのまま投げる(画面で案内に変える)", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "invite_invalid" } });
     await expect(redeemInvite("XXXXXXXX")).rejects.toEqual({ message: "invite_invalid" });

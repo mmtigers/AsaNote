@@ -10,6 +10,10 @@ describe("describeServerError", () => {
     expect(describeServerError({ message: "not_admin" }, "失敗")).toMatch(/家族管理者だけ/);
   });
 
+  it("招待コードを何度も間違えたときのロック(invite_locked)は、待つよう案内する(#291)", () => {
+    expect(describeServerError({ message: "invite_locked" }, "失敗")).toMatch(/しばらく待ってから/);
+  });
+
   it("記録のエラー(未来の日付・親以外)を案内にする", () => {
     expect(describeServerError({ message: "future_date" }, "失敗")).toMatch(/未来の日付/);
     expect(describeServerError({ message: "not_a_parent" }, "失敗")).toMatch(/親\(記録する人\)だけ/);
