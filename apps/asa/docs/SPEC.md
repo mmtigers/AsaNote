@@ -476,6 +476,7 @@ Supabase Edge Function `send-reminders`（`supabase/functions/send-reminders/ind
 | `groups` | `id`, `name`(未使用), `created_by`, `created_at` | 記録を共有する単位 |
 | `group_members` | PK(`group_id`,`user_id`)、**`user_id` unique**（1ユーザー1グループ）、`joined_at`。索引 `group_id` | 所属。対応するTS型は無い（メンバー表示は `GroupMemberProfile`） |
 | `group_invites` | `code` unique、`expires_at`（既定=作成+24時間）、`used_at` / `used_by`（1回限り）。索引 `group_id` | 招待コード（§6.4） |
+| `invite_redeem_attempts` | PK `user_id`（`auth.users` 削除で連鎖）、`failed_count`、`window_started_at`、`locked_until`。RLS 有効・ポリシー無し（`redeem_group_invite()` だけが読み書き） | 招待コードの入力失敗の回数とロック（§6.4。#291） |
 | `children` | `id`, `created_by`(FK、削除で連鎖), `name` 1〜50文字(`CHECK`), `created_at`。索引 `created_by` | 子ども。グループ内で共有 |
 | `push_subscriptions` | `user_id`, `endpoint` **unique**, `p256dh`, `auth_key`。索引 `user_id` | Push購読。1ユーザーが複数端末を持てる |
 | `reminder_deliveries` | `(user_id, sent_on)` PK, `created_at` | 未入力リマインドの送信済み記録（ユーザー×JSTの日付。§4.3）。Edge Function（service role）専用。**7日で掃除**（使うのは当日の行だけ。`cleanup_old_logs()`） |
@@ -559,7 +560,7 @@ stateDiagram-v2
 | 関数 | 用途 |
 |---|---|
 | `create_group()` | グループ作成と作成者の `group_members` 追加をアトミックに実行（片方だけ成功する孤立状態を防ぐ）。既に所属していれば `already_in_group` |
-| `redeem_group_invite(p_code)` | 招待コードの照合・消費（`group_members` 追加＋`used_at` 更新）をアトミックに実行（コード行を `for update` で行ロック）。無効・期限切れ・使用済みは `invite_invalid`、既に所属は `already_in_group` |
+| `redeem_group_invite(p_code)` | 招待コードの照合・消費（`group_members` 追加＋`used_at` 更新）をアトミックに実行（コード行を `for update` で行ロック）。コードが合わない（無効・期限切れ・使用済み）ときは**例外ではなく `null` を返し**（例外にすると失敗の記録も巻き戻るため）、ロック中は `invite_locked`、既に所属は `already_in_group`。失敗の数え方は §6.4 |
 | `get_group_members()` | 自分の所属グループのメンバー（`user_id`, `email`, `joined_at`）を返す。`auth.users` はクライアントから直接参照できないため、この関数経由でのみメールアドレスを取得できる |
 | `is_fellow_group_member(p_group_id)` | 「自分が指定グループのメンバーか」の判定。`group_members` のポリシーが自分自身を参照して無限再帰になるのを避けるための内部ヘルパー |
 | `notify_partner_on_new_record()` | `records` のトリガー関数（§4.4）。`security definer`。通知の失敗を握りつぶし、記録の保存を巻き戻さない |
@@ -573,6 +574,7 @@ stateDiagram-v2
 | 使用回数 | 1回限り（`used_at` / `used_by` を記録し、使用済みは再利用不可） |
 | 発行できる人 | グループのメンバーなら誰でも。発行しても既存の期限内コードは無効化されない |
 | 入力 | 前後空白除去・大文字化して照合。DBでは `code` が unique |
+| 総当たり対策（#291） | 利用者ごとに、合わないコードを入れた回数を `invite_redeem_attempts` に数える。**15分のうちに5回失敗すると、そこから15分は `invite_locked`**（正しいコードでも参加できない）。窓の15分が過ぎると数え直し、参加に成功しても数え直す。同じ利用者の同時の呼び出しは行ロックで1つずつにする。クライアントは `null` を「無効か、期限切れです」、`invite_locked` を「しばらく待ってから」と表示する。**限界**: 利用者ごとの数なので、アカウントを作り足されると回数は増える（アカウントの作成はメールのログインで抑える。#291 の送信数の項）。コード側は 8文字×32種・24時間・1回限り |
 | 照合 | クライアントは `group_invites` を直接読めない（非メンバーはSELECT不可）。`redeem_group_invite` が照合と消費を行う |
 
 アプリ側（`redeem_group_invite`）に試行回数の制限は無い。**許容する（Q11、オーナー判断、#208）**: コードの空間は 32^8（約 2^40）、有効なコードは24時間・1回限りしか存在せず、呼び出しにはログインが必要で、家族内の限定運用（§1.2、Q13）だから。利用者の増加や公開範囲の拡大（Q13）があれば、失敗回数の記録による一定回数でのロック、またはレート制限を入れる。
@@ -944,7 +946,7 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 - **パートナーの記録の反映タイミング**: pull は起動時・ログイン・グループ参加/脱退時に加え、前面に戻ったとき（前回から5分以上空いていれば）に行う。定期取得と Realtime は無く、起動したまま前面に居続ける間は反映されない（§7.3）。Q9（解決済み）→ [#125](https://github.com/mmtigers/AsaNote/issues/125)
 - **子ども一覧はオンライン必須**: オフラインで起動して子ども一覧を取得できないと、複数の子どもがいる家庭でも記録が `childId: null` で保存される。Q8 → [#126](https://github.com/mmtigers/AsaNote/issues/126)
 - **グループは1ユーザー1つ**。3人以上の運用は未検証。最後のメンバーが脱退したグループ（空グループ）と、期限切れで未使用の招待コードは、DB関数 `cleanup_empty_groups_and_invites()`（`supabase/schema.sql`）が定期的に消す（定期実行の `pg_cron` は**手動登録**: §8.3、`docs/group-cleanup.md`）。子どもの作成者が脱退したときは、その人が作成した子どもの所有が、同じグループに残る最古参加のメンバーへ移る（§3.5。最後の1人の脱退では移らず、作成者のまま）。[#128](https://github.com/mmtigers/AsaNote/issues/128)
-- **招待コードの総当たり耐性**: アプリ側の試行制限なし（許容。見直しは利用者・公開範囲が広がるとき）。Q11（解決済み） → [#208](https://github.com/mmtigers/AsaNote/issues/208)、[#129](https://github.com/mmtigers/AsaNote/issues/129)
+- **招待コードの総当たり耐性**: 利用者ごとに、15分で5回失敗すると15分ロック（§6.4。#291）。アカウントを作り足す攻撃には効かない。Q11（解決済み） → [#208](https://github.com/mmtigers/AsaNote/issues/208)、[#129](https://github.com/mmtigers/AsaNote/issues/129)
 - **Pushのリマインドの取り戻しは設定時刻から15分まで**: 窓内の欠落は次の分以降で取り戻す。窓を超える停止や、日付をまたぐ場合は届かない（§4.3）。失敗の検知は手動（`push-notifications-setup.md` の「cronの失敗検知」）。 → [#130](https://github.com/mmtigers/AsaNote/issues/130)
 - **IndexedDB書き込み失敗の専用UIなし**（§3.1.7）。 → [#132](https://github.com/mmtigers/AsaNote/issues/132)
 - **初回訪問直後のオフライン起動**: 未検証（§7.7）。Q15 → [#133](https://github.com/mmtigers/AsaNote/issues/133)
@@ -989,7 +991,7 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 | Q7 | `manifest` の `theme_color` / `background_color`（`#f6f3ec`）と、`layout.tsx` の `themeColor`・CSSの背景（`#fff5f6`）が不一致 | §13.2 | `public/manifest.webmanifest`, `src/app/layout.tsx`, `globals.css` |
 | Q8 | 子ども一覧の取得に失敗（オフライン起動など）すると「子どもなし」扱いになり、複数の子どもがいても `childId: null` で保存される。許容か | §3.1.7 | `src/lib/db/children.ts`, `src/lib/db/useAuthedList.ts` |
 | Q9（解決済み #125） | 前面に戻ったとき、前回の取り込みから5分以上空いていれば `pullFromCloud` を呼ぶようにした。定期取得と Realtime は使わない | §7.3 | `src/lib/db/sync.ts`, `packages/core/src/pullOnResume.ts`, `packages/core/src/cloudSync.ts` |
-| Q11（解決済み #208） | 招待コード（8文字×32種）にアプリ側の試行回数制限が無い。→ 家族内の限定運用のため許容する。利用者の増加・公開範囲の拡大（Q13）の際にロックまたはレート制限を入れる | §6.4 | `src/lib/db/groups.ts`, `schema.sql` |
+| Q11（解決済み #208） | 招待コード（8文字×32種）にアプリ側の試行回数制限が無い。→ 家族内の限定運用のため許容する。利用者の増加・公開範囲の拡大（Q13）の際にロックまたはレート制限を入れる。**入れた（#291）**: 利用者ごとに15分で5回失敗すると15分ロック（§6.4） | §6.4 | `src/lib/db/groups.ts`, `schema.sql` |
 | Q12 | 対応ブラウザ・OSの公式な範囲（ホスティング先は Vercel、本番URLは `asa-note.vercel.app` と確認済み） | §8.1, §12 | `docs/push-notifications-setup.md`、PRのVercelプレビュー |
 | Q13 | （一部解消）利用範囲は一般公開（#291）、退会はデータを削除する（#290 で実装）。残り: 記録データ本体の保持期間（ログは決定済み: `client_errors` 90日・`reminder_deliveries` 7日・`analytics_events` 365日） | §1.2, §6.5 | README、コード全般 |
 | Q14（解決済み #127） | タイムラインのカードに子ども名が出ない／エクスポートが子どもで分かれない。→ タイムライン・傾向は #180 でカードに子ども名と「未分類」の絞り込みを追加。エクスポートは子どもの絞り込みと、CSVの末尾の「子ども」列、印刷/PDFの子ども名を追加した | §3.2, §3.4 | `src/app/timeline/page.tsx`, `src/app/export/page.tsx`, `src/app/export/selectEntries.ts` |
