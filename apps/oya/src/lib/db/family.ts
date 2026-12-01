@@ -96,6 +96,9 @@ export async function createFamily(displayName: string): Promise<string> {
 export async function redeemInvite(code: string): Promise<string> {
   const { data, error } = await db().rpc("redeem_oya_invite", { p_code: normalizeInviteCode(code) });
   if (error) throw error;
+  // コードが合わないときは、失敗の回数を DB に残すため、例外ではなく null が返る(#291。例外だと記録も巻き戻る)。
+  // 画面の案内(describeServerError)は決まった語で引くので、これまでと同じ形で投げる。
+  if (!data) throw { message: "invite_invalid" };
   return data;
 }
 

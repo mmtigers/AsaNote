@@ -194,7 +194,22 @@ begin
 end;
 $$;
 
+-- 招待コードの総当たり対策(#291): 合わないコードを入れた回数を利用者ごとに数え、15分のあいだに5回
+-- 失敗したら、そこから15分は redeem_oya_invite() が invite_locked を返す。成功すると数え直す。
+-- 回数は SECURITY DEFINER 関数だけが読み書きする(RLS を有効にして、ポリシーは作らない)。
+create table if not exists oya_invite_redeem_attempts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  failed_count integer not null default 0,
+  window_started_at timestamptz not null default now(),
+  locked_until timestamptz
+);
+
+alter table oya_invite_redeem_attempts enable row level security;
+
 -- 招待コードで家族に参加する。役割と表示名は、発行時に家族管理者が決めたもの。
+-- コードが合わないとき(無効・期限切れ・使用済み)は、例外ではなく null を返す。例外にすると、同じ
+-- トランザクションで書いた失敗の記録も巻き戻って、回数を数えられないため。
+-- ロック中は invite_locked、すでに家族に属していれば already_in_family(どちらも書き込みをしない例外)。
 create or replace function redeem_oya_invite(p_code text)
 returns uuid
 language plpgsql
@@ -203,9 +218,20 @@ set search_path = public
 as $$
 declare
   v_invite oya_invites%rowtype;
+  v_attempt oya_invite_redeem_attempts%rowtype;
+  v_count integer;
+  v_window_start timestamptz;
 begin
   if auth.uid() is null then
     raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+
+  -- 同じ利用者の同時の呼び出しを、この行のロックで1つずつにする(並べて試して回数を逃れるのを防ぐ)。
+  insert into oya_invite_redeem_attempts (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  select * into v_attempt from oya_invite_redeem_attempts where user_id = auth.uid() for update;
+
+  if v_attempt.locked_until is not null and v_attempt.locked_until > now() then
+    raise exception 'invite_locked';
   end if;
 
   select * into v_invite
@@ -216,7 +242,21 @@ begin
   for update;
 
   if not found then
-    raise exception 'invite_invalid';
+    if v_attempt.window_started_at < now() - interval '15 minutes' then
+      v_count := 1;
+      v_window_start := now();
+    else
+      v_count := v_attempt.failed_count + 1;
+      v_window_start := v_attempt.window_started_at;
+    end if;
+
+    update oya_invite_redeem_attempts
+    set failed_count = v_count,
+        window_started_at = v_window_start,
+        locked_until = case when v_count >= 5 then now() + interval '15 minutes' else null end
+    where user_id = auth.uid();
+
+    return null;
   end if;
 
   if exists (select 1 from oya_members where user_id = auth.uid()) then
@@ -229,6 +269,10 @@ begin
   update oya_invites
   set used_at = now(), used_by = auth.uid()
   where id = v_invite.id;
+
+  update oya_invite_redeem_attempts
+  set failed_count = 0, window_started_at = now(), locked_until = null
+  where user_id = auth.uid();
 
   return v_invite.family_id;
 end;
