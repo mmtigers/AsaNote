@@ -84,7 +84,8 @@ describe("/memo", () => {
   it("編集してから作り直すときは、確かめてから作り直す", async () => {
     render(<MemoPage />);
     fireEvent.change(await screen.findByLabelText(/おうちでのご様子/), { target: { value: "直した" } });
-    fireEvent.change(screen.getByLabelText(/作り直す/), { target: { value: "もっと短く" } });
+    fireEvent.click(screen.getByRole("button", { name: /作り直す\(あと/ }));
+    fireEvent.change(screen.getByLabelText(/作り直しの希望/), { target: { value: "もっと短く" } });
     fireEvent.click(screen.getByRole("button", { name: "作り直す" }));
     expect(mocks.requestLiaisonDraft).not.toHaveBeenCalled();
     expect(screen.getByText(/編集した内容は消えます/)).toBeTruthy();
