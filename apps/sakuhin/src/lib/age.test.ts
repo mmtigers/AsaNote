@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageAt, fiscalYear, formatAge, roomName } from "./age";
+import { ageAt, fiscalYear, formatAge, roomAgeRange, roomName } from "./age";
 
 describe("ageAt / formatAge", () => {
   it("誕生日の前日までは、まだ年齢が上がらない", () => {
@@ -44,5 +44,20 @@ describe("roomName(日本の学年の決まり)", () => {
     expect(roomName(null, 2026)).toBe("2026年度の部屋");
     expect(roomName("2013-06-01", 2026)).toBe("2026年度の部屋");
     expect(roomName("2027-06-01", 2026)).toBe("2026年度の部屋");
+  });
+});
+
+describe("roomAgeRange(部屋の札の年齢の範囲)", () => {
+  it("年度の初めと終わりの満年齢", () => {
+    expect(roomAgeRange("2019-08-20", 2026)).toBe("6歳〜7歳");
+    // 4月1日生まれは、年度の初めの日に年齢が上がる
+    expect(roomAgeRange("2020-04-01", 2026)).toBe("6歳");
+  });
+
+  it("年度の途中で生まれたら0歳から。誕生日が無い・生まれる前は空", () => {
+    expect(roomAgeRange("2026-06-01", 2026)).toBe("0歳");
+    expect(roomAgeRange("2025-12-01", 2026)).toBe("0歳〜1歳");
+    expect(roomAgeRange(null, 2026)).toBe("");
+    expect(roomAgeRange("2027-06-01", 2026)).toBe("");
   });
 });

@@ -122,6 +122,7 @@ describe("ホーム(美術館)", () => {
       work("w2", "c1", "2026-05-08", { title: "ふるい" }),
     ];
     render(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: "並べ替え・絞り込み" }));
     const titles = () => screen.getAllByRole("link").map((a) => a.textContent ?? "").filter((t) => t.includes("あたらしい") || t.includes("ふるい"));
     expect(titles()[0]).toContain("あたらしい");
     fireEvent.click(screen.getByRole("button", { name: "古い順" }));
@@ -136,6 +137,9 @@ describe("ホーム(美術館)", () => {
       work("w3", "c1", "2025-09-20", { title: "きんの2", frame: "gold" }),
     ];
     render(<Home />);
+    // 並べ替え・絞り込みは、壁の上のボタンで開く
+    expect(screen.queryByRole("group", { name: "額縁で絞り込む" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "並べ替え・絞り込み" }));
     const frames = within(screen.getByRole("group", { name: "額縁で絞り込む" }));
     fireEvent.click(frames.getByRole("button", { name: "金" }));
     expect(screen.queryByText("どう")).toBeNull();
@@ -163,8 +167,19 @@ describe("ホーム(美術館)", () => {
     expect(screen.getByRole("link", { name: "お子さまを登録する" }).getAttribute("href")).toBe("/settings/children");
   });
 
-  it("作品は、美術館の壁に掛かる", () => {
+  it("作品は、美術館の壁の棚に並ぶ。壁の上に部屋の札(部屋の名前・年度・年齢の範囲)", () => {
     render(<Home />);
-    expect(within(screen.getByTestId("museum-wall")).getByText("ママとうさぎ")).toBeTruthy();
+    const wall = within(screen.getByTestId("museum-wall"));
+    expect(wall.getByText("ママとうさぎ")).toBeTruthy();
+    expect(wall.getByRole("heading", { level: 2 }).textContent).toBe("年中の部屋");
+    expect(wall.getByText("2026年度 ・ 4歳〜5歳")).toBeTruthy();
+    // 作品を開くリンクは、タイトルに付く
+    expect(wall.getByRole("link", { name: /ママとうさぎ/ }).getAttribute("href")).toBe("/work?id=w1&from=room");
+  });
+
+  it("お気に入りを開くと、部屋の札は「お気に入りの作品」になる", () => {
+    render(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: /^⭐ お気に入り/ }));
+    expect(within(screen.getByTestId("museum-wall")).getByRole("heading", { level: 2 }).textContent).toBe("お気に入りの作品");
   });
 });

@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Zen+Old+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
 @import "tailwindcss";
 
 /* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
@@ -10,14 +10,16 @@
 
 /* 色の名前はあさノート・よるノートと同じにして、値だけ変える(docs/SPEC.md §6.3)。
    さくひんノートの色は緑(あさ=ピンク、よる=藍色、おや=赤茶と重ならないように)。
-   --mat は額縁の内側の台紙の色(ダークモードでも明るいまま、作品が沈まないように)。 */
+   --mat は額縁の内側の台紙の色(ダークモードでも明るいまま、作品が沈まないように)。
+   背景・線は、美術館の壁(生成り)に合わせて、緑みを抜いた落ち着いた色にする(緑はアクセントだけ)。
+   --wall-* は美術館の壁(§6.2)。ダークモードでは、壁を暗くした夜の展示室にする。 */
 :root {
-  --bg: #f2f7f0;
+  --bg: #f8f6f0;
   --surface: #ffffff;
-  --surface-2: #e4f0e1;
+  --surface-2: #eeebe3;
   --ink: #2e3a31;
-  --sub: #728676;
-  --line: #d4e5d0;
+  --sub: #626f64;
+  --line: #e3ded3;
   --accent: #3d8c5c;
   --accent-ink: #ffffff;
   --accent-soft: #d9eedd;
@@ -28,6 +30,18 @@
   --holiday: #d6455a;
   --holiday-soft: #f9dee1;
   --mat: #fbfaf7;
+  --font-serif: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --shadow-rgb: 50 35 15;
+  --wall-top: #efe9de;
+  --wall-bottom: #e6dfd2;
+  --wall-glow: rgb(255 252 244 / 0.85);
+  --wall-window: rgb(255 249 230 / 0.5);
+  --wall-ink: #2a2318;
+  --wall-sub: #6a604f;
+  --wall-rule: #b8ab92;
+  --wall-empty: rgb(255 255 255 / 0.55);
+  --lamp-light: rgb(255 244 214 / 0.75);
+  --lamp-light-2: rgb(255 244 214 / 0.22);
   color-scheme: light;
 }
 
@@ -49,6 +63,17 @@
     --holiday: #f0899a;
     --holiday-soft: #4a2830;
     --mat: #f4f2ed;
+    --shadow-rgb: 0 0 0;
+    --wall-top: #2c2924;
+    --wall-bottom: #211f1b;
+    --wall-glow: rgb(255 220 160 / 0.05);
+    --wall-window: transparent;
+    --wall-ink: #efe6d4;
+    --wall-sub: #bdb29e;
+    --wall-rule: #6f6656;
+    --wall-empty: rgb(0 0 0 / 0.25);
+    --lamp-light: rgb(255 222 160 / 0.42);
+    --lamp-light-2: rgb(255 222 160 / 0.14);
     color-scheme: dark;
   }
 }
@@ -70,14 +95,22 @@
   --holiday: #f0899a;
   --holiday-soft: #4a2830;
   --mat: #f4f2ed;
+  --shadow-rgb: 0 0 0;
+  --wall-top: #2c2924;
+  --wall-bottom: #211f1b;
+  --wall-glow: rgb(255 220 160 / 0.05);
+  --wall-window: transparent;
+  --wall-ink: #efe6d4;
+  --wall-sub: #bdb29e;
+  --wall-rule: #6f6656;
+  --wall-empty: rgb(0 0 0 / 0.25);
+  --lamp-light: rgb(255 222 160 / 0.42);
+  --lamp-light-2: rgb(255 222 160 / 0.14);
   color-scheme: dark;
 }
 
 body {
-  background:
-    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
-    radial-gradient(circle at 100% 20%, color-mix(in srgb, var(--calm) 12%, transparent), transparent 45%),
-    var(--bg);
+  background: var(--bg);
   color: var(--ink);
   font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
 }
@@ -95,49 +128,115 @@ h3 {
   }
 }
 
-/* 額縁(docs/SPEC.md §6.1)。画像に焼き込まず、表示で付ける。素材の色(木・金など)は、ダークモードでも同じ見た目にする。 */
+/* 額縁(docs/SPEC.md §6.1。components/FramedImage.tsx)。画像に焼き込まず、表示で付ける。素材の色は、ダークモードでも同じ見た目にする。
+   上から光が当たる前提で、額縁を「外側の縁(盛り上がり)・くぼみ・玉縁」の3段で描く。各段は4辺の明るさを変えた border(角は斜めに合う)。
+   くぼみだけは光の当たり方が逆(上が暗く下が明るい)なので、削り出した段差に見える。下の辺には額の厚みを見せる。
+   台紙は窓の面取りを4辺の明るさで描き、作品は一段奥に沈める。作品には紙の質感(.frame-grain)とガラスの映り込み(.frame-glass)を重ねる。 */
 .frame {
-  --frame-width: 7px;
-  --mat-width: 8%;
+  --hi: #f2c4a0;
+  --mh: #cf8f62;
+  --m: #a5633c;
+  --lo: #6a371a;
+  --dk: #40200d;
+  --fw-lip: 4px;
+  --fw-cove: 6px;
+  --fw-bead: 2px;
+  --mat-width: 13%;
+  position: relative;
   display: block;
-  padding: var(--frame-width);
-  box-shadow: 0 6px 12px -5px rgb(30 50 35 / 0.3), 0 1px 3px rgb(30 50 35 / 0.25);
+  border: var(--fw-lip) solid;
+  border-color: var(--hi) var(--m) var(--lo) var(--mh);
+  box-shadow:
+    0 0 0 1px rgb(30 18 6 / 0.55),
+    0 3px 0 0 var(--dk),
+    0 4px 0 0 rgb(0 0 0 / 0.3),
+    0 26px 28px -18px rgb(var(--shadow-rgb) / 0.55),
+    10px 16px 26px -12px rgb(var(--shadow-rgb) / 0.3);
+}
+.frame-cove {
+  display: block;
+  border: var(--fw-cove) solid;
+  border-color: var(--lo) var(--mh) var(--hi) var(--m);
+}
+.frame-bead {
+  display: block;
+  border: var(--fw-bead) solid;
+  border-color: var(--hi) var(--m) var(--lo) var(--mh);
 }
 .frame-mat {
   display: block;
   background: var(--mat);
   padding: var(--mat-width);
-  box-shadow: inset 1px 1px 4px rgb(0 0 0 / 0.16);
+  box-shadow: inset 0 5px 7px -2px rgb(0 0 0 / 0.28), inset 3px 0 5px -3px rgb(0 0 0 / 0.15);
 }
-.frame img {
+.frame-bevel {
+  display: block;
+  border: 3px solid;
+  border-color: #d6cfbf #efe9dd #fffefa #e6e0d2;
+}
+.frame-art {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.frame-art img {
   display: block;
   width: 100%;
   height: auto;
 }
-.frame {
-  position: relative;
+.frame-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.18);
 }
-.frame[data-frame="copper"] {
-  --frame-width: 8px;
-  background: linear-gradient(135deg, #7a3f1d, #e0976a 24%, #a85d33 48%, #f0b48c 70%, #86451f);
-  box-shadow: inset 0 0 0 1px rgb(70 30 10 / 0.5), inset 0 0 0 3px rgb(255 205 170 / 0.35), 0 6px 12px -5px rgb(30 50 35 / 0.3);
+.frame-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+/* ガラスの映り込み。ホームでは、スクロールに合わせて --glass-shift で少し流れる(components/gallery/MuseumWall.tsx)。 */
+.frame-glass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    118deg,
+    transparent 0 80px,
+    rgb(255 255 255 / 0.2) 104px,
+    rgb(255 255 255 / 0.05) 124px,
+    transparent 146px 260px
+  );
+  background-position: 0 calc(var(--glass-shift, 0px) + 40px);
 }
 .frame[data-frame="silver"] {
-  --frame-width: 8px;
-  background: linear-gradient(135deg, #7d828a, #eef0f3 24%, #a4a9b1 48%, #f7f8fa 70%, #8a8f97);
-  box-shadow: inset 0 0 0 1px rgb(40 45 55 / 0.45), inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 6px 12px -5px rgb(30 50 35 / 0.3);
+  --hi: #ffffff;
+  --mh: #dcdfe3;
+  --m: #adb1b7;
+  --lo: #767b82;
+  --dk: #4c5056;
 }
 .frame[data-frame="gold"] {
-  --frame-width: 10px;
-  --mat-width: 6%;
-  background: linear-gradient(135deg, #7e5a1b, #e6c46e 22%, #9c7226 45%, #f2da90 68%, #85601e);
-  box-shadow: inset 0 0 0 2px rgb(80 50 10 / 0.5), inset 0 0 0 4px rgb(255 236 170 / 0.45), 0 6px 12px -5px rgb(30 50 35 / 0.3);
+  --hi: #f7e6ad;
+  --mh: #d9ba6a;
+  --m: #b48d3d;
+  --lo: #76561c;
+  --dk: #4a3510;
+  --fw-cove: 8px;
 }
 .frame-large {
-  --frame-width: 11px;
+  --fw-lip: 5px;
+  --fw-cove: 8px;
+  --fw-bead: 3px;
+  --mat-width: 12%;
 }
 .frame-large[data-frame="gold"] {
-  --frame-width: 15px;
+  --fw-cove: 11px;
 }
 
 /* 額縁の右上の☆(お気に入り)。額縁にはみ出す丸いボタン。タップしやすいよう、見た目より広く押せる。 */
@@ -154,7 +253,7 @@ h3 {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--sub);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 .frame-star::after {
   content: "";
@@ -175,8 +274,8 @@ h3 {
 }
 
 /* 収蔵した記念のアニメーション(収蔵の完了画面。docs/SPEC.md §5.6。components/collect/CollectedStage.tsx)。
-   写真が壁に浮かぶ → マット・額縁が伸びて額装される → 釘に掛かって揺れる → ライトが点く → 札と「収蔵」の判子。
-   壁・札の色は、額縁と同じく、ライト/ダークで変えない(作品が沈まないように)。
+   写真が壁に浮かぶ → マット・額縁が伸びて額装される → 上から下りて木の棚に置かれる → ライトが点く → 札と「収蔵」の判子。
+   壁・棚・ライトはホームの美術館の壁と同じ(--wall-*。ダークモードでは夜の展示室)。札の色は、ライト/ダークで変えない。
    基本の見た目が「完成した姿」で、アニメーションは「動きを減らさない」設定のときだけ足す(減らす設定では完成の姿がそのまま出る)。
    --t は時間の倍率(初回 1 = 約3.0秒、続けて収蔵 0.47 = 約1.4秒)。 */
 @property --collected-mat {
@@ -197,10 +296,13 @@ h3 {
   overflow: hidden;
   border-radius: 14px;
   padding: 68px 0 22px;
-  background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 6px),
-    linear-gradient(#e3dccd, #cfc6b3);
-  box-shadow: inset 0 0 40px rgb(60 45 20 / 0.25);
+  background-color: var(--wall-bottom);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.28 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(115deg, transparent 22%, var(--wall-window) 32%, transparent 42%, transparent 50%, var(--wall-window) 58%, transparent 66%),
+    linear-gradient(var(--wall-top), var(--wall-bottom));
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+  box-shadow: inset 0 0 40px rgb(var(--shadow-rgb) / 0.25);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -212,7 +314,7 @@ h3 {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 244 214 / 0.75), transparent 70%);
+  background: radial-gradient(ellipse 45% 50% at 50% 12%, var(--lamp-light), var(--lamp-light-2) 50%, transparent 78%);
 }
 .collected-wrap {
   position: relative;
@@ -221,51 +323,29 @@ h3 {
 .collected-spacer {
   visibility: hidden;
 }
-.collected-nail {
-  position: absolute;
-  left: 50%;
-  top: -31px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, #f3efe6, #8d8573);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-}
-.collected-shadow {
+.collected-place {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: rgb(35 25 10 / 0.45);
-  filter: blur(9px);
-  transform: translate(6px, 12px);
 }
-.collected-hang {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% -28px;
+.collected-lean {
+  transform: perspective(700px) rotateX(5deg);
+  transform-origin: 50% 100%;
 }
-.collected-cord {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -28px;
-  width: 100%;
-  height: 28px;
-  overflow: visible;
-}
-.collected-cord polyline {
-  fill: none;
-  stroke: #6e6552;
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
+.collected-shelf {
+  width: min(84%, 320px);
 }
 /* 額装: マットと額縁の太さを 0 → 本来の太さへ(写真が額の中へ収まって見える)。 */
 .collected-work {
   position: relative;
 }
 .collected-work .frame {
-  padding: calc(var(--frame-width) * var(--collected-frame));
+  border-width: calc(var(--fw-lip) * var(--collected-frame));
+}
+.collected-work .frame-cove {
+  border-width: calc(var(--fw-cove) * var(--collected-frame));
+}
+.collected-work .frame-bead {
+  border-width: calc(var(--fw-bead) * var(--collected-frame));
 }
 .collected-work .frame-mat {
   padding: calc(var(--mat-width) * var(--collected-mat));
@@ -377,39 +457,38 @@ h3 {
     --collected-frame: 1;
   }
 }
-/* 持ち上げた額が釘に落ちて掛かり、振り子のように揺れて止まる(釘が支点) */
-@keyframes collected-hang-full {
+/* 持ち上げた額が下りてきて棚に置かれ、小さく弾んで止まる */
+@keyframes collected-place-full {
   0% {
-    transform: translateY(-32px) rotate(0);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.8, 1);
-  }
-  33% {
-    transform: translateY(0) rotate(2.5deg);
-    animation-timing-function: ease-in-out;
+    transform: translateY(-40px);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
   }
   55% {
-    transform: rotate(-1.4deg);
-    animation-timing-function: ease-in-out;
+    transform: translateY(0);
+    animation-timing-function: ease-out;
   }
-  78% {
-    transform: rotate(0.6deg);
-    animation-timing-function: ease-in-out;
+  75% {
+    transform: translateY(-4px);
+    animation-timing-function: ease-in;
   }
   100% {
-    transform: rotate(0);
+    transform: translateY(0);
   }
 }
-@keyframes collected-hang-short {
+@keyframes collected-place-short {
   0% {
-    transform: translateY(-32px) rotate(0);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.8, 1);
+    transform: translateY(-40px);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
   }
-  45% {
-    transform: translateY(0) rotate(2deg);
-    animation-timing-function: ease-in-out;
+  70% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  85% {
+    transform: translateY(-2px);
   }
   100% {
-    transform: rotate(0);
+    transform: translateY(0);
   }
 }
 @keyframes collected-pop {
@@ -428,16 +507,6 @@ h3 {
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes collected-shadow-in {
-  from {
-    opacity: 0.1;
-    transform: translate(2px, 3px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(6px, 12px) scale(1);
   }
 }
 @keyframes collected-glint {
@@ -499,20 +568,18 @@ h3 {
       collected-mat-grow calc(0.35s * var(--t)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.4s * var(--t)) both,
       collected-frame-grow calc(0.45s * var(--t)) cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.55s * var(--t)) both;
   }
-  .collected-hang {
-    animation: collected-hang-full calc(0.9s * var(--t)) linear calc(1s * var(--t)) both;
+  .collected-place {
+    animation: collected-place-full calc(0.7s * var(--t)) linear calc(1s * var(--t)) both;
   }
-  .collected-stage[data-variant="short"] .collected-hang {
-    animation-name: collected-hang-short;
+  .collected-stage[data-variant="short"] .collected-place {
+    animation-name: collected-place-short;
   }
-  .collected-cord {
-    animation: collected-fade calc(0.2s * var(--t)) ease-out calc(1s * var(--t)) both;
+  /* 棚に着いたところで、接地の影が出る */
+  .collected-stage .museum-contact {
+    animation: collected-fade calc(0.2s * var(--t)) ease-out calc(1.38s * var(--t)) both;
   }
-  .collected-nail {
-    animation: collected-pop calc(0.15s * var(--t)) ease-out calc(1s * var(--t)) both;
-  }
-  .collected-shadow {
-    animation: collected-shadow-in calc(0.6s * var(--t)) ease-out calc(1s * var(--t)) both;
+  .collected-stage .museum-lamp {
+    animation: collected-fade calc(0.3s * var(--t)) ease-out calc(1.5s * var(--t)) both;
   }
   .collected-work::after {
     animation: collected-glint calc(0.6s * var(--t)) ease-in-out calc(1.3s * var(--t)) both;
@@ -549,81 +616,206 @@ h3 {
   }
 }
 
-/* 美術館の壁(ホーム。docs/SPEC.md §6.2。components/gallery/MuseumWall.tsx)。
-   漆喰の壁に、ピクチャーレール・吊り紐・スポットライト・幅木と床。壁の色は額縁と同じく、ライト/ダークで変えない。
-   壁の中の文字色も固定する(ダークモードで明るい壁に明るい文字にならないように)。 */
+/* 美術館の壁(ホーム。docs/SPEC.md §6.2。components/gallery/MuseumWall.tsx・WorkGrid.tsx)。
+   画面の幅いっぱいの、生成りの漆喰の壁(薄いざらつきと、窓からの光)。上に部屋の札、作品は木の棚(ウォールナット・前の縁に真鍮)に2点ずつ立てかける。
+   作品ごとに真鍮のピクチャーライト。額は上がわずかに壁側へ倒れ、棚に接地の影を落とす。
+   ダークモードは、壁を暗くした夜の展示室(--wall-* が切り替わる。ライトの光が強く見える)。台紙は明るいまま。 */
 .museum-wall {
-  --ink: #2b2418;
-  --sub: #6b6252;
-  --surface-2: rgb(255 255 255 / 0.6);
+  --ink: var(--wall-ink);
+  --sub: var(--wall-sub);
   position: relative;
   overflow: hidden;
+  min-height: 70vh;
+  padding: 30px 12px 120px;
+  color: var(--wall-ink);
+  background-color: var(--wall-bottom);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.28 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(115deg, transparent 22%, var(--wall-window) 32%, transparent 42%, transparent 50%, var(--wall-window) 58%, transparent 66%),
+    radial-gradient(120% 60% at 20% 0%, var(--wall-glow), transparent 60%),
+    linear-gradient(var(--wall-top), var(--wall-bottom));
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+  box-shadow: inset 0 12px 14px -12px rgb(var(--shadow-rgb) / 0.3);
+}
+.museum-sign {
+  margin-bottom: 46px;
+  text-align: center;
+  font-family: var(--font-serif);
+}
+.museum-sign-eyebrow {
+  padding-left: 0.5em;
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  color: var(--wall-sub);
+}
+.museum-sign-title {
+  margin-top: 6px;
+  padding-left: 0.2em;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.museum-sign-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--wall-sub);
+}
+.museum-sign-sub::before,
+.museum-sign-sub::after {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--wall-rule);
+}
+.museum-empty {
+  margin: 0 4px;
   border-radius: 14px;
-  color: var(--ink);
-  background:
-    radial-gradient(ellipse 90% 40% at 50% 0%, rgb(255 250 235 / 0.7), transparent 70%),
-    repeating-linear-gradient(0deg, rgb(120 100 70 / 0.03) 0 1px, transparent 1px 5px),
-    linear-gradient(#efe9db, #e2dac8);
-  box-shadow: inset 0 0 36px rgb(70 55 25 / 0.22), 0 1px 3px rgb(30 50 35 / 0.2);
+  background: var(--wall-empty);
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--wall-sub);
 }
-.museum-rail {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  right: 0;
-  height: 7px;
-  background: linear-gradient(#f6f1e4, #b9ae96 55%, #8c8369);
-  box-shadow: 0 3px 5px rgb(60 45 20 / 0.3);
+/* 棚の1段。2列に分け、各列が棚の半分ずつを描く(並ぶと1枚の棚に見える)。 */
+.museum-shelf-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.museum-wall-body {
+.museum-shelf-row + .museum-shelf-row {
+  padding-top: 64px;
+}
+.museum-item {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 34px 16px 26px;
+  min-width: 0;
 }
-.museum-floor {
+.museum-item-stage {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 6px;
+}
+.museum-item-frame {
+  position: relative;
+}
+.museum-lean {
+  transform: perspective(700px) rotateX(5deg);
+  transform-origin: 50% 100%;
+}
+.museum-lamp {
+  position: absolute;
+  left: 50%;
+  top: -36px;
+  z-index: 1;
+  width: min(56px, 44%);
+  height: 8px;
+  border-radius: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: linear-gradient(#f6e4ad, #c9a453 50%, #8a6a28);
+  box-shadow: 0 3px 4px rgb(0 0 0 / 0.3);
+}
+.museum-lamp::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 3px;
+  height: 12px;
+  margin-left: -1.5px;
+  background: linear-gradient(90deg, #9c7a34, #e6cb85, #9c7a34);
+}
+.museum-lamp-light {
+  position: absolute;
+  left: -36px;
+  right: -36px;
+  top: -60px;
+  height: 210px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 48% 40% at 50% 40%, var(--lamp-light), var(--lamp-light-2) 50%, transparent 100%);
+}
+.museum-contact {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: -3px;
+  height: 9px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgb(25 15 5 / 0.55), transparent 70%);
+  filter: blur(1.5px);
+}
+.museum-item .frame-star {
+  z-index: 2;
+}
+.museum-shelf,
+.collected-shelf {
+  position: relative;
+  display: block;
+  height: 11px;
+  background: linear-gradient(#8a6748 0 3px, #d2ae63 3px 4px, #5e412b 4px, #40291a);
+}
+/* 棚の下の影(box-shadow だと、2列の継ぎ目に切れ目が出るので、帯で描く) */
+.museum-shelf::after,
+.collected-shelf::after {
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 18px;
-  background:
-    linear-gradient(#f4efe2 0 5px, #c9bfa8 5px 7px, transparent 7px),
-    linear-gradient(#a58a62, #7d6644);
-  box-shadow: 0 -6px 10px rgb(60 45 20 / 0.18);
+  top: 100%;
+  height: 10px;
+  background: linear-gradient(rgb(var(--shadow-rgb) / 0.32), transparent);
 }
-/* 作品ごとの吊り紐・釘・スポットライト。紐は額縁の上で、レールの方へ細く伸びる。 */
-.museum-item {
-  margin-top: 14px;
-  border-radius: 10px;
-  background: radial-gradient(ellipse 85% 55% at 50% 0%, rgb(255 247 222 / 0.65), transparent 75%);
+/* キャプション(作品を開くリンク)。押せる範囲を作品全体へ広げる(::after)。 */
+.museum-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 14px 6px 0;
+  text-align: center;
+  font-family: var(--font-serif);
+  color: var(--wall-ink);
+  outline: none;
 }
-.museum-item::before {
+.museum-caption::after {
   content: "";
   position: absolute;
-  top: -14px;
-  left: 24%;
-  width: 52%;
-  height: 14px;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom right, transparent 47%, #6e6552 48% 54%, transparent 55%) left / 50% 100% no-repeat,
-    linear-gradient(to bottom left, transparent 47%, #6e6552 48% 54%, transparent 55%) right / 50% 100% no-repeat;
+  inset: 0;
+  border-radius: 8px;
 }
-.museum-item::after {
-  content: "";
-  position: absolute;
-  top: -19px;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, #f3efe6, #8d8573);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+.museum-caption:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-.museum-item .frame {
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2), 0 10px 14px -6px rgb(45 32 12 / 0.5), 0 2px 3px rgb(45 32 12 / 0.3);
+.museum-caption-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.museum-caption-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--wall-sub);
+}
+.museum-caption-meta span + span::before {
+  content: "・";
+  margin: 0 2px;
 }
