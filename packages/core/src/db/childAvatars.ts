@@ -21,30 +21,64 @@ export function squareCropRect(width: number, height: number): { x: number; y: n
   return { x: Math.floor((width - size) / 2), y: Math.floor((height - size) / 2), size };
 }
 
-/** 写真を、中央の正方形に切り抜いて AVATAR_SIZE 以内の JPEG にする(向き(EXIF)は反映し、撮影情報は付かない)。 */
-export async function makeAvatarBlob(file: Blob): Promise<Blob> {
+export const MAX_AVATAR_ZOOM = 5;
+
+export interface AvatarCropView {
+  /** 拡大率(1 = 短い辺いっぱい。MAX_AVATAR_ZOOM まで)。 */
+  zoom: number;
+  /** 切り抜く範囲の中心(元の写真の幅・高さに対する 0〜1 の位置)。 */
+  cx: number;
+  cy: number;
+}
+
+export const DEFAULT_AVATAR_CROP_VIEW: AvatarCropView = { zoom: 1, cx: 0.5, cy: 0.5 };
+
+/** 拡大率と中心から、切り抜く正方形(元の写真のピクセル)を決める。範囲は、必ず写真の内側に収める。 */
+export function cropRectFromView(width: number, height: number, view: AvatarCropView): { x: number; y: number; size: number } {
+  const zoom = Math.min(Math.max(view.zoom, 1), MAX_AVATAR_ZOOM);
+  const size = Math.max(1, Math.round(Math.min(width, height) / zoom));
+  const x = Math.min(Math.max(Math.round(view.cx * width - size / 2), 0), width - size);
+  const y = Math.min(Math.max(Math.round(view.cy * height - size / 2), 0), height - size);
+  return { x, y, size };
+}
+
+/** 写真を読み込む(向き(EXIF)は反映する)。大きすぎる・壊れている写真は、利用者向けの文言のエラーにする。 */
+export async function loadAvatarBitmap(file: Blob): Promise<ImageBitmap> {
   if (file.size > MAX_INPUT_BYTES) throw new Error("写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください");
-  let bitmap: ImageBitmap;
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     throw new Error("この写真は読み込めませんでした。別の写真を選んでください");
   }
+}
+
+/** 写真の指定の正方形を、maxOut 以内の JPEG にする(撮影情報は付かない)。 */
+export async function cropBitmapToJpeg(
+  bitmap: ImageBitmap,
+  crop: { x: number; y: number; size: number },
+  maxOut: number,
+  quality: number,
+): Promise<Blob> {
+  const out = Math.min(maxOut, crop.size);
+  const canvas = document.createElement("canvas");
+  canvas.width = out;
+  canvas.height = out;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("この写真は読み込めませんでした。別の写真を選んでください");
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, out, out);
+  ctx.drawImage(bitmap, crop.x, crop.y, crop.size, crop.size, 0, 0, out, out);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  if (!blob) throw new Error("この写真は読み込めませんでした。別の写真を選んでください");
+  return blob;
+}
+
+/** 写真を、中央の正方形に切り抜いて AVATAR_SIZE 以内の JPEG にする(向き(EXIF)は反映し、撮影情報は付かない)。 */
+export async function makeAvatarBlob(file: Blob): Promise<Blob> {
+  const bitmap = await loadAvatarBitmap(file);
   try {
-    const crop = squareCropRect(bitmap.width, bitmap.height);
-    const out = Math.min(AVATAR_SIZE, crop.size);
-    const canvas = document.createElement("canvas");
-    canvas.width = out;
-    canvas.height = out;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("この写真は読み込めませんでした。別の写真を選んでください");
-    ctx.imageSmoothingQuality = "high";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, out, out);
-    ctx.drawImage(bitmap, crop.x, crop.y, crop.size, crop.size, 0, 0, out, out);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", AVATAR_JPEG_QUALITY));
-    if (!blob) throw new Error("この写真は読み込めませんでした。別の写真を選んでください");
-    return blob;
+    return await cropBitmapToJpeg(bitmap, squareCropRect(bitmap.width, bitmap.height), AVATAR_SIZE, AVATAR_JPEG_QUALITY);
   } finally {
     bitmap.close();
   }
