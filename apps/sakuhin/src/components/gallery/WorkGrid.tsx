@@ -36,12 +36,12 @@ export function WorkGrid({
     return <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">{emptyMessage}</p>;
   }
   return (
-    <ul className="grid grid-cols-2 items-end gap-x-3.5 gap-y-5">
+    <ul className="grid grid-cols-2 items-end gap-x-3.5 gap-y-9">
       {works.map((work) => {
         const url = thumbUrls.get(work.thumbPath);
         const title = work.title || "無題";
         return (
-          <li key={work.id} className="relative min-w-0">
+          <li key={work.id} className="museum-item relative min-w-0">
             <Link href={workHref(work.id, context)} className="flex min-w-0 flex-col gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
               {url ? (
                 <FramedImage src={url} alt={title} width={work.width} height={work.height} frame={work.frame} />
