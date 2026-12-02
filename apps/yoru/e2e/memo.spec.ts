@@ -110,19 +110,22 @@ test.describe("連絡メモ(/memo)", () => {
     });
 
     await openMemo(page);
-    await expect(page.getByText("作り直す(あと3回)")).toBeVisible();
+    // 「作り直す」は折りたたみ式。リンクを押すと、希望の入力欄と実行ボタンが開く。
+    await expect(page.getByRole("button", { name: "作り直す(あと3回)" })).toBeVisible();
+    await expect(page.getByPlaceholder(/もっと短く/)).toBeHidden();
+    await page.getByRole("button", { name: "作り直す(あと3回)" }).click();
     await page.getByPlaceholder(/もっと短く/).fill("もっと短く");
-    await page.getByRole("button", { name: "作り直す" }).click();
+    await page.getByRole("button", { name: "作り直す", exact: true }).click();
 
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("編集した内容は消えます");
     await dialog.getByRole("button", { name: "キャンセル" }).click();
     expect(fake.functionCalls).toHaveLength(0);
 
-    await page.getByRole("button", { name: "作り直す" }).click();
+    await page.getByRole("button", { name: "作り直す", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "作り直す" }).click();
     await expect(page.getByRole("textbox", { name: /おうちでのご様子/ })).toHaveValue("作り直した下書きです。");
-    await expect(page.getByText("作り直す(あと2回)")).toBeVisible();
+    await expect(page.getByRole("button", { name: "作り直す(あと2回)" })).toBeVisible();
     expect(fake.functionCalls).toEqual([
       { name: "generate-liaison-memos", body: { child_id: CHILD.id, instruction: "もっと短く" } },
     ]);
