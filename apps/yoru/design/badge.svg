@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- よるノートの通知バッジ(Android のステータスバー用)。三日月と星を白一色で描き、背景は透明。
+       Android はバッジの「透明度」だけを使って単色で描くため、全面塗りのアプリアイコンを
+       そのまま指定すると白い四角になる。PNG は scripts/generate-icons.mjs で書き出す。 -->
+  <defs>
+    <mask id="crescent">
+      <rect width="512" height="512" fill="#000"/>
+      <circle cx="232" cy="270" r="138" fill="#fff"/>
+      <circle cx="296" cy="226" r="118" fill="#000"/>
+    </mask>
+    <path id="star" d="M0-1 L0.22-0.22 L1 0 L0.22 0.22 L0 1 L-0.22 0.22 L-1 0 L-0.22-0.22Z"/>
+  </defs>
+  <rect width="512" height="512" fill="#fff" mask="url(#crescent)"/>
+  <g fill="#fff">
+    <use href="#star" transform="translate(352 172) scale(40)"/>
+    <use href="#star" transform="translate(412 272) scale(26)"/>
+    <use href="#star" transform="translate(318 330) scale(22)"/>
+  </g>
+</svg>

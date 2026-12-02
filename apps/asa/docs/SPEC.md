@@ -435,7 +435,7 @@ Supabase Edge Function `send-reminders`（`supabase/functions/send-reminders/ind
 
 ### 4.5 通知の受信（Service Worker）
 
-`public/sw.js` の `push` イベントで通知を表示し（アイコン `/icons/icon-192.png`。ペイロードが読めなければ既定文言）、`notificationclick` で、開いているウィンドウがあればそこへ遷移してフォーカス、無ければ新しく開く。
+`public/sw.js` の `push` イベントで通知を表示し（アイコン `/icons/icon-192.png`、ステータスバー用バッジは透明背景・白一色の `/icons/badge-96.png`(`design/badge.svg` から `scripts/generate-icons.mjs` で書き出す)。ペイロードが読めなければ既定文言）、`notificationclick` で、開いているウィンドウがあればそこへ遷移してフォーカス、無ければ新しく開く。
 
 ### 4.6 デプロイと運用
 
