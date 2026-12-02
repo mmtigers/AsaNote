@@ -8,6 +8,7 @@ import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { FramedImage } from "@/components/FramedImage";
+import { ExtraPhotos } from "@/components/work/ExtraPhotos";
 import { workHref, type WorkListContext } from "@/components/gallery/WorkGrid";
 import {
   FRAMES,
@@ -338,6 +339,8 @@ export function WorkDetail({
           </div>
         </fieldset>
       </section>
+
+      <ExtraPhotos workId={work.id} />
 
       {!editing && (
         <button

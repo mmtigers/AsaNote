@@ -20,14 +20,30 @@ import {
 } from "@/constants/works";
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
 import { museumNameOf, type ChildProfile } from "@/lib/db/childProfiles";
-import { saveWork, validateWork, type WorkInput } from "@/lib/db/works";
+import { MAX_WORK_PHOTOS, addWorkPhoto, saveWork, validateWork, type WorkInput } from "@/lib/db/works";
 import { clearCollectDraft, loadCollectDraft, saveCollectDraft, type CollectDraft } from "@/lib/collectDraft";
-import { ImageError, correctImage, loadImageFile, prepareImages, rotateClockwise, toJpeg, type PreparedImages } from "@/lib/image/canvas";
+import {
+  ImageError,
+  correctImage,
+  loadImageFile,
+  prepareExtraPhoto,
+  prepareImages,
+  rotateClockwise,
+  toJpeg,
+  type PreparedImages,
+  type PreparedPhoto,
+} from "@/lib/image/canvas";
 import { readPhotoDate } from "@/lib/image/exif";
 import { initialQuad, isValidQuad, type Quad } from "@/lib/image/perspective";
 import { todayString } from "@/lib/today";
 
 type Step = "pick" | "crop" | "info" | "done";
+
+/** 収蔵と同時に添える補足写真(送る前の控え。プレビュー用の URL つき)。 */
+interface ExtraDraft extends PreparedPhoto {
+  key: string;
+  previewUrl: string;
+}
 
 /** 「続けて収蔵する」で、次の作品へ引き継ぐ値(§5.8)。 */
 interface Carry {
@@ -83,6 +99,9 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const [draft, setDraft] = useState<CollectDraft | null>(null);
   const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
   const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
+  const [extras, setExtras] = useState<ExtraDraft[]>([]);
+  const [extrasFailed, setExtrasFailed] = useState(0);
+  const extraRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
 
@@ -227,6 +246,18 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
         preparedRef.current = { canvas: corrected, images: await prepareImages(corrected) };
       }
       await saveWork(form, preparedRef.current.images, today);
+      // 補足写真は、作品を収蔵できてから足す。足せなかった分があっても、作品は収蔵できている(詳細の画面から足せる)。
+      let failed = 0;
+      for (const extra of extras) {
+        try {
+          await addWorkPhoto(form.id, extra);
+        } catch (e) {
+          failed += 1;
+          console.error(e);
+          reportHandledError("sakuhin/save-extra-photo", e);
+        }
+      }
+      setExtrasFailed(failed);
       void clearCollectDraft().catch((e: unknown) => console.error(e));
       setSaved(form);
       completedRef.current += 1;
@@ -242,7 +273,42 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
     }
   }
 
+  async function onExtraFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || extras.length >= MAX_WORK_PHOTOS) return;
+    setError(null);
+    setBusy("補足写真を読み込んでいます…");
+    try {
+      const prepared = await prepareExtraPhoto(file);
+      setExtras((prev) => [...prev, { ...prepared, key: crypto.randomUUID(), previewUrl: URL.createObjectURL(prepared.blob) }].slice(0, MAX_WORK_PHOTOS));
+    } catch (e) {
+      setError(
+        e instanceof ImageError && e.reason === "too-large"
+          ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
+          : "この写真は読み込めませんでした。別の写真を選んでください。",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function removeExtra(key: string) {
+    setExtras((prev) => {
+      const target = prev.find((x) => x.key === key);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((x) => x.key !== key);
+    });
+  }
+
+  function clearExtras() {
+    extras.forEach((x) => URL.revokeObjectURL(x.previewUrl));
+    setExtras([]);
+    setExtrasFailed(0);
+  }
+
   function startNext(keepValues: boolean) {
+    clearExtras();
     setSource(null);
     setQuad(null);
     setCorrected(null);
@@ -360,7 +426,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
 
         {step === "crop" && source && quad && (
           <>
-            <p className="text-sm text-[var(--sub)]">4つの点を、作品の角に合わせてください。ななめに撮った写真も、まっすぐに直ります。</p>
+            <p className="text-sm leading-snug text-[var(--sub)]">4つの点を、作品の角に合わせてください。ななめに撮った写真も、まっすぐに直ります。</p>
             <CornerCropper source={source} quad={quad} onChange={setQuad} />
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" onClick={rotate} className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] text-[var(--sub)]">
@@ -382,14 +448,17 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 補正しない(立体の作品)
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => finishCrop(true)}
-              disabled={!!busy}
-              className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
-            >
-              この形で直す
-            </button>
+            {/* 小さい画面でも、スクロールせずに押せるよう、下のタブの上に固定する。 */}
+            <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
+              <button
+                type="button"
+                onClick={() => finishCrop(true)}
+                disabled={!!busy}
+                className="w-full rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+              >
+                この形で直す
+              </button>
+            </div>
           </>
         )}
 
@@ -485,6 +554,40 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               </div>
             </fieldset>
 
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-[13px] font-bold">
+                補足写真<span className="ml-1.5 text-xs font-medium text-[var(--sub)]">任意・{extras.length} / {MAX_WORK_PHOTOS}</span>
+              </legend>
+              <p className="text-xs leading-relaxed text-[var(--sub)]">作品を持った子どもの写真など、いっしょに残したい写真です。額縁には入れず、作品の詳細で見られます。</p>
+              <input ref={extraRef} type="file" accept="image/*" hidden aria-label="補足写真を選ぶ" onChange={(e) => void onExtraFile(e)} data-testid="extra-input" />
+              <div className="flex flex-wrap items-center gap-2">
+                {extras.map((x, i) => (
+                  <span key={x.key} className="relative h-16 w-16 overflow-hidden rounded-xl bg-[var(--surface-2)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 端末内の一時 URL のプレビュー */}
+                    <img src={x.previewUrl} alt={`補足写真 ${i + 1}`} className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeExtra(x.key)}
+                      aria-label={`補足写真 ${i + 1} を外す`}
+                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[11px] text-white"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                ))}
+                {extras.length < MAX_WORK_PHOTOS && (
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => extraRef.current?.click()}
+                    className="h-16 rounded-xl border border-dashed border-[var(--line)] px-3 text-xs font-bold text-[var(--sub)] disabled:opacity-60"
+                  >
+                    ＋ 写真を足す
+                  </button>
+                )}
+              </div>
+            </fieldset>
+
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
               <button
                 type="button"
@@ -519,6 +622,11 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 ずっとここで、いつでも見返せます。
               </p>
             </section>
+            {extrasFailed > 0 && (
+              <p role="status" className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--sub)]">
+                補足写真は{extrasFailed}枚、足せませんでした。作品の詳細から足し直せます。
+              </p>
+            )}
             <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
               📷 続けて収蔵する
             </button>

@@ -24,7 +24,9 @@ create table if not exists children (
   created_by uuid not null references auth.users(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 50),
   created_at timestamptz not null default now(),
-  birth_date date
+  birth_date date,
+  nickname text check (nickname is null or char_length(nickname) between 1 and 30),
+  avatar_path text check (avatar_path is null or char_length(avatar_path) <= 200)
 );
 
 -- 連絡メモの下書き(liaison_memo_settings / liaison_memos。apps/yoru/docs/liaison-memo.md)。

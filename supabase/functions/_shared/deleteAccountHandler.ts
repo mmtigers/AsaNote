@@ -11,6 +11,7 @@
 //   3. さくひんノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
 //      所有している子ども(=次のアカウントの削除で連鎖して消える子ども)の作品の写真だけ。家族へ引き継がれた
 //      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 4. の連鎖で消える。
+//      あわせて、その子どもの顔写真(child-avatars)も消す。
 //   4. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
 //      外部キーの on delete cascade で消える。グループ・招待コードの作成者などは null になる(#289)。
 // 途中で失敗したら、その先は行わずにエラーを返す(もう一度押せば、続きからやり直せる。消したものは戻らない)。
@@ -27,6 +28,9 @@ export interface DeleteAccountStore {
   // さくひんノートの表がまだ無い DB(公開前)では、空にする(index.ts)。
   sakuhinPhotoPaths(userId: string): Promise<string[]>;
   removeSakuhinPhotos(paths: string[]): Promise<void>;
+  // 子どもの顔写真(Storage の child-avatars)。leaveGroup の後も退会者が所有している子どもの分だけ(家族へ引き継がれた子どもの写真は残す)。
+  childAvatarPaths(userId: string): Promise<string[]>;
+  removeChildAvatars(paths: string[]): Promise<void>;
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -54,6 +58,11 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     const sakuhinPaths = await store.sakuhinPhotoPaths(userId);
     for (let i = 0; i < sakuhinPaths.length; i += PHOTO_BATCH) {
       await store.removeSakuhinPhotos(sakuhinPaths.slice(i, i + PHOTO_BATCH));
+    }
+    step = "child-avatars";
+    const avatarPaths = await store.childAvatarPaths(userId);
+    for (let i = 0; i < avatarPaths.length; i += PHOTO_BATCH) {
+      await store.removeChildAvatars(avatarPaths.slice(i, i + PHOTO_BATCH));
     }
     step = "user";
     await store.deleteUser(userId);

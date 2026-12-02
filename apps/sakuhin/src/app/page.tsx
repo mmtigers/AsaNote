@@ -10,9 +10,9 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";
 import { WorkGrid } from "@/components/gallery/WorkGrid";
 import { useSelectedProfile } from "@/components/gallery/useGallerySelection";
-import { museumNameOf } from "@/lib/db/childProfiles";
 import { updateWork, type Work } from "@/lib/db/works";
-import { groupIntoRooms, sortNewestFirst } from "@/lib/rooms";
+import { FRAMES, frameLabel, type FrameStyle } from "@/constants/works";
+import { filterByFrame, groupIntoRooms, sortWorks, type SortOrder } from "@/lib/rooms";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
 
@@ -23,12 +23,20 @@ const pill = (active: boolean) =>
     active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
   }`;
 
+const chip = (active: boolean) =>
+  `flex-none whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
+    active ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--sub)]"
+  }`;
+
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
 export default function Home() {
   const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
   const { works, thumbUrls, error: worksError, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useState<string | null>(null);
+  // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
+  const [order, setOrder] = useState<SortOrder>("newest");
+  const [frameFilter, setFrameFilter] = useState<FrameStyle | null>(null);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
@@ -55,7 +63,7 @@ export default function Home() {
   const loading = authLoading || (signedIn && (profiles === null || works === null));
   const childWorks = selected && works ? works.filter((w) => w.childId === selected.id) : [];
   const rooms = groupIntoRooms(childWorks, selected?.birth_date);
-  const featuredWorks = sortNewestFirst(childWorks.filter((w) => w.isFeatured));
+  const featuredWorks = childWorks.filter((w) => w.isFeatured);
   // 選んだ部屋が無くなった(子どもを切り替えた)ときは、いちばん新しい部屋にする。
   const activeKey = roomKey === FEATURED || rooms.some((r) => String(r.fiscalYear) === roomKey) ? roomKey : rooms[0] ? String(rooms[0].fiscalYear) : null;
   const activeRoom = rooms.find((r) => String(r.fiscalYear) === activeKey);
@@ -105,15 +113,6 @@ export default function Home() {
               </p>
             )}
 
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">
-              <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[var(--accent-soft)] text-xl">
-                  🖼️
-                </span>
-                <h2 className="min-w-0 truncate text-lg font-bold">{museumNameOf(selected)}</h2>
-              </div>
-            </section>
-
             {childWorks.length > 0 && (
               <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="部屋">
                 {rooms.map((room) => (
@@ -134,13 +133,36 @@ export default function Home() {
             )}
 
             {childWorks.length > 0 && (
-              <p className="px-0.5 text-[13px] font-bold text-[var(--sub)]">
-                {activeKey === FEATURED ? "お気に入りの作品 ・ 年度を問わず新しい順" : activeRoom ? `${activeRoom.fiscalYear}年度 ・ 新しい順` : ""}
-              </p>
+              <>
+                <p className="px-0.5 text-[13px] font-bold text-[var(--sub)]">
+                  {activeKey === FEATURED ? "お気に入りの作品" : activeRoom ? `${activeRoom.fiscalYear}年度` : ""} ・ {order === "newest" ? "新しい順" : "古い順"}
+                  {frameFilter ? ` ・ ${frameLabel(frameFilter)}の額縁` : ""}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="並べ替えと絞り込み">
+                  <div className="flex gap-1.5" role="group" aria-label="並べ替え">
+                    <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
+                      新しい順
+                    </button>
+                    <button type="button" aria-pressed={order === "oldest"} onClick={() => setOrder("oldest")} className={chip(order === "oldest")}>
+                      古い順
+                    </button>
+                  </div>
+                  <div className="flex gap-1.5" role="group" aria-label="額縁で絞り込む">
+                    <button type="button" aria-pressed={frameFilter === null} onClick={() => setFrameFilter(null)} className={chip(frameFilter === null)}>
+                      額縁: すべて
+                    </button>
+                    {FRAMES.map(({ value }) => (
+                      <button key={value} type="button" aria-pressed={frameFilter === value} onClick={() => setFrameFilter(frameFilter === value ? null : value)} className={chip(frameFilter === value)}>
+                        {frameLabel(value)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
             )}
 
             <WorkGrid
-              works={activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? [])}
+              works={sortWorks(filterByFrame(activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? []), frameFilter), order)}
               thumbUrls={thumbUrls}
               birthDate={selected.birth_date}
               context={activeKey === FEATURED ? "featured" : "room"}
@@ -149,7 +171,9 @@ export default function Home() {
               emptyMessage={
                 childWorks.length === 0
                   ? "まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。"
-                  : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
+                  : frameFilter
+                    ? `${frameLabel(frameFilter)}の額縁の作品は、ここにはありません。`
+                    : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
               }
             />
           </>

@@ -1,6 +1,8 @@
 "use client";
 
-import type { ChildProfile } from "@/lib/db/childProfiles";
+import { ChildAvatar } from "@note/core/components/ChildAvatar";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { displayNameOf, type ChildProfile } from "@/lib/db/childProfiles";
 
 // 子どもの切り替え(core の ChildSwitcher と同じ形)。子どもが2人以上のときだけ出す。
 export function ChildPills({
@@ -12,6 +14,7 @@ export function ChildPills({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
+  const avatarUrls = useChildAvatarUrls(profiles);
   if (profiles.length <= 1) return null;
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="子ども">
@@ -21,11 +24,14 @@ export function ChildPills({
           type="button"
           aria-pressed={p.id === selectedId}
           onClick={() => onSelect(p.id)}
-          className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
+          className={`flex flex-none items-center gap-1.5 rounded-full py-1.5 pr-3.5 text-[13px] font-bold ${
+            p.avatar_path ? "pl-1.5" : "pl-3.5"
+          } ${
             p.id === selectedId ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
-          {p.name}
+          {p.avatar_path && <ChildAvatar name={displayNameOf(p)} url={avatarUrls.get(p.avatar_path)} size={24} />}
+          {displayNameOf(p)}
         </button>
       ))}
     </div>

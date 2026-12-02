@@ -154,6 +154,70 @@ create trigger sakuhin_child_settings_touch_updated_at
   for each row execute function sakuhin_touch_updated_at();
 
 -- ---------------------------------------------------------------------
+-- 作品の補足写真(最大3枚。補正なしで、撮ったまま)。額縁に入れる主写真は作品の image_path の1枚だけ。
+-- ---------------------------------------------------------------------
+create table if not exists sakuhin_work_photos (
+  -- 端末で決めて送る(再試行しても同じ行になる)。
+  id uuid primary key default gen_random_uuid(),
+  -- 作品を削除すると補足写真の行も消える(写真の実体は、画面が先に消す)。
+  work_id uuid not null references sakuhin_works(id) on delete cascade,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  -- バケット sakuhin-works の中のパス。形を固定して、ほかの人の写真を指せないようにする。
+  image_path text not null,
+  width integer not null check (width between 1 and 4000),
+  height integer not null check (height between 1 and 4000),
+  created_at timestamptz not null default now(),
+  constraint sakuhin_work_photos_path_check check (image_path = created_by::text || '/' || id::text || '_extra.jpg' or created_by is null)
+);
+
+create index if not exists idx_sakuhin_work_photos_work on sakuhin_work_photos(work_id, created_at);
+create index if not exists idx_sakuhin_work_photos_image_path on sakuhin_work_photos(image_path);
+
+alter table sakuhin_work_photos enable row level security;
+
+drop policy if exists "sakuhin_work_photos are readable by those who can see the work" on sakuhin_work_photos;
+drop policy if exists "sakuhin_work_photos are insertable by those who can see the work" on sakuhin_work_photos;
+drop policy if exists "sakuhin_work_photos are deletable by those who can see the work" on sakuhin_work_photos;
+
+-- 作品を見られる人(=その子どもを見られる人)が、補足写真も見られる・足せる・消せる。
+create policy "sakuhin_work_photos are readable by those who can see the work"
+  on sakuhin_work_photos for select to authenticated
+  using (exists (select 1 from sakuhin_works w where w.id = sakuhin_work_photos.work_id));
+
+create policy "sakuhin_work_photos are insertable by those who can see the work"
+  on sakuhin_work_photos for insert to authenticated
+  with check (
+    created_by = auth.uid()
+    and exists (select 1 from sakuhin_works w where w.id = sakuhin_work_photos.work_id)
+  );
+
+create policy "sakuhin_work_photos are deletable by those who can see the work"
+  on sakuhin_work_photos for delete to authenticated
+  using (exists (select 1 from sakuhin_works w where w.id = sakuhin_work_photos.work_id));
+
+-- 補足写真の行は更新しない(足す・消すだけ)。
+revoke update on sakuhin_work_photos from anon, authenticated;
+
+-- 1つの作品に付けられるのは3枚まで(画面でも止めるが、DB でも止める)。
+create or replace function sakuhin_limit_work_photos()
+returns trigger
+language plpgsql
+as $$
+begin
+  if (select count(*) from sakuhin_work_photos where work_id = new.work_id) >= 3 then
+    raise exception 'sakuhin_work_photo_limit'
+      using hint = '補足写真は1つの作品に3枚までです。';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists sakuhin_work_photos_limit on sakuhin_work_photos;
+create trigger sakuhin_work_photos_limit
+  before insert on sakuhin_work_photos
+  for each row execute function sakuhin_limit_work_photos();
+
+-- ---------------------------------------------------------------------
 -- 作品がある子どもは、画面から削除できない(§11 D11)
 -- ---------------------------------------------------------------------
 -- あさノート・よるノートの「共有」画面で子どもを削除すると、外部キーの連鎖で作品まで消えてしまう。
@@ -200,7 +264,8 @@ security definer
 set search_path = public
 stable
 as $$
-  select exists (select 1 from sakuhin_works where image_path = p_name or thumb_path = p_name);
+  select exists (select 1 from sakuhin_works where image_path = p_name or thumb_path = p_name)
+      or exists (select 1 from sakuhin_work_photos where image_path = p_name);
 $$;
 
 revoke all on function sakuhin_storage_path_in_use(text) from public;
@@ -220,6 +285,10 @@ create policy "sakuhin works photos are readable by those who can see the work"
       exists (
         select 1 from sakuhin_works w
         where w.image_path = storage.objects.name or w.thumb_path = storage.objects.name
+      )
+      or exists (
+        select 1 from sakuhin_work_photos p
+        where p.image_path = storage.objects.name
       )
       or (
         (storage.foldername(name))[1] = auth.uid()::text
@@ -246,6 +315,10 @@ create policy "sakuhin works photos are deletable by those who can see the work 
       exists (
         select 1 from sakuhin_works w
         where w.image_path = storage.objects.name or w.thumb_path = storage.objects.name
+      )
+      or exists (
+        select 1 from sakuhin_work_photos p
+        where p.image_path = storage.objects.name
       )
       or (
         (storage.foldername(name))[1] = auth.uid()::text

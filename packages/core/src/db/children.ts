@@ -2,6 +2,7 @@
 
 import { getSupabaseClient } from "../supabase/client";
 import { reportHandledError } from "../clientErrors";
+import { removeChildAvatarFile } from "./childAvatars";
 import { useAuthedList } from "./useAuthedList";
 import type { Child } from "../types/group";
 
@@ -94,15 +95,33 @@ export async function createChild(name: string): Promise<Child> {
   return data as Child;
 }
 
-export async function updateChild(id: string, name: string): Promise<Child> {
+export const MAX_NICKNAME_LENGTH = 30;
+
+/** 名前以外のプロフィールの更新。指定した項目だけを変える(null は消す)。 */
+export interface ChildProfilePatch {
+  nickname?: string | null;
+  avatarPath?: string | null;
+}
+
+export async function updateChild(id: string, name: string, profile?: ChildProfilePatch): Promise<Child> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("名前を入力してください");
   if (trimmed.length > MAX_NAME_LENGTH) throw new Error(`名前は${MAX_NAME_LENGTH}文字以内で入力してください`);
 
+  const row: { name: string; nickname?: string | null; avatar_path?: string | null } = { name: trimmed };
+  if (profile?.nickname !== undefined) {
+    const nickname = profile.nickname?.trim() || null;
+    if (nickname && nickname.length > MAX_NICKNAME_LENGTH) {
+      throw new Error(`ニックネームは${MAX_NICKNAME_LENGTH}文字以内で入力してください`);
+    }
+    row.nickname = nickname;
+  }
+  if (profile?.avatarPath !== undefined) row.avatar_path = profile.avatarPath;
+
   const supabase = getSupabaseClient();
   const { data, error } = await supabase
     .from("children")
-    .update({ name: trimmed })
+    .update(row)
     .eq("id", id)
     .select()
     .single();
@@ -124,10 +143,22 @@ export const CHILD_HAS_SAKUHIN_WORKS_MESSAGE =
  */
 export async function deleteChild(id: string): Promise<void> {
   const supabase = getSupabaseClient();
+  // 顔写真の実体は、行が消えると見られる範囲が決まらなくなるため、行を消す前に控えておき、消えたあとに片付ける。
+  const avatarPath = await readAvatarPath(id);
   const { error } = await supabase.from("children").delete().eq("id", id);
   if (error) {
     if (error.message?.includes(SAKUHIN_HAS_WORKS)) throw new Error(CHILD_HAS_SAKUHIN_WORKS_MESSAGE);
     throw error;
+  }
+  if (avatarPath) await removeChildAvatarFile(avatarPath);
+}
+
+async function readAvatarPath(id: string): Promise<string | null> {
+  try {
+    const { data } = await getSupabaseClient().from("children").select("avatar_path").eq("id", id).maybeSingle();
+    return (data as { avatar_path?: string | null } | null)?.avatar_path ?? null;
+  } catch {
+    return null;
   }
 }
 
