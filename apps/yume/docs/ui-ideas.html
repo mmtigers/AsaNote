@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゆめノート UI案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ゆめノートの「ワクワクする」UI の案(5パターン)。画面の枠(ヘッダー・下のタブ)は mock.html と同じ。
+   どれも空色(--accent)を基本に、案ごとに差し色を足している。 */
+:root {
+  --bg: #f0f7fc; --surface: #ffffff; --surface-2: #e1eff9; --ink: #26384a; --sub: #6b8296; --line: #d0e3f1;
+  --accent: #2f8fd0; --accent-ink: #ffffff; --accent-soft: #d6ebf8; --amber: #e08a4f; --amber-soft: #fbe6d5;
+  --calm: #d9a43a; --pink: #e86a92; --mint: #3fb59a; --shadow: rgba(30, 70, 110, .22);
+  --page: #e8f1f8; --frame: #1d2a36;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
+    --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
+    --calm: #ecc46b; --pink: #f08fae; --mint: #6fd3b9; --shadow: rgba(0,0,0,.5); --page: #0e1720; --frame: #000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
+  --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
+  --calm: #ecc46b; --pink: #f08fae; --mint: #6fd3b9; --shadow: rgba(0,0,0,.5); --page: #0e1720; --frame: #000;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ページ全体 */
+.top { max-width: 1040px; margin: 0 auto; padding: 24px 16px 8px; }
+.top h1 { margin: 0; font-size: 22px; }
+.top p { margin: 6px 0 0; color: var(--sub); font-size: 14px; }
+.picker { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.picker-in { max-width: 1040px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+.picker button { flex: none; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 6px 14px; font-size: 13px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.picker button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.picker .theme { margin-left: auto; font-weight: 500; }
+
+.idea { display: none; max-width: 1040px; margin: 0 auto; padding: 16px 16px 48px; }
+.idea.on { display: block; }
+.idea-head h2 { margin: 0; font-size: 20px; }
+.idea-head .lead { margin: 4px 0 0; font-size: 14px; color: var(--sub); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.badge { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); color: var(--sub); }
+.phones { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+.scene { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.scene-cap { font-size: 13px; font-weight: 700; color: var(--sub); }
+.replay { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 4px 12px; font-size: 12px; color: var(--sub); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.note { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; font-size: 13px; }
+.note h3 { margin: 0 0 6px; font-size: 14px; }
+.note ul { margin: 0; padding-left: 1.2em; }
+.note li + li { margin-top: 2px; }
+
+/* スマホの枠 */
+.phone { width: 300px; height: 600px; border-radius: 36px; border: 9px solid var(--frame); background: var(--bg); overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 18px 40px -18px var(--shadow); }
+.ph-hdr { flex: none; padding: 14px 14px 8px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 95%, transparent); position: relative; z-index: 3; }
+.ph-hdr h4 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+.ph-hdr h4 small { font-size: 10px; color: var(--sub); }
+.ph-sub { margin-top: 6px; display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; }
+.ph-back { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 2px 8px; font-size: 11px; color: var(--sub); }
+.ph-body { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; padding: 12px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+.ph-tab { flex: none; display: flex; align-items: flex-end; border-top: 1px solid var(--line); background: var(--surface); padding: 4px 6px 8px; position: relative; z-index: 3; }
+.ph-tab span { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 9px; font-weight: 700; color: var(--sub); }
+.ph-tab span b { font-size: 16px; line-height: 1.2; }
+.ph-tab span.cur { color: var(--accent); }
+.ph-tab span.plus b { display: grid; place-items: center; width: 38px; height: 38px; margin-top: -18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); border: 3px solid var(--surface); font-size: 20px; }
+
+/* 共通の小物 */
+.fld { display: flex; flex-direction: column; gap: 4px; }
+.fld label, .fld .lb { font-size: 11px; font-weight: 700; color: var(--sub); }
+.inp { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); padding: 8px 10px; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { border: 0; border-radius: 999px; background: var(--surface-2); color: var(--sub); padding: 3px 10px; font-size: 11px; font-weight: 700; }
+.chip.on { background: var(--accent); color: var(--accent-ink); }
+.btn { border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); padding: 11px; font-size: 14px; font-weight: 700; width: 100%; box-shadow: 0 8px 16px -8px var(--shadow); }
+.muted { color: var(--sub); font-size: 11px; margin: 0; }
+.ages { display: flex; flex-wrap: wrap; gap: 4px; }
+.age { border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 10px; font-weight: 700; padding: 1px 8px; }
+
+/* 紙吹雪(共通) */
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.confetti i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 2px; opacity: 0; }
+.play .confetti i { animation: fall 1.8s ease-in forwards; }
+@keyframes fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  100% { opacity: 0; transform: translateY(560px) rotate(540deg); }
+}
+
+/* ===== A 風船 ===== */
+.sky { position: relative; flex: none; height: 360px; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, var(--bg)), color-mix(in srgb, var(--accent) 8%, var(--bg)) 80%); }
+.sky .axis { position: absolute; left: 6px; font-size: 9px; font-weight: 700; color: var(--sub); }
+.sky .axis::after { content: ""; position: absolute; left: 30px; top: 7px; width: 230px; border-top: 1px dashed color-mix(in srgb, var(--sub) 35%, transparent); }
+.cloud { position: absolute; background: #fff; border-radius: 999px; opacity: .85; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 999px; }
+.cloud::before { width: 55%; height: 160%; left: 15%; bottom: 20%; }
+.cloud::after { width: 40%; height: 130%; right: 12%; bottom: 25%; }
+.bl { position: absolute; display: flex; flex-direction: column; align-items: center; border: 0; background: none; padding: 0; animation: bob 4s ease-in-out infinite; }
+.bl .ball { width: 46px; height: 54px; border-radius: 50% 50% 46% 46%; display: grid; place-items: center; font-size: 20px; box-shadow: inset -6px -8px 0 rgba(0,0,0,.08), inset 6px 6px 0 rgba(255,255,255,.35); position: relative; }
+.bl .ball::after { content: ""; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: inherit; }
+.bl .str { width: 1px; height: 26px; background: color-mix(in srgb, var(--sub) 60%, transparent); }
+.bl .lbl { margin-top: -2px; font-size: 9px; font-weight: 700; background: var(--surface); border-radius: 999px; padding: 0 6px; white-space: nowrap; box-shadow: 0 2px 6px -3px var(--shadow); }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+.pop { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; font-size: 12px; }
+.pop strong { font-size: 14px; display: block; }
+.inflate { position: relative; height: 170px; display: grid; place-items: end center; border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg)); overflow: hidden; }
+.inflate .bl { position: relative; animation: none; transition: transform .35s cubic-bezier(.3,1.6,.5,1); transform-origin: bottom center; margin-bottom: 8px; }
+.inflate.fly .bl { animation: flyaway 1.6s ease-in forwards; }
+@keyframes flyaway { 0% { transform: translateY(0) scale(1); } 20% { transform: translateY(8px) scale(1.05); } 100% { transform: translateY(-260px) translateX(30px) rotate(10deg) scale(.6); opacity: .2; } }
+.colors { display: flex; gap: 6px; }
+.colors button { width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.colors button.on { box-shadow: 0 0 0 2px var(--accent); }
+.goal { position: relative; height: 300px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--calm) 30%, var(--bg)), color-mix(in srgb, var(--accent) 15%, var(--bg))); }
+.goal .bigcloud { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 200px; height: 60px; }
+.goal .bigcloud .cloud { inset: 0; width: 100%; height: 100%; opacity: 1; }
+.goal .bigcloud em { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; font-style: normal; font-size: 12px; font-weight: 700; color: var(--ink); }
+.goal .bl { left: 50%; margin-left: -23px; bottom: 20px; animation: none; }
+.play .goal .bl { animation: rise 1.4s cubic-bezier(.3,.8,.4,1) forwards; }
+@keyframes rise { to { transform: translateY(-92px); } }
+.goal .msg { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 18px; font-weight: 700; opacity: 0; }
+.play .goal .msg { animation: fadein .6s 1.3s forwards; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ===== B 未来への道 ===== */
+.road { position: relative; padding-left: 34px; display: flex; flex-direction: column; gap: 12px; }
+.road::before { content: ""; position: absolute; left: 13px; top: 6px; bottom: 6px; width: 6px; border-radius: 6px; background: repeating-linear-gradient(180deg, var(--accent-soft) 0 10px, color-mix(in srgb, var(--accent) 30%, var(--accent-soft)) 10px 20px); }
+.stop { position: relative; }
+.stop .dot { position: absolute; left: -30px; top: 2px; width: 20px; height: 20px; border-radius: 999px; background: var(--surface); border: 3px solid var(--accent); display: grid; place-items: center; font-size: 10px; }
+.stop.now .dot { width: 26px; height: 26px; left: -33px; top: -2px; background: var(--accent); border-color: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); font-size: 13px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 3px var(--accent-soft); } 50% { box-shadow: 0 0 0 8px transparent; } }
+.stop .yr { font-size: 13px; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+.stop .yr small { font-size: 10px; color: var(--sub); font-weight: 500; }
+.stop .ages { margin: 3px 0 5px; }
+.sign { display: flex; gap: 8px; align-items: center; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); padding: 7px 10px; font-size: 12px; font-weight: 700; margin-top: 4px; box-shadow: 0 3px 8px -6px var(--shadow); }
+.sign .e { font-size: 18px; }
+.sign .cd { margin-left: auto; font-size: 10px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.sign.done { opacity: .75; }
+.slider { width: 100%; accent-color: var(--accent); }
+.then { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; }
+.then .big { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+.then .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; }
+.then .face { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: var(--surface-2); font-size: 15px; }
+.then .row b { font-size: 15px; color: var(--ink); transition: transform .2s; display: inline-block; }
+.stamp { position: absolute; right: 8px; top: 50%; width: 76px; height: 76px; margin-top: -38px; border-radius: 999px; border: 3px solid var(--pink); color: var(--pink); display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.2; transform: rotate(-14deg) scale(1); opacity: .9; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.play .stamp { animation: thunk .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes thunk { 0% { transform: rotate(-30deg) scale(2.4); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .9; } }
+.foot { display: flex; gap: 6px; justify-content: center; font-size: 16px; }
+.play .foot span { animation: fadein .3s both; }
+.play .foot span:nth-child(2) { animation-delay: .5s; } .play .foot span:nth-child(3) { animation-delay: .7s; } .play .foot span:nth-child(4) { animation-delay: .9s; } .play .foot span:nth-child(5) { animation-delay: 1.1s; }
+
+/* ===== C チケット ===== */
+.ticket { position: relative; display: flex; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 10px -8px var(--shadow); overflow: hidden; }
+.ticket .main { flex: 1; padding: 9px 12px; min-width: 0; }
+.ticket .kind { font-size: 9px; font-weight: 700; letter-spacing: .15em; color: var(--sub); }
+.ticket .dest { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.ticket .when { font-size: 10px; color: var(--sub); }
+.ticket .stub { flex: none; width: 66px; border-left: 2px dashed var(--line); display: grid; place-items: center; text-align: center; font-size: 10px; color: var(--sub); position: relative; background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface)); }
+.ticket .stub b { display: block; font-size: 16px; color: var(--accent); }
+.ticket::before, .ticket::after { content: ""; position: absolute; right: 59px; width: 14px; height: 14px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+.ticket::before { top: -8px; } .ticket::after { bottom: -8px; }
+.ticket.c-pink .stub { background: color-mix(in srgb, var(--pink) 14%, var(--surface)); } .ticket.c-pink .stub b { color: var(--pink); }
+.ticket.c-mint .stub { background: color-mix(in srgb, var(--mint) 14%, var(--surface)); } .ticket.c-mint .stub b { color: var(--mint); }
+.ticket.used { opacity: .9; }
+.ticket .used-mark { position: absolute; right: 74px; top: 6px; font-size: 10px; font-weight: 700; color: var(--pink); border: 2px solid var(--pink); border-radius: 6px; padding: 0 5px; transform: rotate(-8deg); }
+.postcard { position: relative; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); padding: 12px; box-shadow: 0 8px 18px -10px var(--shadow); transition: transform .8s cubic-bezier(.5,0,.7,.4), opacity .8s; }
+.postcard .pstamp { position: absolute; right: 10px; top: 10px; width: 40px; height: 48px; border: 2px dashed var(--accent); border-radius: 4px; display: grid; place-items: center; font-size: 22px; background: var(--accent-soft); }
+.postcard .lines { background: repeating-linear-gradient(180deg, transparent 0 25px, var(--line) 25px 26px); min-height: 78px; padding-top: 4px; font-size: 14px; line-height: 26px; margin-right: 52px; }
+.postcard .to { font-size: 10px; color: var(--sub); margin-bottom: 4px; }
+.mailbox { position: relative; height: 70px; display: grid; place-items: center; }
+.mailbox .slot { width: 160px; height: 52px; border-radius: 14px 14px 6px 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 12px; font-weight: 700; position: relative; }
+.mailbox .slot::before { content: ""; position: absolute; top: 9px; left: 30px; right: 30px; height: 6px; border-radius: 6px; background: rgba(0,0,0,.35); }
+.posted .postcard { transform: translateY(150px) scale(.4); opacity: 0; }
+.posted .mailbox .slot { animation: wiggle .4s .7s; }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-4deg); } 70% { transform: rotate(4deg); } }
+.big-ticket { position: relative; margin-top: 30px; }
+.big-ticket .ticket { transform: scale(1.05); }
+.big-stamp { position: absolute; right: -4px; top: -30px; width: 84px; height: 84px; border-radius: 999px; border: 4px double var(--pink); color: var(--pink); display: grid; place-items: center; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; transform: rotate(-16deg); background: color-mix(in srgb, var(--surface) 60%, transparent); z-index: 2; }
+.play .big-stamp { animation: thunk .55s .2s cubic-bezier(.2,1.6,.4,1) both; }
+.album { display: flex; gap: 6px; flex-wrap: wrap; }
+.album span { border-radius: 8px; background: var(--surface); border: 1px solid var(--line); padding: 4px 8px; font-size: 10px; }
+
+/* ===== D ゆめのびん ===== */
+.jarwrap { position: relative; display: grid; place-items: center; padding-top: 6px; }
+.jar { position: relative; width: 190px; height: 230px; border: 0; padding: 0; background: none; }
+.jar .lid { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 110px; height: 22px; border-radius: 8px; background: var(--amber); box-shadow: inset 0 -5px 0 rgba(0,0,0,.12); }
+.jar .glass { position: absolute; left: 0; right: 0; top: 18px; bottom: 0; border-radius: 40px 40px 52px 52px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); overflow: hidden; }
+.jar .glass::after { content: ""; position: absolute; left: 18px; top: 26px; width: 12px; height: 110px; border-radius: 12px; background: rgba(255,255,255,.45); }
+.candy { position: absolute; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-size: 15px; box-shadow: inset -4px -5px 0 rgba(0,0,0,.1), inset 4px 4px 0 rgba(255,255,255,.4); }
+.jar.shake { animation: shake .6s; }
+@keyframes shake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(6deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
+.jar .count { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 11px; font-weight: 700; background: var(--surface); border-radius: 999px; padding: 1px 10px; white-space: nowrap; z-index: 1; }
+.pick { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; text-align: center; font-size: 12px; transition: transform .4s cubic-bezier(.3,1.6,.5,1), opacity .3s; }
+.pick strong { display: block; font-size: 15px; }
+.pick.hide { transform: scale(.6); opacity: 0; }
+.drop { position: relative; height: 230px; display: grid; place-items: end center; }
+.drop .jar { width: 150px; height: 180px; }
+.drop .falling { position: absolute; left: 50%; top: 0; margin-left: -18px; width: 36px; height: 36px; font-size: 18px; z-index: 2; }
+.drop.go .falling { animation: dropin 1s cubic-bezier(.5,0,.8,.5) forwards; }
+@keyframes dropin { 0% { transform: translateY(0); } 70% { transform: translateY(150px); } 85% { transform: translateY(138px); } 100% { transform: translateY(150px); } }
+.twojars { display: flex; justify-content: space-around; align-items: flex-end; position: relative; height: 230px; }
+.twojars .jar { width: 110px; height: 140px; }
+.twojars .jar.gold .glass { background: color-mix(in srgb, var(--calm) 18%, transparent); border-color: color-mix(in srgb, var(--calm) 60%, transparent); }
+.twojars .jar.gold .lid { background: var(--calm); }
+.mover { position: absolute; left: 60px; top: 120px; width: 32px; height: 32px; font-size: 16px; z-index: 3; }
+.play .mover { animation: arc 1.2s ease-in-out forwards; }
+@keyframes arc { 0% { transform: translate(0,0); } 50% { transform: translate(70px,-110px) scale(1.3); } 100% { transform: translate(140px,10px); } }
+.sparkle { position: absolute; right: 50px; top: 80px; font-size: 22px; opacity: 0; }
+.play .sparkle { animation: fadein .4s 1.2s forwards; }
+
+/* ===== E 今日のゆめ ===== */
+.hero { position: relative; border-radius: 20px; padding: 14px; color: #fff; overflow: hidden; background: linear-gradient(135deg, #3aa0e0, #7cc4f0 55%, #f7c873); box-shadow: 0 12px 24px -14px var(--shadow); }
+.hero .k { font-size: 10px; font-weight: 700; letter-spacing: .1em; opacity: .9; }
+.hero h5 { margin: 2px 0 0; font-size: 18px; line-height: 1.35; }
+.hero .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ring { position: relative; width: 70px; height: 70px; flex: none; }
+.ring svg { width: 70px; height: 70px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bgc { stroke: rgba(255,255,255,.3); }
+.ring .fg { stroke: #fff; stroke-linecap: round; stroke-dasharray: 188; stroke-dashoffset: 188; transition: stroke-dashoffset 1.4s ease-out; }
+.play .ring .fg { stroke-dashoffset: 70; }
+.ring .t { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 10px; line-height: 1.1; font-weight: 700; }
+.ring .t b { font-size: 18px; display: block; }
+.hero .sub { font-size: 11px; line-height: 1.6; }
+.hero .next { position: absolute; right: 10px; top: 10px; border: 0; border-radius: 999px; background: rgba(255,255,255,.25); color: #fff; font-size: 10px; padding: 2px 8px; }
+.hero .deco { position: absolute; right: -10px; bottom: -14px; font-size: 64px; opacity: .25; }
+.mini { display: flex; gap: 10px; align-items: center; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); padding: 8px 10px; font-size: 12px; font-weight: 700; }
+.mini .e { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); font-size: 16px; flex: none; }
+.mini small { display: block; font-size: 10px; color: var(--sub); font-weight: 500; }
+.sec { font-size: 11px; font-weight: 700; color: var(--sub); margin: 2px 2px -4px; }
+.preview { border-radius: 16px; border: 2px dashed var(--accent); background: var(--accent-soft); padding: 10px; }
+.preview .mini { border-style: solid; }
+.emojis { display: flex; gap: 4px; flex-wrap: wrap; }
+.emojis button { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; padding: 0; }
+.emojis button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.cele { position: relative; text-align: center; padding: 20px 8px; }
+.cele .icon { font-size: 64px; display: inline-block; }
+.play .cele .icon { animation: boing .8s cubic-bezier(.3,1.8,.5,1); }
+@keyframes boing { 0% { transform: scale(0) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
+.cele h5 { margin: 6px 0 0; font-size: 22px; }
+.cele p { margin: 4px 0 0; font-size: 12px; color: var(--sub); }
+.cele .stats { display: flex; justify-content: center; gap: 14px; margin-top: 12px; font-size: 11px; color: var(--sub); }
+.cele .stats b { display: block; font-size: 18px; color: var(--accent); }
+
+/* ===== 共通の工夫 ===== */
+.common { max-width: 1040px; margin: 0 auto; padding: 8px 16px 64px; }
+.common h2 { font-size: 18px; margin: 0 0 4px; }
+.common > p { margin: 0 0 14px; color: var(--sub); font-size: 13px; }
+.tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tip { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 14px; font-size: 13px; }
+.tip h3 { margin: 0 0 4px; font-size: 14px; }
+.tip p { margin: 0; color: var(--sub); font-size: 12px; }
+.tip .demo { margin-top: 10px; }
+.tip .tagx { display: inline-block; margin-top: 8px; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 8px; background: var(--amber-soft); color: var(--amber); }
+.tip .tagx.ok { background: var(--accent-soft); color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>ゆめノート UI の案(5パターン)</h1>
+  <p>どの案も、画面の枠(ヘッダー・下のタブ・設定)は前のモックのままです。変えるのは「開いたとき」「足すとき」「叶ったとき」の見せ方だけです。動きは「もう一度」ボタンで見直せます。</p>
+</div>
+
+<nav class="picker" aria-label="案の切り替え"><div class="picker-in">
+  <button data-idea="a" aria-pressed="true">A 風船</button>
+  <button data-idea="b" aria-pressed="false">B 未来への道</button>
+  <button data-idea="c" aria-pressed="false">C 旅のチケット</button>
+  <button data-idea="d" aria-pressed="false">D ゆめのびん</button>
+  <button data-idea="e" aria-pressed="false">E 今日のゆめ</button>
+  <button class="theme" id="theme">ダーク/ライト</button>
+</div></nav>
+
+<!-- ============ A 風船 ============ -->
+<section class="idea on" id="idea-a">
+  <div class="idea-head">
+    <h2>A 風船 ─ ゆめが空に浮かぶ</h2>
+    <p class="lead">ひとつひとつのゆめが風船になって空に浮かびます。近いゆめほど低く、先のゆめほど高い空に。足すときは風船をふくらませて空へ放ち、叶うと雲の上に届きます。</p>
+    <div class="badges"><span class="badge">楽しさ ★★★</span><span class="badge">見やすさ ★★</span><span class="badge">作る手間: 中</span></div>
+  </div>
+  <div class="phones">
+    <div class="scene"><span class="scene-cap">① 開いたとき</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4></div>
+        <div class="ph-body">
+          <div class="sky" id="a-sky">
+            <span class="axis" style="top:14px">2040〜</span>
+            <span class="axis" style="top:110px">2033</span>
+            <span class="axis" style="top:200px">2028</span>
+            <span class="axis" style="top:300px">今年</span>
+            <div class="cloud" style="left:150px;top:40px;width:70px;height:18px"></div>
+            <div class="cloud" style="left:40px;top:170px;width:56px;height:14px"></div>
+            <button class="bl" style="left:150px;top:22px;animation-delay:-1s" data-a="スペインを旅する|パパが60歳 → 2040年ごろ|夫婦"><span class="ball" style="background:#e86a92;border-top-color:#e86a92">🇪🇸</span><span class="str"></span><span class="lbl">スペイン</span></button>
+            <button class="bl" style="left:60px;top:85px;animation-delay:-2.5s" data-a="結婚20周年の旅行|2033年ごろ|夫婦"><span class="ball" style="background:#f0b44c;border-top-color:#f0b44c">💍</span><span class="str"></span><span class="lbl">20周年旅行</span></button>
+            <button class="bl" style="left:190px;top:150px;animation-delay:-.5s" data-a="ディズニーランドに行く|ももちゃんが8歳 → 2028年ごろ|家族みんな"><span class="ball" style="background:#5fb0e8;border-top-color:#5fb0e8">🏰</span><span class="str"></span><span class="lbl">ディズニー</span></button>
+            <button class="bl" style="left:100px;top:190px;animation-delay:-3s" data-a="ハワイに家族旅行|2030年ごろ|家族みんな"><span class="ball" style="background:#3fb59a;border-top-color:#3fb59a">🌺</span><span class="str"></span><span class="lbl">ハワイ</span></button>
+            <button class="bl" style="left:200px;top:262px;animation-delay:-1.8s" data-a="家族で水族館に行く|2026年ごろ|家族みんな"><span class="ball" style="background:#7c8ff0;border-top-color:#7c8ff0">🐠</span><span class="str"></span><span class="lbl">水族館</span></button>
+          </div>
+          <div class="pop" id="a-pop"><strong>風船をタップしてみてください</strong><span class="muted">中身が下に出ます</span></div>
+        </div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">② 足すとき</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>ゆめを足す</div></div>
+        <div class="ph-body">
+          <div class="inflate" id="a-inflate">
+            <div class="bl"><span class="ball" id="a-ball" style="background:#5fb0e8;border-top-color:#5fb0e8">✨</span><span class="str"></span></div>
+          </div>
+          <p class="muted" style="text-align:center">書くほど、風船がふくらみます</p>
+          <div class="fld"><label for="a-t">やりたいこと</label><input class="inp" id="a-t" value="キャンプで星を見る" maxlength="100"></div>
+          <div class="fld"><span class="lb">風船の色</span><div class="colors" id="a-colors">
+            <button style="background:#5fb0e8" class="on" data-c="#5fb0e8" aria-label="空色"></button><button style="background:#e86a92" data-c="#e86a92" aria-label="ピンク"></button><button style="background:#f0b44c" data-c="#f0b44c" aria-label="黄色"></button><button style="background:#3fb59a" data-c="#3fb59a" aria-label="緑"></button><button style="background:#7c8ff0" data-c="#7c8ff0" aria-label="紫"></button>
+          </div></div>
+          <button class="btn" id="a-go">🎈 空へ放つ</button>
+        </div>
+        <div class="ph-tab"><span><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-reset="a-inflate">もう一度</button>
+    </div>
+    <div class="scene"><span class="scene-cap">③ 叶ったとき</span>
+      <div class="phone play" id="a-done">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>叶った!</div></div>
+        <div class="ph-body">
+          <div class="goal">
+            <div class="bigcloud"><div class="cloud"></div><em>叶った雲 ☁️ 3こ目</em></div>
+            <div class="bl"><span class="ball" style="background:#7c8ff0;border-top-color:#7c8ff0">🐠</span><span class="str"></span></div>
+            <div class="msg">水族館、叶った!</div>
+          </div>
+          <div class="fld"><label>ひとこと</label><input class="inp" value="ペンギンの行進がかわいかった"></div>
+          <button class="btn">残す</button>
+        </div>
+        <div class="confetti"></div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="a-done">もう一度</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>よいところ</h3><ul><li>開くたびに風船がゆらゆらして、眺めるだけで楽しい</li><li>「近い・遠い」が高さでひと目で分かる</li><li>子どもも一緒に触りたくなる</li></ul></div>
+    <div class="note"><h3>気になるところ</h3><ul><li>ゆめが20こを超えると、空がぎゅうぎゅうになる(下に今のリストも並べる必要あり)</li><li>風船の色を選ぶ項目が増える(列の追加が要る)</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ B 未来への道 ============ -->
+<section class="idea" id="idea-b">
+  <div class="idea-head">
+    <h2>B 未来への道 ─ 家族の年齢といっしょに進む</h2>
+    <p class="lead">今年から未来へ続く道に、ゆめが道しるべのように立っています。年ごとに「その年、家族は何歳か」が出るので、「ももが8歳のときにディズニー」が実感できます。いちばん「忘れがちな先のこと」に効く案です。</p>
+    <div class="badges"><span class="badge">楽しさ ★★</span><span class="badge">見やすさ ★★★</span><span class="badge">作る手間: 小〜中</span><span class="badge">今の仕様のままで作れる</span></div>
+  </div>
+  <div class="phones">
+    <div class="scene"><span class="scene-cap">① 開いたとき</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4></div>
+        <div class="ph-body">
+          <div class="road">
+            <div class="stop now"><span class="dot">🚩</span><div class="yr">2026 <small>今ここ</small></div>
+              <div class="ages"><span class="age">もも 6歳</span><span class="age">ゆう 3歳</span><span class="age">パパ 46</span><span class="age">ママ 44</span></div>
+              <div class="sign"><span class="e">🐠</span>家族で水族館に行く<span class="cd">今年!</span></div></div>
+            <div class="stop"><span class="dot"></span><div class="yr">2027 <small>来年</small></div>
+              <div class="ages"><span class="age">もも 7歳</span><span class="age">ゆう 4歳</span></div>
+              <div class="sign"><span class="e">♨️</span>祖父母と温泉旅行<span class="cd">あと1年</span></div></div>
+            <div class="stop"><span class="dot"></span><div class="yr">2028</div>
+              <div class="ages"><span class="age">もも 8歳</span><span class="age">ゆう 5歳</span></div>
+              <div class="sign"><span class="e">🏰</span>ディズニーランドに行く<span class="cd">あと2年</span></div></div>
+            <div class="stop"><span class="dot"></span><div class="yr">2030</div>
+              <div class="ages"><span class="age">もも 10歳</span><span class="age">ゆう 7歳</span></div>
+              <div class="sign"><span class="e">🌺</span>ハワイに家族旅行<span class="cd">あと4年</span></div></div>
+            <div class="stop"><span class="dot"></span><div class="yr">2040 <small>パパ 60歳</small></div>
+              <div class="sign"><span class="e">🇪🇸</span>スペインを旅する<span class="cd">あと14年</span></div></div>
+            <div class="stop"><span class="dot">☁️</span><div class="yr">きっかけ待ち・未定</div>
+              <div class="sign"><span class="e">🏡</span>海の近くに住む</div></div>
+          </div>
+        </div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">② 足すとき(つまみを動かしてみてください)</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>ゆめを足す</div></div>
+        <div class="ph-body">
+          <div class="fld"><label for="b-t">やりたいこと</label><input class="inp" id="b-t" value="家族で富士山に登る"></div>
+          <div class="fld"><span class="lb">いつごろ</span>
+            <input type="range" class="slider" id="b-year" min="2026" max="2050" value="2032" aria-label="年">
+          </div>
+          <div class="then">
+            <div class="big" id="b-big">2032年 <small style="font-size:12px;color:var(--sub)">あと6年</small></div>
+            <p class="muted" style="margin-top:2px">そのころ、家族は…</p>
+            <div class="row"><span class="face">👧</span>もも <b id="b-a1">12</b>歳 <span class="muted" id="b-n1">小6</span></div>
+            <div class="row"><span class="face">👦</span>ゆう <b id="b-a2">9</b>歳 <span class="muted" id="b-n2">小3</span></div>
+            <div class="row"><span class="face">👨</span>パパ <b id="b-a3">52</b>歳</div>
+            <div class="row"><span class="face">👩</span>ママ <b id="b-a4">50</b>歳</div>
+          </div>
+          <button class="btn">🚩 道に立てる</button>
+        </div>
+        <div class="ph-tab"><span><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">③ 叶ったとき</span>
+      <div class="phone play" id="b-done">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>叶った!</div></div>
+        <div class="ph-body">
+          <div class="road">
+            <div class="stop now"><span class="dot">🚩</span><div class="yr">2026 <small>今ここ</small></div>
+              <div class="sign done" style="position:relative;min-height:70px"><span class="e">🐠</span>家族で水族館に行く<span class="stamp">叶った!<br>12.2</span></div></div>
+          </div>
+          <div class="foot" aria-hidden="true"><span>👣</span><span>👣</span><span>👣</span><span>👣</span><span>👣</span></div>
+          <p class="muted" style="text-align:center">道のりに、足あとが残ります</p>
+          <div class="fld"><label>ひとこと</label><input class="inp" value="ペンギンの行進がかわいかった"></div>
+          <button class="btn">残す</button>
+        </div>
+        <div class="confetti"></div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="b-done">もう一度</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>よいところ</h3><ul><li>「その年、子どもは何歳」が分かると、ゆめが急に具体的になる(このアプリの目的にいちばん合う)</li><li>今の「年・年齢」の仕組みと、子どもの誕生日・生まれ年がそのまま使える</li><li>ゆめが増えても読みやすい</li></ul></div>
+    <div class="note"><h3>気になるところ</h3><ul><li>風船やびんほどの「かわいさ」はない</li><li>家族の年齢を出すには、生まれ年が入っている必要がある(無い人は出さない)</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ C チケット ============ -->
+<section class="idea" id="idea-c">
+  <div class="idea-head">
+    <h2>C 旅のチケット ─ 未来行きの切符を集める</h2>
+    <p class="lead">ゆめは「未来行きのチケット」。足すときは、はがきに書いて未来ポストへ投函します。叶うとチケットに「叶った」のスタンプが押され、思い出のアルバムに貯まっていきます。</p>
+    <div class="badges"><span class="badge">楽しさ ★★★</span><span class="badge">見やすさ ★★★</span><span class="badge">作る手間: 中</span></div>
+  </div>
+  <div class="phones">
+    <div class="scene"><span class="scene-cap">① 開いたとき</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4></div>
+        <div class="ph-body">
+          <div class="sec">まもなく出発</div>
+          <div class="ticket"><div class="main"><div class="kind">DREAM TICKET</div><div class="dest">🐠 家族で水族館に行く</div><div class="when">家族みんな ・ 💬2</div></div><div class="stub">出発<b>今年</b></div></div>
+          <div class="ticket c-mint"><div class="main"><div class="kind">DREAM TICKET</div><div class="dest">♨️ 祖父母と温泉旅行</div><div class="when">夫婦</div></div><div class="stub">出発<b>2027</b></div></div>
+          <div class="sec">2〜5年後</div>
+          <div class="ticket c-pink"><div class="main"><div class="kind">DREAM TICKET</div><div class="dest">🏰 ディズニーランド</div><div class="when">もも 8歳のとき</div></div><div class="stub">出発<b>2028</b></div></div>
+          <div class="ticket"><div class="main"><div class="kind">DREAM TICKET</div><div class="dest">🌺 ハワイに家族旅行</div><div class="when">家族みんな</div></div><div class="stub">出発<b>2030</b></div></div>
+          <div class="sec">思い出のアルバム(使ったチケット 3枚)</div>
+          <div class="album"><span>🎡 遊園地 2025</span><span>🚄 新幹線 2025</span><span>🍓 いちご狩り 2026</span></div>
+        </div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">② 足すとき</span>
+      <div class="phone" id="c-post">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>ゆめを足す</div></div>
+        <div class="ph-body">
+          <p class="muted">未来の家族へ、はがきを書くように。</p>
+          <div class="postcard">
+            <span class="pstamp">⛺</span>
+            <div class="to">未来の わが家へ</div>
+            <div class="lines">キャンプで星を見る。<br>ゆうが自分でテントを張れるころに。</div>
+          </div>
+          <div class="chips"><span class="chip on">家族みんな</span><span class="chip">夫婦</span><span class="chip">自分</span><span class="chip">📅 2029年ごろ</span></div>
+          <div class="mailbox"><div class="slot">未来ポスト</div></div>
+          <button class="btn" id="c-go">📮 投函する</button>
+        </div>
+        <div class="ph-tab"><span><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-unpost="c-post">もう一度</button>
+    </div>
+    <div class="scene"><span class="scene-cap">③ 叶ったとき</span>
+      <div class="phone play" id="c-done">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>叶った!</div></div>
+        <div class="ph-body">
+          <div class="big-ticket">
+            <div class="big-stamp">叶った!<br>2026.12.02</div>
+            <div class="ticket"><div class="main"><div class="kind">DREAM TICKET</div><div class="dest">🐠 家族で水族館に行く</div><div class="when">家族みんな</div></div><div class="stub">出発<b>今年</b></div></div>
+          </div>
+          <p class="muted" style="text-align:center;margin-top:8px">このチケットは「思い出のアルバム」に入ります(4枚目)</p>
+          <div class="fld"><label>ひとこと</label><input class="inp" value="ペンギンの行進がかわいかった"></div>
+          <button class="btn">アルバムにしまう</button>
+        </div>
+        <div class="confetti"></div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="c-done">もう一度</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>よいところ</h3><ul><li>今のリスト形式のまま見た目だけ変えられるので、ゆめが増えても読みやすい</li><li>「叶ったこと」がアルバムになり、貯まるのが楽しい</li><li>旅行のゆめが多い家族に特に合う</li></ul></div>
+    <div class="note"><h3>気になるところ</h3><ul><li>「60歳になったら住みたい」など、旅以外のゆめでは「切符」が少しずれる</li><li>はがき風の入力欄は、文字が多いと狭く感じることがある</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ D ゆめのびん ============ -->
+<section class="idea" id="idea-d">
+  <div class="idea-head">
+    <h2>D ゆめのびん ─ こんぺいとうを貯める</h2>
+    <p class="lead">ゆめは、びんに入ったカラフルなこんぺいとう。びんを振ると、ひとつ転がり出て「ふと思い出す」ゆめを見せてくれます。叶ったゆめは「叶ったびん」へ。いちばん「かわいい・子どもと遊べる」案です。</p>
+    <div class="badges"><span class="badge">楽しさ ★★★</span><span class="badge">見やすさ ★</span><span class="badge">作る手間: 中〜大</span></div>
+  </div>
+  <div class="phones">
+    <div class="scene"><span class="scene-cap">① 開いたとき(びんをタップ)</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4></div>
+        <div class="ph-body">
+          <div class="jarwrap">
+            <button class="jar" id="d-jar" aria-label="びんを振る">
+              <span class="lid"></span>
+              <span class="glass">
+                <span class="candy" style="left:20px;bottom:10px;background:#5fb0e8">🏰</span>
+                <span class="candy" style="left:54px;bottom:6px;background:#e86a92">🇪🇸</span>
+                <span class="candy" style="left:88px;bottom:12px;background:#f0b44c">💍</span>
+                <span class="candy" style="left:122px;bottom:5px;background:#3fb59a">🌺</span>
+                <span class="candy" style="left:36px;bottom:38px;background:#7c8ff0">🐠</span>
+                <span class="candy" style="left:72px;bottom:40px;background:#f39b6b">♨️</span>
+                <span class="candy" style="left:108px;bottom:36px;background:#5fb0e8">⛺</span>
+                <span class="candy" style="left:55px;bottom:70px;background:#e86a92">🏡</span>
+                <span class="candy" style="left:92px;bottom:68px;background:#3fb59a">🗻</span>
+              </span>
+              <span class="count">ゆめ 9こ</span>
+            </button>
+          </div>
+          <div class="pick" id="d-pick"><strong>びんを振ってみて</strong><span class="muted">ゆめがひとつ、転がり出ます</span></div>
+          <div class="sec">近いゆめ</div>
+          <div class="mini"><span class="e">🐠</span><div>家族で水族館に行く<small>今年</small></div></div>
+          <div class="mini"><span class="e">♨️</span><div>祖父母と温泉旅行<small>2027年</small></div></div>
+        </div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">② 足すとき</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>ゆめを足す</div></div>
+        <div class="ph-body">
+          <div class="drop" id="d-drop">
+            <span class="candy falling" style="background:#f0b44c">🗻</span>
+            <div class="jar"><span class="lid"></span><span class="glass">
+              <span class="candy" style="left:14px;bottom:8px;background:#5fb0e8">🏰</span><span class="candy" style="left:46px;bottom:4px;background:#e86a92">🇪🇸</span><span class="candy" style="left:80px;bottom:10px;background:#3fb59a">🌺</span>
+            </span></div>
+          </div>
+          <div class="fld"><label>やりたいこと</label><input class="inp" value="家族で富士山に登る"></div>
+          <div class="fld"><span class="lb">こんぺいとうの絵</span><div class="emojis"><button class="on">🗻</button><button>⛰️</button><button>🥾</button><button>🌄</button><button>⭐</button></div></div>
+          <button class="btn" id="d-go">🍬 びんに入れる</button>
+        </div>
+        <div class="ph-tab"><span><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-reset="d-drop">もう一度</button>
+    </div>
+    <div class="scene"><span class="scene-cap">③ 叶ったとき</span>
+      <div class="phone play" id="d-done">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>叶った!</div></div>
+        <div class="ph-body">
+          <div class="twojars">
+            <span class="candy mover" style="background:#7c8ff0">🐠</span>
+            <div style="text-align:center"><div class="jar"><span class="lid"></span><span class="glass">
+              <span class="candy" style="left:10px;bottom:6px;background:#5fb0e8">🏰</span><span class="candy" style="left:44px;bottom:4px;background:#e86a92">🇪🇸</span>
+            </span></div><p class="muted">ゆめのびん</p></div>
+            <span class="sparkle">✨</span>
+            <div style="text-align:center"><div class="jar gold"><span class="lid"></span><span class="glass">
+              <span class="candy" style="left:12px;bottom:6px;background:#f39b6b">🎡</span><span class="candy" style="left:46px;bottom:4px;background:#3fb59a">🍓</span>
+            </span></div><p class="muted">叶ったびん</p></div>
+          </div>
+          <p style="text-align:center;font-weight:700;margin:0">水族館、叶った! 3こ目</p>
+          <div class="fld"><label>ひとこと</label><input class="inp" value="ペンギンの行進がかわいかった"></div>
+          <button class="btn">残す</button>
+        </div>
+        <div class="confetti"></div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="d-done">もう一度</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>よいところ</h3><ul><li>「振ると出てくる」で、忘れていたゆめに偶然再会できる</li><li>子どもが一番喜びそう。貯まっていく達成感がある</li></ul></div>
+    <div class="note"><h3>気になるところ</h3><ul><li>びんの中では「いつごろ」が分かりにくいので、下に時期順のリストが必要</li><li>絵(絵文字)を選ぶ項目が増える</li><li>動きを作り込む手間が一番大きい</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ E 今日のゆめ ============ -->
+<section class="idea" id="idea-e">
+  <div class="idea-head">
+    <h2>E 今日のゆめ ─ 今の画面に「主役」をひとつ</h2>
+    <p class="lead">今のリストはそのままに、いちばん上に日替わりの「今日のゆめ」を大きく出します。あと何年かを輪っかで見せ、叶ったときは紙吹雪でお祝い。いちばん控えめで、早く作れる案です。</p>
+    <div class="badges"><span class="badge">楽しさ ★★</span><span class="badge">見やすさ ★★★</span><span class="badge">作る手間: 小</span><span class="badge">今の仕様のままで作れる(絵文字以外)</span></div>
+  </div>
+  <div class="phones">
+    <div class="scene"><span class="scene-cap">① 開いたとき</span>
+      <div class="phone play" id="e-open">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4></div>
+        <div class="ph-body">
+          <div class="hero">
+            <button class="next">べつのゆめ ↻</button>
+            <div class="k">TODAY'S DREAM ・ 今日のゆめ</div>
+            <h5>ディズニーランドに行く</h5>
+            <div class="row">
+              <div class="ring"><svg viewBox="0 0 70 70"><circle class="bgc" cx="35" cy="35" r="30"/><circle class="fg" cx="35" cy="35" r="30"/></svg><span class="t"><span><b>2</b>年後</span></span></div>
+              <div class="sub">ももちゃんが 8歳になる<br>2028年ごろ<br>💬 コメント 5</div>
+            </div>
+            <span class="deco">🏰</span>
+          </div>
+          <div class="sec">今年まで</div>
+          <div class="mini"><span class="e">🐠</span><div>家族で水族館に行く<small>2026年ごろ ・ 家族みんな</small></div></div>
+          <div class="sec">来年</div>
+          <div class="mini"><span class="e">♨️</span><div>祖父母と温泉旅行<small>2027年ごろ ・ 夫婦</small></div></div>
+          <div class="sec">2〜5年後</div>
+          <div class="mini"><span class="e">🌺</span><div>ハワイに家族旅行<small>2030年ごろ ・ 家族みんな</small></div></div>
+        </div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="e-open">もう一度</button>
+    </div>
+    <div class="scene"><span class="scene-cap">② 足すとき(書くと下に出来上がりが出ます)</span>
+      <div class="phone">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>ゆめを足す</div></div>
+        <div class="ph-body">
+          <div class="fld"><span class="lb">こんなゆめは?(押すと書き出しが入ります)</span><div class="chips" id="e-sugg">
+            <button class="chip" data-s="家族で〇〇に行く">✈️ 家族旅行</button><button class="chip" data-s="ボーナスで〇〇を買う">🎁 いつか買いたい</button><button class="chip" data-s="〇〇をやってみる">🎯 やってみたい</button><button class="chip" data-s="〇〇に住んでみる">🏡 住んでみたい</button>
+          </div></div>
+          <div class="fld"><label for="e-t">やりたいこと</label><input class="inp" id="e-t" value="家族で北海道に行く"></div>
+          <div class="fld"><span class="lb">絵</span><div class="emojis" id="e-emo"><button class="on">🗾</button><button>✈️</button><button>🦀</button><button>⛄</button><button>🌻</button><button>🚗</button></div></div>
+          <div class="preview"><p class="muted" style="margin-bottom:6px">一覧では、こう見えます</p>
+            <div class="mini"><span class="e" id="e-pe">🗾</span><div id="e-pt">家族で北海道に行く<small>2029年ごろ ・ 家族みんな</small></div></div></div>
+          <button class="btn">足す</button>
+        </div>
+        <div class="ph-tab"><span><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+    </div>
+    <div class="scene"><span class="scene-cap">③ 叶ったとき</span>
+      <div class="phone play" id="e-done">
+        <div class="ph-hdr"><h4>💭 ゆめノート<small>〜いつかやりたいこと〜</small></h4><div class="ph-sub"><span class="ph-back">← もどる</span>叶った!</div></div>
+        <div class="ph-body">
+          <div class="cele">
+            <span class="icon">🐠</span>
+            <h5>おめでとう!</h5>
+            <p>「家族で水族館に行く」が叶いました</p>
+            <div class="stats"><span><b>3</b>こ目</span><span><b>1年</b>まえに書いた</span></div>
+          </div>
+          <div class="fld"><label>ひとこと</label><input class="inp" value="ペンギンの行進がかわいかった"></div>
+          <button class="btn">残す</button>
+        </div>
+        <div class="confetti"></div>
+        <div class="ph-tab"><span class="cur"><b>💭</b>ゆめ</span><span class="plus"><b>＋</b>足す</span><span><b>⚙️</b>設定</span></div>
+      </div>
+      <button class="replay" data-play="e-done">もう一度</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>よいところ</h3><ul><li>開くたびに違うゆめが主役になり、「忘れていたゆめ」に出会える</li><li>今の画面からの変更が小さく、早く作れる</li><li>ほかの案(B の家族の年齢など)と組み合わせやすい</li></ul></div>
+    <div class="note"><h3>気になるところ</h3><ul><li>A・C・D ほどの「世界観」はない</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ どの案にも足せる工夫 ============ -->
+<section class="common">
+  <h2>どの案にも足せる「入力が楽しくなる」工夫</h2>
+  <p>案とは別に、組み合わせて使えます。「仕様の追加が要る」は、DB の列や画面の項目が増えるものです。</p>
+  <div class="tips">
+    <div class="tip"><h3>そのころ家族は何歳?</h3><p>「いつごろ」を選ぶと、その年の家族の年齢が出る(B の②)。年を動かすと数字が変わる。</p><span class="tagx ok">今の仕様で作れる</span></div>
+    <div class="tip"><h3>ゆめの例を押して書き始める</h3><p>「家族旅行」「いつか買いたい」などを押すと、書き出しが入る(E の②)。白紙の入力欄の「何を書こう」を減らす。</p><span class="tagx ok">今の仕様で作れる</span></div>
+    <div class="tip"><h3>出来上がりがその場で見える</h3><p>書いている途中から、一覧での見え方が下に出る(E の②)。</p><span class="tagx ok">今の仕様で作れる</span></div>
+    <div class="tip"><h3>「あと何年」を大きく</h3><p>一覧や詳細に「あと2年」を数字で出す(B・E)。先のことが「近づいている」感じになる。</p><span class="tagx ok">今の仕様で作れる</span></div>
+    <div class="tip"><h3>叶ったら紙吹雪</h3><p>叶ったときにお祝いの動き(全案)。「動きを減らす」設定の端末では出さない。</p><span class="tagx ok">今の仕様で作れる</span></div>
+    <div class="tip"><h3>ゆめに絵(絵文字)をつける</h3><p>写真がないゆめも、一覧で絵が並んで楽しくなる。書いた言葉から自動で選んでおき、変えられる。</p><span class="tagx">仕様の追加が要る(列1つ)</span></div>
+    <div class="tip"><h3>ふと思い出す</h3><p>開いたときに、しばらく見ていないゆめをひとつ選んで出す(D の①・E の①)。</p><span class="tagx ok">今の仕様で作れる</span></div>
+  </div>
+</section>
+
+<script>
+(function () {
+  // 案の切り替え
+  var pick = document.querySelectorAll("[data-idea]");
+  pick.forEach(function (b) {
+    b.addEventListener("click", function () {
+      pick.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      document.querySelectorAll(".idea").forEach(function (s) { s.classList.toggle("on", s.id === "idea-" + b.dataset.idea); });
+      try { history.replaceState(null, "", "#" + b.dataset.idea); } catch (e) {}
+      replayAll();
+    });
+  });
+  var h = location.hash.slice(1);
+  var start = document.querySelector('[data-idea="' + h + '"]');
+  if (start) start.click();
+
+  // 紙吹雪の粒
+  var colors = ["#5fb0e8", "#e86a92", "#f0b44c", "#3fb59a", "#7c8ff0", "#f39b6b"];
+  document.querySelectorAll(".confetti").forEach(function (c) {
+    for (var i = 0; i < 28; i++) {
+      var p = document.createElement("i");
+      p.style.left = (Math.random() * 100) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * .6) + "s";
+      c.appendChild(p);
+    }
+  });
+
+  function replay(el) { el.classList.remove("play"); void el.offsetWidth; el.classList.add("play"); }
+  function replayAll() { document.querySelectorAll(".idea.on .phone.play").forEach(replay); }
+  document.querySelectorAll("[data-play]").forEach(function (b) {
+    b.addEventListener("click", function () { replay(document.getElementById(b.dataset.play)); });
+  });
+
+  // A: 風船をタップすると中身が出る
+  document.querySelectorAll("#a-sky .bl").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var d = b.dataset.a.split("|");
+      document.getElementById("a-pop").innerHTML = "<strong>" + d[0] + "</strong><span class='muted'>" + d[1] + " ・ " + d[2] + "</span>";
+    });
+  });
+  // A: 書くほど風船がふくらむ
+  var at = document.getElementById("a-t"), ab = document.getElementById("a-ball");
+  function inflate() { var n = Math.min(at.value.length, 24); ab.parentElement.style.transform = "scale(" + (0.7 + n * 0.04) + ")"; }
+  at.addEventListener("input", inflate); inflate();
+  document.querySelectorAll("#a-colors button").forEach(function (c) {
+    c.addEventListener("click", function () {
+      document.querySelectorAll("#a-colors button").forEach(function (x) { x.classList.toggle("on", x === c); });
+      ab.style.background = c.dataset.c; ab.style.borderTopColor = c.dataset.c;
+    });
+  });
+  document.getElementById("a-go").addEventListener("click", function () { document.getElementById("a-inflate").classList.add("fly"); });
+
+  // B: 年を動かすと家族の年齢が変わる
+  var by = document.getElementById("b-year");
+  function grade(age) {
+    if (age < 6) return age < 3 ? "" : "幼稚園";
+    if (age <= 11) return "小" + (age - 5);
+    if (age <= 14) return "中" + (age - 11);
+    if (age <= 17) return "高" + (age - 14);
+    return age <= 21 ? "大学生くらい" : "おとな";
+  }
+  function upd() {
+    var y = +by.value, d = y - 2026;
+    document.getElementById("b-big").innerHTML = y + "年 <small style='font-size:12px;color:var(--sub)'>" + (d === 0 ? "今年" : "あと" + d + "年") + "</small>";
+    [[6, "b-a1", "b-n1"], [3, "b-a2", "b-n2"], [46, "b-a3"], [44, "b-a4"]].forEach(function (p) {
+      var el = document.getElementById(p[1]); el.textContent = p[0] + d;
+      el.style.transform = "scale(1.25)"; setTimeout(function () { el.style.transform = ""; }, 180);
+      if (p[2]) document.getElementById(p[2]).textContent = grade(p[0] + d);
+    });
+  }
+  by.addEventListener("input", upd); upd();
+
+  // C: 投函
+  document.getElementById("c-go").addEventListener("click", function () { document.getElementById("c-post").classList.add("posted"); });
+  document.querySelectorAll("[data-unpost]").forEach(function (b) {
+    b.addEventListener("click", function () { document.getElementById(b.dataset.unpost).classList.remove("posted"); });
+  });
+
+  // D: びんを振ると、ゆめがひとつ出る
+  var dreams = [["🏰 ディズニーランドに行く", "ももちゃんが8歳 → 2028年ごろ"], ["🇪🇸 スペインを旅する", "パパが60歳 → 2040年ごろ"], ["🏡 海の近くに住む", "きっかけ待ち: 子どもが独立したら"], ["🗻 家族で富士山に登る", "2032年ごろ"], ["💍 結婚20周年の旅行", "2033年ごろ"]];
+  var di = 0, jar = document.getElementById("d-jar"), dp = document.getElementById("d-pick");
+  jar.addEventListener("click", function () {
+    jar.classList.remove("shake"); void jar.offsetWidth; jar.classList.add("shake");
+    dp.classList.add("hide");
+    setTimeout(function () {
+      var d = dreams[di++ % dreams.length];
+      dp.innerHTML = "<strong>" + d[0] + "</strong><span class='muted'>" + d[1] + "</span>";
+      dp.classList.remove("hide");
+    }, 450);
+  });
+  document.getElementById("d-go").addEventListener("click", function () { document.getElementById("d-drop").classList.add("go"); });
+
+  // A・D の「もう一度」
+  document.querySelectorAll("[data-reset]").forEach(function (b) {
+    b.addEventListener("click", function () { var el = document.getElementById(b.dataset.reset); el.classList.remove("fly", "go"); });
+  });
+
+  // E: ゆめの例・絵・出来上がり
+  var et = document.getElementById("e-t"), pe = document.getElementById("e-pe"), pt = document.getElementById("e-pt");
+  function prev() { pt.innerHTML = (et.value || "やりたいこと") + "<small>2029年ごろ ・ 家族みんな</small>"; }
+  et.addEventListener("input", prev);
+  document.querySelectorAll("#e-sugg .chip").forEach(function (c) {
+    c.addEventListener("click", function () { et.value = c.dataset.s; et.focus(); prev(); });
+  });
+  document.querySelectorAll("#e-emo button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#e-emo button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      pe.textContent = b.textContent;
+    });
+  });
+
+  // テーマ
+  document.getElementById("theme").addEventListener("click", function () {
+    var r = document.documentElement;
+    var dark = r.getAttribute("data-theme") === "dark" || (!r.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    r.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+})();
+</script>
+</body>
+</html>
