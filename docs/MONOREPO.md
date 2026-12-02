@@ -54,7 +54,7 @@
 |---|---|---|---|
 | あさノート | `asa-note` | `asa-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/asa`) |
 | よるノート | `yoru-note` | `yorunote-mm.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/yoru`) |
-| おやノート | 未作成 | 未定 | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
+| おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
 | さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 
 - 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。さくひんノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。

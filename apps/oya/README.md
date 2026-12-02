@@ -3,7 +3,7 @@
 離れて暮らす両親(父・母)が毎日のようすを記録し、家族がその記録を確認できるスマホ向けアプリ(PWA)。
 記録を完了すると、孫の写真が1枚表示される。
 
-> 状態: タスク6まで(ログイン・家族の管理・親の記録の入力と孫の写真の表示)。写真の管理画面はタスク8、家族向けの閲覧はタスク9。
+> 状態: タスク9まで(ログイン・家族の管理・親の記録の入力と孫の写真の表示・写真の管理・家族向けの閲覧)。残りはタスク10(実DBでの検証と公開。[docs/SPEC.md](docs/SPEC.md) §13)。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 構成の決定: [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md)(専用の Supabase プロジェクト、Vercel の別プロジェクト)
@@ -33,6 +33,7 @@
 
 ## Supabase の設定(オーナーが、おやノート専用のプロジェクトで1回だけ行う)
 
+0. **Authentication → SMTP** に、独自の SMTP(Gmail のアプリパスワード)を設定する。**これが無いと、無料プランではテンプレートを変えられず、チーム外のアドレスへも送れない**(SPEC §9)。
 1. **Authentication → Email Templates → Magic Link** を、[supabase/templates/magic-link.html](supabase/templates/magic-link.html) の内容に
    置き換える(件名の例: 「おやノートのログイン用の数字」)。**既定のテンプレートはリンクだけで数字が入らないため、そのままではログインできない**
    (ローカルの Supabase で確認済み)。
@@ -48,6 +49,11 @@
 - `src/lib/db/database.types.ts` は `npm run db:types` で生成する(手で直さない。CI が型ずれを検査する)。
 - 本番への反映は `.github/workflows/db-deploy-oya.yml`(`main` へのマージで、`schema.sql` が変わったとき)。
   リポジトリ変数 `OYA_DB_DEPLOY_ENABLED=true` と Secret `OYA_SUPABASE_DB_URL` を登録するまでは、警告を出して何もしない。
+
+## バックアップ・アカウント削除(運用)
+
+- 自動のバックアップは無い(無料プラン)。オーナーが月1回、手動で書き出す: [docs/backup.md](docs/backup.md)。
+- アプリに退会の画面は無い。削除は、Supabase の管理画面(Authentication → Users)でユーザーを削除する(記録・表示履歴は連動して消える。SPEC §8)。
 
 ## コマンド(このディレクトリで)
 
