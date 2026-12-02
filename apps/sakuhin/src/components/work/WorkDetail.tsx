@@ -6,8 +6,7 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
 import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
-import { FavoriteStar } from "@/components/FavoriteStar";
-import { FramedImage } from "@/components/FramedImage";
+import { FrameShell, FramedImage } from "@/components/FramedImage";
 import { ExtraPhotos } from "@/components/work/ExtraPhotos";
 import { workHref, type WorkListContext } from "@/components/gallery/WorkGrid";
 import {
@@ -190,21 +189,14 @@ export function WorkDetail({
             style={{ width: `min(100%, ${isLandscape ? 400 : 290}px)` }}
           />
         ) : (
-          <span
-            className="frame frame-large"
-            data-frame={frame}
-            style={{ width: `min(100%, ${isLandscape ? 400 : 290}px)` }}
-          >
-            <span className="frame-mat">
-              <span
-                className="grid place-items-center bg-[var(--surface-2)] text-xs text-[var(--sub)]"
-                style={{ aspectRatio: `${work.width} / ${work.height}` }}
-              >
-                {imageFailed ? "写真を読み込めませんでした" : "読み込んでいます…"}
-              </span>
+          <FrameShell frame={frame} favorite={favorite} large style={{ width: `min(100%, ${isLandscape ? 400 : 290}px)` }}>
+            <span
+              className="grid place-items-center bg-[var(--surface-2)] text-xs text-[var(--sub)]"
+              style={{ aspectRatio: `${work.width} / ${work.height}` }}
+            >
+              {imageFailed ? "写真を読み込めませんでした" : "読み込んでいます…"}
             </span>
-            <FavoriteStar {...favorite} />
-          </span>
+          </FrameShell>
         )}
       </div>
 

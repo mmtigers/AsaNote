@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f2f7f0",
+  themeColor: "#f8f6f0",
 };
 
 // ログインはあさノート・よるノートと同じ Supabase(@note/core/auth)。下のタブは core の BottomNav(SPEC §6.3)。

@@ -51,3 +51,15 @@ export function roomName(birthDate: string | null | undefined, fy: number): stri
   if (a <= 11) return `${a - 5}年生の部屋`;
   return fallback;
 }
+
+/**
+ * 部屋の札に添える、その年度の年齢の範囲(§6.2)。年度の初め(4月1日)と終わり(3月31日)の満年齢から「6歳〜7歳」。
+ * 同じなら「6歳」。年度の途中で生まれたら、初めを0歳とする。誕生日が無い・生まれる前の年度は空文字。
+ */
+export function roomAgeRange(birthDate: string | null | undefined, fy: number): string {
+  if (!birthDate) return "";
+  const end = ageAt(birthDate, `${fy + 1}-03-31`);
+  if (!end) return "";
+  const start = ageAt(birthDate, `${fy}-04-01`)?.years ?? 0;
+  return start === end.years ? `${start}歳` : `${start}歳〜${end.years}歳`;
+}

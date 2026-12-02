@@ -14,14 +14,16 @@ import { useSelectedProfile } from "@/components/gallery/useGallerySelection";
 import { updateWork, type Work } from "@/lib/db/works";
 import { FRAMES, frameLabel, type FrameStyle } from "@/constants/works";
 import { filterByFrame, groupIntoRooms, sortWorks, type SortOrder } from "@/lib/rooms";
+import { roomAgeRange } from "@/lib/age";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
 
 const FEATURED = "featured";
 
-const pill = (active: boolean) =>
-  `flex-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
-    active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
+// 部屋のタブ。選んでいる部屋に下線を引く。
+const tab = (active: boolean) =>
+  `-mb-px flex-none whitespace-nowrap border-b-2 px-0.5 py-2 text-[13px] font-bold ${
+    active ? "border-[var(--accent)] text-[var(--ink)]" : "border-transparent text-[var(--sub)]"
   }`;
 
 const chip = (active: boolean) =>
@@ -38,6 +40,7 @@ export default function Home() {
   // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
   const [order, setOrder] = useState<SortOrder>("newest");
   const [frameFilter, setFrameFilter] = useState<FrameStyle | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
@@ -115,74 +118,101 @@ export default function Home() {
             )}
 
             {childWorks.length > 0 && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="部屋">
-                {rooms.map((room) => (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-end gap-1 border-b border-[var(--line)]">
+                  <div className="flex min-w-0 flex-1 gap-4 overflow-x-auto px-1" role="group" aria-label="部屋">
+                    {rooms.map((room) => (
+                      <button
+                        key={room.fiscalYear}
+                        type="button"
+                        aria-pressed={String(room.fiscalYear) === activeKey}
+                        onClick={() => {
+                          setRoomKey(String(room.fiscalYear));
+                        }}
+                        className={tab(String(room.fiscalYear) === activeKey)}
+                      >
+                        {room.name}
+                      </button>
+                    ))}
+                    <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => {
+                        setRoomKey(FEATURED);
+                      }} className={tab(activeKey === FEATURED)}>
+                      ⭐ お気に入り
+                    </button>
+                  </div>
                   <button
-                    key={room.fiscalYear}
                     type="button"
-                    aria-pressed={String(room.fiscalYear) === activeKey}
-                    onClick={() => {
-                      setRoomKey(String(room.fiscalYear));
-                    }}
-                    className={pill(String(room.fiscalYear) === activeKey)}
+                    aria-label="並べ替え・絞り込み"
+                    aria-expanded={filtersOpen}
+                    aria-controls="gallery-filters"
+                    onClick={() => setFiltersOpen((open) => !open)}
+                    className={`relative mb-0.5 grid h-10 w-10 flex-none place-items-center rounded-full ${filtersOpen ? "bg-[var(--surface-2)]" : ""}`}
                   >
-                    {room.name}
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                      <circle cx="16" cy="7" r="2" />
+                      <circle cx="10" cy="17" r="2" />
+                    </svg>
+                    {/* 並べ替え・絞り込みを既定から変えているときの印 */}
+                    {(order !== "newest" || frameFilter) && <span aria-hidden="true" className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--accent)]" />}
                   </button>
-                ))}
-                <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => {
-                    setRoomKey(FEATURED);
-                  }} className={pill(activeKey === FEATURED)}>
-                  ⭐ お気に入り
-                </button>
-              </div>
-            )}
-
-            <MuseumWall>
-            {childWorks.length > 0 && (
-              <>
-                <p className="px-0.5 text-[13px] font-bold text-[var(--sub)]">
+                </div>
+                <p className="px-1 text-xs font-bold text-[var(--sub)]">
                   {activeKey === FEATURED ? "お気に入りの作品" : activeRoom ? `${activeRoom.fiscalYear}年度` : ""} ・ {order === "newest" ? "新しい順" : "古い順"}
                   {frameFilter ? ` ・ ${frameLabel(frameFilter)}の額縁` : ""}
                 </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="並べ替えと絞り込み">
-                  <div className="flex gap-1.5" role="group" aria-label="並べ替え">
-                    <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
-                      新しい順
-                    </button>
-                    <button type="button" aria-pressed={order === "oldest"} onClick={() => setOrder("oldest")} className={chip(order === "oldest")}>
-                      古い順
-                    </button>
-                  </div>
-                  <div className="flex gap-1.5" role="group" aria-label="額縁で絞り込む">
-                    <button type="button" aria-pressed={frameFilter === null} onClick={() => setFrameFilter(null)} className={chip(frameFilter === null)}>
-                      額縁: すべて
-                    </button>
-                    {FRAMES.map(({ value }) => (
-                      <button key={value} type="button" aria-pressed={frameFilter === value} onClick={() => setFrameFilter(frameFilter === value ? null : value)} className={chip(frameFilter === value)}>
-                        {frameLabel(value)}
+                {filtersOpen && (
+                  <div id="gallery-filters" className="flex flex-col gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-3" aria-label="並べ替えと絞り込み">
+                    <div className="flex gap-1.5" role="group" aria-label="並べ替え">
+                      <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
+                        新しい順
                       </button>
-                    ))}
+                      <button type="button" aria-pressed={order === "oldest"} onClick={() => setOrder("oldest")} className={chip(order === "oldest")}>
+                        古い順
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="額縁で絞り込む">
+                      <button type="button" aria-pressed={frameFilter === null} onClick={() => setFrameFilter(null)} className={chip(frameFilter === null)}>
+                        額縁: すべて
+                      </button>
+                      {FRAMES.map(({ value }) => (
+                        <button key={value} type="button" aria-pressed={frameFilter === value} onClick={() => setFrameFilter(frameFilter === value ? null : value)} className={chip(frameFilter === value)}>
+                          {frameLabel(value)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </>
+                )}
+              </div>
             )}
 
-            <WorkGrid
-              works={sortWorks(filterByFrame(activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? []), frameFilter), order)}
-              thumbUrls={thumbUrls}
-              birthDate={selected.birth_date}
-              context={activeKey === FEATURED ? "featured" : "room"}
-              onToggleFavorite={(work) => void toggleFavorite(work)}
-              pendingIds={pendingIds}
-              emptyMessage={
-                childWorks.length === 0
-                  ? "まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。"
-                  : frameFilter
-                    ? `${frameLabel(frameFilter)}の額縁の作品は、ここにはありません。`
-                    : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
-              }
-            />
-            </MuseumWall>
+            {/* 壁は画面の幅いっぱい(main の左右の余白の外まで)。下は、下のタブの裏まで続ける。 */}
+            <div className="-mx-4 -mb-6">
+              <MuseumWall
+                title={activeKey === FEATURED ? "お気に入りの作品" : (activeRoom?.name ?? "準備中")}
+                subtitle={
+                  activeKey !== FEATURED && activeRoom
+                    ? [`${activeRoom.fiscalYear}年度`, roomAgeRange(selected.birth_date, activeRoom.fiscalYear)].filter(Boolean).join(" ・ ")
+                    : undefined
+                }
+              >
+                <WorkGrid
+                  works={sortWorks(filterByFrame(activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? []), frameFilter), order)}
+                  thumbUrls={thumbUrls}
+                  birthDate={selected.birth_date}
+                  context={activeKey === FEATURED ? "featured" : "room"}
+                  onToggleFavorite={(work) => void toggleFavorite(work)}
+                  pendingIds={pendingIds}
+                  emptyMessage={
+                    childWorks.length === 0
+                      ? "まだ作品がありません。下の「収蔵する」から、最初の作品を飾りましょう。"
+                      : frameFilter
+                        ? `${frameLabel(frameFilter)}の額縁の作品は、ここにはありません。`
+                        : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
+                  }
+                />
+              </MuseumWall>
+            </div>
           </>
         )}
 

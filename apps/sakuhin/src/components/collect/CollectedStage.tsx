@@ -7,7 +7,7 @@ import type { FrameStyle } from "@/constants/works";
 /** 初回は「full」(約3.0秒)、同じ画面での2回目以降(続けて収蔵する)は「short」(約1.4秒)。 */
 export type CollectedVariant = "full" | "short";
 
-// 収蔵の完了(docs/SPEC.md §5.6)。写真が額縁に収まり、美術館の壁に掛かり、札が付いて「収蔵」の判子が押される。
+// 収蔵の完了(docs/SPEC.md §5.6)。写真が額縁に収まり、美術館の木の棚に置かれ、札が付いて「収蔵」の判子が押される。
 // 動きは globals.css の .collected-*。「動きを減らす」設定では動かさず、完成の姿をすぐ出す。舞台をタップすると演出を飛ばす。
 export function CollectedStage({
   src,
@@ -42,30 +42,30 @@ export function CollectedStage({
         <div aria-hidden="true" className="collected-spacer">
           <FramedImage src={src} alt="" width={width} height={height} frame={frame} />
         </div>
-        <span aria-hidden="true" className="collected-nail" />
-        <div aria-hidden="true" className="collected-shadow" />
-        <div className="collected-hang">
-          <svg aria-hidden="true" className="collected-cord" viewBox="0 0 100 28" preserveAspectRatio="none">
-            <polyline points="6,28 50,0 94,28" />
-          </svg>
-          <div className="collected-work" data-testid="collected-work" data-frame={frame}>
-            <FramedImage src={src} alt={name} width={width} height={height} frame={frame} />
-            {frame === "gold" && (
-              <>
-                <span aria-hidden="true" className="collected-spark collected-spark-1">
-                  ✦
-                </span>
-                <span aria-hidden="true" className="collected-spark collected-spark-2">
-                  ✦
-                </span>
-                <span aria-hidden="true" className="collected-spark collected-spark-3">
-                  ✦
-                </span>
-              </>
-            )}
+        <span aria-hidden="true" className="museum-lamp" />
+        <span aria-hidden="true" className="museum-contact" />
+        <div className="collected-place">
+          <div className="collected-lean">
+            <div className="collected-work" data-testid="collected-work" data-frame={frame}>
+              <FramedImage src={src} alt={name} width={width} height={height} frame={frame} />
+              {frame === "gold" && (
+                <>
+                  <span aria-hidden="true" className="collected-spark collected-spark-1">
+                    ✦
+                  </span>
+                  <span aria-hidden="true" className="collected-spark collected-spark-2">
+                    ✦
+                  </span>
+                  <span aria-hidden="true" className="collected-spark collected-spark-3">
+                    ✦
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
+      <span aria-hidden="true" className="collected-shelf" />
       <div aria-hidden="true" className="collected-plaque">
         <p className="collected-plaque-title">{name}</p>
         <p className="collected-plaque-date">{madeOn.replace(/-/g, "/")}</p>
