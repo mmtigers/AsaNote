@@ -40,8 +40,8 @@
   --wall-sub: #6a604f;
   --wall-rule: #b8ab92;
   --wall-empty: rgb(255 255 255 / 0.55);
-  --lamp-light: rgb(255 244 214 / 0.75);
-  --lamp-light-2: rgb(255 244 214 / 0.22);
+  --art-glow: rgb(255 244 214 / 0.75);
+  --art-glow-2: rgb(255 244 214 / 0.22);
   color-scheme: light;
 }
 
@@ -72,8 +72,8 @@
     --wall-sub: #bdb29e;
     --wall-rule: #6f6656;
     --wall-empty: rgb(0 0 0 / 0.25);
-    --lamp-light: rgb(255 222 160 / 0.42);
-    --lamp-light-2: rgb(255 222 160 / 0.14);
+    --art-glow: transparent;
+    --art-glow-2: transparent;
     color-scheme: dark;
   }
 }
@@ -104,8 +104,8 @@
   --wall-sub: #bdb29e;
   --wall-rule: #6f6656;
   --wall-empty: rgb(0 0 0 / 0.25);
-  --lamp-light: rgb(255 222 160 / 0.42);
-  --lamp-light-2: rgb(255 222 160 / 0.14);
+  --art-glow: transparent;
+  --art-glow-2: transparent;
   color-scheme: dark;
 }
 
@@ -274,8 +274,8 @@ h3 {
 }
 
 /* 収蔵した記念のアニメーション(収蔵の完了画面。docs/SPEC.md §5.6。components/collect/CollectedStage.tsx)。
-   写真が壁に浮かぶ → マット・額縁が伸びて額装される → 上から下りて木の棚に置かれる → ライトが点く → 札と「収蔵」の判子。
-   壁・棚・ライトはホームの美術館の壁と同じ(--wall-*。ダークモードでは夜の展示室)。札の色は、ライト/ダークで変えない。
+   写真が壁に浮かぶ → マット・額縁が伸びて額装される → 上から下りて木の棚に置かれる → 札と「収蔵」の判子。
+   壁・棚・作品の上の淡い光はホームの美術館の壁と同じ(--wall-*。ダークモードでは暗い壁で、光は無し)。札の色は、ライト/ダークで変えない。
    基本の見た目が「完成した姿」で、アニメーションは「動きを減らさない」設定のときだけ足す(減らす設定では完成の姿がそのまま出る)。
    --t は時間の倍率(初回 1 = 約3.0秒、続けて収蔵 0.47 = 約1.4秒)。 */
 @property --collected-mat {
@@ -314,7 +314,7 @@ h3 {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 45% 50% at 50% 12%, var(--lamp-light), var(--lamp-light-2) 50%, transparent 78%);
+  background: radial-gradient(ellipse 45% 50% at 50% 12%, var(--art-glow), var(--art-glow-2) 50%, transparent 78%);
 }
 .collected-wrap {
   position: relative;
@@ -578,9 +578,6 @@ h3 {
   .collected-stage .museum-contact {
     animation: collected-fade calc(0.2s * var(--t)) ease-out calc(1.38s * var(--t)) both;
   }
-  .collected-stage .museum-lamp {
-    animation: collected-fade calc(0.3s * var(--t)) ease-out calc(1.5s * var(--t)) both;
-  }
   .collected-work::after {
     animation: collected-glint calc(0.6s * var(--t)) ease-in-out calc(1.3s * var(--t)) both;
   }
@@ -599,9 +596,6 @@ h3 {
   .collected-spark-3 {
     animation-delay: calc(1.5s * var(--t));
   }
-  .collected-light {
-    animation: collected-fade calc(0.6s * var(--t)) ease-out calc(1.6s * var(--t)) both;
-  }
   .collected-plaque {
     animation: collected-rise calc(0.4s * var(--t)) ease-out calc(2.2s * var(--t)) both;
   }
@@ -618,8 +612,8 @@ h3 {
 
 /* 美術館の壁(ホーム。docs/SPEC.md §6.2。components/gallery/MuseumWall.tsx・WorkGrid.tsx)。
    画面の幅いっぱいの、生成りの漆喰の壁(薄いざらつきと、窓からの光)。上に部屋の札、作品は木の棚(ウォールナット・前の縁に真鍮)に2点ずつ立てかける。
-   作品ごとに真鍮のピクチャーライト。額は上がわずかに壁側へ倒れ、棚に接地の影を落とす。
-   ダークモードは、壁を暗くした夜の展示室(--wall-* が切り替わる。ライトの光が強く見える)。台紙は明るいまま。 */
+   作品の上に淡い光(照明の器具は描かない)。額は上がわずかに壁側へ倒れ、棚に接地の影を落とす。
+   ダークモードは、壁を暗くした夜の展示室(--wall-* が切り替わる。作品の上の光は無し)。台紙は明るいまま。 */
 .museum-wall {
   --ink: var(--wall-ink);
   --sub: var(--wall-sub);
@@ -689,7 +683,7 @@ h3 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .museum-shelf-row + .museum-shelf-row {
-  padding-top: 64px;
+  padding-top: 48px;
 }
 .museum-item {
   position: relative;
@@ -711,37 +705,14 @@ h3 {
   transform: perspective(700px) rotateX(5deg);
   transform-origin: 50% 100%;
 }
-.museum-lamp {
-  position: absolute;
-  left: 50%;
-  top: -36px;
-  z-index: 1;
-  width: min(56px, 44%);
-  height: 8px;
-  border-radius: 4px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background: linear-gradient(#f6e4ad, #c9a453 50%, #8a6a28);
-  box-shadow: 0 3px 4px rgb(0 0 0 / 0.3);
-}
-.museum-lamp::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -12px;
-  width: 3px;
-  height: 12px;
-  margin-left: -1.5px;
-  background: linear-gradient(90deg, #9c7a34, #e6cb85, #9c7a34);
-}
-.museum-lamp-light {
+.museum-glow {
   position: absolute;
   left: -36px;
   right: -36px;
   top: -60px;
   height: 210px;
   pointer-events: none;
-  background: radial-gradient(ellipse 48% 40% at 50% 40%, var(--lamp-light), var(--lamp-light-2) 50%, transparent 100%);
+  background: radial-gradient(ellipse 48% 40% at 50% 40%, var(--art-glow), var(--art-glow-2) 50%, transparent 100%);
 }
 .museum-contact {
   position: absolute;
@@ -818,4 +789,12 @@ h3 {
 .museum-caption-meta span + span::before {
   content: "・";
   margin: 0 2px;
+}
+
+/* 横にスクロールする並び(部屋のタブ)で、スクロールバーを出さない */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

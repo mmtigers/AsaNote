@@ -26,9 +26,10 @@ const tab = (active: boolean) =>
     active ? "border-[var(--accent)] text-[var(--ink)]" : "border-transparent text-[var(--sub)]"
   }`;
 
+// 並べ替え・絞り込みの選択肢。美術館の壁の色(生成り・茶系)に合わせる。選んでいるものは濃い茶色で塗る。
 const chip = (active: boolean) =>
   `flex-none whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
-    active ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--sub)]"
+    active ? "border-[var(--wall-ink)] bg-[var(--wall-ink)] text-[var(--wall-top)]" : "border-[var(--wall-rule)] bg-transparent text-[var(--wall-sub)]"
   }`;
 
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
@@ -120,7 +121,7 @@ export default function Home() {
             {childWorks.length > 0 && (
               <div className="flex flex-col gap-2">
                 <div className="flex items-end gap-1 border-b border-[var(--line)]">
-                  <div className="flex min-w-0 flex-1 gap-4 overflow-x-auto px-1" role="group" aria-label="部屋">
+                  <div className="no-scrollbar flex min-w-0 flex-1 gap-4 overflow-x-auto px-1" role="group" aria-label="部屋">
                     {rooms.map((room) => (
                       <button
                         key={room.fiscalYear}
@@ -146,15 +147,15 @@ export default function Home() {
                     aria-expanded={filtersOpen}
                     aria-controls="gallery-filters"
                     onClick={() => setFiltersOpen((open) => !open)}
-                    className={`relative mb-0.5 grid h-10 w-10 flex-none place-items-center rounded-full ${filtersOpen ? "bg-[var(--surface-2)]" : ""}`}
+                    className={`relative mb-1 grid h-9 w-9 flex-none place-items-center rounded-full border border-[var(--wall-rule)] text-[var(--wall-sub)] after:absolute after:-inset-1 ${filtersOpen ? "bg-[var(--wall-top)]" : ""}`}
                   >
-                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                       <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
                       <circle cx="16" cy="7" r="2" />
                       <circle cx="10" cy="17" r="2" />
                     </svg>
                     {/* 並べ替え・絞り込みを既定から変えているときの印 */}
-                    {(order !== "newest" || frameFilter) && <span aria-hidden="true" className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[var(--accent)]" />}
+                    {(order !== "newest" || frameFilter) && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg)] bg-[#c9a453]" />}
                   </button>
                 </div>
                 <p className="px-1 text-xs font-bold text-[var(--sub)]">
@@ -162,7 +163,7 @@ export default function Home() {
                   {frameFilter ? ` ・ ${frameLabel(frameFilter)}の額縁` : ""}
                 </p>
                 {filtersOpen && (
-                  <div id="gallery-filters" className="flex flex-col gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-3" aria-label="並べ替えと絞り込み">
+                  <div id="gallery-filters" className="flex flex-col gap-2 rounded-2xl border border-[var(--wall-rule)]/60 bg-[var(--wall-top)] px-3.5 py-3" aria-label="並べ替えと絞り込み">
                     <div className="flex gap-1.5" role="group" aria-label="並べ替え">
                       <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
                         新しい順

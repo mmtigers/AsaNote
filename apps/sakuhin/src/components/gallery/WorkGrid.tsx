@@ -66,8 +66,7 @@ export function WorkGrid({
               <li key={work.id} className={`museum-item ${alone ? "col-span-2" : ""}`}>
                 <div className="museum-item-stage">
                   <div className="museum-item-frame" style={frameStyle}>
-                    <span aria-hidden="true" className="museum-lamp-light" />
-                    <span aria-hidden="true" className="museum-lamp" />
+                    <span aria-hidden="true" className="museum-glow" />
                     <div className="museum-lean">
                       {url ? (
                         <FramedImage src={url} alt={title} width={work.width} height={work.height} frame={work.frame} />
