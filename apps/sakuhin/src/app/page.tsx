@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/clientErrors";
 import { Skeleton } from "@note/core/components/Skeleton";
 import { describeErrorForUser } from "@note/core/errors";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";
+import { MuseumWall, type DoorVariant } from "@/components/gallery/MuseumWall";
 import { WorkGrid } from "@/components/gallery/WorkGrid";
 import { useSelectedProfile } from "@/components/gallery/useGallerySelection";
 import { museumNameOf } from "@/lib/db/childProfiles";
+import { hasEnteredMuseum, markMuseumEntered } from "@/lib/museumEntry";
 import { updateWork, type Work } from "@/lib/db/works";
 import { groupIntoRooms, sortNewestFirst } from "@/lib/rooms";
 import { useChildProfiles } from "@/lib/useChildProfiles";
@@ -31,6 +33,16 @@ export default function Home() {
   const [roomKey, setRoomKey] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
+  // 壁の扉の演出(§5.1)。館に入った最初の1回・館の切り替え = full、部屋の切り替え = short。
+  const [door, setDoor] = useState<{ id: number; variant: DoorVariant } | null>(null);
+  const openDoor = (variant: DoorVariant) => setDoor((d) => ({ id: (d?.id ?? 0) + 1, variant }));
+  const hasMuseum = Boolean(selected);
+  useEffect(() => {
+    if (!hasMuseum || hasEnteredMuseum()) return;
+    markMuseumEntered();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 館が初めて表示されたときに1回だけ、扉の演出を始める
+    setDoor((d) => ({ id: (d?.id ?? 0) + 1, variant: "full" }));
+  }, [hasMuseum]);
 
   // 額縁の右上の☆(お気に入りのオン・オフ)。保存できたら一覧を読み直す。
   async function toggleFavorite(work: Work) {
@@ -98,6 +110,7 @@ export default function Home() {
             <ChildPills profiles={profiles ?? []} selectedId={selected.id} onSelect={(id) => {
                 select(id);
                 setRoomKey(null);
+                openDoor("full");
               }} />
             {(favoriteError ?? worksError ?? profileError) && (
               <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
@@ -121,20 +134,27 @@ export default function Home() {
                     key={room.fiscalYear}
                     type="button"
                     aria-pressed={String(room.fiscalYear) === activeKey}
-                    onClick={() => setRoomKey(String(room.fiscalYear))}
+                    onClick={() => {
+                      setRoomKey(String(room.fiscalYear));
+                      openDoor("short");
+                    }}
                     className={pill(String(room.fiscalYear) === activeKey)}
                   >
                     {room.name}
                   </button>
                 ))}
-                <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => setRoomKey(FEATURED)} className={pill(activeKey === FEATURED)}>
+                <button type="button" aria-pressed={activeKey === FEATURED} onClick={() => {
+                    setRoomKey(FEATURED);
+                    openDoor("short");
+                  }} className={pill(activeKey === FEATURED)}>
                   ⭐ お気に入り
                 </button>
               </div>
             )}
 
+            <MuseumWall doorId={door?.id ?? null} doorVariant={door?.variant ?? "full"} museumName={museumNameOf(selected)} onDoorDone={() => setDoor(null)}>
             {childWorks.length > 0 && (
-              <p className="px-0.5 text-[13px] font-bold text-[var(--sub)]">
+              <p className="px-0.5 pt-1 text-[13px] font-bold text-[var(--sub)]">
                 {activeKey === FEATURED ? "お気に入りの作品 ・ 年度を問わず新しい順" : activeRoom ? `${activeRoom.fiscalYear}年度 ・ 新しい順` : ""}
               </p>
             )}
@@ -152,6 +172,7 @@ export default function Home() {
                   : "お気に入りの作品は、まだありません。作品の額縁の右上の☆をオンにすると、ここに並びます。"
               }
             />
+            </MuseumWall>
           </>
         )}
 
