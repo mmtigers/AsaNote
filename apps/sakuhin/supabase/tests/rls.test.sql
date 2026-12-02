@@ -144,6 +144,21 @@ select sk_test.eq('別の家族の人から、家族Aの子どもは見えない
 
 :as_mom
 select sk_test.eq('ママからも誕生日が見える', (select birth_date::text from children where id = 'aaaaaaaa-0000-0000-0000-000000000001'), '2021-08-20');
+select sk_test.eq('ママは、子どものニックネームと顔写真の置き場所を保存できる(家族の誰でも)',
+  sk_test.count($$update children set nickname = 'はーちゃん', avatar_path = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-ab12cd34.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+select sk_test.raises('ニックネームは30文字まで', $$update children set nickname = repeat('あ', 31) where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'nickname_check');
+
+-- 顔写真(Storage child-avatars): 見られる子どもが使っている写真は、同じ家族に見える。別の家族には見えない。
+select sk_test.ok('ママは、自分のフォルダへ顔写真を送れる',
+  $$insert into storage.objects (bucket_id, name) values ('child-avatars', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-ab12cd34.jpg')$$);
+select sk_test.raises('ほかの人のフォルダへは顔写真を送れない',
+  $$insert into storage.objects (bucket_id, name) values ('child-avatars', '22222222-2222-2222-2222-222222222222/x.jpg')$$, 'row-level security');
+:as_dad
+select sk_test.eq('パパには、はなの顔写真が見える', sk_test.count($$select * from storage.objects where bucket_id = 'child-avatars'$$), 1::bigint);
+:as_outsider
+select sk_test.eq('別の家族の人には、はなの顔写真が見えない', sk_test.count($$select * from storage.objects where bucket_id = 'child-avatars'$$), 0::bigint);
+select sk_test.denied('別の家族の人は、はなの顔写真を消せない', $$delete from storage.objects where bucket_id = 'child-avatars' returning 1$$);
+:as_mom
 
 -- =====================================================================
 -- 2. 子どもごとの設定(館の名前)
@@ -286,6 +301,46 @@ select sk_test.eq('収蔵に失敗したときの後始末: 自分のフォル�
   sk_test.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg' returning 1$$), 1::bigint);
 select sk_test.eq('ママは、パパが送った写真でも、見られる作品のものなら消せる(作品の削除のとき)',
   sk_test.count($$delete from storage.objects where name = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000002_thumb.jpg' returning 1$$), 1::bigint);
+
+-- =====================================================================
+-- 5b. 補足写真(sakuhin_work_photos。1つの作品に3枚まで)
+-- =====================================================================
+:as_mom
+select sk_test.eq('ママは、自分が収蔵した作品に補足写真を3枚まで足せる',
+  sk_test.count($$insert into sakuhin_work_photos (id, work_id, image_path, width, height) values
+    ('dddddddd-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000001_extra.jpg', 10, 10),
+    ('dddddddd-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000002_extra.jpg', 10, 10),
+    ('dddddddd-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000003_extra.jpg', 10, 10)
+    returning 1$$), 3::bigint);
+select sk_test.raises('4枚目の補足写真は足せない(DB でも止める)',
+  $$insert into sakuhin_work_photos (id, work_id, image_path, width, height)
+    values ('dddddddd-0000-0000-0000-000000000004', 'bbbbbbbb-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000004_extra.jpg', 10, 10)$$, 'sakuhin_work_photo_limit');
+select sk_test.raises('置き場所の形が違う補足写真は足せない',
+  $$insert into sakuhin_work_photos (id, work_id, image_path, width, height)
+    values ('dddddddd-0000-0000-0000-000000000005', 'bbbbbbbb-0000-0000-0000-000000000002', 'x.jpg', 10, 10)$$, 'sakuhin_work_photos_path_check|row-level security');
+select sk_test.raises('補足写真の行は更新できない(足す・消すだけ)',
+  $$update sakuhin_work_photos set width = 5$$, 'permission denied');
+select sk_test.ok('ママは、自分のフォルダへ補足写真を送れる',
+  $$insert into storage.objects (bucket_id, name) values ('sakuhin-works', '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000001_extra.jpg')$$);
+
+:as_dad
+select sk_test.eq('パパにも、家族Aの作品の補足写真が見える', sk_test.count('select * from sakuhin_work_photos'), 3::bigint);
+select sk_test.eq('パパには、補足写真の実体も見える',
+  sk_test.count($$select * from storage.objects where name = '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000001_extra.jpg'$$), 1::bigint);
+select sk_test.eq('パパは、ママが足した補足写真の実体を消せる(作品の補足写真を消すとき)',
+  sk_test.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000001_extra.jpg' returning 1$$), 1::bigint);
+select sk_test.eq('パパは、補足写真を消せる',
+  sk_test.count($$delete from sakuhin_work_photos where id = 'dddddddd-0000-0000-0000-000000000003' returning 1$$), 1::bigint);
+
+:as_outsider
+select sk_test.eq('別の家族の人からは、補足写真が見えない', sk_test.count('select * from sakuhin_work_photos'), 0::bigint);
+select sk_test.raises('別の家族の人は、家族Aの作品に補足写真を足せない',
+  $$insert into sakuhin_work_photos (id, work_id, image_path, width, height)
+    values ('dddddddd-0000-0000-0000-000000000006', 'bbbbbbbb-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444/dddddddd-0000-0000-0000-000000000006_extra.jpg', 10, 10)$$, 'row-level security');
+select sk_test.denied('別の家族の人は、補足写真を消せない', $$delete from sakuhin_work_photos returning 1$$);
+
+:as_anon
+select sk_test.denied('未ログインは補足写真を読めない', 'select * from sakuhin_work_photos');
 
 -- =====================================================================
 -- 6. 作品がある子どもは、画面から削除できない(退会の連鎖は止めない)

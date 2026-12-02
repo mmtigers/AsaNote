@@ -11,25 +11,31 @@ export type Database = {
     Tables: {
       children: {
         Row: {
+          avatar_path: string | null
           birth_date: string | null
           created_at: string
           created_by: string
           id: string
           name: string
+          nickname: string | null
         }
         Insert: {
+          avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
           created_by: string
           id?: string
           name: string
+          nickname?: string | null
         }
         Update: {
+          avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
           created_by?: string
           id?: string
           name?: string
+          nickname?: string | null
         }
         Relationships: []
       }

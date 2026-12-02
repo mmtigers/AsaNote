@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { ChildAvatar } from "@note/core/components/ChildAvatar";
+import { ChildPhotoField, type ChildPhotoChoice } from "@note/core/components/ChildPhotoField";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { createChild, deleteChild } from "@note/core/db/children";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { saveChildProfile as saveCoreChildProfile } from "@note/core/db/childProfile";
+import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "@note/core/db/children";
 import { runAction } from "@note/core/group/runAction";
 import { formatAge } from "@/lib/age";
 import {
@@ -16,7 +20,7 @@ import {
 } from "@/lib/db/childProfiles";
 import { todayString } from "@/lib/today";
 
-// 「お子さま」の区画(SPEC §4)。名前・誕生日・館の名前を、家族の誰でも直せる(§11 D10)。
+// 「お子さま」の区画(SPEC §4)。名前・ニックネーム・顔写真・誕生日・館の名前を、家族の誰でも直せる(§11 D10)。
 // 削除は登録した人だけ(RLS)。お子さまは、あさノート・よるノートと共通(同じ children 表)。
 export function ChildProfilesSection({
   profiles,
@@ -32,22 +36,32 @@ export function ChildProfilesSection({
 }) {
   const today = todayString();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<ChildProfileInput>({ name: "", birthDate: "", museumName: "" });
+  const [form, setForm] = useState<ChildProfileInput>({ name: "", nickname: "", photo: undefined, birthDate: "", museumName: "" });
   const [saving, setSaving] = useState(false);
   const [nameInput, setNameInput] = useState("");
+  const [nicknameInput, setNicknameInput] = useState("");
+  const [photoInput, setPhotoInput] = useState<ChildPhotoChoice>(undefined);
+  const avatarUrls = useChildAvatarUrls(profiles);
+  const urlOf = (profile: ChildProfile) => (profile.avatar_path ? avatarUrls.get(profile.avatar_path) : undefined);
   const [adding, setAdding] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ChildProfile | null>(null);
 
   function startEdit(profile: ChildProfile) {
     onError(null);
     setEditingId(profile.id);
-    setForm({ name: profile.name, birthDate: profile.birth_date ?? "", museumName: profile.museum_name ?? "" });
+    setForm({
+      name: profile.name,
+      nickname: profile.nickname ?? "",
+      photo: undefined,
+      birthDate: profile.birth_date ?? "",
+      museumName: profile.museum_name ?? "",
+    });
   }
 
   async function save(profile: ChildProfile) {
     onError(null);
     setSaving(true);
-    const result = await runAction(() => saveChildProfile(profile.id, form, today), "お子さまの保存に失敗しました", onError);
+    const result = await runAction(() => saveChildProfile(profile, form, today), "お子さまの保存に失敗しました", onError);
     if (result.ok) {
       await onChanged();
       setEditingId(null);
@@ -58,11 +72,30 @@ export function ChildProfilesSection({
   async function add() {
     onError(null);
     setAdding(true);
-    const result = await runAction(() => createChild(nameInput), "お子さまの追加に失敗しました", onError);
-    if (result.ok) {
-      setNameInput("");
-      await onChanged();
-    }
+    await runAction(
+      async () => {
+        const created = await createChild(nameInput);
+        try {
+          // ニックネーム・顔写真は、登録のあとに保存する(失敗しても、お子さまの登録は済んでいる。「直す」からやり直せる)。
+          if (nicknameInput.trim() || photoInput instanceof File) {
+            try {
+              await saveCoreChildProfile(created, { name: created.name, nickname: nicknameInput, photo: photoInput });
+            } catch (e) {
+              console.error(e);
+              throw new Error("お子さまは登録しましたが、ニックネームか顔写真を保存できませんでした。「直す」からもう一度お試しください");
+            }
+          }
+        } finally {
+          // お子さまは登録できているので、入力欄は空に戻す(残すと、もう一度押して二重に登録してしまう)。
+          setNameInput("");
+          setNicknameInput("");
+          setPhotoInput(undefined);
+          await onChanged();
+        }
+      },
+      "お子さまの追加に失敗しました",
+      onError,
+    );
     setAdding(false);
   }
 
@@ -90,12 +123,22 @@ export function ChildProfilesSection({
               <li key={profile.id} className="rounded-xl bg-[var(--surface)] px-4 py-3">
                 {editingId === profile.id ? (
                   <div className="flex flex-col gap-3">
+                    <ChildPhotoField name={form.name} currentUrl={urlOf(profile)} choice={form.photo} onChange={(photo) => setForm({ ...form, photo })} />
                     <label className="flex flex-col gap-1 text-[13px] font-bold">
                       名前
                       <input
                         value={form.name}
                         onChange={(event) => setForm({ ...form, name: event.target.value })}
                         maxLength={MAX_NAME_LENGTH}
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-[13px] font-bold">
+                      ニックネーム<span className="text-xs font-normal text-[var(--sub)]">任意。普段の呼び名</span>
+                      <input
+                        value={form.nickname}
+                        onChange={(event) => setForm({ ...form, nickname: event.target.value })}
+                        maxLength={MAX_NICKNAME_LENGTH}
                         className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
                       />
                     </label>
@@ -139,8 +182,12 @@ export function ChildProfilesSection({
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
+                    <ChildAvatar name={profile.nickname || profile.name} url={urlOf(profile)} size={36} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold">{profile.name}</p>
+                      <p className="text-sm font-bold">
+                        {profile.name}
+                        {profile.nickname && <span className="ml-1.5 text-xs font-normal text-[var(--sub)]">({profile.nickname})</span>}
+                      </p>
                       <p className="truncate text-xs text-[var(--sub)]">
                         {museumNameOf(profile)}
                         {profile.birth_date ? ` ・ いま${formatAge(profile.birth_date, today)}` : " ・ 誕生日は未設定"}
@@ -170,20 +217,29 @@ export function ChildProfilesSection({
           </ul>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2.5 rounded-xl bg-[var(--surface)] p-3">
+          <ChildPhotoField name={nameInput} choice={photoInput} onChange={setPhotoInput} />
           <input
             aria-label="追加するお子さまの名前"
             value={nameInput}
             onChange={(event) => setNameInput(event.target.value)}
             placeholder="お子さまの名前"
             maxLength={MAX_NAME_LENGTH}
-            className="min-w-0 flex-1 rounded-xl bg-[var(--surface)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+          />
+          <input
+            aria-label="追加するお子さまのニックネーム(任意)"
+            value={nicknameInput}
+            onChange={(event) => setNicknameInput(event.target.value)}
+            placeholder="ニックネーム(任意)"
+            maxLength={MAX_NICKNAME_LENGTH}
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
           />
           <button
             type="button"
             onClick={() => void add()}
             disabled={adding || !nameInput.trim()}
-            className="flex-none rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+            className="self-end rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {adding ? "追加中..." : "＋追加"}
           </button>

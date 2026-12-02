@@ -1,17 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getChildren: vi.fn(), from: vi.fn() }));
-vi.mock("@note/core/db/children", () => ({ getChildren: mocks.getChildren }));
+const mocks = vi.hoisted(() => ({ getChildren: vi.fn(), from: vi.fn(), saveCore: vi.fn() }));
+vi.mock("@note/core/db/children", () => ({ getChildren: mocks.getChildren, MAX_NICKNAME_LENGTH: 30 }));
+vi.mock("@note/core/db/childProfile", () => ({ saveChildProfile: mocks.saveCore }));
 vi.mock("@note/core/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
 
-import { defaultMuseumName, getChildProfiles, museumNameOf, saveChildProfile, validateChildProfile } from "./childProfiles";
+import { defaultMuseumName, displayNameOf, getChildProfiles, museumNameOf, saveChildProfile, validateChildProfile } from "./childProfiles";
 
 const TODAY = "2026-11-28";
+const profile = { id: "c1", avatar_path: null };
+const base = { name: "はな", nickname: "", photo: undefined, birthDate: "", museumName: "" };
 const hana = { id: "c1", name: "はな", created_by: "u1", created_at: "x", birth_date: "2021-08-20" };
 
 beforeEach(() => {
   mocks.getChildren.mockReset();
   mocks.from.mockReset();
+  mocks.saveCore.mockReset();
+  mocks.saveCore.mockResolvedValue({});
+});
+
+describe("displayNameOf", () => {
+  it("ニックネームがあればそれ、なければ名前", () => {
+    expect(displayNameOf({ name: "はな", nickname: "はーちゃん" })).toBe("はーちゃん");
+    expect(displayNameOf({ name: "はな", nickname: " " })).toBe("はな");
+    expect(displayNameOf({ name: "はな", nickname: null })).toBe("はな");
+  });
 });
 
 describe("館の名前", () => {
@@ -45,7 +58,7 @@ describe("getChildProfiles", () => {
 });
 
 describe("validateChildProfile", () => {
-  const ok = { name: "はな", birthDate: "2021-08-20", museumName: "" };
+  const ok = { name: "はな", nickname: "", photo: undefined, birthDate: "2021-08-20", museumName: "" };
 
   it("正しい入力なら null", () => {
     expect(validateChildProfile(ok, TODAY)).toBeNull();
@@ -58,6 +71,7 @@ describe("validateChildProfile", () => {
     expect(validateChildProfile({ ...ok, name: "あ".repeat(51) }, TODAY)).toContain("50文字以内");
     expect(validateChildProfile({ ...ok, birthDate: "2026-11-29" }, TODAY)).toBe("誕生日に未来の日付は入れられません");
     expect(validateChildProfile({ ...ok, museumName: "あ".repeat(31) }, TODAY)).toContain("30文字以内");
+    expect(validateChildProfile({ ...ok, nickname: "あ".repeat(31) }, TODAY)).toContain("ニックネームは30文字以内");
   });
 });
 
@@ -71,9 +85,10 @@ describe("saveChildProfile", () => {
     const insert = vi.fn().mockResolvedValue({ error: null });
     mocks.from.mockImplementation((table: string) => (table === "children" ? { update } : { update: settingsUpdate, insert }));
 
-    await saveChildProfile("c1", { name: " はな ", birthDate: "", museumName: " " }, TODAY);
+    await saveChildProfile(profile, { name: " はな ", nickname: "はーちゃん", photo: undefined, birthDate: "", museumName: " " }, TODAY);
 
-    expect(update).toHaveBeenCalledWith({ name: "はな", birth_date: null });
+    expect(mocks.saveCore).toHaveBeenCalledWith(profile, { name: " はな ", nickname: "はーちゃん", photo: undefined });
+    expect(update).toHaveBeenCalledWith({ birth_date: null });
     expect(eq).toHaveBeenCalledWith("id", "c1");
     expect(settingsUpdate).toHaveBeenCalledWith({ museum_name: null });
     expect(settingsEq).toHaveBeenCalledWith("child_id", "c1");
@@ -88,19 +103,20 @@ describe("saveChildProfile", () => {
       table === "children" ? { update: () => ({ eq }) } : { update: () => ({ eq: settingsEq }), insert },
     );
 
-    await saveChildProfile("c1", { name: "はな", birthDate: "", museumName: "HANA MUSEUM" }, TODAY);
+    await saveChildProfile(profile, { ...base, museumName: "HANA MUSEUM" }, TODAY);
 
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("入力に問題があれば、保存せずにメッセージを投げる", async () => {
-    await expect(saveChildProfile("c1", { name: "", birthDate: "", museumName: "" }, TODAY)).rejects.toThrow("名前を入力してください");
+    await expect(saveChildProfile(profile, { ...base, name: "" }, TODAY)).rejects.toThrow("名前を入力してください");
+    expect(mocks.saveCore).not.toHaveBeenCalled();
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
   it("サーバーのエラーはそのまま投げる", async () => {
     const eq = vi.fn().mockResolvedValue({ error: new Error("rls denied") });
     mocks.from.mockReturnValue({ update: () => ({ eq }) });
-    await expect(saveChildProfile("c1", { name: "はな", birthDate: "", museumName: "" }, TODAY)).rejects.toThrow("rls denied");
+    await expect(saveChildProfile(profile, base, TODAY)).rejects.toThrow("rls denied");
   });
 });

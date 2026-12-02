@@ -37,4 +37,8 @@ export interface Child {
   created_at: string;
   /** 誕生日(YYYY-MM-DD。任意)。さくひんノートが年齢・学年に使う。あさノート・よるノートの画面では使わない。 */
   birth_date?: string | null;
+  /** ニックネーム(呼び名。任意)。 */
+  nickname?: string | null;
+  /** 顔写真の置き場所(Storage の child-avatars 内のパス。任意)。表示用の URL は db/childAvatars の getChildAvatarUrls。 */
+  avatar_path?: string | null;
 }

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_PHRASE, PHOTO_BATCH, runDeleteAccount, type DeleteAccountStore } from "./deleteAccountHandler";
 
-function makeStore(photoCount = 2, sakuhinCount = 0) {
+function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0) {
   const calls: string[] = [];
   const removed: string[][] = [];
   const store: DeleteAccountStore = {
@@ -23,6 +23,11 @@ function makeStore(photoCount = 2, sakuhinCount = 0) {
     }),
     removeSakuhinPhotos: vi.fn(async (paths: string[]) => {
       calls.push("removeSakuhinPhotos");
+      removed.push(paths);
+    }),
+    childAvatarPaths: vi.fn(async (userId: string) => Array.from({ length: avatarCount }, (_, i) => `${userId}/c${i}-a.jpg`)),
+    removeChildAvatars: vi.fn(async (paths: string[]) => {
+      calls.push("removeChildAvatars");
       removed.push(paths);
     }),
     deleteUser: vi.fn(async (userId: string) => {
@@ -98,6 +103,20 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("さくひんノートの写真を消せなければ、アカウントは消さない", async () => {
     const { store, calls } = makeStore(0, 1);
     vi.mocked(store.removeSakuhinPhotos).mockRejectedValueOnce(new Error("storage down"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("deleteUser:u1");
+  });
+
+  it("引き継がれなかった子どもの顔写真を、アカウントを消す前に消す", async () => {
+    const { store, calls, removed } = makeStore(0, 0, 2);
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
+    expect(calls).toEqual(["photoPaths:u1", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "removeChildAvatars", "deleteUser:u1"]);
+    expect(removed[0]).toEqual(["u1/c0-a.jpg", "u1/c1-a.jpg"]);
+  });
+
+  it("顔写真を消せなければ、アカウントは消さない", async () => {
+    const { store, calls } = makeStore(0, 0, 1);
+    vi.mocked(store.removeChildAvatars).mockRejectedValueOnce(new Error("storage down"));
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
     expect(calls).not.toContain("deleteUser:u1");
   });
