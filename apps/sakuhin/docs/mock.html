@@ -92,10 +92,10 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 .stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
 .stats span { font-size: 11px; color: var(--sub); }
 
-/* 美術館の壁と扉(ホーム。docs/SPEC.md §5.1・§6.2。components/gallery/MuseumWall.tsx)。
+/* 美術館の壁(ホーム。docs/SPEC.md §6.2。components/gallery/MuseumWall.tsx)。
    漆喰の壁に、ピクチャーレール・吊り紐・スポットライト・幅木と床。壁の色は額縁と同じく、ライト/ダークで変えない。
    壁の中の文字色も固定する(ダークモードで明るい壁に明るい文字にならないように)。
-   扉は壁の上に重ね、「動きを減らさない」設定のときだけ左右に開く(減らす設定では出さない)。--t は時間の倍率。 */
+ */
 .museum-wall {
   --ink: #2b2418;
   --sub: #6b6252;
@@ -170,129 +170,6 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 }
 .museum-item .piece .frame {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2), 0 10px 14px -6px rgb(45 32 12 / 0.5), 0 2px 3px rgb(45 32 12 / 0.3);
-}
-
-.museum-door {
-  --t: 1;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: min(100%, 560px);
-  z-index: 20;
-  display: flex;
-  overflow: hidden;
-  border-radius: inherit;
-}
-.museum-door[data-variant="short"] {
-  --t: 0.5;
-}
-.museum-door-leaf {
-  position: relative;
-  flex: 1;
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 7px),
-    linear-gradient(#7d5230, #5a3921);
-  box-shadow: inset 0 0 0 3px #46301c, inset 0 0 0 5px rgb(255 220 170 / 0.12);
-}
-/* 扉の押し出しの飾り板 */
-.museum-door-leaf::before {
-  content: "";
-  position: absolute;
-  inset: 8% 12%;
-  border: 2px solid rgb(0 0 0 / 0.28);
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 5px rgb(255 220 170 / 0.08), inset 2px 2px 8px rgb(0 0 0 / 0.3);
-}
-/* 取っ手(真ん中に寄せる) */
-.museum-door-leaf::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 9px;
-  height: 56px;
-  margin-top: -28px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #f0d896, #a77c2c);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
-}
-.museum-door-left {
-  transform-origin: left center;
-}
-.museum-door-left::after {
-  right: 10px;
-}
-.museum-door-right {
-  transform-origin: right center;
-}
-.museum-door-right::after {
-  left: 10px;
-}
-.museum-door-plate {
-  position: absolute;
-  top: 16%;
-  left: 50%;
-  max-width: 70%;
-  transform: translateX(-50%);
-  padding: 7px 18px;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #e8cf8e, #b08a38 55%, #e8cf8e);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(80 55 10 / 0.5);
-  color: #3a2808;
-  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.museum-door-plate::before {
-  content: attr(data-name);
-}
-
-@keyframes museum-door-left {
-  to {
-    transform: perspective(900px) rotateY(-82deg);
-  }
-}
-@keyframes museum-door-right {
-  to {
-    transform: perspective(900px) rotateY(82deg);
-  }
-}
-@keyframes museum-door-plate {
-  to {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-6px);
-  }
-}
-@keyframes museum-door-fade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .museum-door {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .museum-door {
-    animation: museum-door-fade calc(0.25s * var(--t)) ease-out calc(1.35s * var(--t)) both;
-  }
-  .museum-door-left {
-    animation: museum-door-left calc(1s * var(--t)) cubic-bezier(0.55, 0, 0.3, 1) calc(0.35s * var(--t)) both;
-  }
-  .museum-door-right {
-    animation: museum-door-right calc(1s * var(--t)) cubic-bezier(0.55, 0, 0.3, 1) calc(0.35s * var(--t)) both;
-  }
-  .museum-door-plate {
-    animation: museum-door-plate calc(0.3s * var(--t)) ease-in calc(0.35s * var(--t)) both;
-  }
 }
 
 .museum-wall .sec-title { margin: 0; }
@@ -843,7 +720,7 @@ function listFor(from) {
   const room = roomsFor(state.child).find((r) => r.key === state.room); return room ? room.list : [];
 }
 const childPills = () => CHILDREN.length > 1 ? `<div class="pills" role="group" aria-label="子ども">${CHILDREN.map((c) => `<button type="button" class="pill" data-child="${c.id}" aria-pressed="${c.id === state.child}">${esc(c.name)}</button>`).join("")}</div>` : "";
-function bindChildPills(rerender) { $app.querySelectorAll("[data-child]").forEach((b) => b.onclick = () => { state.child = b.dataset.child; state.room = null; doorVariant = "full"; rerender(); }); }
+function bindChildPills(rerender) { $app.querySelectorAll("[data-child]").forEach((b) => b.onclick = () => { state.child = b.dataset.child; state.room = null; rerender(); }); }
 function gridHTML(list, child, emptyMessage) {
   if (!list.length) return `<p class="empty">${esc(emptyMessage)}</p>`;
   return `<div class="grid">${list.map((w) => `
@@ -858,15 +735,6 @@ const noChildBox = (full) => full
   ? `<section class="empty" style="display:grid;gap:12px"><span>まだお子さまが登録されていません。「共有」から、お子さまを登録すると、その子の美術館ができます。</span><a class="btn-small" href="#group" style="justify-self:center;text-decoration:none">お子さまを登録する</a></section>`
   : `<p class="empty">「共有」から、お子さまを登録してください。</p>`;
 
-// 壁の扉(§5.1): 館に入った最初の1回・館の切り替え = full、部屋の切り替え = short。タップで飛ばす。
-let doorVariant = "full";
-function doorHTML() {
-  const v = doorVariant; doorVariant = null;
-  if (!v) return "";
-  const name = esc(museumOf(childOf(state.child)));
-  setTimeout(() => document.querySelectorAll(".museum-door").forEach((d) => d.remove()), v === "full" ? 1700 : 900);
-  return `<div class="museum-door" data-variant="${v}" aria-hidden="true" onpointerdown="this.remove()"><div class="museum-door-leaf museum-door-left"></div><div class="museum-door-leaf museum-door-right"></div>${v === "full" ? `<div class="museum-door-plate" data-name="${name}"></div>` : ""}</div>`;
-}
 // ---------- 美術館(ホーム) ----------
 function viewGallery() {
   header(`<p>〜おうちの美術館〜</p>`);
@@ -904,7 +772,7 @@ function viewGallery() {
     <div class="museum-wall"><div class="museum-rail" aria-hidden="true"></div><div class="museum-wall-body">
       ${all.length ? `<p class="sec-title">${isKeep ? "実物も手元に残している作品" : room ? `${room.fy}年度 ・ 新しい順` : ""}</p>` : ""}
       ${gridHTML(list, child, all.length ? "実物保管の印を付けた作品は、まだありません。" : "まだ作品がありません。「収蔵する」から、最初の作品を飾りましょう。")}
-    </div><div class="museum-floor" aria-hidden="true"></div>${doorHTML()}</div>
+    </div><div class="museum-floor" aria-hidden="true"></div></div>
     <div class="sticky-cta"><a class="btn-main" href="#collect">📷 作品を収蔵する</a></div>
     ${tail}
     <section class="card mockbar">
@@ -915,7 +783,7 @@ function viewGallery() {
       </div>
     </section>`;
   bindChildPills(viewGallery); bindGrid(isKeep ? "keep" : "room"); bindMockBar(viewGallery);
-  $app.querySelectorAll("[data-room]").forEach((b) => b.onclick = () => { state.room = b.dataset.room; doorVariant = "short"; viewGallery(); });
+  $app.querySelectorAll("[data-room]").forEach((b) => b.onclick = () => { state.room = b.dataset.room; viewGallery(); });
   $app.querySelectorAll("[data-fo]").forEach((b) => b.onclick = () => { state.frameOverride = b.dataset.fo || null; viewGallery(); });
 }
 

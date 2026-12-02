@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChildProfile } from "@/lib/db/childProfiles";
 import type { Work } from "@/lib/db/works";
@@ -26,7 +26,6 @@ vi.mock("@/lib/selectedChild", () => ({
 }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-11-28" }));
 
-import { resetMuseumEntered } from "@/lib/museumEntry";
 import Home from "./page";
 
 const hana: ChildProfile = { id: "c1", name: "はな", created_by: "me", created_at: "x", birth_date: "2021-08-20", museum_name: null };
@@ -62,12 +61,8 @@ beforeEach(() => {
   ];
   state.signedIn = true;
   state.selected = null;
-  resetMuseumEntered();
 });
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanup);
 
 describe("ホーム(美術館)", () => {
   it("最初の子どもの館を開き、いちばん新しい年度の部屋の作品を並べる", () => {
@@ -168,41 +163,8 @@ describe("ホーム(美術館)", () => {
     expect(screen.getByRole("link", { name: "お子さまを登録する" }).getAttribute("href")).toBe("/settings/children");
   });
 
-  describe("扉の演出", () => {
-    it("館に入った最初の1回は、扉(full)が出る。タップすると消える", () => {
-      render(<Home />);
-      const door = screen.getByTestId("museum-door");
-      expect(door.getAttribute("data-variant")).toBe("full");
-      fireEvent.pointerDown(door);
-      expect(screen.queryByTestId("museum-door")).toBeNull();
-    });
-
-    it("一定時間で自動的に消える", () => {
-      vi.useFakeTimers();
-      render(<Home />);
-      expect(screen.getByTestId("museum-door")).toBeTruthy();
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
-      expect(screen.queryByTestId("museum-door")).toBeNull();
-    });
-
-    it("同じ画面を開き直しても(下のタブで戻る)、2回目からは出ない", () => {
-      const first = render(<Home />);
-      expect(screen.getByTestId("museum-door")).toBeTruthy();
-      first.unmount();
-      render(<Home />);
-      expect(screen.queryByTestId("museum-door")).toBeNull();
-    });
-
-    it("子どもを切り替えると full、部屋を切り替えると short の扉が出る", () => {
-      render(<Home />);
-      fireEvent.pointerDown(screen.getByTestId("museum-door"));
-      fireEvent.click(within(screen.getByRole("group", { name: "部屋" })).getByRole("button", { name: "⭐ お気に入り" }));
-      expect(screen.getByTestId("museum-door").getAttribute("data-variant")).toBe("short");
-      fireEvent.pointerDown(screen.getByTestId("museum-door"));
-      fireEvent.click(screen.getByRole("button", { name: "そうた" }));
-      expect(screen.getByTestId("museum-door").getAttribute("data-variant")).toBe("full");
-    });
+  it("作品は、美術館の壁に掛かる", () => {
+    render(<Home />);
+    expect(within(screen.getByTestId("museum-wall")).getByText("ママとうさぎ")).toBeTruthy();
   });
 });
