@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
 import { SkeletonList } from "@note/core/components/Skeleton";
 import { describeErrorForUser } from "@note/core/errors";
@@ -33,7 +34,9 @@ import {
 
 // 連絡メモ(docs/liaison-memo.md §7)。療育先などへ毎週送るメモの下書きを、読んで直し、手で書き写す(またはコピーする)画面。
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
-const INPUT = "w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5";
+// 入力欄は背景を白(--surface)に寄せ、枠を少し濃くして、文字を読みやすくする。文字は小見出し(text-xs)と本文(text-sm)の2段階にそろえる。
+const INPUT =
+  "w-full rounded-2xl border border-[color-mix(in_srgb,var(--sub)_45%,transparent)] bg-[var(--surface)] px-3 py-2.5 text-sm leading-normal";
 const BTN = "rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
 const BTN_SUB = "rounded-full border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-50";
 // 編集の自動保存までの待ち時間。
@@ -233,6 +236,7 @@ function CurrentMemo({
   const [text, setText] = useState(memoBody(memo));
   const [contact, setContact] = useState(contactBody(memo));
   const [instruction, setInstruction] = useState("");
+  const [showRegenerate, setShowRegenerate] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -311,7 +315,7 @@ function CurrentMemo({
   }
 
   return (
-    <div className="mt-3 flex flex-col gap-4">
+    <div className="mt-3 flex flex-col gap-3">
       {period && <p className="text-xs text-[var(--sub)]">{period}の記録から作成</p>}
 
       <label className="flex flex-col gap-1">
@@ -321,12 +325,12 @@ function CurrentMemo({
             {countChars(text)}字(目安{settings.targetChars}字)
           </span>
         </span>
-        <textarea
+        <AutoGrowTextarea
           value={text}
           maxLength={MEMO_TEXT_MAX}
           rows={5}
           onChange={(e) => edit(e.target.value, contact)}
-          className={`${INPUT} text-lg leading-relaxed`}
+          className={INPUT}
         />
       </label>
 
@@ -335,17 +339,18 @@ function CurrentMemo({
           スタッフへの連絡事項
           <span className="tabular-nums">{countChars(contact)}字</span>
         </span>
-        <textarea
+        <AutoGrowTextarea
           value={contact}
           maxLength={CONTACT_TEXT_MAX}
-          rows={2}
+          rows={3}
           placeholder="伝えることが無ければ空のままで"
           onChange={(e) => edit(text, e.target.value)}
-          className={`${INPUT} text-lg leading-relaxed`}
+          className={INPUT}
         />
       </label>
 
-      <p className="text-xs text-[var(--sub)]" aria-live="polite">
+      {/* 空のときは場所を取らない(aria-live の領域だけ残す)。 */}
+      <p className="text-xs text-[var(--sub)] empty:hidden" aria-live="polite">
         {saveState === "saving" ? "保存中…" : saveState === "saved" ? "編集を保存しました" : ""}
       </p>
 
@@ -359,26 +364,39 @@ function CurrentMemo({
       </div>
       {memo.sentAt && <p className="text-xs text-[var(--sub)]">送った文面は、次回からの書き方の見本になります。</p>}
 
-      <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-3">
-        <label className="text-xs text-[var(--sub)]" htmlFor="instruction">
-          作り直す(あと{remaining}回)
-        </label>
-        <input
-          id="instruction"
-          value={instruction}
-          maxLength={INSTRUCTION_MAX}
-          placeholder="例: もっと短く/やわらかく/運動会のことを中心に"
-          onChange={(e) => setInstruction(e.target.value)}
-          className={`${INPUT} text-sm`}
-        />
+      <div className="flex flex-col gap-2">
         <button
           type="button"
-          className={BTN_SUB}
+          className="self-start text-xs text-[var(--sub)] underline disabled:no-underline disabled:opacity-50"
+          aria-expanded={showRegenerate}
+          aria-controls="regenerate-panel"
           disabled={remaining <= 0}
-          onClick={() => (edited ? setConfirmRegenerate(true) : void onRequest(instruction))}
+          onClick={() => setShowRegenerate((v) => !v)}
         >
-          作り直す
+          作り直す(あと{remaining}回)
         </button>
+        {showRegenerate && remaining > 0 && (
+          <div id="regenerate-panel" className="flex flex-col gap-2">
+            <label className="text-xs text-[var(--sub)]" htmlFor="instruction">
+              作り直しの希望(なくてもOK)
+            </label>
+            <input
+              id="instruction"
+              value={instruction}
+              maxLength={INSTRUCTION_MAX}
+              placeholder="例: もっと短く/やわらかく/運動会のことを中心に"
+              onChange={(e) => setInstruction(e.target.value)}
+              className={INPUT}
+            />
+            <button
+              type="button"
+              className={BTN_SUB}
+              onClick={() => (edited ? setConfirmRegenerate(true) : void onRequest(instruction))}
+            >
+              作り直す
+            </button>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

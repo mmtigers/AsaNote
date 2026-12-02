@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ChildAvatar } from "./ChildAvatar";
+
+/** 顔写真の入力の状態。undefined は「変えない」、null は「写真を消す」、File は「この写真にする」。 */
+export type ChildPhotoChoice = File | null | undefined;
+
+// 顔写真(任意)の選択欄。選んだ写真は、保存のときに正方形へ切り抜いて送る(db/childAvatars の makeAvatarBlob)。
+export function ChildPhotoField({
+  name,
+  currentUrl,
+  choice,
+  onChange,
+}: {
+  name: string;
+  /** いま登録されている顔写真の URL。 */
+  currentUrl?: string | null;
+  choice: ChildPhotoChoice;
+  onChange: (choice: ChildPhotoChoice) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!(choice instanceof File)) return;
+    const url = URL.createObjectURL(choice);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 選んだ File から作った一時 URL(外部の値)を表示用に持つ。後始末で解放する
+    setPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+      setPreviewUrl(null);
+    };
+  }, [choice]);
+
+  const shown = choice === null ? null : choice instanceof File ? previewUrl : (currentUrl ?? null);
+  const hasPhoto = choice instanceof File || (choice === undefined && !!currentUrl);
+
+  return (
+    <div className="flex items-center gap-3">
+      <ChildAvatar name={name || "?"} url={shown} size={56} />
+      <div className="flex flex-col items-start gap-1">
+        <span className="text-[13px] font-bold">
+          顔写真<span className="ml-1.5 text-xs font-normal text-[var(--sub)]">任意</span>
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label="顔写真を選ぶ"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) onChange(file);
+          }}
+        />
+        <div className="flex gap-3 text-xs">
+          <button type="button" onClick={() => inputRef.current?.click()} className="text-[var(--accent)] underline underline-offset-2">
+            {hasPhoto ? "写真を変える" : "写真を選ぶ"}
+          </button>
+          {hasPhoto && (
+            <button type="button" onClick={() => onChange(choice instanceof File && currentUrl ? undefined : null)} className="text-[var(--sub)] underline underline-offset-2">
+              {choice instanceof File && currentUrl ? "もとに戻す" : "写真を外す"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

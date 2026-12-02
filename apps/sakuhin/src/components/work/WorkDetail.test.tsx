@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChildProfile } from "@/lib/db/childProfiles";
 import type { Work } from "@/lib/db/works";
 
-const mocks = vi.hoisted(() => ({ replace: vi.fn(), updateWork: vi.fn(), deleteWork: vi.fn(), getPhotoUrls: vi.fn() }));
+const mocks = vi.hoisted(() => ({ replace: vi.fn(), updateWork: vi.fn(), deleteWork: vi.fn(), getPhotoUrls: vi.fn(), listWorkPhotos: vi.fn(async () => []) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, push: vi.fn(), back: vi.fn() }) }));
 vi.mock("@/lib/db/works", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/works")>()),
   updateWork: mocks.updateWork,
   deleteWork: mocks.deleteWork,
   getPhotoUrls: mocks.getPhotoUrls,
+  listWorkPhotos: mocks.listWorkPhotos,
 }));
 vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-11-28" }));
@@ -54,6 +55,7 @@ beforeEach(() => {
   mocks.getPhotoUrls.mockResolvedValue(new Map([["u/w1.jpg", "https://example.com/w1-large.jpg"]]));
   mocks.updateWork.mockResolvedValue(undefined);
   mocks.deleteWork.mockResolvedValue(undefined);
+  mocks.listWorkPhotos.mockResolvedValue([]);
 });
 afterEach(cleanup);
 

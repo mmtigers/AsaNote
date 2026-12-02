@@ -6,7 +6,7 @@ vi.mock("@/lib/db/childProfiles", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/childProfiles")>()),
   saveChildProfile: mocks.saveChildProfile,
 }));
-vi.mock("@note/core/db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild }));
+vi.mock("@note/core/db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild, MAX_NICKNAME_LENGTH: 30 }));
 vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-11-28" }));
 
@@ -52,8 +52,8 @@ describe("ChildProfilesSection", () => {
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mocks.saveChildProfile).toHaveBeenCalledWith(
-      "c2",
-      { name: "そうた", birthDate: "2019-06-03", museumName: "そうたくん美術館" },
+      sota,
+      { name: "そうた", nickname: "", photo: undefined, birthDate: "2019-06-03", museumName: "そうたくん美術館" },
       "2026-11-28",
     );
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
@@ -82,6 +82,16 @@ describe("ChildProfilesSection", () => {
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mocks.deleteChild).toHaveBeenCalledWith("c1");
+  });
+
+  it("ニックネームを入れて保存できる", async () => {
+    mocks.saveChildProfile.mockResolvedValue(undefined);
+    const { onChanged } = setup();
+    fireEvent.click(screen.getAllByRole("button", { name: "直す" })[0]!);
+    fireEvent.change(screen.getByLabelText(/^ニックネーム/), { target: { value: "はーちゃん" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(mocks.saveChildProfile).toHaveBeenCalledWith(hana, expect.objectContaining({ nickname: "はーちゃん", photo: undefined }), "2026-11-28");
   });
 
   it("お子さまを追加できる", async () => {

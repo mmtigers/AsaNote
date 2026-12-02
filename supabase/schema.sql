@@ -401,7 +401,10 @@ create table if not exists children (
   name text not null check (char_length(name) between 1 and 50),
   created_at timestamptz not null default now(),
   -- 誕生日(任意)。既存の DB には下の alter table で足す(create table if not exists は既存の表を変えないため)。
-  birth_date date
+  birth_date date,
+  -- ニックネーム・顔写真の置き場所(任意)。同じく下の alter table で足す。
+  nickname text check (nickname is null or char_length(nickname) between 1 and 30),
+  avatar_path text check (avatar_path is null or char_length(avatar_path) <= 200)
 );
 
 create index if not exists idx_children_created_by on children(created_by);
@@ -410,6 +413,11 @@ create index if not exists idx_children_created_by on children(created_by);
 -- (apps/sakuhin/docs/SPEC.md §4・§11 D8)。null 可なので、あさノート・よるノートの既存の行・画面には影響しない。
 -- 未来の日付かどうかの検査は画面で行う(DB の current_date は UTC のため、日本時間の深夜0〜9時に「今日」を拒んでしまう)。
 alter table children add column if not exists birth_date date;
+
+-- ニックネーム(呼び名。任意)と顔写真(任意)。4つのアプリ共通のプロフィール。
+-- avatar_path は Storage のバケット child-avatars の中のパス(下)。null 可なので、既存の行・画面には影響しない。
+alter table children add column if not exists nickname text check (nickname is null or char_length(nickname) between 1 and 30);
+alter table children add column if not exists avatar_path text check (avatar_path is null or char_length(avatar_path) <= 200);
 
 -- 子どもの作成者がグループを脱退したとき、その子どもの所有(created_by)を、同じグループに
 -- 残る別のメンバーへ移す(Issue #128)。移さないと、children の SELECT が「作成者 または 作成者と
@@ -543,7 +551,7 @@ create policy "children are updatable by creator or group members"
 -- 書き換えて削除の権限を移す、といった操作を DB で止める。所有の移し替え(transfer_children_on_group_leave)は
 -- security definer の関数で行うため、この制限を受けない。
 revoke update on children from anon, authenticated;
-grant update (name, birth_date) on children to authenticated;
+grant update (name, birth_date, nickname, avatar_path) on children to authenticated;
 
 drop policy if exists "children are deletable by creator" on children;
 
@@ -551,6 +559,44 @@ create policy "children are deletable by creator"
   on children for delete
   to authenticated
   using (created_by = auth.uid());
+
+-- 子どもの顔写真(Storage。非公開のバケット)。置き場所は `<アップロードした人の id>/<子どもの id>-<ランダム>.jpg`。
+-- 見られるのは、見られる子ども(children の RLS)が使っている写真と、自分のフォルダの写真(差し替え・後始末のため)。
+-- 送れるのは自分のフォルダへだけ。消せるのは、見られる子どもが使っている写真と、自分のフォルダの写真。
+insert into storage.buckets (id, name, public)
+values ('child-avatars', 'child-avatars', false)
+on conflict (id) do nothing;
+
+drop policy if exists "child avatars are readable by those who can see the child" on storage.objects;
+drop policy if exists "child avatars are uploadable into own folder" on storage.objects;
+drop policy if exists "child avatars are deletable by those who can see the child or own" on storage.objects;
+
+create policy "child avatars are readable by those who can see the child"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'child-avatars'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (select 1 from children c where c.avatar_path = storage.objects.name)
+    )
+  );
+
+create policy "child avatars are uploadable into own folder"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'child-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "child avatars are deletable by those who can see the child or own"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'child-avatars'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (select 1 from children c where c.avatar_path = storage.objects.name)
+    )
+  );
 
 -- records: 本人 + 同じグループのメンバーの記録を閲覧可能。編集・削除は本人のみ
 -- (パートナーの記録はタイムラインで「表示のみ」になる)。

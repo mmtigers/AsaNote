@@ -32,7 +32,7 @@ test("ホーム・更新履歴・404 が表示でき、CSP に弾かれるもの
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "さくひんノート" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "さくひんノート 〜我が家の美術館〜" })).toBeVisible();
   // 水和・フォント・manifest・サービスワーカーまで一通り動く。
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBeTruthy();
 
@@ -50,7 +50,7 @@ test("ホーム・更新履歴・404 が表示でき、CSP に弾かれるもの
 
 test("ホーム画面に追加するための manifest とアイコンを配信している", async ({ request }) => {
   const manifest = await (await request.get("/manifest.webmanifest")).json();
-  expect(manifest.name).toBe("さくひんノート");
+  expect(manifest.name).toBe("さくひんノート 〜我が家の美術館〜");
   expect(manifest.display).toBe("standalone");
   for (const icon of manifest.icons as { src: string }[]) {
     expect((await request.get(icon.src)).status(), icon.src).toBe(200);

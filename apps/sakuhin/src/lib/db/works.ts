@@ -218,12 +218,104 @@ export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
 
 /**
  * 作品を削除する。写真を先に消してから行を消す(行を先に消すと、写真を使う作品が無くなり、
- * 収蔵した人以外は写真を消せなくなるため。Storage のポリシー)。
+ * 収蔵した人以外は写真を消せなくなるため。Storage のポリシー)。補足写真の実体も、行(作品の削除で連鎖して消える)より先に消す。
  */
 export async function deleteWork(work: Pick<Work, "id" | "imagePath" | "thumbPath">): Promise<void> {
   const supabase = getSupabaseClient();
-  const { error: storageError } = await supabase.storage.from(WORKS_BUCKET).remove([work.imagePath, work.thumbPath]);
+  const extras = await listWorkPhotos(work.id);
+  const { error: storageError } = await supabase.storage
+    .from(WORKS_BUCKET)
+    .remove([work.imagePath, work.thumbPath, ...extras.map((p) => p.imagePath)]);
   if (storageError) throw storageError;
   const { error } = await supabase.from("sakuhin_works").delete().eq("id", work.id);
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------------
+// 補足写真(最大3枚。補正なしで、撮ったまま。詳細の画面で見せる)
+// ---------------------------------------------------------------------
+
+/** 1つの作品に付けられる補足写真の数。DB(トリガー sakuhin_limit_work_photos)でも止める。 */
+export const MAX_WORK_PHOTOS = 3;
+
+export interface WorkPhoto {
+  id: string;
+  workId: string;
+  imagePath: string;
+  width: number;
+  height: number;
+  createdAt: string;
+}
+
+interface WorkPhotoRow {
+  id: string;
+  work_id: string;
+  image_path: string;
+  width: number;
+  height: number;
+  created_at: string;
+}
+
+export function extraPathFor(userId: string, photoId: string): string {
+  return `${userId}/${photoId}_extra.jpg`;
+}
+
+function toWorkPhoto(row: WorkPhotoRow): WorkPhoto {
+  return { id: row.id, workId: row.work_id, imagePath: row.image_path, width: row.width, height: row.height, createdAt: row.created_at };
+}
+
+/** 作品の補足写真(足した順)。 */
+export async function listWorkPhotos(workId: string): Promise<WorkPhoto[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("sakuhin_work_photos")
+    .select("id, work_id, image_path, width, height, created_at")
+    .eq("work_id", workId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as WorkPhotoRow[]).map(toWorkPhoto);
+}
+
+export const WORK_PHOTO_LIMIT_MESSAGE = `補足写真は1つの作品に${MAX_WORK_PHOTOS}枚までです`;
+
+/**
+ * 補足写真を足す。写真を先に送ってから行を作り、行を作れなかったら送った写真を消す(主写真と同じ手順)。
+ * 3枚を超える場合は、送る前に断る(DB のトリガーでも止める)。
+ */
+export async function addWorkPhoto(workId: string, photo: { blob: Blob; width: number; height: number }): Promise<WorkPhoto> {
+  const supabase = getSupabaseClient();
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("ログインが必要です");
+  if ((await listWorkPhotos(workId)).length >= MAX_WORK_PHOTOS) throw new Error(WORK_PHOTO_LIMIT_MESSAGE);
+
+  const id = crypto.randomUUID();
+  const path = extraPathFor(userId, id);
+  const bucket = supabase.storage.from(WORKS_BUCKET);
+  const { error: uploadError } = await bucket.upload(path, photo.blob, { contentType: "image/jpeg", upsert: false });
+  if (uploadError && !isAlreadyExists(uploadError)) throw uploadError;
+
+  const { data, error } = await supabase
+    .from("sakuhin_work_photos")
+    .insert({ id, work_id: workId, image_path: path, width: photo.width, height: photo.height })
+    .select("id, work_id, image_path, width, height, created_at")
+    .single();
+  if (error) {
+    try {
+      await bucket.remove([path]);
+    } catch (cleanupError) {
+      console.error(cleanupError);
+    }
+    if (error.message?.includes("sakuhin_work_photo_limit")) throw new Error(WORK_PHOTO_LIMIT_MESSAGE);
+    throw error;
+  }
+  return toWorkPhoto(data as WorkPhotoRow);
+}
+
+/** 補足写真を消す。写真の実体を先に消してから行を消す(主写真の削除と同じ理由)。 */
+export async function deleteWorkPhoto(photo: Pick<WorkPhoto, "id" | "imagePath">): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { error: storageError } = await supabase.storage.from(WORKS_BUCKET).remove([photo.imagePath]);
+  if (storageError) throw storageError;
+  const { error } = await supabase.from("sakuhin_work_photos").delete().eq("id", photo.id);
   if (error) throw error;
 }

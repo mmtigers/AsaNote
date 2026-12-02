@@ -144,12 +144,12 @@ describe("設定 › お子さま", () => {
     render(<ChildrenSettingsPage />);
     await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
 
-    fireEvent.click(screen.getByRole("button", { name: "名前を変える" }));
+    fireEvent.click(screen.getByRole("button", { name: "直す" }));
     fireEvent.change(screen.getByLabelText("お子さまの名前"), { target: { value: "花子" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(screen.getByText("花子")).toBeTruthy());
-    expect(mocks.updateChild).toHaveBeenCalledWith("c1", "花子");
+    expect(mocks.updateChild).toHaveBeenCalledWith("c1", "花子", { nickname: "", avatarPath: undefined });
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
   });
 
@@ -160,7 +160,7 @@ describe("設定 › お子さま", () => {
     await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
 
     // 名前の変更は家族の誰でもできる。削除は、自分が登録した「たろう」の分だけ
-    expect(screen.getAllByRole("button", { name: "名前を変える" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "直す" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "削除" })).toHaveLength(1);
   });
 
@@ -170,7 +170,7 @@ describe("設定 › お子さま", () => {
     render(<ChildrenSettingsPage />);
     await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
 
-    fireEvent.click(screen.getByRole("button", { name: "名前を変える" }));
+    fireEvent.click(screen.getByRole("button", { name: "直す" }));
     fireEvent.change(screen.getByLabelText("お子さまの名前"), { target: { value: "花子" } });
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 

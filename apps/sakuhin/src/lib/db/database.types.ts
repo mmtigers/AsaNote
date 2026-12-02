@@ -41,25 +41,31 @@ export type Database = {
       }
       children: {
         Row: {
+          avatar_path: string | null
           birth_date: string | null
           created_at: string
           created_by: string
           id: string
           name: string
+          nickname: string | null
         }
         Insert: {
+          avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
           created_by: string
           id?: string
           name: string
+          nickname?: string | null
         }
         Update: {
+          avatar_path?: string | null
           birth_date?: string | null
           created_at?: string
           created_by?: string
           id?: string
           name?: string
+          nickname?: string | null
         }
         Relationships: []
       }
@@ -652,6 +658,44 @@ export type Database = {
             columns: ["child_id"]
             isOneToOne: true
             referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sakuhin_work_photos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          height: number
+          id: string
+          image_path: string
+          width: number
+          work_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          height: number
+          id?: string
+          image_path: string
+          width: number
+          work_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          height?: number
+          id?: string
+          image_path?: string
+          width?: number
+          work_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sakuhin_work_photos_work_id_fkey"
+            columns: ["work_id"]
+            isOneToOne: false
+            referencedRelation: "sakuhin_works"
             referencedColumns: ["id"]
           },
         ]

@@ -29,3 +29,16 @@ export function groupIntoRooms<T extends Dated>(works: T[], birthDate: string | 
     .sort((a, b) => b[0] - a[0])
     .map(([fy, list]) => ({ fiscalYear: fy, name: roomName(birthDate, fy), works: sortNewestFirst(list) }));
 }
+
+/** 並び順。「新しい順」は制作日の新しい順(同じ日は収蔵の新しい順)、「古い順」はその逆。 */
+export type SortOrder = "newest" | "oldest";
+
+export function sortWorks<T extends Dated>(works: T[], order: SortOrder): T[] {
+  const newestFirst = sortNewestFirst(works);
+  return order === "newest" ? newestFirst : newestFirst.reverse();
+}
+
+/** 額縁で絞り込む。frame が null なら絞り込まない(すべて)。 */
+export function filterByFrame<T extends { frame: string }>(works: T[], frame: string | null): T[] {
+  return frame === null ? works : works.filter((w) => w.frame === frame);
+}

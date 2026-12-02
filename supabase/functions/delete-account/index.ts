@@ -13,6 +13,8 @@ import { type DeleteAccountStore, runDeleteAccount } from "../_shared/deleteAcco
 const PHOTO_BUCKET = "evening-photos";
 // さくひんノートの作品の写真(apps/sakuhin/supabase/schema.sql)。
 const SAKUHIN_BUCKET = "sakuhin-works";
+// 子どもの顔写真(supabase/schema.sql)。
+const AVATAR_BUCKET = "child-avatars";
 // さくひんノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
 const isMissingTable = (error: { code?: string }) => error.code === "PGRST205" || error.code === "42P01";
 
@@ -74,10 +76,33 @@ Deno.serve(async (request) => {
         if (isMissingTable(error)) return [];
         throw error;
       }
-      return (data ?? []).flatMap((row) => [String(row.image_path), String(row.thumb_path)]).filter(Boolean);
+      const work = (data ?? []).flatMap((row) => [String(row.image_path), String(row.thumb_path)]);
+      // 作品に添えた補足写真(sakuhin_work_photos)。
+      const { data: extra, error: extraError } = await db
+        .from("sakuhin_work_photos")
+        .select("image_path, sakuhin_works!inner(children!inner(created_by))")
+        .eq("sakuhin_works.children.created_by", id);
+      if (extraError) {
+        if (isMissingTable(extraError)) return work.filter(Boolean);
+        throw extraError;
+      }
+      return [...work, ...(extra ?? []).map((row) => String(row.image_path))].filter(Boolean);
     },
     removeSakuhinPhotos: async (paths) => {
       const { error } = await db.storage.from(SAKUHIN_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    childAvatarPaths: async (id) => {
+      const { data, error } = await db.from("children").select("avatar_path").eq("created_by", id).not("avatar_path", "is", null);
+      if (error) {
+        // avatar_path の列がまだ無い DB(スキーマの反映前)では、消すものが無い。
+        if (error.code === "42703") return [];
+        throw error;
+      }
+      return (data ?? []).map((row) => String(row.avatar_path)).filter(Boolean);
+    },
+    removeChildAvatars: async (paths) => {
+      const { error } = await db.storage.from(AVATAR_BUCKET).remove(paths);
       if (error) throw error;
     },
     deleteUser: async (id) => {

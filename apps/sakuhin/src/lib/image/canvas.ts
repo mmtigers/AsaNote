@@ -112,3 +112,15 @@ export async function prepareImages(corrected: HTMLCanvasElement): Promise<Prepa
   const thumb = resizeCanvas(corrected, THUMB_MAX_EDGE);
   return { image: await toJpeg(main), thumb: await toJpeg(thumb), width: main.width, height: main.height };
 }
+
+export interface PreparedPhoto {
+  blob: Blob;
+  width: number;
+  height: number;
+}
+
+/** 補足写真を送れる形にする。補正はせず、向きを直して長い辺 IMAGE_MAX_EDGE 以内の JPEG にするだけ(撮ったまま)。 */
+export async function prepareExtraPhoto(file: Blob): Promise<PreparedPhoto> {
+  const resized = resizeCanvas(await loadImageFile(file), IMAGE_MAX_EDGE);
+  return { blob: await toJpeg(resized), width: resized.width, height: resized.height };
+}

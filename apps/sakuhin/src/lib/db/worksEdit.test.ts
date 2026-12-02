@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ update: vi.fn(), del: vi.fn(), remove: vi.fn(), order: [] as string[] }));
+const mocks = vi.hoisted(() => ({ update: vi.fn(), del: vi.fn(), remove: vi.fn(), extras: vi.fn(), order: [] as string[] }));
 vi.mock("@note/core/supabase/client", () => ({
   getSupabaseClient: () => ({
     from: () => ({
+      // 補足写真の一覧(deleteWork が、実体も消すために読む)
+      select: () => ({ eq: () => ({ order: () => mocks.extras() }) }),
       update: (row: unknown) => ({ eq: (_c: string, id: string) => ({ select: () => mocks.update(row, id) }) }),
       delete: () => ({
         eq: (_c: string, id: string) => {
@@ -29,6 +31,8 @@ beforeEach(() => {
   mocks.update.mockReset();
   mocks.del.mockReset();
   mocks.remove.mockReset();
+  mocks.extras.mockReset();
+  mocks.extras.mockResolvedValue({ data: [], error: null });
   mocks.order.length = 0;
 });
 
@@ -60,6 +64,15 @@ describe("deleteWork", () => {
     expect(mocks.order).toEqual(["remove photos", "delete row"]);
     expect(mocks.remove).toHaveBeenCalledWith(["u1/w1.jpg", "u1/w1_thumb.jpg"]);
     expect(mocks.del).toHaveBeenCalledWith("w1");
+  });
+
+  it("補足写真の実体も、行を消す前にまとめて消す", async () => {
+    mocks.extras.mockResolvedValue({ data: [{ id: "p1", work_id: "w1", image_path: "u1/p1_extra.jpg", width: 1, height: 1, created_at: "x" }], error: null });
+    mocks.remove.mockResolvedValue({ data: [], error: null });
+    mocks.del.mockResolvedValue({ error: null });
+    await deleteWork(work);
+    expect(mocks.remove).toHaveBeenCalledWith(["u1/w1.jpg", "u1/w1_thumb.jpg", "u1/p1_extra.jpg"]);
+    expect(mocks.order).toEqual(["remove photos", "delete row"]);
   });
 
   it("写真を消せなければ、行は消さない", async () => {

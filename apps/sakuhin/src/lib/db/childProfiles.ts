@@ -1,10 +1,12 @@
 "use client";
 
-import { getChildren } from "@note/core/db/children";
+import type { ChildPhotoChoice } from "@note/core/components/ChildPhotoField";
+import { saveChildProfile as saveCoreChildProfile } from "@note/core/db/childProfile";
+import { MAX_NICKNAME_LENGTH, getChildren } from "@note/core/db/children";
 import { getSupabaseClient } from "@note/core/supabase/client";
 import type { Child } from "@note/core/types/group";
 
-// 子どもの名前・誕生日(共通の children 表)と、館の名前(sakuhin_child_settings)をまとめて扱う(SPEC §4)。
+// 子どもの名前・ニックネーム・顔写真・誕生日(共通の children 表)と、館の名前(sakuhin_child_settings)をまとめて扱う(SPEC §4)。
 // 子どもの一覧はオンライン時にサーバーへ直接読み書きする(あさノート・よるノートの children.ts と同じ方式)。
 
 export const MAX_NAME_LENGTH = 50;
@@ -41,6 +43,10 @@ export async function getChildProfiles(): Promise<ChildProfile[]> {
 
 export interface ChildProfileInput {
   name: string;
+  /** ニックネーム(呼び名)。空なら未設定。 */
+  nickname: string;
+  /** 顔写真。undefined は変えない、null は外す、File はその写真にする。 */
+  photo: ChildPhotoChoice;
   /** "YYYY-MM-DD"。空なら未設定(null)。 */
   birthDate: string;
   /** 空なら既定の名前を使う(null で保存)。 */
@@ -52,6 +58,7 @@ export function validateChildProfile(input: ChildProfileInput, today: string): s
   const name = input.name.trim();
   if (!name) return "名前を入力してください";
   if (name.length > MAX_NAME_LENGTH) return `名前は${MAX_NAME_LENGTH}文字以内で入力してください`;
+  if (input.nickname.trim().length > MAX_NICKNAME_LENGTH) return `ニックネームは${MAX_NICKNAME_LENGTH}文字以内で入力してください`;
   if (input.birthDate) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) return "誕生日の形が正しくありません";
     if (input.birthDate > today) return "誕生日に未来の日付は入れられません";
@@ -63,18 +70,26 @@ export function validateChildProfile(input: ChildProfileInput, today: string): s
 }
 
 /**
- * 名前・誕生日・館の名前を保存する。家族の誰でも直せる(children の更新の RLS。SPEC §11 D10)。
+ * 名前・ニックネーム・顔写真・誕生日・館の名前を保存する。家族の誰でも直せる(children の更新の RLS。SPEC §11 D10)。
+ * 名前・ニックネーム・顔写真は、4つのアプリ共通の手順(@note/core/db/childProfile。写真は端末で正方形にして送る)。
  * 館の名前は、子どもごとに1行(child_id が主キー)。更新できる列は museum_name だけに絞っている(schema.sql)ので、
  * upsert(child_id も更新対象に含める)は使えない。まず更新し、行が無ければ追加する。
  */
-export async function saveChildProfile(childId: string, input: ChildProfileInput, today: string): Promise<void> {
+export async function saveChildProfile(
+  profile: Pick<ChildProfile, "id" | "avatar_path">,
+  input: ChildProfileInput,
+  today: string,
+): Promise<void> {
   const problem = validateChildProfile(input, today);
   if (problem) throw new Error(problem);
+  const childId = profile.id;
   const supabase = getSupabaseClient();
+
+  await saveCoreChildProfile(profile, { name: input.name, nickname: input.nickname, photo: input.photo });
 
   const { error: childError } = await supabase
     .from("children")
-    .update({ name: input.name.trim(), birth_date: input.birthDate || null })
+    .update({ birth_date: input.birthDate || null })
     .eq("id", childId);
   if (childError) throw childError;
 
@@ -88,4 +103,9 @@ export async function saveChildProfile(childId: string, input: ChildProfileInput
   if ((updated ?? []).length > 0) return;
   const { error: insertError } = await supabase.from("sakuhin_child_settings").insert({ child_id: childId, museum_name: museumName });
   if (insertError) throw insertError;
+}
+
+/** 画面に出す名前。ニックネームがあればそれ、なければ名前。 */
+export function displayNameOf(profile: Pick<ChildProfile, "name" | "nickname">): string {
+  return profile.nickname?.trim() || profile.name;
 }
