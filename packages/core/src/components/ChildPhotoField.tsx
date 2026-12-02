@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChildAvatar } from "./ChildAvatar";
+import { ChildPhotoCropper } from "./ChildPhotoCropper";
 
 /** 顔写真の入力の状態。undefined は「変えない」、null は「写真を消す」、File は「この写真にする」。 */
 export type ChildPhotoChoice = File | null | undefined;
 
-// 顔写真(任意)の選択欄。選んだ写真は、保存のときに正方形へ切り抜いて送る(db/childAvatars の makeAvatarBlob)。
+// 顔写真(任意)の選択欄。写真を選ぶと範囲の指定(ChildPhotoCropper)が開き、決めた範囲を choice にする。
+// 保存のときは、さらに正方形へ切り抜いて小さくして送る(db/childAvatars の makeAvatarBlob)。
 export function ChildPhotoField({
   name,
   currentUrl,
@@ -20,6 +22,7 @@ export function ChildPhotoField({
   onChange: (choice: ChildPhotoChoice) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!(choice instanceof File)) return;
@@ -51,7 +54,7 @@ export function ChildPhotoField({
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (file) onChange(file);
+            if (file) setPicked(file);
           }}
         />
         <div className="flex gap-3 text-xs">
@@ -65,6 +68,16 @@ export function ChildPhotoField({
           )}
         </div>
       </div>
+      {picked && (
+        <ChildPhotoCropper
+          file={picked}
+          onCancel={() => setPicked(null)}
+          onDone={(cropped) => {
+            setPicked(null);
+            onChange(cropped);
+          }}
+        />
+      )}
     </div>
   );
 }
