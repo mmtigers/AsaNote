@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- あさノートの通知バッジ(Android のステータスバー用)。桜を白一色で描き、背景は透明。
+       Android はバッジの「透明度」だけを使って単色で描くため、全面塗りのアプリアイコンを
+       そのまま指定すると白い四角になる。PNG は scripts/generate-icons.mjs で書き出す。 -->
+  <defs>
+    <path id="petal" d="M256 256 C212 222 190 156 212 108 C223 86 246 84 256 100 C266 84 289 86 300 108 C322 156 300 222 256 256Z"/>
+    <mask id="cut">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="256" cy="256" r="24" fill="#000"/>
+    </mask>
+  </defs>
+  <g fill="#fff" mask="url(#cut)" transform="translate(256 256) scale(1.12) translate(-256 -256)">
+    <use href="#petal"/>
+    <use href="#petal" transform="rotate(72 256 256)"/>
+    <use href="#petal" transform="rotate(144 256 256)"/>
+    <use href="#petal" transform="rotate(216 256 256)"/>
+    <use href="#petal" transform="rotate(288 256 256)"/>
+  </g>
+</svg>
