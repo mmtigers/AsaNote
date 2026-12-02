@@ -1,0 +1,92 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はあさノート・よるノートと同じにして、値だけ変える(docs/SPEC.md §6.2)。
+   ゆめノートの色は空色(あさ=ピンク、よる=藍色、おや=赤茶、さくひん=緑と重ならないように)。 */
+:root {
+  --bg: #f0f7fc;
+  --surface: #ffffff;
+  --surface-2: #e1eff9;
+  --ink: #26384a;
+  --sub: #6b8296;
+  --line: #d0e3f1;
+  --accent: #2f8fd0;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6ebf8;
+  --amber: #e08a4f;
+  --amber-soft: #fbe6d5;
+  --calm: #d9a43a;
+  --calm-soft: #f6ead0;
+  --holiday: #d6455a;
+  --holiday-soft: #f9dee1;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13202b;
+    --surface: #1b2b39;
+    --surface-2: #243749;
+    --ink: #e3f0fa;
+    --sub: #9fb6c9;
+    --line: #304659;
+    --accent: #6cb9ec;
+    --accent-ink: #0c2234;
+    --accent-soft: #21425a;
+    --amber: #f0aa77;
+    --amber-soft: #4a3325;
+    --calm: #ecc46b;
+    --calm-soft: #463a1f;
+    --holiday: #f0899a;
+    --holiday-soft: #4a2830;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #13202b;
+  --surface: #1b2b39;
+  --surface-2: #243749;
+  --ink: #e3f0fa;
+  --sub: #9fb6c9;
+  --line: #304659;
+  --accent: #6cb9ec;
+  --accent-ink: #0c2234;
+  --accent-soft: #21425a;
+  --amber: #f0aa77;
+  --amber-soft: #4a3325;
+  --calm: #ecc46b;
+  --calm-soft: #463a1f;
+  --holiday: #f0899a;
+  --holiday-soft: #4a2830;
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    radial-gradient(circle at 100% 20%, color-mix(in srgb, var(--calm) 12%, transparent), transparent 45%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

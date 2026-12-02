@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ゆめノート モック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 骨格は あさノート・よるノート・さくひんノートと同じ(スマホ幅1列・上のヘッダー・丸いカードとピル)。色だけアプリごと(ゆめノートは空色)。 */
+:root {
+  --bg: #f0f7fc;
+  --surface: #ffffff;
+  --surface-2: #e1eff9;
+  --ink: #26384a;
+  --sub: #6b8296;
+  --line: #d0e3f1;
+  --accent: #2f8fd0;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6ebf8;
+  --amber: #e08a4f;
+  --amber-soft: #fbe6d5;
+  --calm: #d9a43a;
+  --danger: #d6455a;
+  --shadow: rgba(30, 70, 110, .22);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
+    --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
+    --calm: #ecc46b; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
+  --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
+  --calm: #ecc46b; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    radial-gradient(circle at 100% 20%, color-mix(in srgb, var(--calm) 12%, transparent), transparent 45%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 448px; margin: 0 auto; padding-bottom: 48px; }
+.hdr { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 95%, transparent); backdrop-filter: blur(4px); padding: 20px 16px 12px; }
+.hdr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.hdr h1 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.hdr h1 small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 8px; }
+.hdr-link { border: 0; background: none; font-size: 13px; color: var(--sub); text-decoration: underline; padding: 4px; }
+.hdr-sub { margin-top: 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hdr-sub p { margin: 0; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back { flex: none; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; font-size: 13px; font-weight: 500; color: var(--sub); }
+main { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 0; }
+.screen { display: none; }
+.screen.on { display: block; }
+
+.pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pills.wrap { flex-wrap: wrap; overflow: visible; }
+.pill { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; background: var(--surface-2); color: var(--sub); white-space: nowrap; }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+.card { border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 14px 16px; }
+.muted { color: var(--sub); font-size: 13px; margin: 0; }
+.btn-main { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); padding: 14px 16px; font-size: 16px; font-weight: 700; box-shadow: 0 8px 18px -8px var(--shadow); }
+.btn-sub { display: flex; width: 100%; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 12px 16px; font-size: 15px; font-weight: 700; color: var(--sub); }
+.btn-danger { border: 0; background: none; color: var(--danger); font-size: 13px; text-decoration: underline; padding: 8px; }
+
+/* 一覧 */
+.sec { margin: 8px 2px -4px; font-size: 13px; font-weight: 700; color: var(--sub); display: flex; align-items: baseline; gap: 8px; }
+.sec small { font-weight: 500; font-size: 11px; opacity: .85; }
+.item { display: block; width: 100%; text-align: left; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 12px 14px; }
+.item-row { display: flex; gap: 12px; align-items: flex-start; }
+.item h3 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.item .meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 12px; color: var(--sub); }
+.tag { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+.tag.amber { background: var(--amber-soft); color: var(--amber); }
+.thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); display: grid; place-items: center; font-size: 22px; }
+details.done { border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+details.done > summary { list-style: none; cursor: pointer; padding: 12px 16px; font-size: 14px; font-weight: 700; color: var(--sub); display: flex; justify-content: space-between; }
+details.done > summary::-webkit-details-marker { display: none; }
+details.done[open] > summary { border-bottom: 1px solid var(--line); }
+details.done .inner { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.item.fulfilled { background: var(--surface); }
+.item.fulfilled h3::before { content: "✓ "; color: var(--accent); }
+.item.fulfilled .note { margin: 6px 0 0; font-size: 13px; color: var(--ink); }
+
+/* フォーム */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label, .field > .lbl { font-size: 13px; font-weight: 700; color: var(--sub); }
+.field small { font-weight: 500; font-size: 11px; margin-left: 6px; }
+input[type=text], input[type=number], input[type=date], select, textarea { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; font-size: 16px; }
+textarea { resize: none; min-height: 84px; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.photo-add { width: 64px; height: 64px; border-radius: 12px; border: 2px dashed var(--line); background: var(--surface); color: var(--sub); font-size: 24px; display: grid; place-items: center; }
+.photo { width: 64px; height: 64px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); display: grid; place-items: center; font-size: 26px; }
+.link-row { display: flex; gap: 8px; align-items: center; border-radius: 12px; background: var(--surface-2); padding: 8px 12px; font-size: 13px; }
+.link-row a { color: var(--accent); word-break: break-all; }
+.draft { border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-size: 12px; font-weight: 700; padding: 6px 12px; }
+
+/* 詳細・コメント */
+.detail-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+.kv { display: grid; grid-template-columns: 5.5em 1fr; gap: 6px 8px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--sub); font-weight: 700; font-size: 13px; }
+.kv dd { margin: 0; }
+.cm { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cm li { border-radius: 12px; background: var(--surface-2); padding: 8px 12px; font-size: 14px; }
+.cm .who { font-size: 12px; font-weight: 700; color: var(--sub); display: flex; justify-content: space-between; }
+.cm .ex { opacity: .8; }
+.cm-form { display: flex; gap: 8px; }
+.cm-form input { flex: 1; }
+.cm-form button { flex: none; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); padding: 0 16px; font-weight: 700; }
+.note-box { border-radius: 12px; background: var(--accent-soft); padding: 10px 12px; font-size: 13px; color: var(--ink); }
+.nav-mock { position: fixed; right: 12px; bottom: 12px; z-index: 20; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
+.nav-mock button { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 4px 10px; font-size: 11px; color: var(--sub); box-shadow: 0 2px 8px -4px var(--shadow); }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ① 一覧 -->
+<section class="screen on" id="s-list" aria-label="一覧">
+  <header class="hdr">
+    <div class="hdr-top"><h1>ゆめノート<small>いつかやりたいこと</small></h1><button class="hdr-link" data-go="s-settings">設定</button></div>
+    <div class="hdr-sub"><div class="pills" role="group" aria-label="誰の夢か">
+      <button class="pill" aria-pressed="true">すべて</button>
+      <button class="pill" aria-pressed="false">家族みんな</button>
+      <button class="pill" aria-pressed="false">夫婦</button>
+      <button class="pill" aria-pressed="false">自分</button>
+    </div></div>
+  </header>
+  <main>
+    <button class="btn-main" data-go="s-edit">＋ ゆめを足す</button>
+
+    <h2 class="sec">今年まで <small>〜2026年</small></h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🐠</div><div>
+      <h3>家族で水族館に行く</h3>
+      <div class="meta"><span>2026年ごろ</span><span class="tag">家族みんな</span><span>💬 2</span></div></div></div></button>
+
+    <h2 class="sec">来年 <small>2027年</small></h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>祖父母と温泉旅行</h3>
+      <div class="meta"><span>2027年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
+
+    <h2 class="sec">2〜5年後 <small>2028〜2031年</small></h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🏰</div><div>
+      <h3>ディズニーランドに行く</h3>
+      <div class="meta"><span>ももちゃんが8歳 → 2028年ごろ</span><span class="tag">家族みんな</span><span>💬 5</span></div></div></div></button>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🌺</div><div>
+      <h3>ハワイに家族旅行</h3>
+      <div class="meta"><span>2030年ごろ</span><span class="tag">家族みんな</span></div></div></div></button>
+
+    <h2 class="sec">6〜10年後 <small>2032〜2036年</small></h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>結婚20周年の旅行</h3>
+      <div class="meta"><span>2033年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
+
+    <h2 class="sec">それより先 <small>2037年〜</small></h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🇪🇸</div><div>
+      <h3>夫婦でスペインを旅する</h3>
+      <div class="meta"><span>パパが60歳 → 2040年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
+    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>老後は海の近くに住みたい</h3>
+      <div class="meta"><span>ママが65歳 → 2045年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
+
+    <h2 class="sec">きっかけ待ち</h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>食洗機を買う</h3>
+      <div class="meta"><span>ボーナスが入ったら</span><span class="tag">家族みんな</span></div></div></div></button>
+
+    <h2 class="sec">未定</h2>
+    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>北海道で雪まつりを見る</h3>
+      <div class="meta"><span>いつか</span><span class="tag">家族みんな</span></div></div></div></button>
+
+    <details class="done"><summary><span>叶ったこと</span><span>1</span></summary><div class="inner">
+      <button class="item fulfilled" data-go="s-detail"><h3>家族でキャンプデビュー</h3>
+        <div class="meta"><span>2026年8月10日に叶った</span><span class="tag">家族みんな</span></div>
+        <p class="note">ももちゃんがテントで寝るのを楽しみにしていた。次は連泊したい。</p></button>
+    </div></details>
+
+    <button class="btn-sub" data-go="s-export">データの書き出し(文字だけ)</button>
+  </main>
+</section>
+
+<!-- ② 追加・編集 -->
+<section class="screen" id="s-edit" aria-label="追加・編集">
+  <header class="hdr"><div class="hdr-top"><h1>ゆめを足す</h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>タイトルだけで足せます</p></div></header>
+  <main>
+    <div class="draft">入力の途中は、この端末に残ります</div>
+    <div class="field"><label for="t">やりたいこと<small>必須</small></label><input id="t" type="text" maxlength="100" value="ディズニーランドに行く"></div>
+
+    <div class="field"><span class="lbl">いつごろ<small>あとで決めてもOK</small></span>
+      <div class="pills wrap" id="when-kind" role="group" aria-label="時期の種類">
+        <button class="pill" data-k="year" aria-pressed="false">年</button>
+        <button class="pill" data-k="age" aria-pressed="true">年齢</button>
+        <button class="pill" data-k="trigger" aria-pressed="false">きっかけ</button>
+        <button class="pill" data-k="undecided" aria-pressed="false">未定</button>
+      </div>
+      <div class="stack" id="w-age"><select aria-label="誰が"><option>ももちゃん(2020年生まれ)</option><option>パパ(1980年生まれ)</option><option>ママ(1983年生まれ)</option></select>
+        <div style="display:flex;align-items:center;gap:8px"><input type="number" value="8" min="0" max="120" aria-label="年齢" style="width:6em"><span style="white-space:nowrap">歳になったら</span></div></div>
+      <p class="muted" id="w-age-note">→ 2028年ごろ(誕生日や生まれ年を直すと、自動でずれます)</p>
+      <div id="w-year" hidden><input type="number" value="2030" aria-label="年"> <p class="muted">年ごろ</p></div>
+      <div id="w-trigger" hidden><input type="text" maxlength="50" placeholder="例: ボーナスが入ったら" aria-label="きっかけ"></div>
+    </div>
+
+    <div class="field"><span class="lbl">誰の夢か</span>
+      <div class="pills" role="group"><button class="pill" aria-pressed="true">家族みんな</button><button class="pill" aria-pressed="false">夫婦</button><button class="pill" aria-pressed="false">自分</button></div>
+      <p class="muted">見える人は変わりません。一覧の絞り込みに使います。</p></div>
+
+    <div class="field"><label for="m">メモ<small>金額もここに</small></label><textarea id="m" maxlength="2000">ももちゃんが8歳になったら。ホテルに泊まって2日間。</textarea></div>
+
+    <div class="field"><span class="lbl">写真<small>2/5</small></span>
+      <div class="photos"><div class="photo">🏰</div><div class="photo">🎆</div><button class="photo-add" aria-label="写真を足す">＋</button></div></div>
+
+    <div class="field"><span class="lbl">リンク<small>1/5</small></span>
+      <div class="link-row">🔗 <a href="#" onclick="return false">https://www.tokyodisneyresort.jp/</a></div>
+      <button class="btn-sub" style="padding:8px 16px;font-size:13px">＋ リンクを足す</button></div>
+
+    <button class="btn-main" data-go="s-list">保存する</button>
+  </main>
+</section>
+
+<!-- ③ 詳細 -->
+<section class="screen" id="s-detail" aria-label="詳細">
+  <header class="hdr"><div class="hdr-top"><h1>ゆめ</h1><button class="hdr-link" data-go="s-edit">直す</button></div>
+    <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>ディズニーランドに行く</p></div></header>
+  <main>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2 class="detail-title">ディズニーランドに行く</h2>
+      <dl class="kv">
+        <dt>いつごろ</dt><dd>ももちゃんが8歳 → 2028年ごろ</dd>
+        <dt>誰の夢か</dt><dd><span class="tag">家族みんな</span></dd>
+        <dt>メモ</dt><dd>ももちゃんが8歳になったら。ホテルに泊まって2日間。</dd>
+        <dt>リンク</dt><dd><a href="#" onclick="return false" style="color:var(--accent)">https://www.tokyodisneyresort.jp/</a></dd>
+      </dl>
+      <div class="photos"><div class="photo">🏰</div><div class="photo">🎆</div></div>
+    </div>
+    <button class="btn-main" data-go="s-fulfill">✓ 叶った!</button>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:15px">コメント<span class="muted" style="margin-left:6px">5</span></strong>
+      <ul class="cm">
+        <li><div class="who"><span>ママ</span><span>11/20</span></div>ホテルはミラコスタがいいな〜</li>
+        <li><div class="who"><span>パパ</span><span>11/21</span></div>その頃までに貯めておく!</li>
+        <li><div class="who"><span class="ex">元メンバー</span><span>6/3</span></div><span class="ex">夏は暑いから秋がいいかも</span></li>
+      </ul>
+      <div class="cm-form"><input type="text" maxlength="200" placeholder="ひとこと(200文字まで)" aria-label="コメント"><button>送る</button></div>
+    </div>
+    <button class="btn-danger" data-go="s-list">このゆめを削除する</button>
+  </main>
+</section>
+
+<!-- ④ 叶った -->
+<section class="screen" id="s-fulfill" aria-label="叶った">
+  <header class="hdr"><div class="hdr-top"><h1>叶った!</h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-detail">← もどる</button><p>ディズニーランドに行く</p></div></header>
+  <main>
+    <div class="note-box">叶ったゆめは、一覧の下の「叶ったこと」に残ります。あとから思い出として見返せます。</div>
+    <div class="field"><label for="d">叶った日</label><input id="d" type="date" value="2026-12-02"></div>
+    <div class="field"><label for="n">ひとこと感想<small>任意・500文字まで</small></label><textarea id="n" maxlength="500" placeholder="どうだった?"></textarea></div>
+    <div class="field"><span class="lbl">写真<small>任意。ゆめの写真と合わせて5枚まで</small></span><div class="photos"><button class="photo-add" aria-label="写真を足す">＋</button></div></div>
+    <button class="btn-main" data-go="s-list">叶ったことにする</button>
+    <p class="muted" style="text-align:center">まちがえたら、あとで「まだ叶っていない」に戻せます</p>
+  </main>
+</section>
+
+<!-- ⑤ 設定 -->
+<section class="screen" id="s-settings" aria-label="設定">
+  <header class="hdr"><div class="hdr-top"><h1>設定</h1></div><div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button></div></header>
+  <main>
+    <div class="card"><strong>家族</strong><p class="muted">パパ・ママ(2人)。招待コードで家族を増やせます。</p>
+      <p class="note-box" style="margin-top:8px">家族に入ると、それまでひとりで作ったゆめも、その家族に見えるようになります。</p></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><strong>自分の情報<span class="muted" style="margin-left:6px">どちらも任意</span></strong>
+      <div class="field"><label for="dn">呼び名<small>家族に見えます(20文字まで)</small></label><input id="dn" type="text" maxlength="20" value="パパ"></div>
+      <div class="field"><label for="by">生まれ年<small>「自分が〇歳になったら」に使います</small></label><input id="by" type="number" value="1980"></div></div>
+    <div class="card"><strong>データの書き出し</strong><p class="muted">文字だけ(CSV・Markdown)。写真は含みません。</p></div>
+    <div class="card"><strong>アカウント</strong><p class="muted">ログアウト・退会</p></div>
+    <div class="card"><strong>更新履歴</strong></div>
+  </main>
+</section>
+
+<!-- ⑥ 書き出し -->
+<section class="screen" id="s-export" aria-label="書き出し">
+  <header class="hdr"><div class="hdr-top"><h1>データの書き出し</h1></div><div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>文字だけ</p></div></header>
+  <main>
+    <p class="muted">見えているゆめのタイトル・いつごろ・誰の夢か・メモ・リンク・コメント・叶った日と感想を、ファイルにします。写真は含みません。この端末の中で作り、サーバーには送りません。</p>
+    <button class="btn-main">Markdown で書き出す</button>
+    <button class="btn-sub">CSV で書き出す</button>
+  </main>
+</section>
+
+</div>
+
+<nav class="nav-mock" aria-label="モックの画面切り替え">
+  <button data-go="s-list">一覧</button><button data-go="s-edit">追加</button><button data-go="s-detail">詳細</button>
+  <button data-go="s-fulfill">叶った</button><button data-go="s-settings">設定</button><button data-go="s-export">書き出し</button>
+  <button id="theme">ダーク/ライト</button>
+</nav>
+
+<script>
+(function () {
+  function go(id) {
+    document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    window.scrollTo(0, 0);
+    try { history.replaceState(null, "", "#" + id); } catch (e) {}
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]");
+    if (b) { go(b.getAttribute("data-go")); return; }
+    var p = e.target.closest(".pills .pill");
+    if (p) {
+      var g = p.parentElement;
+      g.querySelectorAll(".pill").forEach(function (x) { x.setAttribute("aria-pressed", String(x === p)); });
+      if (g.id === "when-kind") {
+        var k = p.getAttribute("data-k");
+        document.getElementById("w-age").hidden = k !== "age";
+        document.getElementById("w-age-note").hidden = k !== "age";
+        document.getElementById("w-year").hidden = k !== "year";
+        document.getElementById("w-trigger").hidden = k !== "trigger";
+      }
+    }
+  });
+  document.getElementById("theme").addEventListener("click", function () {
+    var r = document.documentElement;
+    var dark = r.getAttribute("data-theme") === "dark" ||
+      (!r.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    r.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+  var h = location.hash.slice(1);
+  if (h && document.getElementById(h)) go(h);
+})();
+</script>
+</body>
+</html>
