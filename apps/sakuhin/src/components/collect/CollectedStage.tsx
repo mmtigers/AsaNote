@@ -42,7 +42,6 @@ export function CollectedStage({
         <div aria-hidden="true" className="collected-spacer">
           <FramedImage src={src} alt="" width={width} height={height} frame={frame} />
         </div>
-        <span aria-hidden="true" className="museum-lamp" />
         <span aria-hidden="true" className="museum-contact" />
         <div className="collected-place">
           <div className="collected-lean">
