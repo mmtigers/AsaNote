@@ -24,3 +24,8 @@ sakuhin-typegen | apps/sakuhin | npx next typegen
 sakuhin-typecheck | apps/sakuhin | npx tsc --noEmit
 sakuhin-test | apps/sakuhin | npm run test:coverage
 sakuhin-build | apps/sakuhin | npm run build
+yume-lint | apps/yume | npm run lint
+yume-typegen | apps/yume | npx next typegen
+yume-typecheck | apps/yume | npx tsc --noEmit
+yume-test | apps/yume | npm run test:coverage
+yume-build | apps/yume | npm run build
