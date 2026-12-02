@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの release-notes-check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.9.3",
+    date: "2026-12-02",
+    title: "通知のアイコンを、アプリのマークで表示するようにしました",
+    summary: "通知の小さいアイコンが白い四角になっていたのを直しました。",
+    details: [
+      "Android のステータスバーに出る通知の小さいアイコンが、白い四角になっていました。月と星のマークを白一色で表示するようにしました",
+      "通知の本文の横に出る大きいアイコンは、これまでどおりアプリのアイコンです",
+    ],
+  },
+  {
     version: "0.9.2",
     date: "2026-12-01",
     title: "招待コードを何度も間違えると、しばらく待つようにしました",
