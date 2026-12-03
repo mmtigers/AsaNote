@@ -6,8 +6,9 @@
 --
 -- 実行前に、下記3箇所をプロジェクト固有の値へ置き換えること:
 --   1. <PROJECT_REF>                 : SupabaseプロジェクトのRef ID
---   2. <SERVICE_ROLE_KEY>            : プロジェクト設定 > API の service_role キー(legacy)。
---      Supabase の入口の JWT 検証を通すためだけに送る(関数は、この値との一致を確かめない)
+--   2. <ANON_KEY>                    : プロジェクト設定 > API の anon キー(legacy。公開してよい鍵)。
+--      Supabase の入口の JWT 検証を通すためだけに送る(関数は、この値との一致を確かめない)。RLS を素通り
+--      できる service_role キーは cron の定義に残さない(漏れたときの影響を小さくするため)
 --   3. <CRON_SECRET>                 : `supabase secrets set CRON_SECRET=...` で関数側に設定した合言葉と
 --      同じ値(16文字以上。`openssl rand -hex 32` などで作る)。関数は、これと一致する呼び出しだけを受け付ける
 --      (公開してはいけない値。SQL Editorから実行した後はこのファイルの実際の値を
@@ -31,7 +32,7 @@ select cron.schedule(
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/send-reminders',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer <SERVICE_ROLE_KEY>',
+      'Authorization', 'Bearer <ANON_KEY>',
       'x-cron-secret', '<CRON_SECRET>'
     ),
     body := '{}'::jsonb

@@ -5,7 +5,8 @@
 --
 -- 実行前に、下記3箇所をプロジェクト固有の値へ置き換えること:
 --   1. <PROJECT_REF>      : Supabase プロジェクトの Ref ID
---   2. <SERVICE_ROLE_KEY> : プロジェクト設定 > API の service_role キー(Supabase の入口の JWT 検証を通すため)
+--   2. <ANON_KEY>         : プロジェクト設定 > API の anon キー(legacy。Supabase の入口の JWT 検証を通すためだけに送る。
+--      RLS を素通りできる service_role キーは cron の定義に残さない)
 --   3. <CRON_SECRET>      : `supabase secrets set EVENING_CRON_SECRET=...` で設定した値と同じもの
 --      (夜のリマインドの cron-evening-reminders.sql と同じ値)
 --      2・3 は公開してはいけない値。実行後はこのファイルに実際の値を残さないこと
@@ -28,7 +29,7 @@ select cron.schedule(
     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/generate-liaison-memos',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer <SERVICE_ROLE_KEY>',
+      'Authorization', 'Bearer <ANON_KEY>',
       'x-cron-secret', '<CRON_SECRET>'
     ),
     body := '{}'::jsonb,

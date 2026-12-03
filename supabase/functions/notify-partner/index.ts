@@ -2,7 +2,7 @@
 //
 // recordsのトリガー(supabase/partner-notify-trigger.sql)が、outcome入りの記録が
 // 新規にできた時(INSERT、またはUPDATEでoutcomeがnull→値になった時)にこのEdge Functionを
-// 呼び出す(Authorization: Bearer <service_role key> は Supabase の入口の JWT 検証を通すため。呼び出し元の
+// 呼び出す(Authorization: Bearer <anon key> は Supabase の入口の JWT 検証を通すため。呼び出し元の
 // 確認は、別ヘッダ x-notify-secret の合言葉(PARTNER_NOTIFY_SECRET)で行う。body: { user_id, record_id })。
 // 編集(outcomeが既に入っている記録の更新)ではトリガーが発火しないため通知しない。
 // 環境変数は send-reminders と同じ(VAPID_* を `supabase secrets set` で設定済みであること)に加え、

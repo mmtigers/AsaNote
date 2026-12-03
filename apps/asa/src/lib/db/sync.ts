@@ -1,4 +1,13 @@
-import { createCloudResumePuller, createSyncFailureReporter, createSyncListenersRegistrar, fetchAllPages, PULL_PAGE_SIZE } from "@note/core/cloudSync";
+import {
+  createCloudResumePuller,
+  createCoalescedRunner,
+  createPushedSincePullTracker,
+  createSyncFailureReporter,
+  createSyncListenersRegistrar,
+  fetchAllPages,
+  isUnchangedSinceSent,
+  PULL_PAGE_SIZE,
+} from "@note/core/cloudSync";
 import { getSupabaseClient } from "@note/core/supabase/client";
 import type { Outcome } from "@/constants/choices";
 import type { SchoolRecord } from "@/types/models";
@@ -9,8 +18,25 @@ import { reportSyncOutcome } from "./syncStatus";
 
 const reportSyncFailure = createSyncFailureReporter("asa", releases[0]?.version);
 
-let syncing = false;
 let pulling = false;
+// 取り込みの開始後に送信が成功した記録(取り込みのスナップショットには含まれない)。
+const pushedRecords = createPushedSincePullTracker();
+
+// 送信が成功した記録を「同期済み」にする。送信中にユーザーが同じ記録を保存し直していた場合は、
+// 新しい内容がまだ送れていないので "pending" のまま残す(以前は無条件に "synced" にしていたため、
+// その保存はクラウドへ届かず、次の取り込みで古い値に戻っていた)。
+async function markRecordsSynced(sent: LocalRecord[]) {
+  await localDb.transaction("rw", localDb.records, async () => {
+    for (const record of sent) {
+      const current = await localDb.records.get(record.id);
+      if (!current) continue;
+      pushedRecords.notePushed(record.id);
+      if (isUnchangedSinceSent(current, record)) {
+        await localDb.records.update(record.id, { syncStatus: "synced" });
+      }
+    }
+  });
+}
 
 // pullの1ページあたりの取得件数とページ送りの取得は @note/core/cloudSync。テストが参照するので再エクスポートする。
 export { PULL_PAGE_SIZE };
@@ -81,11 +107,12 @@ function fromRecordRow(row: CloudRecordRow): LocalRecord {
 
 // 通信回復時に呼び出し、syncStatus: "pending" の記録をクラウドへ送る。idはローカル
 // 生成のUUIDをそのまま使うためupsertで冪等に扱える。
-export async function syncPendingChanges() {
-  if (syncing) return;
+// 実行中に呼ばれたら、完了後にもう一度だけ実行する(実行中の保存を取りこぼさない)。
+export const syncPendingChanges = createCoalescedRunner(runSyncPendingChanges);
+
+async function runSyncPendingChanges() {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
-  syncing = true;
   // 実際に送信を試みた場合だけ結果を報告する(未ログイン/送るものが無い場合は
   // 「同期に失敗している」わけではないため、失敗カウントに影響させない)。
   let hadWork = false;
@@ -104,9 +131,7 @@ export async function syncPendingChanges() {
       const { error } = await supabase.from("records").upsert(rows);
 
       if (!error) {
-        await localDb.records.bulkUpdate(
-          pendingRecords.map((r) => ({ key: r.id, changes: { syncStatus: "synced" as const } }))
-        );
+        await markRecordsSynced(pendingRecords);
       } else {
         // 一括upsertは1件でもエラーになると全体が失敗するため、失敗時のみ1件ずつ
         // 再試行し、問題のない他のレコードまで巻き込まれないようにする。
@@ -119,7 +144,7 @@ export async function syncPendingChanges() {
             reportSyncFailure("push-record", rowError);
             hadError = true;
           } else {
-            await localDb.records.update(record.id, { syncStatus: "synced" });
+            await markRecordsSynced([record]);
           }
         }
       }
@@ -145,7 +170,6 @@ export async function syncPendingChanges() {
     hadWork = true;
     hadError = true;
   } finally {
-    syncing = false;
     if (hadWork) reportSyncOutcome(!hadError);
   }
 }
@@ -170,6 +194,7 @@ export async function pullFromCloud() {
 
   pulling = true;
   resumePuller.markPulled();
+  pushedRecords.resetForPull();
   let hadWork = false;
   let hadError = false;
   try {
@@ -192,17 +217,23 @@ export async function pullFromCloud() {
 
     for (const row of remoteRecords) {
       if (pendingDeleteIds.has(row.id)) continue;
-      const local = await localDb.records.get(row.id);
-      if (local?.syncStatus === "pending") continue;
-      await localDb.records.put(fromRecordRow(row));
+      // 確認と書き込みの間に保存されないよう、同じトランザクションで行う。取り込みの開始後に
+      // 送った記録は、スナップショットの方が古いので上書きしない(次の取り込みで整合する)。
+      await localDb.transaction("rw", localDb.records, async () => {
+        if (pushedRecords.wasPushedDuringPull(row.id)) return;
+        const local = await localDb.records.get(row.id);
+        if (local?.syncStatus === "pending") return;
+        await localDb.records.put(fromRecordRow(row));
+      });
     }
 
     // クラウド側(RLS)からもう見えなくなった記録をローカルからも削除する
     // (グループ脱退・相手による削除・別端末での削除などで可視範囲から外れた場合)。
-    // 未同期(pending)の行は自分自身のローカル変更のため対象外にする。
+    // 未同期(pending)の行は自分自身のローカル変更のため対象外にする。取り込みの開始後に送った行も、
+    // スナップショットに含まれていないだけなので対象外にする。
     const remoteIds = new Set(remoteRecords.map((r) => r.id));
     const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
-      (r) => !remoteIds.has(r.id)
+      (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
     );
     if (staleRecords.length > 0) {
       await localDb.records.bulkDelete(staleRecords.map((r) => r.id));

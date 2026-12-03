@@ -65,6 +65,66 @@ export function createCloudResumePuller(pull: () => Promise<unknown>): ResumePul
 }
 
 /**
+ * 同期の多重起動を防ぎつつ、実行中に呼ばれた分を取りこぼさない実行関数を作る。
+ * 実行中にもう一度呼ばれたら、今の実行の完了後にもう一度だけ実行し、その完了を返す。
+ * 以前は実行中の呼び出しを黙って捨てていたため、送信中に同じ記録を保存し直すと、その保存が送られなかった。
+ */
+export function createCoalescedRunner(run: () => Promise<void>): () => Promise<void> {
+  let current: Promise<void> | null = null;
+  let rerun: Promise<void> | null = null;
+
+  const start = (): Promise<void> => {
+    const promise = run().finally(() => {
+      if (current === promise) current = null;
+    });
+    current = promise;
+    return promise;
+  };
+
+  return () => {
+    if (!current) return start();
+    // 再実行が始まった時点で予約を外す。再実行の最中に呼ばれた分は、さらにその次の再実行で拾う。
+    const startRerun = () => {
+      rerun = null;
+      // 完了と再実行の間に別の呼び出しが先に始めていたら、それに相乗りする(同時に2本走らせない)。
+      return current ?? start();
+    };
+    rerun ??= current.then(startRerun, startRerun);
+    return rerun;
+  };
+}
+
+/**
+ * 送ったときの内容と、今の端末の行が同じか(送信の後に編集されていないか)。
+ * 違う場合、新しい変更はまだ送れていないので、行を「同期済み」にしてはいけない。
+ */
+export function isUnchangedSinceSent<T>(current: T, sent: T): boolean {
+  return JSON.stringify(current) === JSON.stringify(sent);
+}
+
+/**
+ * 取り込み(pull)の開始後に送信が成功した行の ID を覚える。
+ * 取り込みが読んだクラウドのスナップショットは、それらの行の送信より古い。そのため、
+ * - 「クラウドに無い」と判定して端末から消さない(送ったばかりの新しい行が一時的に消えるのを防ぐ)
+ * - スナップショットの古い値で端末の行を上書きしない(送ったばかりの編集が古い値に戻るのを防ぐ)
+ * どちらも、スキップしても次の取り込みで整合する。
+ */
+export function createPushedSincePullTracker() {
+  const ids = new Set<string>();
+  return {
+    notePushed(id: string) {
+      ids.add(id);
+    },
+    resetForPull() {
+      ids.clear();
+    },
+    wasPushedDuringPull(id: string): boolean {
+      return ids.has(id);
+    },
+  };
+}
+
+/**
  * 起動時とオンライン復帰時に同期をトリガーし、前面に戻ったときは(5分以上空いていれば)取り込む関数を作る。
  * オフライン中の変更をキャッシュに残したままバックグラウンドで送信するため、UI側の待ち時間は発生しない。
  * 戻り値の関数は、StrictMode や再マウントで二重に張らないよう、呼び出し側(ServiceWorkerRegister)がクリーンアップで解除する。

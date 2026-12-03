@@ -80,7 +80,8 @@ npx supabase functions deploy send-evening-reminders --remote=<PROJECT_REF>
 
 ## 6. pg_cronで定期実行する
 
-SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・`<CRON_SECRET>` を置き換えて実行する
+SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を置き換えて実行する
+(`<ANON_KEY>` は anon キー。入口の JWT 検証を通すためだけに送り、service_role キーは使わない。以前の手順で service_role キーを埋め込んだ環境は、この節のSQLをすべて anon キーで実行し直す)
 (`<CRON_SECRET>` は手順4の `EVENING_CRON_SECRET` と同じ値)。置き換えた実値はコミットしないこと。ジョブ名は `send-evening-reminders`(あさノートの `send-reminders` とは別)。
 
 ## 7. 動作確認
@@ -112,7 +113,7 @@ SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<SER
 
    `x-notify-secret` ヘッダが `EVENING_NOTIFY_SECRET` と一致しない呼び出しは `401`(未設定なら `500`)。
 
-4. SQL Editor で `supabase/evening-partner-notify-trigger.sql` の `<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・`<NOTIFY_SECRET>` を置き換えて実行する
+4. SQL Editor で `supabase/evening-partner-notify-trigger.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<NOTIFY_SECRET>` を置き換えて実行する
    (`<NOTIFY_SECRET>` は手順2と同じ値。置き換えた実値はコミットしない)。
 5. 確認: 2つの端末(別アカウント・同じグループ)で、片方が通知をON、もう片方が様子を選んで保存する。ONにした側へ通知が届けば成功。
    既に様子が入っている記録の編集や、同期の再送では通知されない。
@@ -132,7 +133,7 @@ SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<SER
    npx supabase functions deploy notify-evening-comment --remote=<PROJECT_REF>
    ```
 
-3. SQL Editor で `supabase/evening-comment-notify-trigger.sql` の `<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・`<NOTIFY_SECRET>` を置き換えて実行する
+3. SQL Editor で `supabase/evening-comment-notify-trigger.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<NOTIFY_SECRET>` を置き換えて実行する
    (`<NOTIFY_SECRET>` は `EVENING_NOTIFY_SECRET` と同じ値。置き換えた実値はコミットしない)。
 4. 確認: 2つの端末(別アカウント・同じグループ)で、片方がコメント通知をON、もう片方が「これまで」の記録にコメントを書く。ONにした側へ通知が届けば成功。
    コメントの編集・削除では通知されない。
@@ -163,7 +164,7 @@ SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<SER
    画面の「今すぐ作る」「作り直す」は、ログイン中の人の JWT で、この関数を直接呼ぶ(関数の側で、その子どもが見える人かを確かめる)。
    cron からの呼び出しは `x-cron-secret`(`EVENING_CRON_SECRET`)で確かめる。
 
-4. SQL Editor で `supabase/cron-liaison-memos.sql` の `<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・`<CRON_SECRET>` を置き換えて実行する
+4. SQL Editor で `supabase/cron-liaison-memos.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を置き換えて実行する
    (`<CRON_SECRET>` は `EVENING_CRON_SECRET` と同じ値。置き換えた実値はコミットしない)。10分ごとに動き、予定の時刻から3時間以内の子どもの下書きを作る。
 5. 確認: 「共有」の「連絡メモ」でオンにし、`/memo` の「今すぐ作る」で下書きができることを確かめる。自動作成は、時刻を次の時(1時間きざみ)にして待つ。
    失敗したときは、`liaison_memos` の `status`・`error` と、関数の Logs を見る(Logs に記録の中身・下書きの本文は出ない)。

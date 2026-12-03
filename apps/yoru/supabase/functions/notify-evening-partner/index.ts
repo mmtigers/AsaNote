@@ -2,7 +2,7 @@
 //
 // evening_records のトリガー(supabase/evening-partner-notify-trigger.sql)が、outcome入りの記録が
 // 新規にできた時(INSERT、またはUPDATEでoutcomeがnull→値になった時)にこのEdge Functionを
-// 呼び出す(Authorization: Bearer <service_role key> は Supabase の入口の JWT 検証用。呼び出し元の確認は、
+// 呼び出す(Authorization: Bearer <anon key> は Supabase の入口の JWT 検証用。呼び出し元の確認は、
 // 別ヘッダ x-notify-secret の合言葉(EVENING_NOTIFY_SECRET)で行う。body: { user_id, record_id })。
 // 編集(outcomeが既に入っている記録の更新)ではトリガーが発火しないため通知しない。
 // 環境変数は send-evening-reminders と同じ(VAPID_* を設定済みであること)に加え、EVENING_NOTIFY_SECRET

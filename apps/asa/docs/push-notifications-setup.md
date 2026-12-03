@@ -59,7 +59,7 @@ npx supabase functions deploy send-reminders
 ```
 
 デプロイ後、`https://<PROJECT_REF>.supabase.co/functions/v1/send-reminders` に
-`Authorization: Bearer <service_role key>` を付けてPOSTすると動作確認できる
+`Authorization: Bearer <anon key>` と `x-cron-secret: <CRON_SECRET>` を付けてPOSTすると動作確認できる
 (未入力ユーザーがいなければ `{"checked":0,"sent":0}` 等を返す)。
 
 `send-reminders` は、`x-cron-secret` ヘッダが、手順4で設定した `CRON_SECRET` と一致する呼び出しだけを
@@ -96,8 +96,13 @@ Edge Function が `npm:` で取り込む依存(`@supabase/supabase-js`・`web-pu
 ## 6. pg_cronで定期実行する
 
 Supabaseダッシュボードの SQL Editor で `supabase/cron-reminders.sql` を開き、
-ファイル内の `<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・`<CRON_SECRET>` を実際の値に置き換えてから
+ファイル内の `<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を実際の値に置き換えてから
 実行する(このファイル自体は雛形なので、置き換えた実値はリポジトリに残さないこと)。
+
+> `<ANON_KEY>` には **anon キー**(公開してよい鍵)を入れる。送る目的は Supabase の入口の JWT 検証を通すことだけで、
+> 呼び出し元の確認は合言葉で行うため、RLS を素通りできる service_role キーは要らない。以前の手順で service_role キーを
+> 埋め込んで登録した環境は、このファイル(と `partner-notify-trigger.sql`・`comment-notify-trigger.sql`)を anon キーで
+> 実行し直す(どれも冪等)。その後、service_role キー(legacy)のローテーションも検討する。
 
 `pg_cron` / `pg_net` 拡張が無効な場合は、Database > Extensions から有効化してから
 実行すること。
@@ -119,7 +124,7 @@ VAPID鍵・シークレット(手順1〜4)は共通。
    ```bash
    npx supabase functions deploy notify-partner
    ```
-3. SQL Editorで`supabase/partner-notify-trigger.sql`の`<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・
+3. SQL Editorで`supabase/partner-notify-trigger.sql`の`<PROJECT_REF>`・`<ANON_KEY>`・
    `<NOTIFY_SECRET>`(手順1の値)を置き換えて実行する(recordsにトリガーを作る。実値はコミットしない。
    実行後はタブを保存せずに閉じ、ターミナルは`clear`で消す)。
 
@@ -200,7 +205,7 @@ ONにしている人へ通知する。VAPID鍵・シークレット(手順1〜4)
    ```bash
    npx supabase functions deploy notify-comment
    ```
-2. SQL Editorで`supabase/comment-notify-trigger.sql`の`<PROJECT_REF>`・`<SERVICE_ROLE_KEY>`・
+2. SQL Editorで`supabase/comment-notify-trigger.sql`の`<PROJECT_REF>`・`<ANON_KEY>`・
    `<NOTIFY_SECRET>`(6.5と同じ`PARTNER_NOTIFY_SECRET`の値)を置き換えて実行する(record_commentsにトリガーを作る。
    実値はコミットしない。実行後はタブを保存せずに閉じ、ターミナルは`clear`で消す)。
 

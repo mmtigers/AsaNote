@@ -1,6 +1,6 @@
 // 未入力の夜のリマインドPush通知。
 //
-// pg_cron が毎分このEdge Functionを呼び出す(Authorization: Bearer <service_role key> は Supabase の入口の
+// pg_cron が毎分このEdge Functionを呼び出す(Authorization: Bearer <anon key> は Supabase の入口の
 // JWT 検証を通すため。呼び出し元の確認は、別ヘッダ x-cron-secret の合言葉(EVENING_CRON_SECRET)で行う)。
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY はSupabaseが全Edge Functionへ自動で注入する。
 // 以下は `supabase secrets set` で設定すること(あさノートと同じプロジェクトを共有している
