@@ -3,12 +3,13 @@
 家族で「いつかやりたいこと」(子どもが大きくなったらディズニー、ボーナスで買いたいもの、60歳になったらしたいこと、老後の暮らし…)を
 メモして、時期が来たら思い出せる、家族向けのスマホアプリ(PWA)。
 
-> 状態: 土台のみ(要件 §13 のタスク3)。DB・ログインは、これから作る。
+> 状態: 土台と DB(要件 §13 のタスク3・4)。ログイン・画面は、これから作る。本番DBへの適用は未稼働(`YUME_DB_DEPLOY_ENABLED`)。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 構成の決定: [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)
 - DB・ログインは、あさノート・よるノート・さくひんノートと同じ Supabase プロジェクトを使う(`yume_` 表。共通表は変えない)
+- DB の定義: [supabase/schema.sql](supabase/schema.sql)(本番へは `db-deploy-yume.yml` が適用。権限のテストは [supabase/tests/rls.test.sql](supabase/tests/rls.test.sql))
 
 ## コマンド(このディレクトリで)
 
@@ -18,6 +19,9 @@ npm run build          # 本番ビルド
 npm run lint
 npm run test           # 単体テスト(Vitest)
 npm run test:e2e       # E2E(Playwright。先に npm run build が要る)
+npm run db:types       # supabase/schema.sql から型を作り直す(要 Docker。ルートの supabase/schema.sql を変えたときも)
+npm run test:db        # DB の権限(RLS・Storage・トリガー)のテスト(要 Docker、または DB_URL)
+npm run check:schema   # schema.sql が yume_* 以外に触れていないかの検査(単体テストにも含まれる)
 node scripts/generate-icons.mjs   # design/icon.svg からアイコンの PNG を書き出す(sharp が要る)
 ```
 
