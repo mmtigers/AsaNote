@@ -133,11 +133,11 @@ h3 {
    くぼみだけは光の当たり方が逆(上が暗く下が明るい)なので、削り出した段差に見える。下の辺には額の厚みを見せる。
    台紙は窓の面取りを4辺の明るさで描き、作品は一段奥に沈める。作品には紙の質感(.frame-grain)とガラスの映り込み(.frame-glass)を重ねる。 */
 .frame {
-  --hi: #f2c4a0;
-  --mh: #cf8f62;
-  --m: #a5633c;
-  --lo: #6a371a;
-  --dk: #40200d;
+  --hi: #d6a07a;
+  --mh: #be855f;
+  --m: #a86f4c;
+  --lo: #8b563a;
+  --dk: #5f3b27;
   --fw-lip: 4px;
   --fw-cove: 6px;
   --fw-bead: 2px;
@@ -215,11 +215,11 @@ h3 {
   background-position: 0 calc(var(--glass-shift, 0px) + 40px);
 }
 .frame[data-frame="silver"] {
-  --hi: #ffffff;
-  --mh: #dcdfe3;
-  --m: #adb1b7;
-  --lo: #767b82;
-  --dk: #4c5056;
+  --hi: #f6f7f9;
+  --mh: #d5d8dd;
+  --m: #a9adb4;
+  --lo: #7c8189;
+  --dk: #50545a;
 }
 .frame[data-frame="gold"] {
   --hi: #f7e6ad;
@@ -264,6 +264,22 @@ h3 {
   color: #d99a00;
   border-color: #e8bd4a;
   background: #fff6d6;
+}
+/* 一覧の☆は、作品名の行の右端に置く(額縁の外)。枠なしの☆だけ。 */
+.frame-star.museum-star {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--wall-sub);
+}
+.frame-star.museum-star[data-on="true"] {
+  color: #d99a00;
+  background: transparent;
 }
 .frame-star:disabled {
   opacity: 0.6;
@@ -636,14 +652,7 @@ h3 {
   text-align: center;
   font-family: var(--font-serif);
 }
-.museum-sign-eyebrow {
-  padding-left: 0.5em;
-  font-size: 10px;
-  letter-spacing: 0.5em;
-  color: var(--wall-sub);
-}
 .museum-sign-title {
-  margin-top: 6px;
   padding-left: 0.2em;
   font-family: var(--font-serif);
   font-size: 19px;
@@ -724,9 +733,6 @@ h3 {
   background: radial-gradient(ellipse at center, rgb(25 15 5 / 0.55), transparent 70%);
   filter: blur(1.5px);
 }
-.museum-item .frame-star {
-  z-index: 2;
-}
 .museum-shelf,
 .collected-shelf {
   position: relative;
@@ -745,26 +751,40 @@ h3 {
   height: 10px;
   background: linear-gradient(rgb(var(--shadow-rgb) / 0.32), transparent);
 }
-/* キャプション(作品を開くリンク)。押せる範囲を作品全体へ広げる(::after)。 */
+/* キャプション。作品名のリンクの押せる範囲を作品全体へ広げる(::after)。☆は作品名の行の右端(その上に重ね、押しても開かない)。 */
 .museum-caption {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 1px;
   min-width: 0;
-  padding: 14px 6px 0;
+  padding: 8px 2px 0;
   text-align: center;
   font-family: var(--font-serif);
   color: var(--wall-ink);
+}
+.museum-caption-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  width: 100%;
+}
+.museum-caption-row .museum-star {
+  z-index: 2;
+  grid-column: 3;
+}
+.museum-caption-link {
+  grid-column: 2;
+  min-width: 0;
   outline: none;
 }
-.museum-caption::after {
+.museum-caption-link::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 8px;
 }
-.museum-caption:focus-visible::after {
+.museum-caption-link:focus-visible::after {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

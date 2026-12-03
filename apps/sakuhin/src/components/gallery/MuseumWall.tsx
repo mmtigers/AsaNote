@@ -29,9 +29,6 @@ export function MuseumWall({ title, subtitle, children }: { title: string; subti
   return (
     <div ref={ref} className="museum-wall" data-testid="museum-wall">
       <div className="museum-sign">
-        <p aria-hidden="true" className="museum-sign-eyebrow">
-          展示室
-        </p>
         <h2 className="museum-sign-title">{title}</h2>
         {subtitle && <p className="museum-sign-sub">{subtitle}</p>}
       </div>
