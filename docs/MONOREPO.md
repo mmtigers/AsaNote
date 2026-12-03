@@ -55,7 +55,7 @@
 |---|---|---|---|
 | あさノート | `asa-note` | `asa-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/asa`) |
 | よるノート | `yoru-note` | `yorunote-mm.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/yoru`) |
-| おやノート | 未作成 | 未定 | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
+| おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
 | さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
 
