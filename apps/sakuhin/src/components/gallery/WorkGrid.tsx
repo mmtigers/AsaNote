@@ -28,7 +28,7 @@ export function frameWidthPercent(width: number, height: number): number {
 }
 
 // 額縁に入れた作品を、木の棚に2点ずつ立てかけて並べる(docs/SPEC.md §6.2)。最後の段が1点だけなら真ん中に置く。
-// 棚の下に、タイトル・制作時の年齢・制作日。額縁の右上に、お気に入りの☆。
+// 棚の下に、タイトル・制作時の年齢・制作日。作品名の行の右端に、お気に入りの☆。
 // 作品を開くリンクはタイトルに置き、その押せる範囲を作品全体へ広げる(☆はその上に重ね、押しても開かない)。
 export function WorkGrid({
   works,
@@ -44,7 +44,7 @@ export function WorkGrid({
   birthDate: string | null | undefined;
   emptyMessage: string;
   context: WorkListContext;
-  /** 額縁の右上の☆を押したとき(お気に入りのオン・オフ)。 */
+  /** 作品名の右の☆を押したとき(お気に入りのオン・オフ)。 */
   onToggleFavorite: (work: Work) => void;
   /** ☆を保存している作品の id(押せなくする)。 */
   pendingIds?: ReadonlySet<string>;
@@ -78,17 +78,26 @@ export function WorkGrid({
                       )}
                     </div>
                     <span aria-hidden="true" className="museum-contact" />
-                    <FavoriteStar on={work.isFeatured} disabled={pendingIds?.has(work.id)} onToggle={() => onToggleFavorite(work)} />
                   </div>
                 </div>
                 <span aria-hidden="true" className="museum-shelf" />
-                <Link href={workHref(work.id, context)} className="museum-caption">
-                  <b className="museum-caption-title">{title}</b>
+                <div className="museum-caption">
+                  <div className="museum-caption-row">
+                    <Link href={workHref(work.id, context)} className="museum-caption-link">
+                      <b className="museum-caption-title">{title}</b>
+                    </Link>
+                    <FavoriteStar
+                      className="museum-star"
+                      on={work.isFeatured}
+                      disabled={pendingIds?.has(work.id)}
+                      onToggle={() => onToggleFavorite(work)}
+                    />
+                  </div>
                   <small className="museum-caption-meta">
                     {age && <span>{age}</span>}
                     <span>{work.madeOn.slice(5).replace("-", ".")}</span>
                   </small>
-                </Link>
+                </div>
               </li>
             );
           })}

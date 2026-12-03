@@ -1,6 +1,16 @@
-// 額縁の右上の☆。お気に入りのオン・オフ。額縁(.frame)の中に置く(位置は globals.css の .frame-star)。
+// お気に入りの☆(オン・オフ)。既定は額縁(.frame)の右上(位置は globals.css の .frame-star)。className="museum-star" で、枠なしの☆にする(一覧の作品名の行)。
 // 一覧では作品を開くリンクの外側に置き、押しても作品が開かないようにする。
-export function FavoriteStar({ on, onToggle, disabled = false }: { on: boolean; onToggle: () => void; disabled?: boolean }) {
+export function FavoriteStar({
+  on,
+  onToggle,
+  disabled = false,
+  className = "",
+}: {
+  on: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+  className?: string;
+}) {
   return (
     <button
       type="button"
@@ -8,7 +18,7 @@ export function FavoriteStar({ on, onToggle, disabled = false }: { on: boolean; 
       aria-label="お気に入り"
       disabled={disabled}
       onClick={onToggle}
-      className="frame-star"
+      className={`frame-star ${className}`.trim()}
       data-on={on}
     >
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

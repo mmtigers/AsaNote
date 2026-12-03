@@ -188,9 +188,9 @@ export function ChildProfilesSection({
                         {profile.name}
                         {profile.nickname && <span className="ml-1.5 text-xs font-normal text-[var(--sub)]">({profile.nickname})</span>}
                       </p>
-                      <p className="truncate text-xs text-[var(--sub)]">
-                        {museumNameOf(profile)}
-                        {profile.birth_date ? ` ・ いま${formatAge(profile.birth_date, today)}` : " ・ 誕生日は未設定"}
+                      <p className="truncate text-xs text-[var(--sub)]">{museumNameOf(profile)}</p>
+                      <p className="text-xs text-[var(--sub)]">
+                        {profile.birth_date ? `いま${formatAge(profile.birth_date, today)}` : "誕生日は未設定"}
                       </p>
                     </div>
                     <button
