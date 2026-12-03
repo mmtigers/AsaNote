@@ -54,11 +54,12 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.app { max-width: 448px; margin: 0 auto; padding-bottom: 48px; }
+.app { max-width: 448px; margin: 0 auto; padding-bottom: 112px; }
 .hdr { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 95%, transparent); backdrop-filter: blur(4px); padding: 20px 16px 12px; }
 .hdr-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.hdr h1 { margin: 0; font-size: 20px; font-weight: 700; white-space: nowrap; }
-.hdr h1 small { font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 8px; }
+.hdr h1 { margin: 0; font-size: 20px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.hdr h1 span { white-space: nowrap; }
+.hdr h1 small { font-size: 13px; font-weight: 700; color: var(--sub); white-space: nowrap; }
 .hdr-link { border: 0; background: none; font-size: 13px; color: var(--sub); text-decoration: underline; padding: 4px; }
 .hdr-sub { margin-top: 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .hdr-sub p { margin: 0; font-size: 15px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -124,17 +125,54 @@ textarea { resize: none; min-height: 84px; }
 .cm-form input { flex: 1; }
 .cm-form button { flex: none; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); padding: 0 16px; font-weight: 700; }
 .note-box { border-radius: 12px; background: var(--accent-soft); padding: 10px 12px; font-size: 13px; color: var(--ink); }
-.nav-mock { position: fixed; right: 12px; bottom: 12px; z-index: 20; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
-.nav-mock button { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 4px 10px; font-size: 11px; color: var(--sub); box-shadow: 0 2px 8px -4px var(--shadow); }
+.nav-mock { max-width: 448px; margin: 0 auto; padding: 8px 12px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; border-bottom: 1px dashed var(--line); }
+.nav-mock .lbl { font-size: 11px; color: var(--sub); margin-right: 4px; }
+.nav-mock button { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 4px 10px; font-size: 11px; color: var(--sub); }
+
+/* 設定の入口(core の SettingsMenu と同じ:2列のカード) */
+.st-title { margin: 0; font-size: 18px; font-weight: 700; }
+.st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.st-card { display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; text-align: left; border-radius: 24px; border: 1px solid var(--line); background: var(--surface); padding: 16px; box-shadow: 0 1px 2px var(--shadow); }
+.st-card .ic { font-size: 30px; line-height: 1; }
+.st-card .t { margin-top: 12px; font-size: 15px; font-weight: 700; }
+.st-card .d { font-size: 12px; color: var(--sub); }
+
+/* 下のタブ(core の BottomNav と同じ:真ん中の「足す」は丸いボタンでバーの上へはみ出す) */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 95%, transparent); backdrop-filter: blur(4px); }
+.tabbar ul { display: flex; align-items: flex-end; gap: 4px; max-width: 448px; margin: 0 auto; padding: 6px 8px; list-style: none; }
+.tabbar li { flex: 1; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; border: 0; background: none; border-radius: 12px; padding: 6px 0; font-size: 11px; font-weight: 700; color: var(--sub); }
+.tab .ic { font-size: 22px; line-height: 1; }
+.tab[aria-current="page"] { color: var(--accent); }
+.tab.primary { margin-top: -22px; }
+.tab.primary .ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 26px; box-shadow: 0 8px 18px -8px var(--shadow); border: 3px solid var(--surface); }
+.empty { border-radius: 16px; background: var(--surface-2); padding: 28px 16px; text-align: center; color: var(--sub); font-size: 14px; line-height: 1.8; }
+.empty b { color: var(--accent); }
+.updates .card h3 { margin: 0 0 4px; font-size: 14px; }
+.updates .card p { margin: 0; font-size: 13px; color: var(--sub); }
 </style>
 </head>
 <body>
+<nav class="nav-mock" aria-label="モックの画面切り替え">
+  <span class="lbl">モック:</span>
+  <button data-go="s-list">一覧</button><button data-go="s-empty">一覧(空)</button><button data-go="s-edit">追加</button><button data-go="s-detail">詳細</button>
+  <button data-go="s-fulfill">叶った</button><button data-go="s-settings">設定</button><button data-go="s-export">書き出し</button>
+  <button id="theme">ダーク/ライト</button>
+</nav>
 <div class="app">
 
 <!-- ① 一覧 -->
+<!-- ① 一覧(ゆめが1件もないとき) -->
+<section class="screen" id="s-empty" aria-label="一覧(空)">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div></header>
+  <main>
+    <div class="empty">まだゆめがありません。<br>下の <b>＋ 足す</b> から、いつかやりたいことを<br>ひとつ書いてみましょう。</div>
+  </main>
+</section>
+
 <section class="screen on" id="s-list" aria-label="一覧">
   <header class="hdr">
-    <div class="hdr-top"><h1>ゆめノート<small>いつかやりたいこと</small></h1><button class="hdr-link" data-go="s-settings">設定</button></div>
+    <div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
     <div class="hdr-sub"><div class="pills" role="group" aria-label="誰の夢か">
       <button class="pill" aria-pressed="true">すべて</button>
       <button class="pill" aria-pressed="false">家族みんな</button>
@@ -143,8 +181,6 @@ textarea { resize: none; min-height: 84px; }
     </div></div>
   </header>
   <main>
-    <button class="btn-main" data-go="s-edit">＋ ゆめを足す</button>
-
     <h2 class="sec">今年まで <small>〜2026年</small></h2>
     <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🐠</div><div>
       <h3>家族で水族館に行く</h3>
@@ -193,9 +229,10 @@ textarea { resize: none; min-height: 84px; }
 
 <!-- ② 追加・編集 -->
 <section class="screen" id="s-edit" aria-label="追加・編集">
-  <header class="hdr"><div class="hdr-top"><h1>ゆめを足す</h1></div>
-    <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>タイトルだけで足せます</p></div></header>
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>ゆめを足す</p></div></header>
   <main>
+    <p class="muted">タイトルだけで足せます</p>
     <div class="draft">入力の途中は、この端末に残ります</div>
     <div class="field"><label for="t">やりたいこと<small>必須</small></label><input id="t" type="text" maxlength="100" value="ディズニーランドに行く"></div>
 
@@ -232,7 +269,7 @@ textarea { resize: none; min-height: 84px; }
 
 <!-- ③ 詳細 -->
 <section class="screen" id="s-detail" aria-label="詳細">
-  <header class="hdr"><div class="hdr-top"><h1>ゆめ</h1><button class="hdr-link" data-go="s-edit">直す</button></div>
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1><button class="hdr-link" data-go="s-edit">直す</button></div>
     <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>ディズニーランドに行く</p></div></header>
   <main>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -261,8 +298,8 @@ textarea { resize: none; min-height: 84px; }
 
 <!-- ④ 叶った -->
 <section class="screen" id="s-fulfill" aria-label="叶った">
-  <header class="hdr"><div class="hdr-top"><h1>叶った!</h1></div>
-    <div class="hdr-sub"><button class="back" data-go="s-detail">← もどる</button><p>ディズニーランドに行く</p></div></header>
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-detail">← もどる</button><p>叶った!</p></div></header>
   <main>
     <div class="note-box">叶ったゆめは、一覧の下の「叶ったこと」に残ります。あとから思い出として見返せます。</div>
     <div class="field"><label for="d">叶った日</label><input id="d" type="date" value="2026-12-02"></div>
@@ -275,22 +312,62 @@ textarea { resize: none; min-height: 84px; }
 
 <!-- ⑤ 設定 -->
 <section class="screen" id="s-settings" aria-label="設定">
-  <header class="hdr"><div class="hdr-top"><h1>設定</h1></div><div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button></div></header>
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div></header>
   <main>
-    <div class="card"><strong>家族</strong><p class="muted">パパ・ママ(2人)。招待コードで家族を増やせます。</p>
-      <p class="note-box" style="margin-top:8px">家族に入ると、それまでひとりで作ったゆめも、その家族に見えるようになります。</p></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:10px"><strong>自分の情報<span class="muted" style="margin-left:6px">どちらも任意</span></strong>
-      <div class="field"><label for="dn">呼び名<small>家族に見えます(20文字まで)</small></label><input id="dn" type="text" maxlength="20" value="パパ"></div>
-      <div class="field"><label for="by">生まれ年<small>「自分が〇歳になったら」に使います</small></label><input id="by" type="number" value="1980"></div></div>
-    <div class="card"><strong>データの書き出し</strong><p class="muted">文字だけ(CSV・Markdown)。写真は含みません。</p></div>
-    <div class="card"><strong>アカウント</strong><p class="muted">ログアウト・退会</p></div>
-    <div class="card"><strong>更新履歴</strong></div>
+    <h2 class="st-title">設定</h2>
+    <ul class="st-grid">
+      <li><button class="st-card" data-go="s-set-family"><span class="ic">👨‍👩‍👧</span><span class="t">家族</span><span class="d">グループ・招待</span></button></li>
+      <li><button class="st-card" data-go="s-set-me"><span class="ic">🙂</span><span class="t">自分の情報</span><span class="d">呼び名・生まれ年</span></button></li>
+      <li><button class="st-card" data-go="s-export"><span class="ic">📄</span><span class="t">データの書き出し</span><span class="d">文字だけ(CSV・Markdown)</span></button></li>
+      <li><button class="st-card" data-go="s-set-account"><span class="ic">👤</span><span class="t">アカウント</span><span class="d">ログアウト・退会</span></button></li>
+      <li><button class="st-card" data-go="s-updates"><span class="ic">🆕</span><span class="t">更新履歴</span><span class="d">これまでの更新</span></button></li>
+    </ul>
+  </main>
+</section>
+
+<section class="screen" id="s-set-family" aria-label="家族">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-settings">← 設定</button><p>家族</p></div></header>
+  <main>
+    <div class="card"><strong>パパ・ママ(2人)</strong><p class="muted" style="margin-top:4px">招待コードで家族を増やせます。</p></div>
+    <button class="btn-main">招待コードをつくる</button>
+    <div class="note-box">家族に入ると、それまでひとりで作ったゆめも、その家族に見えるようになります。</div>
+  </main>
+</section>
+
+<section class="screen" id="s-set-me" aria-label="自分の情報">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-settings">← 設定</button><p>自分の情報</p></div></header>
+  <main>
+    <p class="muted">どちらも任意です。</p>
+    <div class="field"><label for="dn">呼び名<small>家族に見えます(20文字まで)</small></label><input id="dn" type="text" maxlength="20" value="パパ"></div>
+    <div class="field"><label for="by">生まれ年<small>「自分が〇歳になったら」に使います</small></label><input id="by" type="number" value="1980"></div>
+    <button class="btn-main">保存する</button>
+  </main>
+</section>
+
+<section class="screen" id="s-set-account" aria-label="アカウント">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-settings">← 設定</button><p>アカウント</p></div></header>
+  <main>
+    <button class="btn-sub">ログアウト</button>
+    <div class="card"><strong>退会</strong><p class="muted" style="margin-top:4px">あなたのゆめ・写真・コメントが消えます。元に戻せません。</p>
+      <button class="btn-danger" style="margin-top:6px">退会する</button></div>
+  </main>
+</section>
+
+<section class="screen" id="s-updates" aria-label="更新履歴">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-settings">← 設定</button><p>更新履歴</p></div></header>
+  <main>
+    <div class="updates"><div class="card"><h3>0.1.0 ゆめノートの準備を始めました</h3><p>2026年12月2日</p></div></div>
   </main>
 </section>
 
 <!-- ⑥ 書き出し -->
 <section class="screen" id="s-export" aria-label="書き出し">
-  <header class="hdr"><div class="hdr-top"><h1>データの書き出し</h1></div><div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>文字だけ</p></div></header>
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
+    <div class="hdr-sub"><button class="back" data-go="s-settings">← 設定</button><p>データの書き出し</p></div></header>
   <main>
     <p class="muted">見えているゆめのタイトル・いつごろ・誰の夢か・メモ・リンク・コメント・叶った日と感想を、ファイルにします。写真は含みません。この端末の中で作り、サーバーには送りません。</p>
     <button class="btn-main">Markdown で書き出す</button>
@@ -300,16 +377,23 @@ textarea { resize: none; min-height: 84px; }
 
 </div>
 
-<nav class="nav-mock" aria-label="モックの画面切り替え">
-  <button data-go="s-list">一覧</button><button data-go="s-edit">追加</button><button data-go="s-detail">詳細</button>
-  <button data-go="s-fulfill">叶った</button><button data-go="s-settings">設定</button><button data-go="s-export">書き出し</button>
-  <button id="theme">ダーク/ライト</button>
+
+
+<nav class="tabbar" aria-label="メインメニュー">
+  <ul>
+    <li><button class="tab" data-tab="list" data-go="s-list"><span class="ic">💭</span>ゆめ</button></li>
+    <li><button class="tab primary" data-tab="edit" data-go="s-edit"><span class="ic">＋</span>足す</button></li>
+    <li><button class="tab" data-tab="settings" data-go="s-settings"><span class="ic">⚙️</span>設定</button></li>
+  </ul>
 </nav>
 
 <script>
 (function () {
   function go(id) {
     document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === id); });
+    var tabOf = { "s-list": "list", "s-empty": "list", "s-detail": "list", "s-fulfill": "list", "s-edit": "edit" };
+    var cur = tabOf[id] || "settings";
+    document.querySelectorAll(".tab").forEach(function (t) { if (t.getAttribute("data-tab") === cur) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
     window.scrollTo(0, 0);
     try { history.replaceState(null, "", "#" + id); } catch (e) {}
   }
@@ -336,7 +420,7 @@ textarea { resize: none; min-height: 84px; }
     r.setAttribute("data-theme", dark ? "light" : "dark");
   });
   var h = location.hash.slice(1);
-  if (h && document.getElementById(h)) go(h);
+  go(h && document.getElementById(h) ? h : "s-list");
 })();
 </script>
 </body>
