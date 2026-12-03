@@ -23,6 +23,7 @@
   --amber-soft: #fbe6d5;
   --calm: #d9a43a;
   --danger: #d6455a;
+  --mint: #3fb59a;
   --shadow: rgba(30, 70, 110, .22);
   color-scheme: light;
 }
@@ -30,13 +31,13 @@
   :root:not([data-theme="light"]) {
     --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
     --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
-    --calm: #ecc46b; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+    --calm: #ecc46b; --mint: #6fd3b9; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #13202b; --surface: #1b2b39; --surface-2: #243749; --ink: #e3f0fa; --sub: #9fb6c9; --line: #304659;
   --accent: #6cb9ec; --accent-ink: #0c2234; --accent-soft: #21425a; --amber: #f0aa77; --amber-soft: #4a3325;
-  --calm: #ecc46b; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
+  --calm: #ecc46b; --mint: #6fd3b9; --danger: #f0899a; --shadow: rgba(0, 0, 0, .5); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -150,13 +151,82 @@ textarea { resize: none; min-height: 84px; }
 .empty b { color: var(--accent); }
 .updates .card h3 { margin: 0 0 4px; font-size: 14px; }
 .updates .card p { margin: 0; font-size: 13px; color: var(--sub); }
+
+/* ===== 風船(SPEC §6.3) ===== */
+.sky { position: relative; height: 436px; margin: 0 -16px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 34%, var(--bg)) 0%, color-mix(in srgb, var(--accent) 10%, var(--bg)) 78%, var(--bg) 86%); }
+.band { position: absolute; left: 0; right: 0; height: 62px; border-top: 1px dashed color-mix(in srgb, var(--sub) 28%, transparent); }
+.band span { position: absolute; left: 10px; top: 2px; font-size: 10px; font-weight: 700; color: var(--sub); }
+.band span small { font-weight: 500; margin-left: 3px; }
+.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 30%, var(--bg)), color-mix(in srgb, var(--mint) 45%, var(--bg))); border-top: 2px solid color-mix(in srgb, var(--mint) 55%, transparent); }
+.ground > span { position: absolute; left: 10px; top: 4px; font-size: 10px; font-weight: 700; color: color-mix(in srgb, var(--mint) 70%, var(--ink)); }
+.cloud { position: absolute; background: #fff; border-radius: 999px; opacity: .85; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 999px; }
+.cloud::before { width: 55%; height: 160%; left: 15%; bottom: 20%; }
+.cloud::after { width: 40%; height: 130%; right: 12%; bottom: 25%; }
+.done-cloud { position: absolute; right: 12px; top: 10px; z-index: 2; border: 0; padding: 0; background: none; width: 116px; height: 34px; }
+.done-cloud .cloud { inset: 0; opacity: .95; }
+.done-cloud b { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-size: 11px; color: #26384a; padding-top: 4px; }
+.bl { position: absolute; display: flex; flex-direction: column; align-items: center; border: 0; background: none; padding: 0; transform-origin: bottom center; animation: bob 4.2s ease-in-out infinite; z-index: 1; }
+.ball { width: 42px; height: 50px; border-radius: 50% 50% 46% 46%; display: grid; place-items: center; font-size: 19px; box-shadow: inset -6px -8px 0 rgba(0,0,0,.08), inset 6px 6px 0 rgba(255,255,255,.35); position: relative; }
+.ball::after { content: ""; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: inherit; }
+.str { width: 1px; height: 16px; background: color-mix(in srgb, var(--sub) 60%, transparent); }
+.bl-name { margin-top: -1px; font-size: 10px; font-weight: 700; background: var(--surface); color: var(--ink); border-radius: 999px; padding: 0 7px; white-space: nowrap; box-shadow: 0 2px 6px -3px var(--shadow); max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.bl.tied { animation: sway 5s ease-in-out infinite; }
+.bl.tied .ball { width: 34px; height: 40px; font-size: 15px; }
+.bl.tied .str { height: 10px; }
+.bl.tied .bl-name small { display: block; font-weight: 500; font-size: 9px; color: var(--sub); text-align: center; }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.c-sky { background: #5fb0e8; border-top-color: #5fb0e8; } .c-pink { background: #e86a92; border-top-color: #e86a92; }
+.c-yellow { background: #f0b44c; border-top-color: #f0b44c; } .c-green { background: #3fb59a; border-top-color: #3fb59a; } .c-purple { background: #8a8ff0; border-top-color: #8a8ff0; }
+.ball::after { border-top-color: inherit; }
+.thumb.ball-thumb { border-radius: 50% 50% 46% 46%; width: 40px; height: 46px; font-size: 18px; box-shadow: inset -4px -6px 0 rgba(0,0,0,.08), inset 4px 4px 0 rgba(255,255,255,.35); }
+.more { position: absolute; right: 12px; bottom: 70px; font-size: 10px; color: var(--sub); }
+/* 足す画面の見本 */
+.inflate { position: relative; height: 150px; display: grid; place-items: end center; border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg)); }
+.inflate .bl { position: relative; animation: none; margin-bottom: 10px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+.inflate.fly .bl { animation: flyaway 1.3s ease-in forwards; }
+@keyframes flyaway { 0% { transform: translateY(0) scale(var(--s,1)); } 20% { transform: translateY(8px) scale(var(--s,1)); } 100% { transform: translateY(-240px) translateX(30px) rotate(10deg) scale(.5); opacity: .1; } }
+.colors { display: flex; gap: 8px; }
+.colors button { width: 30px; height: 30px; border-radius: 999px; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--line); padding: 0; }
+.colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.colors .auto { width: auto; padding: 0 10px; font-size: 11px; font-weight: 700; color: var(--sub); background: var(--surface-2); }
+.emojis { display: flex; gap: 6px; flex-wrap: wrap; }
+.emojis button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 19px; padding: 0; }
+.emojis button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.emojis .other { width: auto; padding: 0 10px; font-size: 12px; color: var(--sub); }
+/* 詳細の風船 */
+.detail-sky { position: relative; height: 112px; margin: -14px -16px 0; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--bg)), var(--surface)); overflow: hidden; }
+.detail-sky .bl { left: 50%; margin-left: -21px; bottom: 8px; }
+/* 叶った演出 */
+.goal { position: relative; height: 420px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--calm) 30%, var(--bg)), color-mix(in srgb, var(--accent) 16%, var(--bg))); }
+.goal .bigcloud { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 220px; height: 64px; }
+.goal .bigcloud .cloud { inset: 0; width: 100%; height: 100%; opacity: 1; }
+.goal .bigcloud em { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; font-style: normal; font-size: 13px; font-weight: 700; color: #26384a; padding-top: 6px; }
+.goal .bl { left: 50%; margin-left: -21px; bottom: 30px; animation: none; }
+.goal.play .bl { animation: rise 1.5s cubic-bezier(.3,.8,.4,1) forwards; }
+@keyframes rise { to { transform: translateY(-214px); } }
+.goal .msg { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; font-size: 20px; font-weight: 700; opacity: 0; }
+.goal.play .msg { animation: fadein .6s 1.4s forwards; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 2px; opacity: 0; }
+.goal.play .confetti i { animation: fall 1.9s ease-in forwards; }
+@keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(440px) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bl, .bl.tied { animation: none !important; }
+  .goal.play .bl { animation: none; transform: translateY(-214px); }
+  .goal.play .msg { animation: none; opacity: 1; }
+  .goal.play .confetti i, .inflate.fly .bl { animation: none; }
+}
 </style>
 </head>
 <body>
 <nav class="nav-mock" aria-label="モックの画面切り替え">
-  <span class="lbl">モック:</span>
+  <span class="bl-name">モック:</span>
   <button data-go="s-list">一覧</button><button data-go="s-empty">一覧(空)</button><button data-go="s-edit">追加</button><button data-go="s-detail">詳細</button>
-  <button data-go="s-fulfill">叶った</button><button data-go="s-settings">設定</button><button data-go="s-export">書き出し</button>
+  <button data-go="s-fulfill">叶った</button><button data-go="s-yay">叶った演出</button><button data-go="s-settings">設定</button><button data-go="s-export">書き出し</button>
   <button id="theme">ダーク/ライト</button>
 </nav>
 <div class="app">
@@ -181,43 +251,64 @@ textarea { resize: none; min-height: 84px; }
     </div></div>
   </header>
   <main>
+    <div class="sky" aria-label="ゆめの空">
+      <div class="band" style="bottom:312px"><span>それより先<small>2037〜</small></span></div>
+      <div class="band" style="bottom:250px"><span>6〜10年後<small>2032〜</small></span></div>
+      <div class="band" style="bottom:188px"><span>2〜5年後<small>2028〜</small></span></div>
+      <div class="band" style="bottom:126px"><span>来年<small>2027</small></span></div>
+      <div class="band" style="bottom:64px"><span>今年まで<small>〜2026</small></span></div>
+      <div class="cloud" style="left:38%;top:58px;width:64px;height:16px"></div>
+      <div class="cloud" style="left:46%;top:158px;width:50px;height:13px"></div>
+      <button class="done-cloud" data-done><span class="cloud"></span><b>叶った雲 ☁️ 1こ</b></button>
+      <button class="bl " style="left:30%;bottom:290px;animation-delay:-1s;z-index:6" data-go="s-detail"><span class="ball c-pink">🇪🇸</span><span class="str"></span><span class="bl-name">スペイン</span></button>
+      <button class="bl " style="left:60%;bottom:280px;animation-delay:-2.2s;z-index:6" data-go="s-detail"><span class="ball c-pink">🏖️</span><span class="str"></span><span class="bl-name">海の近くに住む</span></button>
+      <button class="bl " style="left:40%;bottom:240px;animation-delay:-3s;z-index:5" data-go="s-detail"><span class="ball c-pink">💍</span><span class="str"></span><span class="bl-name">20周年の旅行</span></button>
+      <button class="bl " style="left:24%;bottom:182px;animation-delay:-.6s;z-index:4" data-go="s-detail"><span class="ball c-sky">🏰</span><span class="str"></span><span class="bl-name">ディズニー</span></button>
+      <button class="bl " style="left:66%;bottom:188px;animation-delay:-1.8s;z-index:4" data-go="s-detail"><span class="ball c-green">🌺</span><span class="str"></span><span class="bl-name">ハワイ</span></button>
+      <button class="bl " style="left:42%;bottom:122px;animation-delay:-2.6s;z-index:3" data-go="s-detail"><span class="ball c-pink">♨️</span><span class="str"></span><span class="bl-name">温泉旅行</span></button>
+      <button class="bl " style="left:64%;bottom:60px;animation-delay:-1.3s;z-index:2" data-go="s-detail"><span class="ball c-sky">🐠</span><span class="str"></span><span class="bl-name">水族館</span></button>
+      <div class="ground"><span>まだ地面の風船(きっかけ待ち・未定)</span></div>
+      <button class="bl tied" style="left:44%;bottom:2px;animation-delay:-1s" data-go="s-detail"><span class="ball c-sky">🍽️</span><span class="str"></span><span class="bl-name">食洗機を買う<small>ボーナスが入ったら</small></span></button>
+      <button class="bl tied" style="left:72%;bottom:2px;animation-delay:-2.5s" data-go="s-detail"><span class="ball c-purple">⛄</span><span class="str"></span><span class="bl-name">雪まつり<small>いつか</small></span></button>
+    </div>
+
     <h2 class="sec">今年まで <small>〜2026年</small></h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🐠</div><div>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-sky">🐠</div><div>
       <h3>家族で水族館に行く</h3>
       <div class="meta"><span>2026年ごろ</span><span class="tag">家族みんな</span><span>💬 2</span></div></div></div></button>
 
     <h2 class="sec">来年 <small>2027年</small></h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>祖父母と温泉旅行</h3>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-pink">♨️</div><div><h3>祖父母と温泉旅行</h3>
       <div class="meta"><span>2027年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
 
     <h2 class="sec">2〜5年後 <small>2028〜2031年</small></h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🏰</div><div>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-sky">🏰</div><div>
       <h3>ディズニーランドに行く</h3>
       <div class="meta"><span>ももちゃんが8歳 → 2028年ごろ</span><span class="tag">家族みんな</span><span>💬 5</span></div></div></div></button>
-    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🌺</div><div>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-green">🌺</div><div>
       <h3>ハワイに家族旅行</h3>
       <div class="meta"><span>2030年ごろ</span><span class="tag">家族みんな</span></div></div></div></button>
 
     <h2 class="sec">6〜10年後 <small>2032〜2036年</small></h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>結婚20周年の旅行</h3>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-pink">💍</div><div><h3>結婚20周年の旅行</h3>
       <div class="meta"><span>2033年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
 
     <h2 class="sec">それより先 <small>2037年〜</small></h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb">🇪🇸</div><div>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-pink">🇪🇸</div><div>
       <h3>夫婦でスペインを旅する</h3>
       <div class="meta"><span>パパが60歳 → 2040年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
-    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>老後は海の近くに住みたい</h3>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-pink">🏖️</div><div><h3>老後は海の近くに住みたい</h3>
       <div class="meta"><span>ママが65歳 → 2045年ごろ</span><span class="tag amber">夫婦</span></div></div></div></button>
 
     <h2 class="sec">きっかけ待ち</h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>食洗機を買う</h3>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-sky">🍽️</div><div><h3>食洗機を買う</h3>
       <div class="meta"><span>ボーナスが入ったら</span><span class="tag">家族みんな</span></div></div></div></button>
 
     <h2 class="sec">未定</h2>
-    <button class="item" data-go="s-detail"><div class="item-row"><div><h3>北海道で雪まつりを見る</h3>
+    <button class="item" data-go="s-detail"><div class="item-row"><div class="thumb ball-thumb c-purple">⛄</div><div><h3>北海道で雪まつりを見る</h3>
       <div class="meta"><span>いつか</span><span class="tag">家族みんな</span></div></div></div></button>
 
-    <details class="done"><summary><span>叶ったこと</span><span>1</span></summary><div class="inner">
+    <details class="done" id="done-list"><summary><span>叶ったこと</span><span>1</span></summary><div class="inner">
       <button class="item fulfilled" data-go="s-detail"><h3>家族でキャンプデビュー</h3>
         <div class="meta"><span>2026年8月10日に叶った</span><span class="tag">家族みんな</span></div>
         <p class="note">ももちゃんがテントで寝るのを楽しみにしていた。次は連泊したい。</p></button>
@@ -232,7 +323,8 @@ textarea { resize: none; min-height: 84px; }
   <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div>
     <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>ゆめを足す</p></div></header>
   <main>
-    <p class="muted">タイトルだけで足せます</p>
+    <div class="inflate" id="inflate"><div class="bl" id="pv"><span class="ball c-sky" id="pv-ball">🏰</span><span class="str"></span></div></div>
+    <p class="muted" style="text-align:center;margin-top:-4px">書くほど、風船がふくらみます。タイトルだけで足せます</p>
     <div class="draft">入力の途中は、この端末に残ります</div>
     <div class="field"><label for="t">やりたいこと<small>必須</small></label><input id="t" type="text" maxlength="100" value="ディズニーランドに行く"></div>
 
@@ -254,6 +346,17 @@ textarea { resize: none; min-height: 84px; }
       <div class="pills" role="group"><button class="pill" aria-pressed="true">家族みんな</button><button class="pill" aria-pressed="false">夫婦</button><button class="pill" aria-pressed="false">自分</button></div>
       <p class="muted">見える人は変わりません。一覧の絞り込みに使います。</p></div>
 
+    <div class="field"><span class="lbl">風船の色<small>選ばなければ「誰の夢か」の色</small></span>
+      <div class="colors" id="colors" role="group" aria-label="風船の色">
+        <button class="auto" data-c="c-sky" aria-pressed="true">おまかせ</button>
+        <button class="c-sky" data-c="c-sky" aria-pressed="false" aria-label="空色"></button><button class="c-pink" data-c="c-pink" aria-pressed="false" aria-label="ピンク"></button><button class="c-yellow" data-c="c-yellow" aria-pressed="false" aria-label="黄"></button><button class="c-green" data-c="c-green" aria-pressed="false" aria-label="緑"></button><button class="c-purple" data-c="c-purple" aria-pressed="false" aria-label="紫"></button>
+      </div></div>
+
+    <div class="field"><span class="lbl">風船の絵<small>書いた言葉から選んだ候補</small></span>
+      <div class="emojis" id="emojis" role="group" aria-label="風船の絵">
+        <button aria-pressed="true">🏰</button><button aria-pressed="false">🎢</button><button aria-pressed="false">🐭</button><button aria-pressed="false">🎆</button><button aria-pressed="false">✨</button><button class="other" aria-pressed="false">ほかの絵…</button>
+      </div></div>
+
     <div class="field"><label for="m">メモ<small>金額もここに</small></label><textarea id="m" maxlength="2000">ももちゃんが8歳になったら。ホテルに泊まって2日間。</textarea></div>
 
     <div class="field"><span class="lbl">写真<small>2/5</small></span>
@@ -263,7 +366,7 @@ textarea { resize: none; min-height: 84px; }
       <div class="link-row">🔗 <a href="#" onclick="return false">https://www.tokyodisneyresort.jp/</a></div>
       <button class="btn-sub" style="padding:8px 16px;font-size:13px">＋ リンクを足す</button></div>
 
-    <button class="btn-main" data-go="s-list">保存する</button>
+    <button class="btn-main" id="release">🎈 空へ放つ</button>
   </main>
 </section>
 
@@ -273,6 +376,7 @@ textarea { resize: none; min-height: 84px; }
     <div class="hdr-sub"><button class="back" data-go="s-list">← もどる</button><p>ディズニーランドに行く</p></div></header>
   <main>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="detail-sky"><div class="cloud" style="left:16%;top:22px;width:54px;height:14px"></div><div class="bl"><span class="ball c-sky">🏰</span><span class="str"></span></div></div>
       <h2 class="detail-title">ディズニーランドに行く</h2>
       <dl class="kv">
         <dt>いつごろ</dt><dd>ももちゃんが8歳 → 2028年ごろ</dd>
@@ -305,8 +409,22 @@ textarea { resize: none; min-height: 84px; }
     <div class="field"><label for="d">叶った日</label><input id="d" type="date" value="2026-12-02"></div>
     <div class="field"><label for="n">ひとこと感想<small>任意・500文字まで</small></label><textarea id="n" maxlength="500" placeholder="どうだった?"></textarea></div>
     <div class="field"><span class="lbl">写真<small>任意。ゆめの写真と合わせて5枚まで</small></span><div class="photos"><button class="photo-add" aria-label="写真を足す">＋</button></div></div>
-    <button class="btn-main" data-go="s-list">叶ったことにする</button>
+    <button class="btn-main" data-go="s-yay">叶ったことにする</button>
     <p class="muted" style="text-align:center">まちがえたら、あとで「まだ叶っていない」に戻せます</p>
+  </main>
+</section>
+
+<!-- ④' 叶った演出 -->
+<section class="screen" id="s-yay" aria-label="叶った演出">
+  <header class="hdr"><div class="hdr-top"><h1><span>💭 ゆめノート</span><small>〜いつかやりたいこと〜</small></h1></div></header>
+  <main>
+    <div class="goal" id="goal">
+      <div class="bigcloud"><div class="cloud"></div><em>叶った雲 ☁️ 2こ目</em></div>
+      <div class="bl"><span class="ball c-sky">🏰</span><span class="str"></span></div>
+      <div class="msg">ディズニーランド、叶った!</div>
+      <div class="confetti"></div>
+    </div>
+    <button class="btn-sub" data-go="s-list">一覧へ(少しすると自動で戻ります)</button>
   </main>
 </section>
 
@@ -391,7 +509,9 @@ textarea { resize: none; min-height: 84px; }
 (function () {
   function go(id) {
     document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === id); });
-    var tabOf = { "s-list": "list", "s-empty": "list", "s-detail": "list", "s-fulfill": "list", "s-edit": "edit" };
+    var tabOf = { "s-list": "list", "s-empty": "list", "s-detail": "list", "s-fulfill": "list", "s-yay": "list", "s-edit": "edit" };
+    if (id === "s-yay") { var g = document.getElementById("goal"); g.classList.remove("play"); void g.offsetWidth; g.classList.add("play"); }
+    if (id === "s-edit") document.getElementById("inflate").classList.remove("fly");
     var cur = tabOf[id] || "settings";
     document.querySelectorAll(".tab").forEach(function (t) { if (t.getAttribute("data-tab") === cur) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
     window.scrollTo(0, 0);
@@ -418,6 +538,37 @@ textarea { resize: none; min-height: 84px; }
     var dark = r.getAttribute("data-theme") === "dark" ||
       (!r.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
     r.setAttribute("data-theme", dark ? "light" : "dark");
+  });
+
+  // 風船(SPEC §6.3)
+  var conf = document.querySelector("#goal .confetti"), cols = ["#5fb0e8", "#e86a92", "#f0b44c", "#3fb59a", "#8a8ff0"];
+  for (var i = 0; i < 28; i++) { var c = document.createElement("i"); c.style.left = (Math.random() * 100) + "%"; c.style.background = cols[i % 5]; c.style.animationDelay = (Math.random() * .6) + "s"; conf.appendChild(c); }
+  var title = document.getElementById("t"), pv = document.getElementById("pv"), pvBall = document.getElementById("pv-ball");
+  function inflate() { var n = Math.min(title.value.length, 20), sc = (0.75 + n * 0.035).toFixed(2); pv.style.setProperty("--s", sc); pv.style.transform = "scale(" + sc + ")"; }
+  title.addEventListener("input", inflate); inflate();
+  document.querySelectorAll("#colors button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#colors button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      pvBall.className = "ball " + b.getAttribute("data-c");
+    });
+  });
+  document.querySelectorAll("#emojis button:not(.other)").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#emojis button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      pvBall.textContent = b.textContent;
+    });
+  });
+  document.getElementById("release").addEventListener("click", function () {
+    document.getElementById("inflate").classList.add("fly");
+    setTimeout(function () { go("s-list"); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1300);
+  });
+  document.querySelector("[data-done]").addEventListener("click", function () {
+    var d = document.getElementById("done-list"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  var yayTimer = null;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest('[data-go="s-yay"]');
+    if (b) { clearTimeout(yayTimer); yayTimer = setTimeout(function () { if (document.getElementById("s-yay").classList.contains("on")) go("s-list"); }, 3600); }
   });
   var h = location.hash.slice(1);
   go(h && document.getElementById(h) ? h : "s-list");
