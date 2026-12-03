@@ -218,7 +218,7 @@ describe("syncPendingChanges", () => {
     warnSpy.mockRestore();
   });
 
-  it("実行中に再度呼び出しても多重実行しない", async () => {
+  it("実行中に再度呼び出しても同時には実行せず、送るものが残っていなければ再送もしない", async () => {
     await localDb.records.add(makeLocalRecord({ id: "r1" }));
     let resolveUpsert!: (value: { error: null }) => void;
     const upsertPromise = new Promise<{ error: null }>((resolve) => {
@@ -234,6 +234,55 @@ describe("syncPendingChanges", () => {
 
     expect(upsert).toHaveBeenCalledTimes(1);
     expect((await localDb.records.get("r1"))?.syncStatus).toBe("synced");
+  });
+
+  it("送信中に同じ記録を保存し直したら、その内容を同期済みにせず、続けて送る", async () => {
+    await localDb.records.add(makeLocalRecord({ id: "r1", memo: "1回目" }));
+    let resolveFirst!: (value: { error: null }) => void;
+    const sentMemos: (string | null)[] = [];
+    const upsert = vi.fn((rows: { memo: string | null }[]) => {
+      sentMemos.push(...rows.map((r) => r.memo));
+      if (sentMemos.length === 1) {
+        return new Promise<{ error: null }>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve({ error: null });
+    });
+    mockRecordsTable({ upsert });
+
+    const first = syncPendingChanges();
+    await vi.waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));
+    // 1回目の応答を待っている間に、同じ記録を保存し直す(saveRecord と同じく pending で書いて同期を呼ぶ)。
+    await localDb.records.put(makeLocalRecord({ id: "r1", memo: "2回目" }));
+    const second = syncPendingChanges();
+    resolveFirst({ error: null });
+    await Promise.all([first, second]);
+
+    expect(sentMemos).toEqual(["1回目", "2回目"]);
+    const local = await localDb.records.get("r1");
+    expect(local?.memo).toBe("2回目");
+    expect(local?.syncStatus).toBe("synced");
+  });
+
+  it("送信中に保存し直した記録は、続けて送れなくても pending のまま残る", async () => {
+    await localDb.records.add(makeLocalRecord({ id: "r1", memo: "1回目" }));
+    let resolveUpsert!: (value: { error: null }) => void;
+    const upsert = vi.fn(
+      () =>
+        new Promise<{ error: null }>((resolve) => {
+          resolveUpsert = resolve;
+        })
+    );
+    mockRecordsTable({ upsert });
+
+    const first = syncPendingChanges();
+    await vi.waitFor(() => expect(upsert).toHaveBeenCalledTimes(1));
+    await localDb.records.put(makeLocalRecord({ id: "r1", memo: "2回目" }));
+    resolveUpsert({ error: null });
+    await first;
+
+    expect((await localDb.records.get("r1"))?.syncStatus).toBe("pending");
   });
 });
 
@@ -360,6 +409,31 @@ describe("pullFromCloud", () => {
     await pullFromCloud();
 
     expect(await localDb.records.get("stale")).toBeUndefined();
+  });
+
+  it("取り込みの途中で送信した記録は、古いスナップショットで消したり上書きしたりしない", async () => {
+    await localDb.records.add(makeLocalRecord({ id: "edited", memo: "古い値", syncStatus: "synced" }));
+    let resolveSelect!: (value: { data: unknown; error: null }) => void;
+    const select = vi.fn(
+      () =>
+        new Promise<{ data: unknown; error: null }>((resolve) => {
+          resolveSelect = resolve;
+        })
+    );
+    mockRecordsTable({ select });
+
+    const pull = pullFromCloud();
+    await vi.waitFor(() => expect(select).toHaveBeenCalled());
+    // 取り込みがクラウドを読んだ後に、新しい記録と既存の記録の編集を送る。
+    await localDb.records.add(makeLocalRecord({ id: "new" }));
+    await localDb.records.put(makeLocalRecord({ id: "edited", memo: "新しい値" }));
+    await syncPendingChanges();
+    // スナップショットには新しい記録が無く、既存の記録は古い値のまま。
+    resolveSelect({ data: [makeCloudRow({ id: "edited", user_id: "user-1", memo: "古い値" })], error: null });
+    await pull;
+
+    expect(await localDb.records.get("new")).toBeDefined();
+    expect((await localDb.records.get("edited"))?.memo).toBe("新しい値");
   });
 
   it("未同期(pending)の記録は、クラウドから見えなくても削除しない", async () => {

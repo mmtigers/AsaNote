@@ -1,4 +1,13 @@
-import { createCloudResumePuller, createSyncFailureReporter, createSyncListenersRegistrar, fetchAllPages, PULL_PAGE_SIZE } from "@note/core/cloudSync";
+import {
+  createCloudResumePuller,
+  createCoalescedRunner,
+  createPushedSincePullTracker,
+  createSyncFailureReporter,
+  createSyncListenersRegistrar,
+  fetchAllPages,
+  isUnchangedSinceSent,
+  PULL_PAGE_SIZE,
+} from "@note/core/cloudSync";
 import { getSupabaseClient } from "@note/core/supabase/client";
 import type { DinnerState, MilestoneKey, Outcome, ResponseEffect } from "@/constants/choices";
 import type { EveningRecord } from "@/types/models";
@@ -9,8 +18,27 @@ import { reportSyncOutcome } from "./syncStatus";
 
 const reportSyncFailure = createSyncFailureReporter("yoru", releases[0]?.version);
 
-let syncing = false;
 let pulling = false;
+// 取り込みの開始後に送信が成功した記録・写真(取り込みのスナップショットには含まれない)。
+const pushedRecords = createPushedSincePullTracker();
+const pushedPhotos = createPushedSincePullTracker();
+
+// 送信が成功した記録を「同期済み」にする。送信中にユーザーが同じ記録を保存し直していた場合は、
+// 新しい内容がまだ送れていないので "pending" のまま残す(以前は無条件に "synced" にしていたため、
+// その保存はクラウドへ届かず、次の取り込みで古い値に戻っていた)。userId は送った事実なので常に反映する。
+async function markRecordsSynced(sent: LocalRecord[], userId: string) {
+  await localDb.transaction("rw", localDb.records, async () => {
+    for (const record of sent) {
+      const current = await localDb.records.get(record.id);
+      if (!current) continue;
+      pushedRecords.notePushed(record.id);
+      await localDb.records.update(
+        record.id,
+        isUnchangedSinceSent(current, record) ? { syncStatus: "synced", userId } : { userId }
+      );
+    }
+  });
+}
 
 const PHOTO_BUCKET = "evening-photos";
 
@@ -131,11 +159,12 @@ export function photoStoragePath(userId: string, recordId: string, photoId: stri
 // 通信回復時に呼び出し、未送信の変更をクラウドへ送る。id はローカル生成の UUID をそのまま
 // 使うため upsert で冪等に扱える。順序は 記録 → 写真 → 写真の削除 → 記録の削除。
 // 写真は親の記録が先にクラウドへ存在している必要があるため、記録の後に送る。
-export async function syncPendingChanges() {
-  if (syncing) return;
+// 実行中に呼ばれたら、完了後にもう一度だけ実行する(実行中の保存を取りこぼさない)。
+export const syncPendingChanges = createCoalescedRunner(runSyncPendingChanges);
+
+async function runSyncPendingChanges() {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
-  syncing = true;
   // 実際に送信を試みた場合だけ結果を報告する(未ログイン/送るものが無い場合は
   // 「同期に失敗している」わけではないため、失敗カウントに影響させない)。
   let hadWork = false;
@@ -154,9 +183,7 @@ export async function syncPendingChanges() {
       const { error } = await supabase.from("evening_records").upsert(rows);
 
       if (!error) {
-        await localDb.records.bulkUpdate(
-          pendingRecords.map((r) => ({ key: r.id, changes: { syncStatus: "synced" as const, userId } }))
-        );
+        await markRecordsSynced(pendingRecords, userId);
       } else {
         // 一括 upsert は1件でもエラーになると全体が失敗するため、失敗時のみ1件ずつ再試行し、
         // 問題のない他のレコードまで巻き込まれないようにする。
@@ -169,7 +196,7 @@ export async function syncPendingChanges() {
             reportSyncFailure("push-record", rowError);
             hadError = true;
           } else {
-            await localDb.records.update(record.id, { syncStatus: "synced", userId });
+            await markRecordsSynced([record], userId);
           }
         }
       }
@@ -230,7 +257,6 @@ export async function syncPendingChanges() {
     hadWork = true;
     hadError = true;
   } finally {
-    syncing = false;
     if (hadWork) reportSyncOutcome(!hadError);
   }
 }
@@ -263,6 +289,7 @@ async function uploadPhoto(photo: LocalPhoto, userId: string): Promise<boolean> 
     return false;
   }
 
+  pushedPhotos.notePushed(photo.id);
   await localDb.photos.update(photo.id, { syncStatus: "synced", storagePath: path, userId });
   return true;
 }
@@ -292,6 +319,8 @@ export async function pullFromCloud() {
 
   pulling = true;
   resumePuller.markPulled();
+  pushedRecords.resetForPull();
+  pushedPhotos.resetForPull();
   let hadWork = false;
   let hadError = false;
   try {
@@ -311,16 +340,22 @@ export async function pullFromCloud() {
     const pendingDeleteIds = new Set((await localDb.pendingRecordDeletes.toArray()).map((d) => d.id));
     for (const row of remoteRecords) {
       if (pendingDeleteIds.has(row.id)) continue;
-      const local = await localDb.records.get(row.id);
-      if (local?.syncStatus === "pending") continue;
-      await localDb.records.put(fromRecordRow(row));
+      // 確認と書き込みの間に保存されないよう、同じトランザクションで行う。取り込みの開始後に
+      // 送った記録は、スナップショットの方が古いので上書きしない(次の取り込みで整合する)。
+      await localDb.transaction("rw", localDb.records, async () => {
+        if (pushedRecords.wasPushedDuringPull(row.id)) return;
+        const local = await localDb.records.get(row.id);
+        if (local?.syncStatus === "pending") return;
+        await localDb.records.put(fromRecordRow(row));
+      });
     }
 
     // クラウド側(RLS)からもう見えなくなった記録をローカルからも削除する(グループ脱退・
     // 相手による削除・別端末での削除など)。未同期(pending)の行は自分のローカル変更なので対象外。
     const remoteIds = new Set(remoteRecords.map((r) => r.id));
+    // 取り込みの開始後に送った行は、スナップショットに含まれていないだけなので対象外にする。
     const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
-      (r) => !remoteIds.has(r.id)
+      (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
     );
     if (staleRecords.length > 0) {
       await localDb.records.bulkDelete(staleRecords.map((r) => r.id));
@@ -331,21 +366,25 @@ export async function pullFromCloud() {
     const pendingPhotoDeleteIds = new Set((await localDb.pendingPhotoDeletes.toArray()).map((d) => d.id));
     for (const row of remotePhotos) {
       if (pendingPhotoDeleteIds.has(row.id)) continue;
-      const local = await localDb.photos.get(row.id);
-      if (local?.syncStatus === "pending") continue;
-      await localDb.photos.put({
-        id: row.id,
-        recordId: row.record_id,
-        blob: local?.blob,
-        storagePath: row.storage_path,
-        userId: row.user_id,
-        createdAt: row.created_at,
-        syncStatus: "synced",
+      await localDb.transaction("rw", localDb.photos, async () => {
+        const local = await localDb.photos.get(row.id);
+        if (local?.syncStatus === "pending") return;
+        await localDb.photos.put({
+          id: row.id,
+          recordId: row.record_id,
+          blob: local?.blob,
+          storagePath: row.storage_path,
+          userId: row.user_id,
+          createdAt: row.created_at,
+          syncStatus: "synced",
+        });
       });
     }
     const remotePhotoIds = new Set(remotePhotos.map((p) => p.id));
+    // 取り込みの開始後にアップロードした写真は、スナップショットに含まれていないだけなので消さない
+    // (端末にしか無い blob ごと消えるのを防ぐ)。
     const stalePhotos = (await localDb.photos.where("syncStatus").equals("synced").toArray()).filter(
-      (p) => !remotePhotoIds.has(p.id)
+      (p) => !remotePhotoIds.has(p.id) && !pushedPhotos.wasPushedDuringPull(p.id)
     );
     if (stalePhotos.length > 0) {
       await localDb.photos.bulkDelete(stalePhotos.map((p) => p.id));

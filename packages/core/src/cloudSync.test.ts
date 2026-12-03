@@ -8,7 +8,16 @@ const { reportClientError, fromMock, getSession } = vi.hoisted(() => ({
 vi.mock("./clientErrors", () => ({ reportClientError }));
 vi.mock("./supabase/client", () => ({ getSupabaseClient: () => ({ from: fromMock, auth: { getSession } }) }));
 
-import { createCloudResumePuller, createSyncFailureReporter, createSyncListenersRegistrar, fetchAllPages, PULL_PAGE_SIZE } from "./cloudSync";
+import {
+  createCloudResumePuller,
+  createCoalescedRunner,
+  createPushedSincePullTracker,
+  createSyncFailureReporter,
+  createSyncListenersRegistrar,
+  fetchAllPages,
+  isUnchangedSinceSent,
+  PULL_PAGE_SIZE,
+} from "./cloudSync";
 
 afterEach(() => vi.clearAllMocks());
 
@@ -124,5 +133,83 @@ describe("createSyncListenersRegistrar", () => {
     expect(stopResume).toHaveBeenCalledTimes(1);
     window.dispatchEvent(new Event("online"));
     expect(sync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("createCoalescedRunner", () => {
+  it("実行中に何度呼ばれても同時には走らせず、完了後にもう一度だけ実行する", async () => {
+    let active = 0;
+    let maxActive = 0;
+    let runs = 0;
+    const gates: (() => void)[] = [];
+    const runner = createCoalescedRunner(async () => {
+      runs += 1;
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise<void>((resolve) => gates.push(resolve));
+      active -= 1;
+    });
+
+    const first = runner();
+    const second = runner();
+    const third = runner();
+    expect(second).toBe(third);
+    gates.shift()!();
+    await vi.waitFor(() => expect(runs).toBe(2));
+    gates.shift()!();
+    await Promise.all([first, second, third]);
+
+    expect(runs).toBe(2);
+    expect(maxActive).toBe(1);
+  });
+
+  it("再実行の最中に呼ばれた分は、さらにその次に実行する", async () => {
+    let runs = 0;
+    const gates: (() => void)[] = [];
+    const runner = createCoalescedRunner(async () => {
+      runs += 1;
+      await new Promise<void>((resolve) => gates.push(resolve));
+    });
+
+    const first = runner();
+    const second = runner();
+    gates.shift()!();
+    await vi.waitFor(() => expect(runs).toBe(2));
+    const third = runner();
+    expect(third).not.toBe(second);
+    gates.shift()!();
+    await vi.waitFor(() => expect(runs).toBe(3));
+    gates.shift()!();
+    await Promise.all([first, second, third]);
+    expect(runs).toBe(3);
+  });
+
+  it("実行が失敗しても、予約した再実行は行う", async () => {
+    let runs = 0;
+    const runner = createCoalescedRunner(async () => {
+      runs += 1;
+      if (runs === 1) throw new Error("boom");
+    });
+    const first = runner();
+    const second = runner();
+    await expect(first).rejects.toThrow("boom");
+    await second;
+    expect(runs).toBe(2);
+  });
+});
+
+describe("createPushedSincePullTracker / isUnchangedSinceSent", () => {
+  it("取り込みの開始時に忘れ、その後に送った行だけを覚える", () => {
+    const tracker = createPushedSincePullTracker();
+    tracker.notePushed("a");
+    tracker.resetForPull();
+    expect(tracker.wasPushedDuringPull("a")).toBe(false);
+    tracker.notePushed("b");
+    expect(tracker.wasPushedDuringPull("b")).toBe(true);
+  });
+
+  it("送った内容と今の行が同じときだけ true", () => {
+    expect(isUnchangedSinceSent({ id: "1", memo: "a" }, { id: "1", memo: "a" })).toBe(true);
+    expect(isUnchangedSinceSent({ id: "1", memo: "b" }, { id: "1", memo: "a" })).toBe(false);
   });
 });
