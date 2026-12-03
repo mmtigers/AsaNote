@@ -529,7 +529,7 @@ stateDiagram-v2
 
 - 認証は Supabase Auth のメール・マジックリンク（§3.6）。
 - ブラウザには公開鍵（anon key。`NEXT_PUBLIC_SUPABASE_*`）のみが渡り、アクセス制御はすべて **Row Level Security（RLS）**に依存する。全テーブルでRLSを有効にしている。
-- **service role key**（RLSをバイパスする管理者キー）を使うのは、Edge Function（Supabaseが自動注入）、`supabase/cron-reminders.sql` と `supabase/partner-notify-trigger.sql`（実行時に手で値を埋め込む）、`scripts/import-records.mjs`（実行時の環境変数）のみ。リポジトリには実値を残さない運用（各ファイルの冒頭コメント）。
+- **service role key**（RLSをバイパスする管理者キー）を使うのは、Edge Function（Supabaseが自動注入）、`scripts/import-records.mjs`（実行時の環境変数）のみ。リポジトリには実値を残さない運用（各ファイルの冒頭コメント）。cron・トリガーのSQL（`supabase/cron-reminders.sql` ほか）は、入口の JWT 検証を通すためだけに **anon キー**を埋め込む（service role key は DB の関数・cron の定義に残さない）。
 
 ### 6.2 RLSポリシー
 
@@ -711,7 +711,7 @@ DBに一意制約が無く、2端末でオフライン中に同じ日を新規�
 | 作業 | 手順の場所 |
 |---|---|
 | Edge Function（`send-reminders` / `notify-partner` / `notify-comment`）のデプロイ、VAPIDシークレット設定 | `docs/push-notifications-setup.md` |
-| `pg_cron` の登録（`supabase/cron-reminders.sql`） | 同上。`<PROJECT_REF>` と `<SERVICE_ROLE_KEY>` を実値に置き換えてSQL Editorで実行 |
+| `pg_cron` の登録（`supabase/cron-reminders.sql`） | 同上。`<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を実値に置き換えてSQL Editorで実行 |
 | パートナー通知のトリガー作成（`supabase/partner-notify-trigger.sql`） | 同上 |
 | コメント通知のトリガー作成（`supabase/comment-notify-trigger.sql`） | 同上（§6.6）。`notify-comment` のデプロイが先 |
 | 古いログの掃除の `pg_cron` 登録（`supabase/cron-cleanup-logs.sql`） | `docs/log-retention.md`。SQL Editor で1回実行（`schema.sql` の自動適用には含まれない）。登録するまで掃除は走らず、`client_errors` は上限に達すると新しい記録が入らなくなる |

@@ -1,12 +1,12 @@
 -- パートナーへの「今夜の記録を追加しました」Push通知: evening_records のトリガーのセットアップ。
 --
--- cron-evening-reminders.sql と同様、service role キーを埋め込むため main へのマージでは
+-- cron-evening-reminders.sql と同様、プロジェクト固有の値(URL・合言葉)を埋め込むため main へのマージでは
 -- 自動適用されない(schema.sql のみが対象)。SupabaseのSQL Editorで手動で1回実行すること。
 -- 手順の全体像は docs/push-notifications-setup.md を参照。
 --
--- 実行前に、下記の <PROJECT_REF>・<SERVICE_ROLE_KEY>・<NOTIFY_SECRET> を実際の値へ置き換えること
+-- 実行前に、下記の <PROJECT_REF>・<ANON_KEY>・<NOTIFY_SECRET> を実際の値へ置き換えること
 -- (置き換えた実値はリポジトリに残さない)。
---   <SERVICE_ROLE_KEY> : Supabase の入口の JWT 検証を通すため
+--   <ANON_KEY>         : anon キー(legacy)。Supabase の入口の JWT 検証を通すためだけに送る(service_role キーは使わない)
 --   <NOTIFY_SECRET>    : `supabase secrets set EVENING_NOTIFY_SECRET=...` で設定した値と同じもの
 --                        (あさノートの PARTNER_NOTIFY_SECRET・EVENING_CRON_SECRET とは別の値)
 --
@@ -31,7 +31,7 @@ begin
       url := 'https://<PROJECT_REF>.supabase.co/functions/v1/notify-evening-partner',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'Authorization', 'Bearer <SERVICE_ROLE_KEY>',
+        'Authorization', 'Bearer <ANON_KEY>',
         'x-notify-secret', '<NOTIFY_SECRET>'
       ),
       body := jsonb_build_object('user_id', new.user_id, 'record_id', new.id)

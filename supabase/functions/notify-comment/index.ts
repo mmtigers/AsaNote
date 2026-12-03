@@ -1,7 +1,7 @@
 // パートナーが記録にコメントしたときのPush通知。
 //
 // record_commentsのトリガー(supabase/comment-notify-trigger.sql)が、コメントが新規にできた時(INSERT)に
-// このEdge Functionを呼び出す(Authorization: Bearer <service_role key> は Supabase の入口の JWT 検証を通すため。呼び出し元の
+// このEdge Functionを呼び出す(Authorization: Bearer <anon key> は Supabase の入口の JWT 検証を通すため。呼び出し元の
 // 確認は、別ヘッダ x-notify-secret の合言葉(PARTNER_NOTIFY_SECRET。notify-partner と同じ値)で行う。
 // body: { user_id(コメントした人), record_id })。コメントの編集・削除ではトリガーが発火しないため通知しない。
 // 環境変数は send-reminders と同じ(VAPID_* を `supabase secrets set` で設定済みであること)に加え、

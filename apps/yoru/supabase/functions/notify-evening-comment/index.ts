@@ -1,7 +1,7 @@
 // パートナーが記録にコメントしたときのPush通知。
 //
 // evening_record_comments のトリガー(supabase/evening-comment-notify-trigger.sql)が、コメントが
-// 新規にできた時(INSERT)にこのEdge Functionを呼び出す(Authorization: Bearer <service_role key> は Supabase の入口の JWT 検証用。呼び出し元の確認は、
+// 新規にできた時(INSERT)にこのEdge Functionを呼び出す(Authorization: Bearer <anon key> は Supabase の入口の JWT 検証用。呼び出し元の確認は、
 // 別ヘッダ x-notify-secret の合言葉(EVENING_NOTIFY_SECRET。notify-evening-partner と同じ値)で行う。
 // body: { user_id(コメントした人), record_id })。コメントの編集・削除ではトリガーが発火しないため通知しない。
 // 環境変数は send-evening-reminders と同じ(VAPID_* を設定済みであること)に加え、EVENING_NOTIFY_SECRET
