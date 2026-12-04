@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- かでんノートのアプリアイコン(仮)。全面塗りの正方形(maskable/apple-touch もこのまま使える)。
+       中身は中心から半径約205(maskable の安全領域)に収めてある。PNG は scripts/generate-icons.mjs で書き出す。 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8cc55"/>
+      <stop offset="1" stop-color="#f2b21b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- 顔のある家電(冷蔵庫) -->
+  <rect x="166" y="112" width="180" height="288" rx="44" fill="#ffffff" stroke="#3b3324" stroke-width="12"/>
+  <path d="M186 196h140" stroke="#3b3324" stroke-width="10" stroke-linecap="round" opacity=".3"/>
+  <circle cx="226" cy="262" r="12" fill="#3b3324"/>
+  <circle cx="286" cy="262" r="12" fill="#3b3324"/>
+  <path d="M232 300q24 24 48 0" fill="none" stroke="#3b3324" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="204" cy="290" r="13" fill="#ff8a9a" opacity=".55"/>
+  <circle cx="308" cy="290" r="13" fill="#ff8a9a" opacity=".55"/>
+  <!-- 稲妻 -->
+  <path d="M372 108l-34 62h28l-22 56 52-74h-30l22-44z" fill="#ffffff" stroke="#3b3324" stroke-width="8" stroke-linejoin="round"/>
+</svg>
