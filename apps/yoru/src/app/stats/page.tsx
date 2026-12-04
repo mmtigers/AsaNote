@@ -1,5 +1,6 @@
 "use client";
 
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childFilter";
 import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
@@ -185,9 +186,14 @@ export default function StatsPage() {
   const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
   // 子どもが複数いるときだけ、詳細シートの記録に子ども名を出す。未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const childNames = useMemo(
-    () => new Map<string, string>(children && children.length > 1 ? children.map((c) => [c.id, c.name]) : []),
+    () => new Map<string, string>((children ?? []).map((c) => [c.id, c.name])),
     [children]
+  );  const avatarUrls = useChildAvatarUrls(children);
+  const childAvatars = useMemo(
+    () => new Map<string, string>((children ?? []).flatMap((c) => (c.avatar_path && avatarUrls.get(c.avatar_path) ? [[c.id, avatarUrls.get(c.avatar_path)!] as [string, string]] : []))),
+    [children, avatarUrls]
   );
+
   const hasUnassigned = useMemo(() => records?.some((r) => !r.childId) ?? false, [records]);
   const filtered = useMemo(
     () => records?.filter((r) => matchesChildFilter(r.childId, filterChildId)),
@@ -393,6 +399,7 @@ export default function StatsPage() {
           authLoading={authLoading}
           emailMap={emailMap}
           childNames={childNames}
+          childAvatars={childAvatars}
           onClose={() => setDetail(null)}
         />
       )}

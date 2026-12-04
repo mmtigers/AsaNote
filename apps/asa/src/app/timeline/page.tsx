@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { matchesChildFilter } from "@note/core/childFilter";
 import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
+import { ChildName } from "@note/core/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
 import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/components/RecordFeedback";
@@ -59,9 +61,9 @@ export default function TimelinePage() {
   // 「常にすべてから始める」方針に揃える。
   const [filterOutcome, setFilterOutcome] = useState<Outcome | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  // 子どもが複数いるときだけ、カードに子ども名を出す(「すべて」表示でどの子の記録か分かるように)。
-  const childNameMap = new Map((children ?? []).map((c) => [c.id, c.name]));
-  const showChildName = (children?.length ?? 0) > 1;
+  // カードに子どもの名前(顔写真つき)を出す(子どもが1人のときも出す)。
+  const childMap = new Map((children ?? []).map((c) => [c.id, c]));
+  const avatarUrls = useChildAvatarUrls(children);
   const [deleteError, setDeleteError] = useState(false);
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = records?.some((r) => !r.childId) ?? false;
@@ -181,9 +183,13 @@ export default function TimelinePage() {
                         {outcome.emoji} {outcome.label}
                       </span>
                     )}
-                    {showChildName && record.childId && childNameMap.has(record.childId) && (
-                      <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--sub)]">
-                        {childNameMap.get(record.childId)}
+                    {record.childId && childMap.has(record.childId) && (
+                      <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] py-1 pl-1.5 pr-2.5 text-[11px] font-bold text-[var(--sub)]">
+                        <ChildName
+                          name={childMap.get(record.childId)!.name}
+                          url={avatarUrls.get(childMap.get(record.childId)!.avatar_path ?? "")}
+                          size={16}
+                        />
                       </span>
                     )}
                     {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}

@@ -17,6 +17,8 @@ import { useRecordPhotos } from "@/lib/db/photos";
 import { useRecordsTimeline } from "@/lib/db/queries";
 import { deleteRecord } from "@/lib/db/records";
 import { useGroupMembers, buildMemberEmailMap } from "@note/core/db/groups";
+import { ChildName } from "@note/core/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/components/RecordFeedback";
 import { useRecordFeedback, type RecordFeedbackState } from "@note/core/useRecordFeedback";
@@ -27,7 +29,8 @@ const FEEDBACK_TABLES = { reads: "evening_record_reads", comments: "evening_reco
 
 interface RecordCardProps {
   record: LocalRecord;
-  childName: string | null;
+  child: { name: string; avatar_path?: string | null } | null;
+  avatarUrls: Map<string, string>;
   ownerLabel: string | null;
   // パートナーの記録のときだけ渡す(undefined なら自分の記録)。メール未取得は null。
   partnerEmail?: string | null;
@@ -40,7 +43,8 @@ interface RecordCardProps {
 
 function RecordCard({
   record,
-  childName,
+  child,
+  avatarUrls,
   ownerLabel,
   partnerEmail,
   editable,
@@ -75,7 +79,9 @@ function RecordCard({
           </p>
           <div className="flex items-center gap-2">
             <p className="flex items-center gap-1.5 text-[11px] text-[var(--sub)]">
-              {[childName, ownerLabel].filter(Boolean).join(" ・ ")}
+              {child && <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={16} />}
+              {child && ownerLabel && " ・ "}
+              {ownerLabel}
               {partnerEmail !== undefined && <PartnerAvatar email={partnerEmail} />}
             </p>
             <RecordFeedbackActions />
@@ -109,7 +115,8 @@ export default function TimelinePage() {
   const [pendingDelete, setPendingDelete] = useState<LocalRecord | null>(null);
 
   const childList = useMemo(() => children ?? [], [children]);
-  const childNames = useMemo(() => new Map(childList.map((c) => [c.id, c.name])), [childList]);
+  const childById = useMemo(() => new Map(childList.map((c) => [c.id, c])), [childList]);
+  const avatarUrls = useChildAvatarUrls(childList);
   const memberEmails = useMemo(() => buildMemberEmailMap(members), [members]);
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = useMemo(() => (records ?? []).some((r) => !r.childId), [records]);
@@ -149,7 +156,8 @@ export default function TimelinePage() {
               <RecordCard
                 key={r.id}
                 record={r}
-                childName={r.childId ? (childNames.get(r.childId) ?? null) : null}
+                child={r.childId ? (childById.get(r.childId) ?? null) : null}
+                avatarUrls={avatarUrls}
                 ownerLabel={own ? null : "パートナー"}
                 partnerEmail={own ? undefined : r.userId ? memberEmails.get(r.userId) : null}
                 editable={canEditRecord(r, userId, authLoading)}

@@ -1,5 +1,7 @@
 "use client";
 
+import { ChildAvatar } from "@note/core/components/ChildAvatar";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Child } from "@note/core/types/group";
@@ -42,6 +44,7 @@ interface Props {
 }
 
 export function LiaisonSection({ childList, currentUserId, onError, onEnabled }: Props) {
+  const avatarUrls = useChildAvatarUrls(childList);
   const [settings, setSettings] = useState<Map<string, LiaisonSettings> | null>(null);
   const childIds = childList.map((c) => c.id).join(",");
 
@@ -75,6 +78,7 @@ export function LiaisonSection({ childList, currentUserId, onError, onEnabled }:
               key={child.id}
               child={child}
               showName={childList.length > 1}
+              avatarUrls={avatarUrls}
               value={value}
               currentUserId={currentUserId}
               onError={onError}
@@ -90,6 +94,7 @@ export function LiaisonSection({ childList, currentUserId, onError, onEnabled }:
 function LiaisonChildCard({
   child,
   showName,
+  avatarUrls,
   value,
   currentUserId,
   onError,
@@ -98,6 +103,7 @@ function LiaisonChildCard({
 }: {
   child: Child;
   showName: boolean;
+  avatarUrls: Map<string, string>;
   value: LiaisonSettings;
   currentUserId: string;
   onError: (message: string | null) => void;
@@ -137,7 +143,10 @@ function LiaisonChildCard({
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-[var(--surface)] px-4 py-3 text-sm">
       <label className="flex items-center justify-between gap-3">
-        <span className="font-medium">{label}</span>
+        <span className="flex items-center gap-2 font-medium">
+          {showName && <ChildAvatar name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={24} />}
+          {label}
+        </span>
         <input
           type="checkbox"
           role="switch"
