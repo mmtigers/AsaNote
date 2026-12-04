@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@note/core/components/ServiceWorkerRegister";
+import { AppBottomNav } from "@/components/AppBottomNav";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,13 +29,16 @@ export const viewport: Viewport = {
   themeColor: "#f0f7fc",
 };
 
-// 土台の段階。ログイン(@note/core/auth)と下のタブは、画面を作るときに足す(docs/SPEC.md §13)。
+// ログインはほかのノートと同じ Supabase(@note/core/auth)。下のタブは core の BottomNav(SPEC §6.2)。
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
-        <div className="flex-1 pb-12">{children}</div>
+        <AuthProvider>
+          <div className="flex-1 pb-28">{children}</div>
+          <AppBottomNav />
+        </AuthProvider>
       </body>
     </html>
   );
