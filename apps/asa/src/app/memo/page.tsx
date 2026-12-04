@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
+import { ChildName } from "@note/core/components/ChildName";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { SkeletonList } from "@note/core/components/Skeleton";
 import { describeErrorForUser } from "@note/core/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -71,6 +73,7 @@ export default function MemoPage() {
     [children, settings]
   );
   const childId = selectedId && enabledChildren.some((c) => c.id === selectedId) ? selectedId : (enabledChildren[0]?.id ?? null);
+  const avatarUrls = useChildAvatarUrls(enabledChildren);
   const childSettings = childId ? (settings?.get(childId) ?? null) : null;
 
   const reload = useCallback(async () => {
@@ -128,7 +131,7 @@ export default function MemoPage() {
               onClick={() => setSelectedId(c.id)}
               className={`rounded-full px-4 py-1.5 text-sm ${c.id === childId ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "border border-[var(--line)]"}`}
             >
-              {c.name}
+              <ChildName name={c.name} url={c.avatar_path ? avatarUrls.get(c.avatar_path) : null} size={20} />
             </button>
           ))}
         </div>

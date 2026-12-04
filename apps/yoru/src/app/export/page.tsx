@@ -1,5 +1,7 @@
 "use client";
 
+import { ChildName } from "@note/core/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { UNASSIGNED_FILTER } from "@note/core/childFilter";
@@ -59,6 +61,12 @@ export default function ExportPage() {
   const photoCounts = usePhotoCounts();
   const hasPartner = (members?.length ?? 0) > 1;
   const childList = useMemo(() => children ?? [], [children]);
+  const avatarUrls = useChildAvatarUrls(childList);
+  const childAvatarUrls = useMemo(() => new Map(childList.map((c) => [c.id, c.avatar_path ?? null])), [childList]);
+  const childAvatarUrl = (id: string | null | undefined) => {
+    const path = id ? childAvatarUrls.get(id) : null;
+    return path ? avatarUrls.get(path) : null;
+  };
   const childNames = useMemo(() => new Map(childList.map((c) => [c.id, c.name])), [childList]);
 
   const today = useMemo(() => toDateInputValue(new Date()), []);
@@ -107,7 +115,12 @@ export default function ExportPage() {
   function entryHeading(record: LocalRecord) {
     const outcome = OUTCOME_OPTIONS.find((o) => o.value === record.outcome);
     const name = record.childId ? childNames.get(record.childId) : null;
-    return `${formatDateLabel(record.recordDate)} ${outcome?.emoji ?? ""}${name && !printTitleChild ? ` ${name}` : ""}`;
+    return (
+      <>
+        {`${formatDateLabel(record.recordDate)} ${outcome?.emoji ?? ""}`}
+        {name && !printTitleChild && <ChildName className="ml-1" name={name} url={childAvatarUrl(record.childId)} size={16} />}
+      </>
+    );
   }
 
   return (

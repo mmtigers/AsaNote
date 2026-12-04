@@ -1,5 +1,7 @@
 "use client";
 
+import { useChildAvatarUrls } from "../db/childAvatars";
+import { ChildName } from "./ChildName";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { SkeletonList } from "./Skeleton";
@@ -73,7 +75,7 @@ function RuleCard({
 }: {
   api: BoardApi;
   rule: Rule;
-  childName: string | null;
+  childName: ReactNode;
   today: string;
   comparison: ReactNode;
   onChanged: () => void;
@@ -96,7 +98,7 @@ function RuleCard({
       <h3 className="text-[15px] font-bold">{rule.title}</h3>
       <p className="mt-1 text-[11px] text-[var(--sub)]">
         {formatDateShort(rule.started_on)}から{rule.ended_on ? `${formatDateShort(rule.ended_on)}まで` : "続けている"}
-        {childName ? ` ・ ${childName}` : ""}
+        {childName ? <> ・ {childName}</> : null}
       </p>
       {comparison}
       <div className="mt-3 flex gap-4">
@@ -129,6 +131,7 @@ function RuleCard({
 export interface RulesBoardChild {
   id: string;
   name: string;
+  avatar_path?: string | null;
 }
 
 // 「試したこと」と検討事項ボードの画面(あさノート・よるノート共通)。
@@ -197,7 +200,11 @@ export function RulesBoardView({
     }
   }
 
-  const childName = (id: string | null) => (id ? (childList.find((c) => c.id === id)?.name ?? null) : null);
+  const avatarUrls = useChildAvatarUrls(childList);
+  const childName = (id: string | null): ReactNode => {
+    const child = id ? childList.find((c) => c.id === id) : undefined;
+    return child ? <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={16} /> : null;
+  };
   const open = concerns?.filter((c) => !c.resolved_at) ?? [];
   const resolved = concerns?.filter((c) => c.resolved_at) ?? [];
 
@@ -268,7 +275,7 @@ export function RulesBoardView({
                   key={r.id}
                   api={api}
                   rule={r}
-                  childName={childList.length >= 2 ? childName(r.child_id) : null}
+                  childName={childName(r.child_id)}
                   today={today}
                   comparison={renderComparison(r, today)}
                   onChanged={() => void reload()}
@@ -322,7 +329,7 @@ export function RulesBoardView({
               <ul className="flex flex-col gap-2">
                 {[...open, ...resolved].map((c) => {
                   const done = !!c.resolved_at;
-                  const target = childList.length >= 2 ? childName(c.child_id) : null;
+                  const target = childName(c.child_id);
                   return (
                     <li key={c.id} className={`${CARD} flex items-center gap-3 py-3`}>
                       <input

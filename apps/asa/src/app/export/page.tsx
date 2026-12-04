@@ -1,5 +1,7 @@
 "use client";
 
+import { ChildName } from "@note/core/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import Link from "next/link";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { UNASSIGNED_FILTER } from "@note/core/childFilter";
@@ -25,6 +27,12 @@ export default function ExportPage() {
   // 子どもが2人以上のときだけ、子どもの絞り込みと子ども名の出力を有効にする(#127)。
   const childList = useMemo(() => children ?? [], [children]);
   const multiChild = childList.length >= 2;
+  const avatarUrls = useChildAvatarUrls(childList);
+  const childAvatarUrls = useMemo(() => new Map(childList.map((c) => [c.id, c.avatar_path ?? null])), [childList]);
+  const childAvatarUrl = (id: string | null | undefined) => {
+    const path = id ? childAvatarUrls.get(id) : null;
+    return path ? avatarUrls.get(path) : null;
+  };
   const childNames = useMemo(() => new Map(childList.map((c) => [c.id, c.name])), [childList]);
 
   const today = useMemo(() => toDateInputValue(new Date()), []);
@@ -176,7 +184,7 @@ export default function ExportPage() {
               >
                 <p className="text-sm font-bold">
                   {formatDateLabel(record.recordDate)}
-                  {childName && <span className="ml-2">{childName}</span>}
+                  {childName && <ChildName className="ml-2" name={childName} url={childAvatarUrl(record.childId)} size={16} />}
                   {!own && <span className="ml-2 text-xs font-normal text-[var(--sub)]">(パートナーの記録)</span>}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">{buildDiaryText(record)}</p>
