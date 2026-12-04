@@ -1,0 +1,559 @@
+<title>かでんノート</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: the ノートシリーズ shell (max-w-md column, sticky header, rounded-3xl cards, 5-tab nav with a round center button); かでんノート's own color is electric yellow */
+:root{
+  --bg:#fffaeb; --surface:#ffffff; --surface-2:#fbf1d3; --ink:#3b3324; --sub:#7d725a; --line:#f0e3bf;
+  --accent:#f2b21b; --accent-ink:#3a2a00; --accent-text:#8c5d00; --accent-soft:#fdedbf;
+  --calm:#3f8f84; --calm-soft:#dcefeb; --hot:#c8453f; --hot-soft:#fbe1df; --face:#3b3324;
+  --font:"Zen Maru Gothic","Noto Sans JP",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1e1a12; --surface:#29231a; --surface-2:#342c20; --ink:#f6eedb; --sub:#c2b391; --line:#463b2a;
+  --accent:#f5c04a; --accent-ink:#2a1f00; --accent-text:#f5c04a; --accent-soft:#4a3b1a;
+  --calm:#7cc4b8; --calm-soft:#23403b; --hot:#f08a86; --hot-soft:#4a2826; --face:#2a2318; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1e1a12; --surface:#29231a; --surface-2:#342c20; --ink:#f6eedb; --sub:#c2b391; --line:#463b2a;
+  --accent:#f5c04a; --accent-ink:#2a1f00; --accent-text:#f5c04a; --accent-soft:#4a3b1a;
+  --calm:#7cc4b8; --calm-soft:#23403b; --hot:#f08a86; --hot-soft:#4a2826; --face:#2a2318; color-scheme:dark}
+html{background:var(--bg)}
+body{
+  background:
+    radial-gradient(circle at 15% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%),
+    radial-gradient(circle at 100% 20%,color-mix(in srgb,var(--calm) 10%,transparent),transparent 45%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;min-height:100vh;
+}
+*{box-sizing:border-box}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px)}
+header.top .in{max-width:448px;margin:0 auto;padding-block:18px 12px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;font-weight:700;white-space:nowrap}
+h1 small{display:block;margin-left:0;font-size:12px;font-weight:500;color:var(--sub)}
+.pillbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--sub);min-height:36px}
+.daylabel{margin:10px 0 0;font-size:15px;font-weight:700}
+main{max-width:448px;margin:0 auto;padding-block:16px calc(124px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+.card{border-radius:24px;border:1px solid var(--line);background:var(--surface);padding:16px;box-shadow:0 1px 2px rgba(60,45,10,.06)}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-size:11px;font-weight:500;color:var(--sub)}
+.hint{margin:-6px 0 10px;font-size:11px;color:var(--sub)}
+.note{font-size:11px;color:var(--sub);margin:0;line-height:1.7}
+.sample{border-radius:24px;border:2px dashed var(--accent);background:var(--accent-soft);padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
+.sample span{flex:1}
+.btn{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);padding:0 16px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.small{min-height:36px;padding:0 12px;font-size:13px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn:active,.today:active,.who:active{transform:scale(.98)}
+/* today hero */
+.today{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:0}
+.today .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.today .nm{font-size:16px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bubble{position:relative;background:var(--surface-2);border-radius:16px;padding:8px 12px;font-size:13.5px;line-height:1.6}
+.bubble::before{content:"";position:absolute;left:-7px;top:14px;border:7px solid transparent;border-right-color:var(--surface-2);border-left:0}
+/* work list */
+.wl{display:flex;flex-direction:column;gap:4px}
+.who{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;width:100%;border:0;background:none;padding:8px 4px;border-radius:16px;text-align:left}
+.who:hover{background:var(--surface-2)}
+.who .ava{grid-row:span 2}
+.who .l1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.who .n{font-weight:700;font-size:14px}
+.who .r{font-size:11px;color:var(--sub)}
+.who .h{margin-left:auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.who .l2{display:flex;align-items:center;gap:8px}
+.track{flex:1;height:10px;border-radius:99px;background:var(--surface-2);position:relative;overflow:hidden}
+.track i{position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:99px;background:var(--accent)}
+.track u{position:absolute;left:83.3%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
+.track.kaikin i{background:var(--calm)} .track.zangyo i{background:var(--hot)} .track.hima i,.track.yasumi i,.track.yukyu i,.track.nyuin i{background:var(--line)}
+@media (prefers-reduced-motion:no-preference){.track i{animation:grow .8s cubic-bezier(.16,1,.3,1) both}@keyframes grow{from{width:0}}}
+.tag{flex-shrink:0;min-width:56px;text-align:center;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--surface-2);color:var(--sub)}
+.t-kaikin{background:var(--calm-soft);color:var(--calm)} .t-zangyo{background:var(--hot-soft);color:var(--hot)} .t-futsu{background:var(--accent-soft);color:var(--accent-text)} .t-yukyu{background:var(--accent-soft);color:var(--accent-text)} .t-nyuin{background:var(--hot-soft);color:var(--hot)}
+/* events */
+.ev{border-radius:24px;border:2px solid var(--accent);background:var(--surface);padding:16px}
+.ev .head{display:flex;gap:12px;align-items:center}
+.ev h3{margin:0;font-size:16px;font-weight:700;line-height:1.4}
+.ev .meta{font-size:11px;color:var(--sub)}
+.ev p{margin:8px 0 0;font-size:14px;line-height:1.75}
+.ev .q{margin:12px 0 8px;font-size:14px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts .btn{padding:0 8px}
+.after{margin-top:10px;border-radius:16px;border:1px dashed var(--line);background:var(--surface-2);padding:10px 12px;font-size:13px;line-height:1.7}
+.after b{display:block;font-size:11px;color:var(--accent-text)}
+.ev.done{border:1px solid var(--line)}
+/* thanks */
+.big{text-align:center;padding:6px 0 12px}
+.big small{display:block;font-size:12px;color:var(--sub)}
+.big .n{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.big .n em{font-style:normal;font-size:18px;margin-left:2px}
+.yen{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:18px}
+.mrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mrow b{font-size:14px} .mrow small{display:block;color:var(--sub);font-size:12px}
+.mrow .v{font-weight:700;font-variant-numeric:tabular-nums}
+.thanked{display:flex;gap:12px;align-items:center;border-radius:24px;background:var(--calm-soft);padding:14px;font-size:14px;font-weight:700}
+.parade{display:flex;justify-content:center;gap:4px}
+/* care */
+.crow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.crow:first-of-type{border-top:0}
+.crow b{font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.crow small{display:block;color:var(--sub);font-size:12px}
+.stampdone{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--hot);color:var(--hot);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;transform:rotate(-10deg)}
+.count{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.count .n{font-size:28px;font-weight:700}
+/* settings */
+.field{display:grid;gap:4px;margin-top:12px}
+.field:first-child{margin-top:0}
+.field label{font-size:13px;font-weight:700}
+.field input,.field select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);padding:0 12px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stack{display:grid;gap:10px;margin-top:14px}
+.ura{border-radius:24px;border:1px dashed var(--line);background:var(--surface-2);padding:16px}
+.ura .k{font-size:11px;letter-spacing:.08em;color:var(--sub)}
+.ura p{margin:6px 0 12px;font-size:13px;line-height:1.75}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-family:ui-monospace,monospace;font-size:11px;padding:8px}
+.confirm{margin-top:10px;border-radius:16px;border:2px solid var(--hot);background:var(--surface);padding:12px;font-size:13px;display:grid;gap:10px}
+/* nav (same structure as @note/core BottomNav) */
+nav.bn{position:fixed;inset:auto 0 0 0;z-index:40;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:blur(6px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.bn ul{list-style:none;margin:0 auto;max-width:448px;display:flex;align-items:flex-end;gap:4px;padding:6px 8px}
+nav.bn li{flex:1}
+nav.bn button{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;border-radius:16px;padding:8px 0;font-size:11px;color:var(--sub)}
+nav.bn button[aria-current="page"]{font-weight:700;color:var(--accent-text);background:var(--accent-soft)}
+nav.bn .ic{font-size:18px;line-height:1;position:relative}
+nav.bn .pri{padding:0 0 8px}
+nav.bn .pri[aria-current="page"]{background:none}
+nav.bn .pri .ic{margin-top:-20px;margin-bottom:2px;width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 0 4px var(--surface),0 6px 16px rgba(0,0,0,.18)}
+.dot{position:absolute;right:-6px;top:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--hot);color:#fff;font-size:10px;line-height:16px;font-weight:700;border:2px solid var(--surface);font-family:"Noto Sans JP",sans-serif}
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(30,22,8,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;max-height:92%;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding-block:16px calc(24px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .26s cubic-bezier(.16,1,.3,1)}@keyframes up{from{transform:translateY(30%);opacity:.5}}}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sh h2{flex:1;margin:0;font-size:18px;font-weight:700}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pick button{min-height:90px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.pick button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font-size:13px;font-weight:500}
+.chip.good{background:var(--calm-soft);border-color:transparent;color:var(--calm);font-weight:700}
+.chip.big2{min-height:48px;font-size:14px;font-weight:700}
+.sub2{margin:16px 0 8px;font-size:13px;font-weight:700}
+.onb{display:grid;gap:6px}
+.onb label{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
+.onb label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.onb input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent-text);flex-shrink:0}
+.onb .nm{flex:1;min-width:0;font-weight:700;font-size:14px}
+.onb select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:13px}
+/* id card (the hidden company layer) */
+.idc{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;position:relative}
+.idc .ih{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:var(--accent-soft);font-size:11px;color:var(--accent-text);font-weight:700}
+.idc .ib{display:flex;gap:12px;padding:14px;align-items:center}
+.idc dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px;min-width:0}
+.idc dt{color:var(--sub)} .idc dd{margin:0}
+.idc .seal{position:absolute;right:12px;bottom:10px;width:44px;height:44px;border-radius:50%;border:2px solid var(--hot);color:var(--hot);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1.15;text-align:center;transform:rotate(-12deg);opacity:.85}
+.days{display:flex;align-items:flex-end;gap:3px;height:72px;border-bottom:1px solid var(--line);margin-top:10px}
+.days i{flex:1;border-radius:4px 4px 0 0;background:var(--accent);min-height:2px}
+.days i.x2{background:var(--hot)}
+.org .boss{display:flex;align-items:center;gap:10px;border-radius:16px;border:1px solid var(--line);background:var(--surface);padding:8px 12px;width:min(260px,100%);margin:0 auto}
+.org .boss small{display:block;font-size:11px;color:var(--sub)}
+.org .vline{width:2px;height:12px;background:var(--line);margin:0 auto}
+.org .depts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.org .dept{border-radius:16px;border:1px solid var(--line);background:var(--surface);padding:8px}
+.org .dept h4{margin:0 0 6px;font-size:12px;color:var(--accent-text)}
+.org .dept ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12px}
+.org .dept li{display:flex;gap:6px;align-items:center}
+.ava{display:block;flex-shrink:0}
+@media (prefers-reduced-motion:no-preference){
+ .bob{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px) rotate(-2deg)}}
+ .wig{animation:wig .45s ease}@keyframes wig{25%{transform:rotate(-9deg) scale(1.06)}75%{transform:rotate(9deg) scale(1.06)}}
+ .hop{animation:hop .6s ease}@keyframes hop{40%{transform:translateY(-12px)}}
+ .enter{animation:enter .26s cubic-bezier(.16,1,.3,1) both}@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:60;border-radius:999px;background:var(--ink);color:var(--bg);padding:10px 18px;font-size:13px;font-weight:700;max-width:90%;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.confetti{position:fixed;top:-20px;z-index:70;width:9px;height:13px;border-radius:3px;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.confetti{animation:fall 1.6s cubic-bezier(.3,.6,.5,1) forwards}@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}}
+</style>
+
+<header class="top gut"><div class="in">
+  <div class="hrow"><h1>🔌 かでんノート<small>〜うちの家電の毎日〜</small></h1><button class="pillbtn" type="button" id="hireBtn">＋ 家電をふやす</button></div>
+  <p class="daylabel" id="dayLabel"></p>
+</div></header>
+<main class="gut" id="view"></main>
+<nav class="bn" aria-label="メインメニュー"><ul>
+  <li><button type="button" data-tab="home"><span class="ic" aria-hidden="true">🏠</span>きょう</button></li>
+  <li><button type="button" data-tab="thanks"><span class="ic" aria-hidden="true">🧾</span>ありがとう</button></li>
+  <li><button type="button" class="pri" data-act="record"><span class="ic" aria-hidden="true">📝</span>きろくする</button></li>
+  <li><button type="button" data-tab="care"><span class="ic" aria-hidden="true">🧽</span>お手入れ</button></li>
+  <li><button type="button" data-tab="settings"><span class="ic" aria-hidden="true">⚙️</span>設定</button></li>
+</ul></nav>
+<div id="layer"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+const KEY="kaden-note-v1",OLD="kaden-jinji-v1";
+const ROOMS={kitchen:"キッチン",living:"リビング",bath:"お風呂・洗面",bedroom:"寝室",net:"ネットまわり"};
+const DEPT={kitchen:"キッチン部",living:"リビング部",bath:"お風呂・洗面部",bedroom:"寝室部",net:"ネット係"};
+const USAGE={low:["少なめ",0.6],normal:["ふつう",1],high:["多め",1.5]};
+const T=(k,l,inc,good)=>({k,l,inc,good:!!good});
+const CATALOG={
+ fridge:{name:"冷蔵庫",role:"食材の見張り番",room:"kitchen",alwaysOn:true,color:"#8FDCCF",shape:"tall",care:[["pack","パッキンと庫内のふき掃除",90]],tattles:[T("fridge_door","開けっぱなしだった","door"),T("fridge_frost","霜がすごい"),T("fridge_good","作り置きが長持ち",null,1)],say:{kaikin:"きょうも、しっかり冷やしてるよ"}},
+ aircon:{name:"エアコン",role:"暑さ寒さ担当",room:"living",base:1,season:[6,6,2,.5,1,3,8,8,5,1,2,6],pp:.1,extra:3,color:"#9CCFF7",shape:"wide",care:[["filter","フィルターのお掃除",30]],tattles:[T("ac_weak","効きが悪い","aircon"),T("ac_smell","においがする"),T("ac_good","快適だった",null,1)],say:{zangyo:"寒い日が続いて大いそがし"}},
+ washer:{name:"洗濯機",role:"洗いもの全部担当",room:"bath",base:1,pp:.25,extra:1,chore:["洗い・すすぎ",1],color:"#AFC0FF",shape:"round",care:[["tub","洗濯槽のお掃除",30]],tattles:[T("wa_shake","ガタガタ揺れた","shake"),T("wa_err","エラーで止まった"),T("wa_good","大量の洗濯をやり切った",null,1)],say:{zangyo:"洗濯物の山と、たたかい中"}},
+ dishwasher:{name:"食洗機",role:"お皿洗い担当",room:"kitchen",base:2,pp:.2,extra:2,chore:["お皿洗い",.35],color:"#FFDB80",shape:"sq",care:[["filter","残さいフィルターのお掃除",7]],tattles:[T("dw_dirty","汚れが残っていた","dish"),T("dw_good","ピカピカだった",null,1)]},
+ robot:{name:"ロボット掃除機",role:"床の見回り",room:"living",base:1,pp:.05,extra:1,chore:["床そうじ",.4],color:"#FFB096",shape:"round",care:[["brush","ブラシとゴミ捨て",7]],tattles:[T("rb_stuck","動けなくなっていた","robot"),T("rb_sock","靴下を吸った"),T("rb_good","床がきれい",null,1)]},
+ rice:{name:"炊飯器",role:"ごはん担当",room:"kitchen",base:1.5,pp:.15,extra:1,chore:["ごはん炊き",.33],color:"#F6DDB2",shape:"round",care:[["lid","内ぶたを洗う",7]],tattles:[T("rc_forgot","予約を忘れていた","rice"),T("rc_dry","カピカピだった"),T("rc_good","ふっくら炊けた",null,1)],say:{futsu:"きょうも、ふっくら炊けたよ"}},
+ microwave:{name:"電子レンジ",role:"あたため係",room:"kitchen",base:.33,pp:.25,extra:.25,chore:["温め・解凍",1],color:"#FFC07A",shape:"wide",care:[["inner","庫内のふき掃除",14]],tattles:[T("mw_egg","卵が爆発した","egg"),T("mw_uneven","温めムラがあった"),T("mw_good","時短になった",null,1)]},
+ vacuum:{name:"掃除機",role:"床の見回り",room:"living",base:.25,pp:.1,extra:.5,chore:["掃除機がけ",.5],color:"#B6E4A0",shape:"tall",care:[["filter","フィルターのお掃除",30]],tattles:[T("vc_cord","コードが絡まった","vac"),T("vc_good","床ピカピカ",null,1)],say:{hima:"ロボットくんに出番をとられた…"}},
+ tv:{name:"テレビ",role:"家族のたのしみ担当",room:"living",base:3,pp:.15,extra:2,color:"#FFA2B2",shape:"wide",care:[["dust","画面と裏のほこり取り",30]],tattles:[T("tv_long","つけっぱなしだった","tv"),T("tv_remote","リモコンが行方不明","remote"),T("tv_good","家族で見た",null,1)]},
+ sofa:{name:"ソファ",role:"ひと休み担当",room:"living",base:3,pp:.2,extra:2,color:"#E8ADDA",shape:"wide",care:[["cushion","クッションのお手入れ",30]],tattles:[T("sf_sleep","寝落ちの温床になった","sofa"),T("sf_good","家族が集まった",null,1)],say:{futsu:"いつでも座ってね"}},
+ router:{name:"Wi-Fiルーター",role:"ネットの見張り番",room:"net",alwaysOn:true,color:"#C3B4F5",shape:"wide",care:[["reboot","ほこり取りと再起動",90]],tattles:[T("rt_down","ネットが切れた","router"),T("rt_good","オンライン授業を守った",null,1)],say:{kaikin:"ネットはまかせて"}},
+ fan:{name:"扇風機",role:"夏のおてつだい",room:"living",base:1,season:[0,0,0,0,.3,2,5,5,3,0,0,0],seasonal:true,extra:2,color:"#A4E6F3",shape:"round",care:[["blade","羽根のお掃除",30]],tattles:[T("fn_noise","カタカタうるさい"),T("fn_good","涼しかった",null,1)],say:{yasumi:"また夏にね"}},
+ kotatsu:{name:"こたつ",role:"冬のおてつだい",room:"living",base:1,season:[5,5,2,0,0,0,0,0,0,0,2,4],seasonal:true,pp:.1,extra:2,color:"#F8AC7E",shape:"sq",care:[["futon","こたつ布団を干す",30]],tattles:[T("kt_trap","出られない人がいる","kotatsu"),T("kt_good","あったかかった",null,1)],say:{futsu:"冬はわたしの出番"}}
+};
+const SAY={kaikin:["24時間、休まずがんばってるよ","今月も、毎日おしごと中","夜中もちゃんと起きてるよ"],zangyo:["ちょっとがんばりすぎかも","きょうも大いそがし","汗をかきながら、がんばってる"],futsu:["きょうもいい調子","いつもどおり、まかせて","ふつうがいちばん"],hima:["最近、出番が少ないなあ","呼んでくれたらがんばるよ","ひまで眠くなってきた"],yasumi:["押し入れでおやすみ中","次の季節まで充電中"],yukyu:["旅行中はゆっくり休むね"],nyuin:["修理中。すぐ戻るね"]};
+const MOOD={kaikin:"proud",zangyo:"busy",futsu:"happy",hima:"sleepy",yasumi:"off",yukyu:"off",nyuin:"sick"};
+const OPTS=["許す","注意する","ボーナスなし","家族にも注意する"];
+const PICKMOOD=["happy","happy","sad","proud"];
+const INC={
+ door:{t:"また開けっぱなし",b:"{n}の扉が、また開いたままでした。本人は「ピーピー鳴らして知らせたよ」と言っています。",e:["何事もなかったように冷やし続けた。翌朝、霜が少しだけ増えていた。","扉が開くたびに、いつもより大きな音で知らせるようになった。","今月のボーナスはなし。だまって冷やしているけれど、氷ができるのが少し遅い。","家族に「冷蔵庫は閉めよう」の回覧が回った。ひんやりしたお礼が届いた。"]},
+ aircon:{t:"効いてない疑惑",b:"{n}の効きが悪いという声が。本人は「フィルターが詰まって息苦しい」と訴えています。",e:["だまって風を送り続けている。","設定温度を守るよう、少しだけ気合いを入れた。","ボーナスなし。風が心なしか冷たい。","「フィルター掃除は家族の仕事」と回覧が回った。深呼吸してうれしそう。"]},
+ shake:{t:"ガタガタ大さわぎ",b:"{n}が脱水中に大きく揺れて、まわりの家電がびっくり。入れすぎが原因かも。",e:["きょうも揺れながら働いている。","揺れを半分にすると約束した。","ボーナスなし。回転がしょんぼり。","「詰めこみすぎない」と回覧が回った。揺れが少しおさまった。"]},
+ dish:{t:"お皿に汚れのこり",b:"{n}が洗ったお皿に、ごはん粒が残っていました。本人は「軽く流してくれたら…」と小声で。",e:["次の洗いに集中している。","すすぎを1回ふやすと約束した。","ボーナスなし。乾燥が少し短くなった。","「軽く流してから入れる」と回覧が回った。うれしそうに水をふいた。"]},
+ robot:{t:"迷子で動けない",b:"{n}がソファの下で動けなくなっていました。床のおもちゃが原因のようです。",e:["充電台に戻って、何も言わずに眠った。","段差に気をつけると約束した。","ボーナスなし。ブラシが少ししおれている。","「床にものを置かない」と回覧が回った。軽やかに走り出した。"]},
+ rice:{t:"ごはん炊けてない",b:"夕飯の時間なのに、{n}の中は生のお米のまま。予約ボタンが押されていなかったみたい。",e:["「次はだいじょうぶ」と保温ランプを光らせた。","予約完了の音を少し大きくした。","ボーナスなし。理不尽さにたえている。","人間のうっかりとして処理された。ほっとしている。"]},
+ egg:{t:"卵ばくはつ",b:"{n}の中で卵がばくはつ。庫内は大さわぎです。本人は「殻ごと入れられた」と主張しています。",e:["だまって庫内の汚れにたえている。","卵を見ると身がまえるようになった。","ボーナスなし。ターンテーブルの回りが重い。","「卵はレンジで温めない」と回覧が回った。安心してチンと鳴った。"]},
+ vac:{t:"コードぐるぐる",b:"{n}のコードが家具にからまって、そうじがストップしました。",e:["自分でほどけるのを待っている。","コードを短めに出すよう気をつける。","ボーナスなし。吸いこみが弱々しい。","「使い終わったらコードを巻く」と回覧が回った。すっきり。"]},
+ tv:{t:"チャンネルひとりじめ",b:"誰も見ていないのに、{n}がつけっぱなし。ソファも共犯かも。",e:["きょうも元気に映っている。","見る時間を決めると約束した。","ボーナスなし。画面が少し暗い気がする。","「見ないときは消す」と回覧が回った。少しほっとしている。"]},
+ remote:{t:"リモコン行方不明",b:"{n}の相棒（リモコン）が、またいなくなりました。最後に見たのはソファのあたり。",e:["翌日、クッションのあいだから見つかった。","リモコンの置き場所を決めた。","ボーナスなし。電池切れを疑っている。","「リモコンは定位置に」と回覧が回った。無事に戻ってきた。"]},
+ sofa:{t:"寝落ちの温床",b:"{n}の上で、家族の寝落ちが続いています。本人は「座り心地がよすぎるだけ」。",e:["きょうもふかふか。","少しだけ固めになることを検討中。","ボーナスなし。クッションがへこんだ。","「眠いときはベッドへ」と回覧が回った。誇らしげ。"]},
+ router:{t:"ネットが止まった",b:"{n}の調子が悪く、家じゅうのネットがストップ。みんなのしごとが止まりました。",e:["再起動して、何事もなかった顔をしている。","やり直し（再起動）をして反省した。","ボーナスなし。ランプが弱々しく点滅している。","「ルーターのまわりにものを置かない」と回覧が回った。電波がよく届くようになった。"]},
+ kotatsu:{t:"こたつから出られない",b:"{n}に入った家族が、1時間以上出てこられなくなっています。",e:["きょうも家族をとりこにしている。","温度を一段下げた。","ボーナスなし。「わたしのせいじゃない」と主張している。","「こたつで寝ない」と回覧が回った。ぬくぬくしている。"]}
+};
+
+/* characters */
+function ava(key,mood,px,cls){
+ const c=(CATALOG[key]&&CATALOG[key].color)||"#ddd",s=(CATALOG[key]&&CATALOG[key].shape)||"sq",k="#3b3324",w='stroke="'+k+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+ let b;
+ if(s==="tall")b=`<rect x="20" y="5" width="60" height="90" rx="18" fill="${c}" ${w}/><path d="M28 30h44" ${w} opacity=".25"/>`;
+ else if(s==="wide")b=`<rect x="5" y="18" width="90" height="68" rx="20" fill="${c}" ${w}/>`;
+ else if(s==="round")b=`<circle cx="50" cy="52" r="43" fill="${c}" ${w}/>`;
+ else b=`<rect x="10" y="10" width="80" height="82" rx="24" fill="${c}" ${w}/>`;
+ const y=s==="tall"?48:52;
+ const dots=`<circle cx="39" cy="${y}" r="4" fill="${k}"/><circle cx="61" cy="${y}" r="4" fill="${k}"/>`;
+ const ch=`<circle cx="31" cy="${y+9}" r="5" fill="#FF8A9A" opacity=".5"/><circle cx="69" cy="${y+9}" r="5" fill="#FF8A9A" opacity=".5"/>`;
+ let f;
+ switch(mood){
+  case"proud":f=`<path d="M34 ${y+1}q5-7 10 0M56 ${y+1}q5-7 10 0" fill="none" ${w}/><path d="M40 ${y+9}q10 12 20 0z" fill="${k}" ${w}/>${ch}<path d="M84 13l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#F2B21B" stroke="${k}" stroke-width="1.5"/>`;break;
+  case"busy":f=`${dots}<path d="M41 ${y+13}q4-4 8 0t8 0" fill="none" ${w}/><path d="M80 21q6 9 0 14q-6-5 0-14z" fill="#7CC4FF" stroke="${k}" stroke-width="2"/>`;break;
+  case"sleepy":f=`<path d="M34 ${y}h10M56 ${y}h10" fill="none" ${w}/><circle cx="50" cy="${y+12}" r="3.5" fill="${k}"/><text x="72" y="26" font-size="16" font-weight="700" fill="${k}" font-family="sans-serif">z</text>`;break;
+  case"off":f=`<path d="M34 ${y-1}q5 6 10 0M56 ${y-1}q5 6 10 0" fill="none" ${w}/><path d="M45 ${y+11}q5 4 10 0" fill="none" ${w}/><text x="68" y="24" font-size="15" font-weight="700" fill="${k}" font-family="sans-serif">Zz</text>`;break;
+  case"sad":f=`${dots}<path d="M42 ${y+16}q8-8 16 0" fill="none" ${w}/><path d="M62 ${y+6}q3 5 0 8q-3-3 0-8z" fill="#7CC4FF" stroke="${k}" stroke-width="1.5"/>`;break;
+  case"sick":f=`<path d="M35 ${y-4}l8 8M43 ${y-4}l-8 8M57 ${y-4}l8 8M65 ${y-4}l-8 8" fill="none" ${w}/><path d="M44 ${y+14}q6-5 12 0" fill="none" ${w}/><rect x="56" y="${y-26}" width="22" height="9" rx="3" transform="rotate(-25 67 ${y-22})" fill="#FFFFFF" ${w}/>`;break;
+  case"clean":f=`<path d="M34 ${y+1}q5-7 10 0M56 ${y+1}q5-7 10 0" fill="none" ${w}/><path d="M42 ${y+10}q8 8 16 0" fill="none" ${w}/>${ch}<circle cx="82" cy="20" r="6" fill="#FFFFFF" ${w}/><circle cx="90" cy="34" r="4" fill="#FFFFFF" ${w}/>`;break;
+  default:f=`${dots}<path d="M42 ${y+10}q8 8 16 0" fill="none" ${w}/>${ch}`;
+ }
+ return `<svg class="ava ${cls||""}" viewBox="0 0 100 100" width="${px}" height="${px}" aria-hidden="true">${b}${f}</svg>`;
+}
+
+/* utils */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ds=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const uid=()=>Math.random().toString(36).slice(2,10);
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const jitter=seed=>.85+(hash(seed)%10000)/10000*.3;
+const today=new Date();today.setHours(12,0,0,0);
+const TODAY=ds(today);
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const daysBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const yen=n=>Math.round(n).toLocaleString("ja-JP")+"円";
+function fmtH(h,exact){if(h<=0)return"0時間";if(h<1)return"約"+Math.max(1,Math.round(h*60))+"分";const v=h<10?(Math.round(h*10)/10):Math.round(h);return(exact?"":"約")+v.toLocaleString("ja-JP")+"時間"}
+const unit=s=>s.replace(/(時間|分)$/,"<em>$1</em>");
+const WD=["日","月","火","水","木","金","土"];
+const rankOf=e=>{const y=today.getFullYear()-e.year;return y<=1?"主任":y<=3?"課長":y<=6?"部長":"本部長"};
+const yearsOf=e=>Math.max(0,today.getFullYear()-e.year);
+const nameOf=e=>CATALOG[e.key].name+"さん";
+function sayOf(e,bk){const c=CATALOG[e.key];if(c.say&&c.say[bk])return c.say[bk];const a=SAY[bk]||SAY.futsu;return a[hash(e.id+TODAY)%a.length]}
+
+/* state */
+let S;
+function sample(){
+ const y=today.getFullYear();
+ const mk=(key,year,usage)=>({id:uid(),no:0,key,year,usage:usage||"normal",room:CATALOG[key].room,status:"active",since:null});
+ const emps=[mk("fridge",y-7),mk("router",y-4),mk("aircon",y-5,"high"),mk("washer",y-8),mk("dishwasher",y-3),mk("robot",y-2),mk("rice",y-6),mk("microwave",y-9),mk("tv",y-7),mk("sofa",y-10),mk("vacuum",y-4,"low"),mk("fan",y-11)];
+ emps.forEach((e,i)=>e.no=i+1);
+ const by=k=>emps.find(e=>e.key===k);
+ const yd=ds(addDays(today,-1));
+ const care={};care[by("aircon").id+":filter"]=ds(addDays(today,-75));care[by("washer").id+":tub"]=ds(addDays(today,-26));care[by("dishwasher").id+":filter"]=TODAY;care[by("robot").id+":brush"]=ds(addDays(today,-3));care[by("rice").id+":lid"]=ds(addDays(today,-9));
+ return {v:2,sample:true,company:{name:"山田家",president:"山田",family:4,wage:1100},emps,
+  reports:[{id:uid(),emp:by("aircon").id,date:yd,kind:"extra"},{id:uid(),emp:by("washer").id,date:TODAY,kind:"extra"},{id:uid(),emp:by("fridge").id,date:TODAY,kind:"tattle",tk:"fridge_door"}],
+  incidents:[{id:uid(),tpl:"door",emp:by("fridge").id,date:TODAY,pick:null}],holidays:[],thanks:{},care};
+}
+function load(){
+ try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.v===2)return s}}catch(e){}
+ try{const o=localStorage.getItem(OLD);if(o){const s=JSON.parse(o);if(s&&s.v===1&&Array.isArray(s.emps)){s.v=2;s.care={};return s}}}catch(e){}
+ return sample();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+S=load();
+
+/* work engine */
+const isHoliday=date=>S.holidays.some(h=>date>=h.from&&date<=h.to);
+function usualDay(e,d){const c=CATALOG[e.key];if(c.alwaysOn)return 24;const sf=c.season?c.season[d.getMonth()]:1;return c.base*sf*(1+(c.pp||0)*(S.company.family-4))*USAGE[e.usage][1]}
+function dayHours(e,d){
+ const date=ds(d),c=CATALOG[e.key];
+ if(e.since&&date>=e.since&&e.status!=="active")return 0;
+ if(c.alwaysOn)return 24;
+ if(isHoliday(date))return 0;
+ const rs=S.reports.filter(r=>r.emp===e.id&&r.date===date);
+ if(rs.some(r=>r.kind==="off"))return 0;
+ return usualDay(e,d)*jitter(S.company.name+e.id+date)+rs.filter(r=>r.kind==="extra").length*(c.extra||1);
+}
+function monthOf(e){
+ const first=new Date(today.getFullYear(),today.getMonth(),1,12);const days=[];let sum=0,usual=0;
+ for(let d=first;ds(d)<=TODAY;d=addDays(d,1)){const h=dayHours(e,d);days.push(h);sum+=h;usual+=usualDay(e,d)}
+ return {sum,usual,days,ratio:usual>0?sum/usual:0};
+}
+function badgeOf(e,m){
+ const c=CATALOG[e.key];
+ if(e.status==="hospital")return["nyuin","修理中"];
+ if(e.status==="storage")return["yasumi","しまってある"];
+ if(c.alwaysOn)return["kaikin","毎日おしごと"];
+ if(c.seasonal&&c.season[today.getMonth()]===0)return["yasumi","季節おやすみ"];
+ if(isHoliday(TODAY))return["yukyu","旅行でおやすみ"];
+ if(m.ratio>=1.2)return["zangyo","がんばりすぎ"];
+ if(m.ratio<=.5)return["hima","ひま"];
+ return["futsu","いつもどおり"];
+}
+const active=()=>S.emps.filter(e=>e.status!=="retired");
+const stats=()=>active().map(e=>{const m=monthOf(e);return{e,m,b:badgeOf(e,m)}});
+
+/* care */
+function careItems(){
+ const out=[];
+ active().forEach(e=>{const c=CATALOG[e.key];if(e.status!=="active"||(c.seasonal&&c.season[today.getMonth()]===0))return;(c.care||[]).forEach(([k,l,iv])=>{const last=S.care[e.id+":"+k]||null;const since=last?daysBetween(last,TODAY):null;const ratio=since==null?.8:since/iv;out.push({e,k,l,iv,last,since,ratio})})});
+ return out.sort((a,b)=>b.ratio-a.ratio);
+}
+const careState=it=>it.since===0?["done","きょうやった"]:it.ratio>=1?["due","お手入れどき"]:it.ratio>=.75?["soon","そろそろ"]:["ok","すっきり"];
+
+/* views */
+let tab="home";
+function header(){$("#dayLabel").textContent=(today.getMonth()+1)+"月"+today.getDate()+"日（"+WD[today.getDay()]+"）のようす"}
+function sampleCard(){return S.sample?`<div class="sample"><span>いまは見本の家を表示しています。</span><button class="btn small primary" type="button" data-act="start">うちの家で始める</button></div>`:""}
+function viewHome(){
+ const list=stats().sort((a,b)=>b.m.sum-a.m.sum);
+ if(!list.length){$("#view").innerHTML=sampleCard()+`<section class="card"><h2>まだ家電がいません</h2><p class="note">右上の「＋ 家電をふやす」から、うちの家電を登録してください。</p></section>`;return}
+ const z=list.filter(x=>x.b[0]==="zangyo").sort((a,b)=>b.m.ratio-a.m.ratio)[0];
+ const star=z||list.filter(x=>!CATALOG[x.e.key].alwaysOn&&x.b[0]==="futsu")[hash(TODAY)%Math.max(1,list.filter(x=>!CATALOG[x.e.key].alwaysOn&&x.b[0]==="futsu").length)]||list[0];
+ const starLine=z?`今月はいつもの${Math.round(z.m.ratio*100)}%。${sayOf(z.e,"zangyo")}`:sayOf(star.e,star.b[0]);
+ const open=S.incidents.filter(i=>i.pick==null);
+ const due=careItems().filter(it=>careState(it)[0]==="due").length;
+ const total=list.reduce((s,x)=>s+x.m.sum,0);
+ const rows=list.map(({e,m,b})=>{const c=CATALOG[e.key];const[bk,bl]=b;const w=c.alwaysOn?83.3:Math.min(100,m.ratio/1.2*100);
+  return `<button class="who" type="button" data-emp="${e.id}">${ava(e.key,MOOD[bk],42)}<span class="l1"><span class="n">${esc(c.name)}</span><span class="r">${esc(c.role)}</span><span class="h">${fmtH(m.sum,c.alwaysOn)}</span></span><span class="l2"><span class="track ${bk}" style="--w:${w.toFixed(1)}%"><i></i><u></u></span><span class="tag t-${bk}">${bl}</span></span></button>`}).join("");
+ $("#view").innerHTML=`${sampleCard()}
+ <section class="card enter"><h2>✨ きょうの主役<small>タップでくわしく</small></h2>
+  <button class="today" type="button" data-emp="${star.e.id}">${ava(star.e.key,MOOD[star.b[0]],84,"bob")}<span class="txt"><span class="nm">${esc(nameOf(star.e))}<span class="tag t-${star.b[0]}">${star.b[1]}</span></span><span class="bubble">${esc(starLine)}</span></span></button>
+ </section>
+ ${open.map(i=>evCard(i)).join("")}
+ ${due?`<button class="sample" type="button" data-tab="care" style="width:100%;text-align:left;border-style:solid;border-color:var(--line);background:var(--surface)"><span>🧽 お手入れどきの家電が${due}台います</span><span style="flex:0;color:var(--accent-text)">見る ›</span></button>`:""}
+ <section class="card enter"><h2>📊 今月のはたらき<small>${today.getMonth()+1}月1日〜${today.getDate()}日</small></h2><p class="hint">みんなで${fmtH(total)}。線が「いつもの量」です。</p><div class="wl">${rows}</div></section>
+ <p class="note" style="padding:0 4px">時間は、家電の種類・季節・家族の人数からの目安です。真ん中の「きろくする」で、がんばった日やおやすみの日を直せます。</p>`;
+}
+function evCard(i){
+ const e=S.emps.find(x=>x.id===i.emp);const nm=e?nameOf(e):"前にいた家電";const key=e?e.key:"fridge";const t=INC[i.tpl];const done=i.pick!=null;
+ return `<section class="ev enter${done?" done":""}"><div class="head">${ava(key,done?PICKMOOD[i.pick]:"busy",54,done?"":"bob")}<div style="min-width:0"><div class="meta">${+i.date.slice(5,7)}月${+i.date.slice(8)}日のできごと</div><h3>${done?"":"⚡ "}${esc(t.t)}</h3></div></div><p>${esc(t.b.replace(/\{n\}/g,nm))}</p>
+ ${done?`<div class="after"><b>${OPTS[i.pick]}にしました</b>${esc(t.e[i.pick])}</div>`:`<p class="q">どうする？</p><div class="opts">${OPTS.map((o,k)=>`<button class="btn${k===3?" primary":""}" type="button" data-inc="${i.id}" data-pick="${k}">${o}</button>`).join("")}</div>`}</section>`;
+}
+function meisaiItems(){return active().filter(e=>CATALOG[e.key].chore).map(e=>({e,h:monthOf(e).sum*CATALOG[e.key].chore[1],label:CATALOG[e.key].chore[0]})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h)}
+function viewThanks(){
+ const items=meisaiItems(),total=items.reduce((s,x)=>s+x.h,0),wage=S.company.wage,thanked=S.thanks[TODAY.slice(0,7)];
+ const past=S.incidents.filter(i=>i.pick!=null).slice(-3).reverse();
+ $("#view").innerHTML=`${sampleCard()}
+ <section class="card enter"><h2>🧾 ${today.getMonth()+1}月の「代わりにやってくれた」<small>${today.getDate()}日まで</small></h2>
+  <div class="big"><small>家電のおかげで浮いた時間</small><div class="n">${unit(fmtH(total))}</div><span class="yen">${yen(total*wage)}分</span><small style="margin-top:6px">時給${wage.toLocaleString("ja-JP")}円で計算</small></div>
+  ${items.length?items.map((x,i)=>`<div class="mrow">${ava(x.e.key,i===0?"proud":"happy",38)}<div><b>${esc(nameOf(x.e))}</b><small>${esc(x.label)} ${fmtH(x.h)}</small></div><span class="v">${yen(x.h*wage)}</span></div>`).join(""):`<p class="note">洗濯機や食洗機など、家事を代わりにしてくれる家電がまだいません。</p>`}
+ </section>
+ ${thanked?`<div class="thanked">${ava(items[0]?items[0].e.key:"washer","proud",46)}<span>今月の「ありがとう」を伝えました。みんな、うれしそうです。</span></div>`:`<button class="btn primary block" type="button" data-act="thanks" style="min-height:54px;font-size:16px">💛 みんなに「ありがとう」を伝える</button>`}
+ <div class="parade" id="parade">${items.slice(0,6).map(x=>ava(x.e.key,thanked?"proud":"happy",40)).join("")}</div>
+ <button class="btn block" type="button" data-act="copyMeisai">家族に送る文章をコピー</button>
+ ${past.length?`<section class="card"><h2>📒 これまでのできごと</h2>${past.map(i=>{const e=S.emps.find(x=>x.id===i.emp);return `<div class="mrow">${ava(e?e.key:"fridge",PICKMOOD[i.pick],32)}<div><b>${esc(INC[i.tpl].t)}</b><small>${+i.date.slice(5,7)}月${+i.date.slice(8)}日・${OPTS[i.pick]}</small></div><span></span></div>`}).join("")}</section>`:""}
+ <p class="note" style="padding:0 4px">時間は目安です。手でやった場合にかかる時間から計算しています。時給は設定で変えられます。</p>`;
+}
+function viewCare(){
+ const items=careItems(),due=items.filter(it=>careState(it)[0]==="due").length;
+ const nyY=new Date(today.getFullYear(),11,31,12),left=daysBetween(TODAY,ds(nyY));
+ $("#view").innerHTML=`${sampleCard()}
+ <section class="card enter"><div class="count"><div><small style="color:var(--sub);font-size:12px">お手入れどき</small><div class="n">${due}<span style="font-size:14px">台</span></div></div><div style="text-align:right;font-size:12px;color:var(--sub)">${today.getMonth()===11?`大掃除まで<br><b style="font-size:20px;color:var(--ink)">あと${left}日</b>`:"お手入れすると<br>家電がよろこびます"}</div></div></section>
+ <section class="card enter"><h2>🧽 お手入れリスト<small>目安の間隔で表示</small></h2>
+  ${items.length?items.map(it=>{const[st,sl]=careState(it);return `<div class="crow">${ava(it.e.key,st==="due"?"sad":st==="done"?"clean":"happy",40)}<div><b>${esc(nameOf(it.e))}<span class="tag ${st==="due"?"t-zangyo":st==="soon"?"t-futsu":"t-kaikin"}">${sl}</span></b><small>${esc(it.l)}・${it.last?(it.since===0?"きょう":it.since+"日前"):"まだ記録なし"}（${it.iv}日ごと）</small></div>${st==="done"?`<span class="stampdone" aria-label="きょうやった">済</span>`:`<button class="btn small" type="button" data-care="${it.e.id}:${it.k}">やった</button>`}</div>`}).join(""):`<p class="note">お手入れが必要な家電はいません。</p>`}
+ </section>
+ <p class="note" style="padding:0 4px">間隔は一般的な目安です。取扱説明書の指示があれば、そちらを優先してください。</p>`;
+}
+function viewSettings(){
+ const c=S.company;
+ $("#view").innerHTML=`${sampleCard()}
+ <section class="card"><h2>🏠 うちのこと</h2>
+  <div class="two"><div class="field"><label for="sName">おうちの名前（〇〇家）</label><input id="sName" value="${esc(c.name)}"></div><div class="field"><label for="sPres">あなたの名前</label><input id="sPres" value="${esc(c.president)}"></div></div>
+  <div class="two"><div class="field"><label for="sFam">家族の人数</label><select id="sFam">${[1,2,3,4,5,6,7,8].map(n=>`<option${n===c.family?" selected":""}>${n}</option>`).join("")}</select></div><div class="field"><label for="sWage">家事の時給（円）</label><input id="sWage" type="number" inputmode="numeric" min="0" step="10" value="${c.wage}"></div></div>
+  <div class="stack"><button class="btn primary block" type="button" data-act="saveSet">保存する</button></div>
+ </section>
+ <section class="card"><h2>🧳 家族旅行<small>その間はみんなおやすみ</small></h2>
+  <div class="two"><div class="field"><label for="hFrom">出発の日</label><input id="hFrom" type="date" value="${TODAY}"></div><div class="field"><label for="hTo">帰る日</label><input id="hTo" type="date" value="${ds(addDays(today,2))}"></div></div>
+  <div class="stack"><button class="btn block" type="button" data-act="addHol">旅行を登録する</button></div>
+  ${S.holidays.length?`<p class="note" style="margin-top:8px">登録ずみ：${S.holidays.map(h=>`${h.from.slice(5).replace("-","/")}〜${h.to.slice(5).replace("-","/")}`).join("、")}</p>`:""}
+ </section>
+ <section class="card"><h2>💾 データ</h2><p class="note" style="margin-bottom:10px">記録はこのスマホのブラウザにだけ保存されます。機種変更のときは「書き出す」でコピーして、新しいスマホで読み込んでください。</p>
+  <div class="two"><button class="btn" type="button" data-act="export">書き出す</button><button class="btn" type="button" data-act="importShow">読み込む</button></div><div id="dataBox"></div>
+  <div class="stack"><button class="btn block" type="button" data-act="resetAsk" style="color:var(--hot)">記録をぜんぶ消す</button><div id="resetBox"></div></div>
+ </section>
+ <section class="ura"><span class="k">うらメニュー</span><p>じつは、このノートは「株式会社${esc(c.name)}」の社員名簿でもあります。家電は社員、ブレーカーは会長、そしてあなたが社長です。</p><button class="btn block" type="button" data-act="company">🏢 うちの会社をのぞく</button></section>`;
+}
+function render(){
+ header();
+ document.querySelectorAll("nav.bn button").forEach(b=>{b.removeAttribute("aria-current");if(b.dataset.tab===tab)b.setAttribute("aria-current","page");const d=b.querySelector(".dot");if(d)d.remove()});
+ const open=S.incidents.filter(i=>i.pick==null).length;
+ if(open){const ic=document.querySelector('nav.bn [data-tab="home"] .ic');const d=document.createElement("span");d.className="dot";d.textContent=open;ic.appendChild(d)}
+ const due=careItems().filter(it=>careState(it)[0]==="due").length;
+ if(due){const ic=document.querySelector('nav.bn [data-tab="care"] .ic');const d=document.createElement("span");d.className="dot";d.textContent=due;ic.appendChild(d)}
+ ({home:viewHome,thanks:viewThanks,care:viewCare,settings:viewSettings})[tab]();
+}
+
+/* sheets */
+function sheet(title,html){
+ $("#layer").innerHTML=`<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div><div class="sh"><h2>${esc(title)}</h2><button class="x" type="button" data-close="1" aria-label="閉じる"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}</div></div>`;
+ const f=$("#layer .x");if(f)f.focus();
+}
+const close=()=>{$("#layer").innerHTML=""};
+function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
+function confetti(){
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const cols=["#F2B21B","#FF8A9A","#7CC4FF","#8FDCCF","#C3B4F5","#FFB096"];
+ for(let i=0;i<40;i++){const s=document.createElement("span");s.className="confetti";s.style.left=Math.random()*100+"vw";s.style.background=cols[i%cols.length];s.style.setProperty("--dx",(Math.random()*160-80)+"px");s.style.setProperty("--r",(Math.random()*720-360)+"deg");s.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),2300)}
+}
+function recordSheet(empId){
+ if(!empId){
+  const list=active().filter(e=>e.status!=="storage");
+  sheet("きょうのきろく",list.length?`<p class="note" style="margin:-4px 0 12px">どの家電のことを残しますか？</p><div class="pick">${list.map(e=>{const[bk]=badgeOf(e,monthOf(e));return `<button type="button" data-rec="${e.id}">${ava(e.key,MOOD[bk],46)}${esc(CATALOG[e.key].name)}</button>`}).join("")}</div>`:`<p class="note">家電がまだいません。</p>`);
+  return;
+ }
+ const e=S.emps.find(x=>x.id===empId),c=CATALOG[e.key],[bk]=badgeOf(e,monthOf(e));
+ const todays=S.reports.filter(r=>r.emp===e.id&&r.date===TODAY);
+ sheet(nameOf(e)+"のきろく",`<div style="display:flex;gap:12px;align-items:center">${ava(e.key,MOOD[bk],60,"bob")}<div class="bubble">${todays.length?"きょうはもう「"+todays.map(r=>r.kind==="extra"?"がんばった":r.kind==="off"?"おやすみ":"ひとこと").join("・")+"」をもらってるよ":"きょうのぼく、どうだった？"}</div></div>
+ ${c.alwaysOn?"":`<p class="sub2">きょうのはたらき</p><div class="two"><button class="chip big2 good" type="button" data-rk="extra" data-e="${e.id}">💪 がんばった</button><button class="chip big2" type="button" data-rk="off" data-e="${e.id}">💤 おやすみ</button></div>`}
+ <p class="sub2">いいところ</p><div class="chips">${c.tattles.filter(t=>t.good).map(t=>`<button class="chip good" type="button" data-rk="tattle" data-tk="${t.k}" data-e="${e.id}">${esc(t.l)}</button>`).join("")}</div>
+ <p class="sub2">ちょっと困った</p><div class="chips">${c.tattles.filter(t=>!t.good).map(t=>`<button class="chip" type="button" data-rk="tattle" data-tk="${t.k}" data-e="${e.id}">${esc(t.l)}</button>`).join("")}</div>`);
+}
+function doRecord(eid,kind,tk){
+ const e=S.emps.find(x=>x.id===eid);
+ if(kind==="off")S.reports=S.reports.filter(r=>!(r.emp===eid&&r.date===TODAY&&r.kind==="extra"));
+ if(kind==="extra")S.reports=S.reports.filter(r=>!(r.emp===eid&&r.date===TODAY&&r.kind==="off"));
+ S.reports.push({id:uid(),emp:eid,date:TODAY,kind,tk});
+ let msg=kind==="extra"?nameOf(e)+"のがんばりを残しました":kind==="off"?"きょうはおやすみにしました":"残しました";
+ if(kind==="tattle"){const t=CATALOG[e.key].tattles.find(x=>x.k===tk);
+  if(t&&t.good)msg=nameOf(e)+"、てれています";
+  else if(t&&t.inc&&!S.incidents.some(i=>i.tpl===t.inc&&i.emp===eid&&i.date>=ds(addDays(today,-30)))){S.incidents.push({id:uid(),tpl:t.inc,emp:eid,date:TODAY,pick:null});msg="できごとが起きました。「きょう」で確認してね";tab="home"}}
+ save();close();render();toast(msg);
+}
+const yearOpts=sel=>{let o="";for(let y=today.getFullYear();y>=today.getFullYear()-25;y--)o+=`<option value="${y}"${y===sel?" selected":""}>${y}年</option>`;return o};
+function hireSheet(){
+ sheet("家電をふやす",`<div class="pick" id="hirePick">${Object.keys(CATALOG).map(k=>`<button type="button" data-hk="${k}" aria-pressed="false">${ava(k,"happy",42)}${esc(CATALOG[k].name)}</button>`).join("")}</div>
+ <div class="two"><div class="field" style="margin-top:12px"><label for="hYear">うちに来た年</label><select id="hYear">${yearOpts(today.getFullYear()-3)}</select></div><div class="field" style="margin-top:12px"><label for="hUse">よく使う？</label><select id="hUse">${Object.keys(USAGE).map(k=>`<option value="${k}"${k==="normal"?" selected":""}>${USAGE[k][0]}</option>`).join("")}</select></div></div>
+ <div class="field"><label for="hRoom">いる場所</label><select id="hRoom">${Object.keys(ROOMS).map(k=>`<option value="${k}">${ROOMS[k]}</option>`).join("")}</select></div>
+ <div class="stack"><button class="btn primary block" type="button" data-act="hireDo" id="hireDo" disabled>家電をえらんでください</button></div>`);
+}
+function idCard(e,mood){
+ const c=CATALOG[e.key];
+ return `<div class="idc"><div class="ih"><span>株式会社 ${esc(S.company.name)}</span><span>社員証 No.${String(e.no).padStart(4,"0")}</span></div><div class="ib">${ava(e.key,mood,76)}<dl><dt>名前</dt><dd><b>${esc(nameOf(e))}</b></dd><dt>肩書き</dt><dd>${esc(c.seasonal?c.role:DEPT[e.room]+" "+rankOf(e))}</dd><dt>しごと</dt><dd>${esc(c.role)}</dd><dt>入社</dt><dd>${e.year}年（勤続${yearsOf(e)}年）</dd></dl></div><span class="seal" aria-hidden="true">${esc(S.company.name.slice(0,2))}<br>家印</span></div>`;
+}
+function empSheet(id,fresh){
+ const e=S.emps.find(x=>x.id===id),c=CATALOG[e.key],m=monthOf(e),max=Math.max(1,...m.days),[bk,bl]=badgeOf(e,m);
+ sheet(fresh?"ようこそ！":nameOf(e),`${idCard(e,fresh?"proud":MOOD[bk])}
+ <div class="bubble" style="margin:12px 0 0 8px">${esc(fresh?"きょうから、よろしくね！":sayOf(e,bk))}</div>
+ <section class="card" style="margin-top:12px"><h2>今月のはたらき<span class="tag t-${bk}">${bl}</span></h2><div class="big" style="padding:0;text-align:left"><div class="n" style="font-size:30px">${unit(fmtH(m.sum,c.alwaysOn))}</div></div>
+ <div class="days" aria-label="今月の日ごとのはたらき">${m.days.map((h,i)=>`<i class="${h>usualDay(e,new Date(today.getFullYear(),today.getMonth(),i+1,12))*1.2?"x2":""}" style="height:${Math.max(2,h/max*100)}%" title="${i+1}日 ${fmtH(h)}"></i>`).join("")}</div><p class="note" style="margin-top:6px">日ごとの目安。赤い日はがんばりすぎた日。</p></section>
+ <div class="stack"><button class="btn primary block" type="button" data-rec="${e.id}">📝 きょうのきろくをする</button>
+ <div class="two"><button class="btn" type="button" data-act="hosp" data-e="${e.id}">${e.status==="hospital"?"🔧 修理から戻った":"🔧 故障・修理中"}</button><button class="btn" type="button" data-act="retireAsk" data-e="${e.id}">👋 買い替えた</button></div><div id="retireBox"></div></div>`);
+ if(fresh)confetti();
+}
+function companySheet(){
+ const by={};active().forEach(e=>{(by[e.room]=by[e.room]||[]).push(e)});
+ const retired=S.emps.filter(e=>e.status==="retired");
+ sheet("株式会社 "+S.company.name,`<div class="org"><div class="boss"><span style="font-size:24px" aria-hidden="true">⚡</span><div><small>会長</small><b>ブレーカー</b></div></div><div class="vline"></div><div class="boss" style="border-color:var(--accent)"><span style="font-size:24px" aria-hidden="true">👑</span><div><small>社長</small><b>${esc(S.company.president)}さん（あなた）</b></div></div><div class="vline"></div>
+ <div class="depts">${Object.keys(DEPT).filter(r=>by[r]).map(r=>`<div class="dept"><h4>${DEPT[r]}</h4><ul>${by[r].map(e=>`<li>${ava(e.key,"happy",22)}${esc(CATALOG[e.key].name)}<span style="color:var(--sub)">${esc(CATALOG[e.key].seasonal?"パート":rankOf(e))}</span></li>`).join("")}</ul></div>`).join("")}</div>
+ ${retired.length?`<p class="note" style="margin-top:12px">卒業した社員：${retired.map(e=>esc(CATALOG[e.key].name)+"（勤続"+yearsOf(e)+"年）").join("、")}</p>`:""}
+ <p class="note" style="margin-top:12px">肩書きは、うちに来てからの年数で決まります。1年まで主任、3年まで課長、6年まで部長、7年から本部長。</p></div>`);
+}
+function startSheet(){
+ const def={fridge:1,aircon:1,washer:1};
+ sheet("かでんノートをはじめる",`<div style="display:flex;gap:4px;justify-content:center">${["fridge","aircon","washer","tv","rice"].map(k=>ava(k,"proud",46,"bob")).join("")}</div>
+ <p style="margin:8px 0 0;text-align:center;font-weight:700">うちの家電の毎日を、のぞいてみよう</p>
+ <div class="two"><div class="field" style="margin-top:12px"><label for="oName">苗字</label><input id="oName" placeholder="例：山田" autocomplete="family-name"></div><div class="field" style="margin-top:12px"><label for="oFam">家族の人数</label><select id="oFam">${[1,2,3,4,5,6,7,8].map(n=>`<option${n===4?" selected":""}>${n}</option>`).join("")}</select></div></div>
+ <p class="sub2">うちにいる家電と、来た年</p>
+ <div class="onb">${Object.keys(CATALOG).map(k=>`<label>${ava(k,"happy",28)}<input type="checkbox" data-ok="${k}"${def[k]?" checked":""}><span class="nm">${esc(CATALOG[k].name)}</span><select id="oy_${k}" aria-label="${esc(CATALOG[k].name)}がうちに来た年">${yearOpts(today.getFullYear()-4)}</select></label>`).join("")}</div>
+ <div class="stack"><button class="btn primary block" type="button" data-act="startDo" style="min-height:52px">はじめる</button></div>`);
+}
+
+/* events */
+document.addEventListener("click",ev=>{
+ const t=ev.target.closest("button,[data-close]");if(!t)return;
+ if(t.dataset.close){if(t.classList.contains("scrim")&&ev.target!==t)return;close();return}
+ const d=t.dataset;
+ const a=t.querySelector&&t.querySelector(".ava");if(a){a.classList.remove("wig");void a.getBoundingClientRect();a.classList.add("wig")}
+ if(d.tab){tab=d.tab;close();render();window.scrollTo(0,0);return}
+ if(d.emp){empSheet(d.emp);return}
+ if(d.rec){recordSheet(d.rec);return}
+ if(d.rk){doRecord(d.e,d.rk,d.tk);return}
+ if(d.inc){const i=S.incidents.find(x=>x.id===d.inc);i.pick=+d.pick;save();render();toast(i.pick===2?"ボーナスなし…しょんぼり":"決めました");if(i.pick===0||i.pick===3)confetti();return}
+ if(d.care){S.care[d.care]=TODAY;const e=S.emps.find(x=>x.id===d.care.split(":")[0]);save();render();toast(nameOf(e)+"、すっきり！");return}
+ if(d.hk){document.querySelectorAll("#hirePick button").forEach(b=>b.setAttribute("aria-pressed",b===t?"true":"false"));$("#hRoom").value=CATALOG[d.hk].room;const h=$("#hireDo");h.disabled=false;h.dataset.k=d.hk;h.textContent=CATALOG[d.hk].name+"をむかえる";return}
+ switch(d.act){
+  case"record":recordSheet();break;
+  case"start":startSheet();break;
+  case"startDo":{const nm=($("#oName").value||"").trim();if(!nm){$("#oName").focus();toast("苗字を入れてください");return}
+   const keys=[...document.querySelectorAll("[data-ok]")].filter(x=>x.checked).map(x=>x.dataset.ok);
+   S={v:2,sample:false,company:{name:nm+"家",president:nm,family:+$("#oFam").value,wage:1100},emps:keys.map((k,i)=>({id:uid(),no:i+1,key:k,year:+$("#oy_"+k).value,usage:"normal",room:CATALOG[k].room,status:"active",since:null})),reports:[],incidents:[],holidays:[],thanks:{},care:{}};
+   save();close();tab="home";render();confetti();toast(nm+"家のかでんノート、はじまりました");break}
+  case"hireDo":{const k=t.dataset.k;if(!k)return;const e={id:uid(),no:S.emps.reduce((m,x)=>Math.max(m,x.no),0)+1,key:k,year:+$("#hYear").value,usage:$("#hUse").value,room:$("#hRoom").value,status:"active",since:null};S.emps.push(e);save();render();empSheet(e.id,true);break}
+  case"hosp":{const e=S.emps.find(x=>x.id===d.e);if(e.status==="hospital"){e.status="active";e.since=null;toast("おかえり！"+nameOf(e))}else{e.status="hospital";e.since=TODAY;toast("修理中にしました。おだいじに")}save();render();close();break}
+  case"retireAsk":$("#retireBox").innerHTML=`<div class="confirm">買い替えると、一覧からいなくなります（うらメニューの名簿に記録は残ります）。<div class="two"><button class="btn small" type="button" data-act="retireNo">やめる</button><button class="btn small primary" type="button" data-act="retireDo" data-e="${d.e}">おつかれさまでした</button></div></div>`;break;
+  case"retireNo":$("#retireBox").innerHTML="";break;
+  case"retireDo":{const e=S.emps.find(x=>x.id===d.e);e.status="retired";e.since=TODAY;save();close();render();confetti();toast(nameOf(e)+"、"+yearsOf(e)+"年間ありがとう");break}
+  case"thanks":S.thanks[TODAY.slice(0,7)]=true;save();render();confetti();document.querySelectorAll("#parade .ava").forEach((x,i)=>setTimeout(()=>x.classList.add("hop"),i*90));toast("みんな、うれしそう！");break;
+  case"copyMeisai":{const items=meisaiItems(),tot=items.reduce((s,x)=>s+x.h,0);
+   copy(`【かでんノート】${S.company.name}の${today.getMonth()+1}月（${today.getDate()}日まで）\n家電が代わりにやってくれた家事：${fmtH(tot)}\n時給${S.company.wage}円で${yen(tot*S.company.wage)}分！\n`+items.map(x=>`・${CATALOG[x.e.key].name}：${x.label} ${fmtH(x.h)}`).join("\n"));break}
+  case"company":companySheet();break;
+  case"saveSet":{S.company.name=($("#sName").value||"").trim()||S.company.name;S.company.president=($("#sPres").value||"").trim()||S.company.president;S.company.family=+$("#sFam").value;const w=+$("#sWage").value;if(w>=0)S.company.wage=w;save();render();toast("保存しました");break}
+  case"addHol":{const f=$("#hFrom").value,to=$("#hTo").value;if(!f||!to||to<f){toast("日付を確かめてください");return}S.holidays.push({id:uid(),from:f,to});save();render();toast("旅行中は、みんなおやすみです");break}
+  case"export":$("#dataBox").innerHTML=`<div class="field" style="margin-top:12px"><label for="exp">この文字をコピーして保管してください</label><textarea id="exp" readonly>${esc(JSON.stringify(S))}</textarea></div><div class="stack"><button class="btn block" type="button" data-act="copyExp">コピーする</button></div>`;break;
+  case"copyExp":copy($("#exp").value,$("#exp"));break;
+  case"importShow":$("#dataBox").innerHTML=`<div class="field" style="margin-top:12px"><label for="imp">書き出した文字を貼り付けてください</label><textarea id="imp"></textarea></div><div class="stack"><button class="btn primary block" type="button" data-act="importDo">読み込む</button></div>`;break;
+  case"importDo":{try{const s=JSON.parse($("#imp").value);if(!s||!Array.isArray(s.emps))throw 0;s.v=2;s.care=s.care||{};S=s;save();render();toast("読み込みました")}catch(e){toast("読み込めませんでした。全部コピーされているか確かめてください")}break}
+  case"resetAsk":$("#resetBox").innerHTML=`<div class="confirm">家電・きろく・できごとがすべて消えて、見本の家に戻ります。元に戻せません。<div class="two"><button class="btn small" type="button" data-act="resetNo">やめる</button><button class="btn small" type="button" data-act="resetDo" style="background:var(--hot);border-color:var(--hot);color:#fff">ぜんぶ消す</button></div></div>`;break;
+  case"resetNo":$("#resetBox").innerHTML="";break;
+  case"resetDo":try{localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch(e){}S=sample();tab="home";render();toast("消しました");break;
+ }
+});
+function copy(txt,el){
+ const fb=()=>{if(el){el.focus();el.select()}toast("コピーできませんでした。長押しで選んでコピーしてください")};
+ try{navigator.clipboard.writeText(txt).then(()=>toast("コピーしました"),fb)}catch(e){fb()}
+}
+$("#hireBtn").addEventListener("click",hireSheet);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#layer").innerHTML)close()});
+render();
+})();
+</script>

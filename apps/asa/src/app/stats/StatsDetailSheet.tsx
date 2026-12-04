@@ -1,5 +1,6 @@
 "use client";
 
+import { ChildName } from "@note/core/components/ChildName";
 import Link from "next/link";
 import { useState } from "react";
 import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
@@ -30,6 +31,7 @@ interface StatsDetailSheetProps {
   emailMap: Map<string, string | null>;
   // 子どものid→名前。子どもが複数いるときだけ渡す(渡さない/空なら子ども名は出さない)。
   childNames?: Map<string, string>;
+  childAvatars?: Map<string, string>;
   onClose: () => void;
 }
 
@@ -42,6 +44,7 @@ export function StatsDetailSheet({
   authLoading,
   emailMap,
   childNames,
+  childAvatars,
   onClose,
 }: StatsDetailSheetProps) {
   const [unit, setUnit] = useState<PeriodUnit>("day");
@@ -155,8 +158,8 @@ export function StatsDetailSheet({
                           </span>
                         )}
                         {record.childId && childNames?.has(record.childId) && (
-                          <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[11px] font-bold text-[var(--sub)]">
-                            {childNames.get(record.childId)}
+                          <span className="rounded-full bg-[var(--surface-2)] py-0.5 pl-1 pr-2 text-[11px] font-bold text-[var(--sub)]">
+                            <ChildName name={childNames.get(record.childId)!} url={childAvatars?.get(record.childId)} size={16} />
                           </span>
                         )}
                         {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}

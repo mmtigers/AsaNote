@@ -22,6 +22,7 @@
 | `ci-oya.yml` | おやノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ + おやノート固有の E2E・DB の権限(RLS)のテスト・型ずれの検査 |
 | `ci-sakuhin.yml` | さくひんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ + さくひんノート固有の E2E・DB の権限(RLS)のテスト・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
 | `ci-yume.yml` | ゆめノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ + ゆめノート固有の E2E・DB の権限(RLS)のテスト・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/yume` でも `npm run db:types`) |
+| `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ + かでんノート固有の E2E。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行 |
 | `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
@@ -32,7 +33,7 @@
 | `db-deploy-yume.yml` | ゆめノート → 本番DB(あさノート・よるノートと同じDB) | `apps/yume/supabase/schema.sql` の変更で自動適用。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。適用前に `apps/yume/scripts/check-schema-safety.mjs`(yume_* 以外に触れないこと。例外は `group_members` の上のトリガー `yume_transfer_items_on_group_leave` 1つ)を通す。`db-deploy.yml`・`db-deploy-yoru.yml`・`db-deploy-sakuhin.yml` と同じ concurrency group |
 | `db-deploy-yoru.yml` | よるノート → 本番DB | `apps/yoru/supabase/schema.sql` の変更で自動適用。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。適用前に `check-schema-safety` を通す |
 
-**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy*.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
+**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-kaden.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy*.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
 
 `check-release-notes.mjs` はルートの `scripts/` に1つだけ置き、各アプリの CI が `working-directory` をアプリにして実行する(あさノート・よるノートで共通。テストは `apps/asa/src/lib/releaseNotesCheck.test.ts`)。アプリ単位で動く(変更ファイルはアプリ相対、lock の version はルートの
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
@@ -59,6 +60,7 @@
 | おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
 | さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
+| かでんノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
 
 - 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。さくひんノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
 

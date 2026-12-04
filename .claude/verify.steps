@@ -29,3 +29,8 @@ yume-typegen | apps/yume | npx next typegen
 yume-typecheck | apps/yume | npx tsc --noEmit
 yume-test | apps/yume | npm run test:coverage
 yume-build | apps/yume | npm run build
+kaden-lint | apps/kaden | npm run lint
+kaden-typegen | apps/kaden | npx next typegen
+kaden-typecheck | apps/kaden | npx tsc --noEmit
+kaden-test | apps/kaden | npm run test:coverage
+kaden-build | apps/kaden | npm run build

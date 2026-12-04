@@ -15,6 +15,7 @@ import { describeErrorForUser } from "@note/core/errors";
 import { RECORD_FLOW_RESET_EVENT } from "@/lib/recordFlowReset";
 import { clearDraft, loadDraft, saveDraft } from "./_home/draftStorage";
 import { emptyForm, formFromRecord, formToInput, type FormState, type Step } from "./_home/formState";
+import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
 
@@ -50,6 +51,8 @@ export default function RecordPage() {
   const selectedChildId = useSelectedChildId();
   const childId = resolveEffectiveChildId(children, selectedChildId);
   const childList = useMemo(() => children ?? [], [children]);
+  const avatarUrls = useChildAvatarUrls(childList);
+  const selectedChild = form ? childList.find((c) => c.id === form.childId) : undefined;
 
   const monthKey = viewMonth ? `${viewMonth.year}-${String(viewMonth.month).padStart(2, "0")}` : "";
   const statusByDate = useRecordStatusForMonth(monthKey, childId);
@@ -202,7 +205,8 @@ export default function RecordPage() {
         onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
         history={history ?? []}
         yesterday={yesterday ?? null}
-        childName={childList.length >= 2 ? (childList.find((c) => c.id === form.childId)?.name ?? null) : null}
+        childName={selectedChild?.name ?? null}
+        childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
         saving={saving}
         error={error}
         onSave={onSave}

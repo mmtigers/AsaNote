@@ -13,6 +13,7 @@ import {
   isRoughOutcome,
   type TagField,
 } from "@/constants/choices";
+import { ChildName } from "@note/core/components/ChildName";
 import { formatDateLabel } from "@note/core/date";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
@@ -33,6 +34,7 @@ interface RecordFormViewProps {
   /** 前日の記録。あれば「昨日と同じにする」を出す。 */
   yesterday: LocalRecord | null;
   childName: string | null;
+  childAvatarUrl?: string | null;
   saving: boolean;
   error: string | null;
   onSave: () => void;
@@ -61,6 +63,7 @@ export function RecordFormView({
   history,
   yesterday,
   childName,
+  childAvatarUrl,
   saving,
   error,
   onSave,
@@ -133,7 +136,7 @@ export function RecordFormView({
         </button>
         <h1 className="text-center text-base font-bold">
           {formatDateLabel(form.recordDate)}のきろく
-          {childName && <span className="ml-1.5 text-xs font-normal text-[var(--sub)]">{childName}</span>}
+          {childName && <ChildName className="ml-1.5 text-xs font-normal text-[var(--sub)]" name={childName} url={childAvatarUrl} size={16} />}
         </h1>
         <span className="w-12" aria-hidden />
       </header>

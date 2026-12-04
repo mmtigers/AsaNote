@@ -1,7 +1,9 @@
 "use client";
 
 import { UNASSIGNED_FILTER } from "../childFilter";
+import { useChildAvatarUrls } from "../db/childAvatars";
 import type { Child } from "../types/group";
+import { ChildName } from "./ChildName";
 
 interface ChildSwitcherProps {
   childList: Child[];
@@ -18,6 +20,7 @@ interface ChildSwitcherProps {
 // 子どもが2人以上いる家庭でのみ意味を持つ切り替えUI。呼び出し側で
 // childList.length <= 1 の間はレンダリングしないこと。
 export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = false, allowUnassigned = false }: ChildSwitcherProps) {
+  const avatarUrls = useChildAvatarUrls(childList);
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1">
       {allowAll && (
@@ -44,7 +47,7 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
-          {child.name}
+          <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={20} />
         </button>
       ))}
       {allowUnassigned && (
