@@ -1,8 +1,8 @@
 name: CI (yumenote)
 
 # ゆめノート(apps/yume)の CI。共通のジョブ(依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査)は
-# _app-ci.yml にあり、ここにはゆめノート固有のもの(E2E)だけを置く。
-# DB の権限のテスト・型ずれの検査は、DB(yume_* 表)を作るとき(docs/SPEC.md §13 の 4)に、さくひんノートと同じ形で足す。
+# _app-ci.yml にあり、ここにはゆめノート固有のもの(E2E・DB の権限のテスト・型ずれの検査)だけを置く。
+# DB のジョブは、さくひんノート(ci-sakuhin.yml)と同じ形。
 
 on:
   # main への push では走らせない(マージ前の PR の CI で済ませる。#225)。
@@ -83,3 +83,43 @@ jobs:
             apps/yume/playwright-report/
             apps/yume/test-results/
           retention-days: 7
+
+  db-test:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    name: DB permission tests (RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: apps/yume
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: RLS tests
+        env:
+          DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: bash scripts/test-db.sh
+
+  db-types-check:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-types-check.yml
+    with:
+      # 素のPostgresへ、auth・storage のスタブ → 共通表の正 → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
+      sql-files: apps/yume/supabase/ci/supabase-stub.sql supabase/schema.sql apps/yume/supabase/schema.sql apps/yume/supabase/schema.sql
+      types-file: apps/yume/src/lib/db/database.types.ts
+      app: apps/yume
+      schema-file: apps/yume/supabase/schema.sql
