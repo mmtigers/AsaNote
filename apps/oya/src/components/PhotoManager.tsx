@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { deletePhoto, fetchFamilyPhotos, setPhotoActive, uploadPhoto, type Photo } from "@/lib/db/photos";
 import { describeServerError } from "@/lib/errors";
 import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";

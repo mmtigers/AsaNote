@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
-import { ChildName } from "@note/core/components/ChildName";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { LiaisonMemoTabs, type LiaisonMemoTab } from "@note/core/components/LiaisonMemoTabs";
-import { LiaisonSection } from "@note/core/components/LiaisonSection";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
-import { SkeletonList } from "@note/core/components/Skeleton";
-import { describeErrorForUser } from "@note/core/errors";
+import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
+import { ChildName } from "@note/core/family/components/ChildName";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { LiaisonMemoTabs, type LiaisonMemoTab } from "@note/core/childRecord/components/LiaisonMemoTabs";
+import { LiaisonSection } from "@note/core/childRecord/components/LiaisonSection";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { SkeletonList } from "@note/core/platform/components/Skeleton";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { useNotificationSettings } from "@/app/settings/notifications/useNotificationSettings";
@@ -20,7 +20,7 @@ import {
   requestLiaisonDraft,
   saveMemoEdits,
   unmarkMemoSent,
-} from "@note/core/db/liaisonMemos";
+} from "@note/core/childRecord/db/liaisonMemos";
 import {
   CONTACT_TEXT_MAX,
   INSTRUCTION_MAX,
@@ -35,7 +35,7 @@ import {
   upcomingDueDate,
   type LiaisonMemo,
   type LiaisonSettings,
-} from "@note/core/liaisonMemo";
+} from "@note/core/childRecord/liaisonMemo";
 
 // 連絡メモ(docs/liaison-memo.md §7)。療育先などへ毎週送るメモの下書きを、読んで直し、手で書き写す(またはコピーする)画面。
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";

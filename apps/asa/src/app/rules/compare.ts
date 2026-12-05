@@ -1,7 +1,7 @@
 // 「試したこと」の前後比較。画面から切り離した純関数として置き、テストで固定する。
 // 期間の切り方は、よるノート(apps/yoru/src/app/rules/compare.ts)と同じ。見る値だけが違う
 // (あさノートは行き渋り率と起床の時間帯、よるノートは荒れた割合と消灯の時間帯)。
-import { addDays } from "@note/core/date";
+import { addDays } from "@note/core/platform/date";
 import { WAKE_SLOTS, wakeSlotOfTimeValue } from "@/lib/wakeTime";
 import type { AggregatableRecord } from "@/app/stats/aggregate";
 

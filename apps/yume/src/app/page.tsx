@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/components/Skeleton";
-import { ReleaseNotice } from "@note/core/components/ReleaseNotice";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
 import { DreamSky } from "@/components/DreamSky";

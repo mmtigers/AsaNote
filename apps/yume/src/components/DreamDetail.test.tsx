@@ -7,7 +7,7 @@ vi.mock("@/lib/db/dreams", async (importOriginal) => ({
   deleteDream: mocks.remove,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { DreamDetail } from "./DreamDetail";
 import { loadDreamDraft, saveDreamDraft } from "@/lib/dreamDraft";

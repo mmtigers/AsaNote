@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getChildren: vi.fn(), from: vi.fn(), saveCore: vi.fn() }));
-vi.mock("@note/core/db/children", () => ({ getChildren: mocks.getChildren, MAX_NICKNAME_LENGTH: 30 }));
-vi.mock("@note/core/db/childProfile", () => ({ saveChildProfile: mocks.saveCore }));
-vi.mock("@note/core/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
+vi.mock("@note/core/family/db/children", () => ({ getChildren: mocks.getChildren, MAX_NICKNAME_LENGTH: 30 }));
+vi.mock("@note/core/family/db/childProfile", () => ({ saveChildProfile: mocks.saveCore }));
+vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
 
 import { defaultMuseumName, displayNameOf, getChildProfiles, museumNameOf, saveChildProfile, validateChildProfile } from "./childProfiles";
 

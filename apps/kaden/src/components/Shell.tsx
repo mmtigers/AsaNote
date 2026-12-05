@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BottomNav, type BottomNavItem } from "@note/core/components/BottomNav";
+import { BottomNav, type BottomNavItem } from "@note/core/platform/components/BottomNav";
 import { dayLabel, noon } from "@/lib/dates";
 import { useKadenState } from "@/lib/store";
 import type { KadenState } from "@/lib/state";

@@ -1,6 +1,6 @@
 "use client";
 
-import { LoginView } from "@note/core/components/LoginView";
+import { LoginView } from "@note/core/platform/components/LoginView";
 import { otpCooldown } from "@/lib/otpCooldown";
 
 // 画面は @note/core(あさノート・よるノートと同じログイン)。補足の文言だけ、さくひんノートに合わせる。

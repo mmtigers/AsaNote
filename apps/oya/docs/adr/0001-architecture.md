@@ -47,7 +47,7 @@
   トランザクションで行う(あさノートの `create_group()` / `redeem_group_invite()` と同じ方式)。
 - `security definer` の関数は `set search_path = public` を必ず付け、関数の中で `auth.uid()` と役割を確かめる。
 - **記録はオンラインで保存する**(要件 §4.2)。あさノート・よるノートの Dexie(端末内DB)+ 後送りの同期は使わない。
-  入力途中の内容は localStorage の下書き(`@note/core/localStorageStore`)に保持し、保存に失敗しても失われないようにする。
+  入力途中の内容は localStorage の下書き(`@note/core/platform/localStorageStore`)に保持し、保存に失敗しても失われないようにする。
   これにより「保存成功を確認してから完了」が単純な形で実現でき、他の人の記録が端末に溜まることもない。
 
 #### データモデルの骨子(詳細はタスク3で決める)
@@ -113,7 +113,7 @@ RLS の方針:
 | プロジェクト | 新規(プロジェクト名の候補は `oya-note`) |
 | Root Directory | `apps/oya`(「ルート外のファイルを含める」を有効のまま。core を使うため) |
 | つなぐリポジトリ | `mmtigers/AsaNote`(このリポジトリ) |
-| 環境変数 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` に、**おやノートのプロジェクトの値**を入れる(Production と Preview)。変数名は core のクライアント(`packages/core/src/supabase/client.ts`)が読む名前のまま。VAPID は使わない(通知は対象外) |
+| 環境変数 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` に、**おやノートのプロジェクトの値**を入れる(Production と Preview)。変数名は core のクライアント(`packages/core/src/platform/supabase/client.ts`)が読む名前のまま。VAPID は使わない(通知は対象外) |
 | 本番URL | 作成時に決め、**公開後は変えない**(変えると端末に追加したアプリが別サイト扱いになる。MONOREPO.md) |
 
 - Supabase の Authentication → URL Configuration の Site URL は、おやノートの本番URLにする(専用プロジェクトなので、

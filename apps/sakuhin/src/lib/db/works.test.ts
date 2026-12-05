@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
   getUser: vi.fn(),
 }));
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     auth: { getUser: mocks.getUser },
     storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },

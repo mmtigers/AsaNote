@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // グループ作成・招待コード参加などログインが前提のE2Eは別Issueで検討する。
 //
 // 本番ビルド(next start)に対して動かす(#361。ほかのアプリと同じ)。dev サーバーだと CSP が本番と違い
-// (dev だけ 'unsafe-eval' を許可する。packages/core/src/csp.ts)、本番だけで起きる違反を見逃すため。
+// (dev だけ 'unsafe-eval' を許可する。packages/core/src/platform/csp.ts)、本番だけで起きる違反を見逃すため。
 // 先にビルドしておく。NEXT_PUBLIC_* と CSP はビルド時に埋め込まれるので、ダミー値はビルドに渡す:
 //   NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key npm run build
 const PORT = 3000;

@@ -7,7 +7,7 @@ const { insertMock, fromMock, getUserMock } = vi.hoisted(() => {
   return { insertMock, fromMock, getUserMock };
 });
 
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({ from: fromMock, auth: { getUser: getUserMock } }),
 }));
 
@@ -19,7 +19,7 @@ beforeEach(() => {
   getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
 });
 
-// 読み書きの手順は @note/core/board のテストで固定している。ここではあさノートのテーブルを使うことだけを確かめる。
+// 読み書きの手順は @note/core/childRecord/board のテストで固定している。ここではあさノートのテーブルを使うことだけを確かめる。
 describe("boardApi(あさノート)", () => {
   it("試したことは morning_rules、検討事項は morning_concerns に保存する", async () => {
     await boardApi.createRule({ title: "前の晩に持ち物をそろえる", startedOn: "2026-11-01", childId: null });

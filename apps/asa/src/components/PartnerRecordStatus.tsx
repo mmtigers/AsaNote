@@ -1,9 +1,9 @@
 "use client";
 
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { useGroupMembers } from "@note/core/db/groups";
+import { useGroupMembers } from "@note/core/family/db/groups";
 import { useHasTodayPartnerRecord } from "@/lib/db/queries";
-import { toDateInputValue } from "@note/core/date";
+import { toDateInputValue } from "@note/core/platform/date";
 
 interface PartnerRecordStatusProps {
   childId: string | null;

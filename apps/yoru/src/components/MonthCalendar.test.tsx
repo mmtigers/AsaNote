@@ -6,7 +6,7 @@ import { MonthCalendar } from "./MonthCalendar";
 
 afterEach(cleanup);
 
-// 実体は @note/core/components/MonthCalendar(テストはそちら)。ここでは、このアプリの結果と色が渡されていることだけを確かめる(#357)。
+// 実体は @note/core/platform/components/MonthCalendar(テストはそちら)。ここでは、このアプリの結果と色が渡されていることだけを確かめる(#357)。
 describe("MonthCalendar(このアプリの結果と色)", () => {
   it("結果ごとに、このアプリの OUTCOME_SOFT_STYLES(セル)と OUTCOME_COLOR_STYLES(ドット)が付く", () => {
     const outcomes: Outcome[] = ["calm", "rough", "storm"];

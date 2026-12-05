@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { Skeleton } from "@note/core/components/Skeleton";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";

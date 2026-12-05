@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   del: vi.fn(),
   order: [] as string[],
 }));
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     auth: { getUser: mocks.getUser },
     storage: {

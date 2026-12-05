@@ -9,7 +9,7 @@ const { unsubscribeMock, eqMock, fromMock, maybeSingleMock } = vi.hoisted(() => 
 });
 
 vi.mock("@/lib/push", () => ({ unsubscribeCurrentDevice: unsubscribeMock }));
-vi.mock("@note/core/supabase/client", () => ({ getSupabaseClient: () => ({ from: fromMock }) }));
+vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: fromMock }) }));
 
 import { fetchNotificationSettings, removeThisDevicePushSubscription } from "./notificationSettings";
 

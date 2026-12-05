@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsMenu } from "@note/core/components/SettingsMenu";
+import { SettingsMenu } from "@note/core/platform/components/SettingsMenu";
 
 // 設定の入口。カテゴリをカードで並べる(表示は core の SettingsMenu。あさノート・よるノートと同じ形)。
 const items = [

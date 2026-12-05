@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { ChildProfilesSection } from "@/components/ChildProfilesSection";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 

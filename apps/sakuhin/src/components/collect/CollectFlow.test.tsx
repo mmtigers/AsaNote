@@ -29,7 +29,7 @@ vi.mock("@/lib/db/works", async (importOriginal) => ({
   saveWork: mocks.saveWork,
 }));
 vi.mock("@/components/collect/CornerCropper", () => ({ CornerCropper: () => <div>四隅合わせ</div> }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-11-28" }));
 
 import { CollectFlow } from "./CollectFlow";

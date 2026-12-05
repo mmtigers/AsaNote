@@ -1,6 +1,6 @@
 "use client";
 
-import { ReleaseNotice as ReleaseNoticeView } from "@note/core/components/ReleaseNotice";
+import { ReleaseNotice as ReleaseNoticeView } from "@note/core/platform/components/ReleaseNotice";
 import { releases } from "@/data/releases";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
 

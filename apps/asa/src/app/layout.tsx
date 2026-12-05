@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { ClientErrorReporter } from "@note/core/components/ClientErrorReporter";
+import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { releases } from "@/data/releases";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { BottomNav } from "@/components/BottomNav";

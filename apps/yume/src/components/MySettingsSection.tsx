@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { runAction } from "@note/core/group/runAction";
+import { runAction } from "@note/core/family/group/runAction";
 import { MAX_DISPLAY_NAME_LENGTH, birthYearOptions, saveMyUserSettings, type UserSettings } from "@/lib/db/userSettings";
 
 // 「自分の情報」の区画(SPEC §6・§9.2)。呼び名と生まれ年。どちらも任意で、書けるのは本人だけ。

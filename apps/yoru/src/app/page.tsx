@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Skeleton } from "@note/core/components/Skeleton";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/date";
+import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { resolveEffectiveChildId, useChildren } from "@/lib/db/children";
 import { localDb } from "@/lib/db/localDb";
 import { discardUnsavedPhotos } from "@/lib/db/photos";
@@ -11,11 +11,11 @@ import { useOwnRecordForDate, useOwnRecordsForHistory, useRecordStatusForMonth }
 import { findLatestOwnRecordForDate, saveRecord } from "@/lib/db/records";
 import { setSelectedChildId, useSelectedChildId } from "@/lib/db/selectedChild";
 import { track } from "@/lib/analytics";
-import { describeErrorForUser } from "@note/core/errors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { RECORD_FLOW_RESET_EVENT } from "@/lib/recordFlowReset";
 import { clearDraft, loadDraft, saveDraft } from "./_home/draftStorage";
 import { emptyForm, formFromRecord, formToInput, type FormState, type Step } from "./_home/formState";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
 

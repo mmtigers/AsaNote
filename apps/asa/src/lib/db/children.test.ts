@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Child } from "@note/core/types/group";
+import type { Child } from "@note/core/family/types/group";
 
-vi.mock("@note/core/db/children", async (orig) => ({ ...(await orig<object>()), useChildren: () => null }));
+vi.mock("@note/core/family/db/children", async (orig) => ({ ...(await orig<object>()), useChildren: () => null }));
 vi.mock("./selectedChild", () => ({ useSelectedChildId: () => null }));
 
 import { resolveEffectiveChildId } from "./children";

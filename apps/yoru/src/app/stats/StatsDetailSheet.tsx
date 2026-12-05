@@ -1,14 +1,14 @@
 "use client";
 
-import { ChildName } from "@note/core/components/ChildName";
+import { ChildName } from "@note/core/family/components/ChildName";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
-import { canEditRecord, isOwnRecord } from "@note/core/ownership";
+import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
+import { canEditRecord, isOwnRecord } from "@note/core/childRecord/ownership";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
-import { formatDateShort } from "@note/core/date";
-import { computeDetailStats, groupRecordsByPeriod, type PeriodUnit } from "@note/core/stats/detail";
+import { formatDateShort } from "@note/core/platform/date";
+import { computeDetailStats, groupRecordsByPeriod, type PeriodUnit } from "@note/core/childRecord/stats/detail";
 
 const OUTCOME_BADGE_STYLES = {
   accent: "bg-[var(--accent-soft)] text-[var(--accent)]",

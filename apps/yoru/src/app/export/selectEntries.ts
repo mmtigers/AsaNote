@@ -1,9 +1,9 @@
 import { milestoneDisplay } from "@/lib/timeBands";
 import { DINNER_OPTIONS, EFFECT_OPTIONS, MILESTONES, OUTCOME_OPTIONS } from "@/constants/choices";
-import { parseDateInputValue, WEEKDAYS } from "@note/core/date";
+import { parseDateInputValue, WEEKDAYS } from "@note/core/platform/date";
 import type { LocalRecord } from "@/lib/db/localDb";
-import { matchesChildFilter } from "@note/core/childFilter";
-import { isOwnRecord } from "@note/core/ownership";
+import { matchesChildFilter } from "@note/core/childRecord/childFilter";
+import { isOwnRecord } from "@note/core/childRecord/ownership";
 
 interface SelectEntriesOptions {
   startDate: string;

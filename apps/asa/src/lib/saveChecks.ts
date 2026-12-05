@@ -2,8 +2,8 @@
 // ただし次の2つは後から気づきにくく、傾向画面の集計を静かにゆがめるので、保存の直前に1度だけ知らせる。
 //  - 登校のない日(日曜・祝日)の記録: 「スムーズ」として数えられ、スムーズ率を押し上げる。
 //  - 起床時刻・出発時刻の未入力: 起床時刻別の集計から外れる。
-import { formatDateLabel, parseDateInputValue } from "@note/core/date";
-import { getHolidayName } from "@note/core/holidays";
+import { formatDateLabel, parseDateInputValue } from "@note/core/platform/date";
+import { getHolidayName } from "@note/core/platform/holidays";
 import type { Outcome } from "@/constants/choices";
 
 interface SaveCheckInput {

@@ -1,5 +1,5 @@
 import { MILESTONES, type BandId, type BandMilestone, type BandMilestoneKey, type MilestoneKey } from "@/constants/choices";
-import { parseTimeToMinutes } from "@note/core/date";
+import { parseTimeToMinutes } from "@note/core/platform/date";
 
 type BandDef = BandMilestone["bands"][number];
 

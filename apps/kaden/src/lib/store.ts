@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { createLocalStorageStore } from "@note/core/localStorageStore";
+import { createLocalStorageStore } from "@note/core/platform/localStorageStore";
 import { APP_ID } from "./appConfig";
 import { noon } from "./dates";
 import { parseState, sampleState, type KadenState } from "./state";

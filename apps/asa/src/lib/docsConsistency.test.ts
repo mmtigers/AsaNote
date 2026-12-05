@@ -267,9 +267,9 @@ describe("日付と「今日」の基準の文書(#369)", () => {
       "apps/oya/src/lib/jst.ts",
       "apps/kaden/src/lib/dates.ts",
       "supabase/functions/_shared/pushCommon.ts",
-      "packages/core/src/date.ts",
+      "packages/core/src/platform/date.ts",
     ]) {
-      expect(doc, f).toContain(f.replace("packages/core/src/date.ts", "@note/core/date"));
+      expect(doc, f).toContain(f.replace("packages/core/src/platform/date.ts", "@note/core/platform/date"));
       expect(existsSync(resolve(ROOT, f)), f).toBe(true);
     }
   });

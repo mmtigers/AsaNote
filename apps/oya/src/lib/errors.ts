@@ -1,4 +1,4 @@
-import { describeErrorDetail, isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "@note/core/errors";
+import { describeErrorDetail, isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "@note/core/platform/errors";
 
 // サーバー(DB の関数・Supabase Auth)が返すエラーを、利用者向けの日本語にする。
 // DB の関数は `raise exception 'invite_invalid'` のように、決まった語をメッセージにして返す(supabase/schema.sql)。

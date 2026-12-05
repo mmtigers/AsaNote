@@ -1,18 +1,18 @@
 "use client";
 
-import { ChildName } from "@note/core/components/ChildName";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { ChildName } from "@note/core/family/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { UNASSIGNED_FILTER } from "@note/core/childFilter";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
+import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { addDays, formatDateLabel, toDateInputValue } from "@note/core/date";
+import { addDays, formatDateLabel, toDateInputValue } from "@note/core/platform/date";
 import { useChildren } from "@/lib/db/children";
-import { useGroupMembers } from "@note/core/db/groups";
+import { useGroupMembers } from "@note/core/family/db/groups";
 import type { LocalRecord } from "@/lib/db/localDb";
-import { isOwnRecord } from "@note/core/ownership";
+import { isOwnRecord } from "@note/core/childRecord/ownership";
 import { getPhotoUrl, useRecordPhotos } from "@/lib/db/photos";
 import { usePhotoCounts, useRecordsTimeline } from "@/lib/db/queries";
 import { buildRecordPreview } from "@/lib/recordPreview";

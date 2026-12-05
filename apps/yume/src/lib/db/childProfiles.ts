@@ -1,9 +1,9 @@
 "use client";
 
-import { saveChildProfile as saveCoreChildProfile, type ChildProfileInput as CoreChildProfileInput } from "@note/core/db/childProfile";
-import { MAX_NICKNAME_LENGTH, getChildren } from "@note/core/db/children";
-import { getSupabaseClient } from "@note/core/supabase/client";
-import type { Child } from "@note/core/types/group";
+import { saveChildProfile as saveCoreChildProfile, type ChildProfileInput as CoreChildProfileInput } from "@note/core/family/db/childProfile";
+import { MAX_NICKNAME_LENGTH, getChildren } from "@note/core/family/db/children";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import type { Child } from "@note/core/family/types/group";
 
 // お子さまの名前・ニックネーム・顔写真・誕生日(共通の children 表。ほかのノートと共通)を扱う(SPEC §5・§6)。
 // 誕生日は、年齢の「目安の年」(誕生年 + 年齢)に使う。さくひんノートの childProfiles.ts から、館の名前を除いたもの。
@@ -41,7 +41,7 @@ export function validateChildProfile(input: ChildProfileInput, today: string): s
 
 /**
  * 名前・ニックネーム・顔写真・誕生日を保存する。家族の誰でも直せる(children の更新の RLS)。
- * 名前・ニックネーム・顔写真は、全ノート共通の手順(@note/core/db/childProfile。写真は端末で正方形にして送る)。
+ * 名前・ニックネーム・顔写真は、全ノート共通の手順(@note/core/family/db/childProfile。写真は端末で正方形にして送る)。
  */
 export async function saveChildProfile(profile: Pick<ChildProfile, "id" | "avatar_path">, input: ChildProfileInput, today: string): Promise<void> {
   const problem = validateChildProfile(input, today);

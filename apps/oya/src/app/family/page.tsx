@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LoadingView } from "@note/core/components/LoadingView";
+import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { FamilyView } from "@/components/FamilyView";
 import { useMembership } from "@/lib/membership";
 

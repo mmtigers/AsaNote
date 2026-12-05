@@ -1,7 +1,7 @@
 "use client";
 
-import { DeleteAccountSection } from "@note/core/components/DeleteAccountSection";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { DeleteAccountSection } from "@note/core/family/components/DeleteAccountSection";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { SignOutSection } from "@/components/SignOutSection";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";

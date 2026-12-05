@@ -5,7 +5,7 @@ const { addPhoto, reportHandledError, LimitError } = vi.hoisted(() => {
   class LimitError extends Error {}
   return { addPhoto: vi.fn(), reportHandledError: vi.fn(), LimitError };
 });
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError }));
 vi.mock("@/lib/db/photos", () => ({
   addPhoto,
   getPhotoUrl: vi.fn(),

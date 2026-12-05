@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { reportHandledError } from "@note/core/clientErrors";
-import { describeErrorForUser } from "@note/core/errors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import {
   MAX_WORK_PHOTOS,
   addWorkPhoto,

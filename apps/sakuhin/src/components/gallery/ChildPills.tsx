@@ -1,7 +1,7 @@
 "use client";
 
-import { ChildAvatar } from "@note/core/components/ChildAvatar";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { displayNameOf, type ChildProfile } from "@/lib/db/childProfiles";
 
 // 子どもの切り替え(core の ChildSwitcher と同じ形)。子どもが2人以上のときだけ出す。

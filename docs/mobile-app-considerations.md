@@ -33,7 +33,7 @@
 | 形態 | Next.js 16(App Router)の PWA。Vercel で公開。`display: standalone`・縦向き | `apps/asa/public/manifest.webmanifest`, SPEC §8.1 |
 | サーバー依存 | **サーバー側の処理がほぼ無い**。Route Handler は `releases.json` のみで `force-static`。Server Actions・`cookies()`・proxy(middleware)なし | `apps/asa/src/app/releases.json/route.ts`, `apps/asa/next.config.ts` |
 | データ | 記録は IndexedDB(Dexie `asa-note-db`)が先、Supabase へ同期。下書き等は localStorage | `apps/asa/src/lib/db/localDb.ts`, SPEC §5.3・§7 |
-| ログイン | メールのマジックリンクのみ。戻り先は `window.location.origin`。コードの手入力 UI は無い。Supabase のクライアントは既定の設定(セッションは localStorage) | `packages/core/src/components/LoginView.tsx`, `packages/core/src/supabase/client.ts`, SPEC §3.6 |
+| ログイン | メールのマジックリンクのみ。戻り先は `window.location.origin`。コードの手入力 UI は無い。Supabase のクライアントは既定の設定(セッションは localStorage) | `packages/core/src/platform/components/LoginView.tsx`, `packages/core/src/platform/supabase/client.ts`, SPEC §3.6 |
 | 通知 | Web Push(VAPID)。Service Worker が受信。送信は Edge Function 3つ(`send-reminders` / `notify-partner` / `notify-comment`)と `pg_cron`・DB トリガー。**手動デプロイ** | `apps/asa/public/sw.js`, `apps/asa/src/lib/push.ts`, `supabase/functions/`, `apps/asa/docs/push-notifications-setup.md` |
 | オフライン | 手書きの Service Worker でアプリシェルをキャッシュ。初回直後のオフライン起動は未検証(Q15) | `apps/asa/public/sw.js`, SPEC §7.7 |
 | 更新 | `main` へのマージで Vercel に即時反映。`releases.ts` と version を CI が強制 | `scripts/check-release-notes.mjs`, `apps/asa/src/data/releases.ts` |
@@ -63,7 +63,7 @@
 | 更新の速さ | 即時 | 画面は即時(Web から読む方式なら)/ストア審査(同梱する方式なら) | ストア審査(または OTA 更新) |
 | 端末内データ | 影響なし | **WebView は別の保存先になり、今の IndexedDB は引き継げない**(§5) | 同左 |
 
-- B の中でも「本番 URL を WebView で開くだけ」か「ビルド結果をアプリに同梱する」かで、審査・オフライン・更新の性質が大きく変わる。審査と CSP(`X-Frame-Options: DENY` は WebView 直開きでは問題にならないが、`packages/core/src/csp.ts` の `connect-src` などは同梱時の origin `capacitor://localhost` を想定していない)の両面で、**同梱方式が本命**。
+- B の中でも「本番 URL を WebView で開くだけ」か「ビルド結果をアプリに同梱する」かで、審査・オフライン・更新の性質が大きく変わる。審査と CSP(`X-Frame-Options: DENY` は WebView 直開きでは問題にならないが、`packages/core/src/platform/csp.ts` の `connect-src` などは同梱時の origin `capacitor://localhost` を想定していない)の両面で、**同梱方式が本命**。
 - Android だけなら TWA(Bubblewrap / PWABuilder)で、今の PWA をほぼそのままストアに出せる。iOS は TWA が無いので Capacitor 等が要る。
 
 ## 3. ストア審査・規約
@@ -80,7 +80,7 @@
 
 | 論点 | 現状と根拠 | 影響 | 判断に必要な情報 |
 |---|---|---|---|
-| メールのリンクがアプリに戻らない | `emailRedirectTo: window.location.origin`(`packages/core/src/components/LoginView.tsx`)。アプリ内では origin が `capacitor://localhost` / `https://localhost` になり、メールのリンクは**ブラウザで開く**ため、アプリにログインできない | 高 | Universal Links / App Links を使うか、確認コード方式に切り替えるか |
+| メールのリンクがアプリに戻らない | `emailRedirectTo: window.location.origin`(`packages/core/src/platform/components/LoginView.tsx`)。アプリ内では origin が `capacitor://localhost` / `https://localhost` になり、メールのリンクは**ブラウザで開く**ため、アプリにログインできない | 高 | Universal Links / App Links を使うか、確認コード方式に切り替えるか |
 | 確認コード方式(OTP)への切り替え | Supabase は同じメールに6桁のコードを載せられる(`verifyOtp`)。入力 UI を追加すれば、リンクの戻り先の問題を回避できる。`otpCooldown.ts` はそのまま使える。**よるノートも同じ `LoginView` を使うので、core の変更は両アプリに効く** | 高 | メールの文面(テンプレート)を変えてよいか |
 | Universal Links / App Links | 使うなら `apple-app-site-association` / `assetlinks.json` を `asa-note.vercel.app` に置き、Supabase の Redirect URLs にも登録(SPEC §8.5, `docs/MONOREPO.md`)。Site URL があさノートで、よるノートは Redirect URLs に依存している点に注意 | 中 | 独自ドメインを取るか |
 | セッションの保存先 | Supabase のセッションは WebView の localStorage。OS がストレージを消すことがある(特に iOS)。Capacitor Preferences 等への保存を検討 | 中 | — |
@@ -100,7 +100,7 @@
 
 | 論点 | 現状と根拠 | 影響 | 判断に必要な情報 |
 |---|---|---|---|
-| WebView では Web Push が使えない | iOS の WKWebView は Service Worker・Push API に対応しない。`isPushSupported()` が false になり「対応していません」と出る(`packages/core/src/push.ts`、SPEC §4.2) | 高 | — |
+| WebView では Web Push が使えない | iOS の WKWebView は Service Worker・Push API に対応しない。`isPushSupported()` が false になり「対応していません」と出る(`packages/core/src/childRecord/push.ts`、SPEC §4.2) | 高 | — |
 | APNs / FCM への切り替え | Capacitor の Push プラグインで端末トークンを取り、FCM(iOS は APNs 経由)で送る。必要な作業:`push_subscriptions` に種別(web / ios / android)とトークンの列を足す(`supabase/schema.sql`、**main マージで本番に自動適用**・`npm run db:types` も)、`supabase/functions/_shared/pushLogic.ts` の送信を分岐、APNs の鍵・Firebase の設定をシークレットに追加(手動デプロイ) | 高 | Firebase を使ってよいか |
 | 通知のタップでの遷移 | 今は Service Worker の `notificationclick` で `url` に遷移(`public/sw.js`)。アプリではプラグインのイベントで同等の処理が要る | 中 | — |
 | 二重通知 | 同じ人が PWA とアプリの両方で購読すると、両方に届く(送信は「全購読へ」SPEC §4.3)。ログアウトでの購読解除(SPEC §3.6)はアプリ側でも作り直す必要 | 中 | 移行期間の方針 |
@@ -111,8 +111,8 @@
 | 論点 | 現状と根拠 | 影響 | 判断に必要な情報 |
 |---|---|---|---|
 | Service Worker の役割の置き換え | 同梱方式なら、画面はアプリ内にあるので、シェルのキャッシュ(`public/sw.js`)は不要。初回直後のオフライン起動の問題(Q15)も解消する | 中 | 同梱方式にするか |
-| WebView でも Dexie は動く | IndexedDB は WKWebView / Android WebView で使える。同期(`apps/asa/src/lib/db/sync.ts`、`packages/core/src/cloudSync.ts`)はそのまま | 低 | — |
-| 前面に戻ったときの pull | `visibilitychange` 頼み(`packages/core/src/pullOnResume.ts`)。アプリでは Capacitor の `appStateChange` の方が確実な場合がある | 低 | — |
+| WebView でも Dexie は動く | IndexedDB は WKWebView / Android WebView で使える。同期(`apps/asa/src/lib/db/sync.ts`、`packages/core/src/childRecord/cloudSync.ts`)はそのまま | 低 | — |
+| 前面に戻ったときの pull | `visibilitychange` 頼み(`packages/core/src/childRecord/pullOnResume.ts`)。アプリでは Capacitor の `appStateChange` の方が確実な場合がある | 低 | — |
 | ストレージの消去 | iOS は空き容量が少ないと WebView のデータを消すことがある。未送信の記録が消える恐れ | 中 | — |
 
 ## 8. 更新の届け方(最大の落とし穴のもう1つ)

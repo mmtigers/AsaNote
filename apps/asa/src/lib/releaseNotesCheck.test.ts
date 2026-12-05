@@ -37,9 +37,9 @@ describe("isUserFacingChange", () => {
 
   it("packages/core/src の変更も対象(テストは対象外)(#200)", () => {
     expect(CORE_PREFIX).toBe("packages/core/src/");
-    expect(isUserFacingChange("packages/core/src/BottomNav.tsx")).toBe(true);
-    expect(isUserFacingChange("packages/core/src/clientErrors.ts")).toBe(true);
-    expect(isUserFacingChange("packages/core/src/clientErrors.test.ts")).toBe(false);
+    expect(isUserFacingChange("packages/core/src/platform/components/BottomNav.tsx")).toBe(true);
+    expect(isUserFacingChange("packages/core/src/platform/clientErrors.ts")).toBe(true);
+    expect(isUserFacingChange("packages/core/src/platform/clientErrors.test.ts")).toBe(false);
     expect(isUserFacingChange("packages/core/package.json")).toBe(false);
   });
 });
@@ -61,15 +61,15 @@ describe("checkReleaseNotes", () => {
   });
 
   it("packages/core の変更だけでも、releases.ts が未更新なら失敗(#200)", () => {
-    const r = checkReleaseNotes({ ...base, changedFiles: ["packages/core/src/BottomNav.tsx"] });
+    const r = checkReleaseNotes({ ...base, changedFiles: ["packages/core/src/platform/components/BottomNav.tsx"] });
     expect(r.ok).toBe(false);
-    expect(r.errors.join("\n")).toContain("packages/core/src/BottomNav.tsx");
+    expect(r.errors.join("\n")).toContain("packages/core/src/platform/components/BottomNav.tsx");
   });
 
   it("packages/core の変更でも、releases.ts と version を上げれば通る(#200)", () => {
     const r = checkReleaseNotes({
       ...base,
-      changedFiles: ["packages/core/src/BottomNav.tsx", "src/data/releases.ts", "package.json"],
+      changedFiles: ["packages/core/src/platform/components/BottomNav.tsx", "src/data/releases.ts", "package.json"],
       releasesSource: releases("1.2.4"),
       packageVersion: "1.2.4",
       lockVersion: "1.2.4",
@@ -160,19 +160,19 @@ describe("coreModulesReachableFrom / 届かない core の変更(#359)", () => {
 
   it("アプリが import する core のモジュールと、そこから相対 import で辿れるものだけが届く", () => {
     const root = fixture({
-      "apps/kaden/src/app/page.tsx": 'import { BottomNav } from "@note/core/components/BottomNav";\nimport { a } from "@note/core/a";\nimport { useAuth } from "@note/core/auth";',
-      [`${C}components/BottomNav.tsx`]: 'import { helper } from "../helper";\nimport "./nav.css";',
-      [`${C}components/nav.css`]: "",
-      [`${C}helper.ts`]: 'export * from "./deep/index";',
-      [`${C}deep/index.ts`]: "export const x = 1;",
+      "apps/kaden/src/app/page.tsx": 'import { BottomNav } from "@note/core/platform/components/BottomNav";\nimport { a } from "@note/core/a";\nimport { useAuth } from "@note/core/platform/auth";',
+      [`${C}platform/components/BottomNav.tsx`]: 'import { helper } from "../helper";\nimport "./nav.css";',
+      [`${C}platform/components/nav.css`]: "",
+      [`${C}platform/helper.ts`]: 'export * from "./deep/index";',
+      [`${C}platform/deep/index.ts`]: "export const x = 1;",
       [`${C}a.ts`]: "export const a = 1;",
-      [`${C}auth.tsx`]: "export const useAuth = () => {};",
+      [`${C}platform/auth.tsx`]: "export const useAuth = () => {};",
       [`${C}liaisonMemo.ts`]: 'import { never } from "./never";',
       [`${C}never.ts`]: "",
     });
     const reach = reachable(root, "apps/kaden");
     expect([...reach].sort()).toEqual(
-      [`${C}a.ts`, `${C}auth.tsx`, `${C}components/BottomNav.tsx`, `${C}components/nav.css`, `${C}deep/index.ts`, `${C}helper.ts`].sort()
+      [`${C}a.ts`, `${C}platform/auth.tsx`, `${C}platform/components/BottomNav.tsx`, `${C}platform/components/nav.css`, `${C}platform/deep/index.ts`, `${C}platform/helper.ts`].sort()
     );
   });
 
@@ -188,11 +188,11 @@ describe("coreModulesReachableFrom / 届かない core の変更(#359)", () => {
 
   it("アプリの設定ファイル(next.config.ts など src の外)が使う core も届く", () => {
     const root = fixture({
-      "apps/kaden/next.config.ts": 'import { buildContentSecurityPolicy } from "@note/core/csp";',
+      "apps/kaden/next.config.ts": 'import { buildContentSecurityPolicy } from "@note/core/platform/csp";',
       "apps/kaden/src/app/page.tsx": "export {};",
-      [`${C}csp.ts`]: "",
+      [`${C}platform/csp.ts`]: "",
     });
-    expect([...reachable(root, "apps/kaden")]).toEqual([`${C}csp.ts`]);
+    expect([...reachable(root, "apps/kaden")]).toEqual([`${C}platform/csp.ts`]);
   });
 
   it("動的な import(`@note/core/${x}`)や、解決できない import があれば、絞れないので null(=すべての core を対象にする)", () => {
@@ -231,7 +231,7 @@ describe("coreModulesReachableFrom / 届かない core の変更(#359)", () => {
     );
     for (const [app, set] of Object.entries(reach)) expect(set, `${app} の core の import を解決できませんでした`).not.toBeNull();
     // 画面の共通部品(ErrorView)は、全アプリが使う。
-    for (const set of Object.values(reach)) expect(set).toContain(`${C}components/ErrorView.tsx`);
+    for (const set of Object.values(reach)) expect(set).toContain(`${C}platform/components/ErrorView.tsx`);
     // よるノートは、かでんノートより多くの core を使う。
     expect((reach.yoru as Set<string>).size).toBeGreaterThan((reach.kaden as Set<string>).size);
   });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { formatDateLabel } from "@note/core/date";
+import { formatDateLabel } from "@note/core/platform/date";
 import { recordSummary } from "@/components/RecordDetails";
 import { fetchFamilyMembers, type Member } from "@/lib/db/family";
 import { fetchRecordsInRange, type DailyRecord } from "@/lib/db/records";

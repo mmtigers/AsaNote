@@ -1,4 +1,4 @@
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 
 export type AnalyticsEventName =
   | "record_flow_started"

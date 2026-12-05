@@ -6,7 +6,7 @@ vi.mock("@/lib/db/userSettings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/userSettings")>()),
   saveMyUserSettings: mocks.save,
 }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { MySettingsSection } from "./MySettingsSection";
 import { EMPTY_USER_SETTINGS, type UserSettings } from "@/lib/db/userSettings";

@@ -61,7 +61,8 @@ function* walk(dir) {
 // `@note/core/<rest>` が指す core のファイル(packages/core/package.json の exports と同じ対応)。見つからなければ null。
 function resolveCoreSpecifier(root, rest) {
   const src = join(root, CORE_PREFIX);
-  const candidates = rest === "auth" ? ["auth.tsx"] : rest.startsWith("components/") ? [`${rest}.tsx`] : [`${rest}.ts`, `${rest}.tsx`, `${rest}/index.ts`];
+  // 層(platform / family / childRecord)の下の components/ と auth は .tsx、それ以外は .ts(exports の対応と同じ)。
+  const candidates = /^(?:platform|family|childRecord)\/(?:components\/|auth$)/.test(rest) ? [`${rest}.tsx`] : [`${rest}.ts`, `${rest}.tsx`, `${rest}/index.ts`];
   const hit = candidates.find((c) => existsSync(join(src, c)) && statSync(join(src, c)).isFile());
   return hit ? CORE_PREFIX + hit : null;
 }

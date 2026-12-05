@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import type { MemberSettings } from "@/lib/agePeople";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { listDreams, listMemberSettings } from "@/lib/db/dreams";
