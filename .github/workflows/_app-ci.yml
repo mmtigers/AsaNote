@@ -75,9 +75,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # よるノートだけ: 共有モードではあさノートと同じDBへ適用するため、schema.sql が evening_* 以外に
-      # 触れていないかを静的に検査する(DROP / ALTER を共通表へ向けない。docs/SPEC.md §7)。
-      - name: Check schema.sql only touches evening_* objects
+      # 固有の schema.sql を持つアプリ(よる・さくひん・ゆめ): 共有モードでは同じ本番DBへ適用するため、
+      # schema.sql が自分の接頭辞(evening_* など)以外に触れていないかを静的に検査する
+      # (DROP / ALTER を共通表へ向けない。中身はルートの scripts/db/check-schema-safety.mjs。#366)。
+      - name: Check schema.sql only touches this app's own objects
         if: ${{ inputs.check-schema }}
         run: npm run check:schema
 

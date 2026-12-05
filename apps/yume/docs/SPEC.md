@@ -215,7 +215,7 @@
 - 退会: ひとりで使っていた人の項目は、退会で連鎖して消える。家族がいれば、退会の前に項目が残るメンバーへ移る。`delete-account` が、退会者が所有する項目の写真(Storage)を消す。**`delete-account` は自動デプロイされない**ので、手動でデプロイする。
   `auth.users` の削除からの連鎖(`group_members` と `yume_items` の両方が消える)では、どちらが先に消えるかに頼れないため、`delete-account` は**先に `group_members` から抜けてから**アカウントを消す(§13 の 12。権限のテストは「抜けてから退会」で確かめている)。
 - 権限のテストは `apps/yume/supabase/tests/rls.test.sql`(`npm run test:db`)。父母・部外者・未ログインなどの組み合わせで、読める行・書ける行を確かめる。
-- 本番への適用は `db-deploy-yume.yml`。`yume_*` と写真のバケット以外に触れないことを、適用の前に検査する(`apps/yume/scripts/check-schema-safety.mjs`。唯一の例外は、`group_members` の上のトリガー `yume_transfer_items_on_group_leave`)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` を足すまでは何もしない。
+- 本番への適用は `db-deploy-yume.yml`。`yume_*` と写真のバケット以外に触れないことを、適用の前に検査する(`scripts/db/check-schema-safety.mjs`。唯一の例外は、`group_members` の上のトリガー `yume_transfer_items_on_group_leave`)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` を足すまでは何もしない。
 
 ### 9.3 端末の中(オフライン)
 

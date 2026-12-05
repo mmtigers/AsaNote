@@ -45,7 +45,7 @@
 - `schema.sql` がスキーマの正(何度流しても同じ結果になる書き方)。表は `oya_` で始める。
   権限は RLS と `security definer` の関数で検証する(父・母は互いの記録を読めない、など。SPEC §2)。
 - `tests/rls.test.sql`: 父・母・家族管理者・閲覧者・部外者・未ログインごとに、読める行・書ける行を確かめるテスト。
-  `ci/supabase-stub.sql`(auth・storage・ロールのスタブ。`auth.uid()` がリクエストの JWT を返す)の上で、素の Postgres で動く。
+  ルートの `supabase/ci/supabase-stub.sql`(auth・storage・ロールのスタブ。`auth.uid()` がリクエストの JWT を返す)の上で、素の Postgres で動く。
 - `src/lib/db/database.types.ts` は `npm run db:types` で生成する(手で直さない。CI が型ずれを検査する)。
 - 本番への反映は `.github/workflows/db-deploy-oya.yml`(`main` へのマージで、`schema.sql` が変わったとき)。
   リポジトリ変数 `OYA_DB_DEPLOY_ENABLED=true` と Secret `OYA_SUPABASE_DB_URL` を登録するまでは、警告を出して何もしない。

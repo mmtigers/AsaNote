@@ -10,7 +10,7 @@ name: Deploy DB schema (yorunote)
 #
 # **共有モード(あさノートと同じSupabaseプロジェクト)の注意**
 # schema.sql は evening_* の表・関数・トリガーだけに触れる決まり(docs/SPEC.md §7)で、
-# 適用前に scripts/check-schema-safety.mjs でそれを検査する。共通表(groups / group_members /
+# 適用前に scripts/db/check-schema-safety.mjs でそれを検査する。共通表(groups / group_members /
 # children など)の定義の正はあさノート側で、ここからは変更しない。
 #
 # schema.sql は冪等(create table if not exists / add column if not exists /
@@ -55,7 +55,7 @@ jobs:
 
       # 共通表に触れる変更を、本番へ流す前に必ず止める。
       - name: Check schema.sql only touches evening_* objects
-        run: node apps/yoru/scripts/check-schema-safety.mjs apps/yoru/supabase/schema.sql
+        run: node scripts/db/check-schema-safety.mjs yoru apps/yoru/supabase/schema.sql
 
       # 未設定のまま「成功した」ように見えるのが一番危ないので、先に落とす。
       - name: Check secret is configured

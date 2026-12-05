@@ -1,8 +1,10 @@
--- 素の Postgres で、さくひんノートの schema.sql を適用・検証するためのスタブ(本番には適用しない)。
+-- 素の Postgres で、各アプリの schema.sql を適用・検証するためのスタブ(本番には適用しない)。
 --
--- 型生成(_db-types-check.yml)と、権限のテスト(supabase/tests/rls.test.sql)の両方に使う。
--- おやノートの supabase/ci/supabase-stub.sql と同じ内容(実際の Supabase と同じく、リクエストの JWT の sub を
--- auth.uid() として返す)。適用する順は、このスタブ → 共通表の正(ルートの supabase/schema.sql)→ さくひんノートの schema.sql。
+-- 権限のテスト(各アプリの supabase/tests/rls.test.sql)に使う(おや・さくひん・ゆめ共通。#366)。
+-- あさノート・よるノートの auth-stub.sql は auth.uid() が常に null を返す型生成専用のもので、
+-- RLS の検証には使えない。ここでは実際の Supabase と同じく、リクエストの JWT の sub
+-- (request.jwt.claim.sub / request.jwt.claims)を auth.uid() として返す。
+-- 適用する順は、このスタブ →(共通表を使うアプリは)共通表の正(ルートの supabase/schema.sql)→ アプリの schema.sql。
 -- テストは `select set_config('request.jwt.claim.sub', '<user id>', true); set local role authenticated;`
 -- で、その利用者としてのリクエストを再現する。
 

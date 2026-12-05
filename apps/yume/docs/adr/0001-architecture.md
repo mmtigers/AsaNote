@@ -33,7 +33,7 @@
   さくひんノートは `children` に列を足したが、ゆめノートは既存の列(`name`・`birth_date`)を読むだけで足りる。
 - 本番への適用は `db-deploy-yume.yml`(`db-deploy-sakuhin.yml` と同じ形)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。
   既存の3つのワークフローと**同じ concurrency group**にして、同時に流れないようにする。
-- 適用の前に `apps/yume/scripts/check-schema-safety.mjs` を通す。許可リスト方式で、`yume_*` の表・`yume` を含む関数・写真のバケットのポリシー以外の文(未知の文を含む)は、すべて違反にする。
+- 適用の前に `scripts/db/check-schema-safety.mjs` を通す。許可リスト方式で、`yume_*` の表・`yume` を含む関数・写真のバケットのポリシー以外の文(未知の文を含む)は、すべて違反にする。
   **唯一の例外**が、`group_members` の上のトリガー(決定 4)。
 - 型(`database.types.ts`)は、スタブ → ルートの schema.sql → ゆめノートの schema.sql の順に流して作る。CI の型ずれの検査(`ci-yume.yml`)で検出する。
   ルートの schema.sql を変えたとき、ゆめノートでも `npm run db:types` が要る。
@@ -120,6 +120,6 @@
 ## 実施の手順(この ADR の合意後)
 
 1. タスク3: `apps/yume` の土台と `ci-yume.yml`(DB には接続しない)。
-2. タスク4: `apps/yume/supabase/schema.sql` と RLS のテスト、`check-schema-safety.mjs`、`db-deploy-yume.yml`(稼働はまだ)。
+2. タスク4: `apps/yume/supabase/schema.sql` と RLS のテスト、`scripts/db/check-schema-safety.mjs`、`db-deploy-yume.yml`(稼働はまだ)。
 3. オーナーの作業(本番へ反映する前): リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` → `db-deploy-yume.yml` を手動実行(初回の適用)。
 4. タスク12: `delete-account` の拡張の手動デプロイ → Vercel のプロジェクト作成と環境変数 → Supabase の Redirect URLs → `docs/MONOREPO.md` に本番 URL を記録。

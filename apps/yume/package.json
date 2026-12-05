@@ -9,7 +9,7 @@
     "lint": "eslint",
     "db:types": "bash scripts/gen-db-types.sh",
     "test:db": "bash scripts/test-db.sh",
-    "check:schema": "node scripts/check-schema-safety.mjs",
+    "check:schema": "node ../../scripts/db/check-schema-safety.mjs yume",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

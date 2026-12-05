@@ -360,7 +360,7 @@ describe("E2E・DB テストの共通化(#364)", () => {
     expect(appCi.indexOf("- name: Build")).toBeLessThan(appCi.indexOf("- name: E2E tests"));
     for (const [name, app] of Object.entries(E2E_APPS)) {
       const yaml = read(name);
-      expect(yaml, name).toMatch(new RegExp(`app: ${app}\\n\\s+e2e: true`));
+      expect(yaml, name).toMatch(new RegExp(`app: ${app}\\n(?:\\s+check-schema: true\\n)?\\s+e2e: true`));
       // アプリ側で、もう一度ビルド・E2E をしない。
       expect(yaml, name).not.toContain("npm run build");
       expect(yaml, name).not.toContain("npm run test:e2e");
@@ -406,6 +406,34 @@ describe("共通表のスタブの廃止(#362)", () => {
     expect(existsSync(`${ROOT}apps/yoru/scripts/check-shared-stub.mjs`)).toBe(false);
     for (const p of [".github/workflows/_app-ci.yml", ".github/workflows/ci-yoru.yml", ".claude/verify.steps", "apps/yoru/package.json", "CLAUDE.md"]) {
       expect(read(p), p).not.toMatch(/shared-tables-stub|check:stub|yoru-stub/);
+    }
+  });
+});
+
+describe("DB の検査・テストの共通化(#366)", () => {
+  const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+  const read = (p: string) => readFileSync(`${ROOT}${p}`, "utf8");
+
+  it("schema.sql が自分のもの以外に触れない検査は、ルートの scripts/db に1つだけある", () => {
+    expect(existsSync(`${ROOT}scripts/db/check-schema-safety.mjs`)).toBe(true);
+    for (const app of ["yoru", "sakuhin", "yume"]) {
+      expect(existsSync(`${ROOT}apps/${app}/scripts/check-schema-safety.mjs`), app).toBe(false);
+      expect(read(`apps/${app}/package.json`), app).toContain(`node ../../scripts/db/check-schema-safety.mjs ${app}`);
+      expect(read(`.github/workflows/db-deploy-${app}.yml`), app).toContain(`node scripts/db/check-schema-safety.mjs ${app} apps/${app}/supabase/schema.sql`);
+    }
+    // 共通ジョブで、固有の schema.sql を持つ全アプリを検査する。
+    for (const f of ["ci-yoru.yml", "ci-sakuhin.yml", "ci-yume.yml"]) {
+      expect(read(`.github/workflows/${f}`), f).toContain("check-schema: true");
+    }
+  });
+
+  it("RLS のスタブ・DB テストの手順は、ルートに1つずつだけある", () => {
+    expect(existsSync(`${ROOT}supabase/ci/supabase-stub.sql`)).toBe(true);
+    expect(existsSync(`${ROOT}scripts/db/test-db.sh`)).toBe(true);
+    for (const app of ["oya", "sakuhin", "yume"]) {
+      expect(existsSync(`${ROOT}apps/${app}/supabase/ci/supabase-stub.sql`), app).toBe(false);
+      expect(read(`apps/${app}/scripts/test-db.sh`), app).toContain("scripts/db/test-db.sh");
+      expect(read(`apps/${app}/scripts/gen-db-types.sh`), app).toContain("../../supabase/ci/supabase-stub.sql");
     }
   });
 });
