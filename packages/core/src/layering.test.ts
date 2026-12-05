@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// core の依存の向きの回帰テスト(#365)。層分けとそれを強制する lint を入れるまでの間、既に直した違反が戻らないようにする。
+// core の依存の向きの回帰テスト(#365)。層の向きは eslint(eslint.base.mjs)が見る。ここは lint で表せない「静的 import だけ」「型の置き場所」の回帰を守る。
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), "utf-8");
 const importsOf = (p: string) => [...read(p).matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)].map((m) => m[1] ?? "");
 

@@ -60,6 +60,10 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     expect(yaml, f).toContain('"package-lock.json"');
   });
 
+  it("eslint.config.mjs が、依存の向きの lint(appBoundaries。#365)を入れている", () => {
+    expect(read(`apps/${app}/eslint.config.mjs`), "appBoundaries").toContain("appBoundaries(");
+  });
+
   it("Service Worker の設定(scripts/sw/apps.mjs)にある", () => {
     expect(Object.keys(SW_APPS), "scripts/sw/apps.mjs の SW_APPS").toContain(app);
   });
