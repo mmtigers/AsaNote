@@ -26,6 +26,8 @@
   --calm-soft: #f6ead0;
   --holiday: #d6455a;
   --holiday-soft: #f9dee1;
+  --mint: #3fb59a;
+  --shadow: rgba(30, 70, 110, 0.22);
   color-scheme: light;
 }
 
@@ -46,6 +48,8 @@
     --calm-soft: #463a1f;
     --holiday: #f0899a;
     --holiday-soft: #4a2830;
+    --mint: #6fd3b9;
+    --shadow: rgba(0, 0, 0, 0.5);
     color-scheme: dark;
   }
 }
@@ -66,6 +70,8 @@
   --calm-soft: #463a1f;
   --holiday: #f0899a;
   --holiday-soft: #4a2830;
+  --mint: #6fd3b9;
+  --shadow: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 
@@ -84,9 +90,170 @@ h3 {
   font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
 }
 
+/* ===== 風船(docs/SPEC.md §6.3。見た目は docs/mock.html) ===== */
+.yume-sky {
+  position: relative;
+  height: 436px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 34%, var(--bg)) 0%,
+    color-mix(in srgb, var(--accent) 10%, var(--bg)) 78%,
+    var(--bg) 86%
+  );
+}
+.yume-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 62px;
+  border-top: 1px dashed color-mix(in srgb, var(--sub) 28%, transparent);
+}
+.yume-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 30%, var(--bg)), color-mix(in srgb, var(--mint) 45%, var(--bg)));
+  border-top: 2px solid color-mix(in srgb, var(--mint) 55%, transparent);
+}
+.yume-cloud {
+  position: absolute;
+  background: #fff;
+  border-radius: 999px;
+  opacity: 0.85;
+}
+.yume-cloud::before,
+.yume-cloud::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  border-radius: 999px;
+}
+.yume-cloud::before {
+  width: 55%;
+  height: 160%;
+  left: 15%;
+  bottom: 20%;
+}
+.yume-cloud::after {
+  width: 40%;
+  height: 130%;
+  right: 12%;
+  bottom: 25%;
+}
+.yume-bl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: bottom center;
+}
+.yume-bl.is-floating {
+  animation: yume-bob 4.2s ease-in-out infinite;
+}
+.yume-bl.is-tied {
+  animation: yume-sway 5s ease-in-out infinite;
+}
+.yume-ball {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 50px;
+  font-size: 19px;
+  border-radius: 50% 50% 46% 46%;
+  box-shadow:
+    inset -6px -8px 0 rgba(0, 0, 0, 0.08),
+    inset 6px 6px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+    background-color 0.2s;
+}
+.yume-ball::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--balloon);
+}
+.yume-ball.is-small {
+  width: 34px;
+  height: 40px;
+  font-size: 15px;
+}
+.yume-ball.is-thumb {
+  width: 40px;
+  height: 46px;
+  font-size: 18px;
+}
+.yume-ball.is-thumb::after {
+  display: none;
+}
+.yume-str {
+  width: 1px;
+  height: 16px;
+  background: color-mix(in srgb, var(--sub) 60%, transparent);
+}
+.yume-bl-name {
+  margin-top: -1px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 7px;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px -3px var(--shadow);
+}
+.yume-inflate.is-flying .yume-bl {
+  animation: yume-flyaway 1.3s ease-in forwards;
+}
+@keyframes yume-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
+@keyframes yume-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes yume-flyaway {
+  0% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(8px);
+  }
+  100% {
+    transform: translateY(-240px) translateX(30px) rotate(10deg) scale(0.5);
+    opacity: 0.1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.001ms !important;
     animation-duration: 0.001ms !important;
+  }
+  /* 「動きを減らす」設定では、風船を揺らさない・飛ばさない(SPEC §6.3)。 */
+  .yume-bl.is-floating,
+  .yume-bl.is-tied,
+  .yume-inflate.is-flying .yume-bl {
+    animation: none !important;
   }
 }

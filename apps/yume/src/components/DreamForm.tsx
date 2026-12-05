@@ -1,0 +1,442 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { reportHandledError } from "@note/core/clientErrors";
+import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
+import { describeErrorForUser } from "@note/core/errors";
+import { BalloonBall, balloonHex } from "@/components/Balloon";
+import { createDream, updateDream, validateDreamInput, type DreamInput } from "@/lib/db/dreams";
+import { NEW_DREAM_DRAFT, clearDreamDraft, loadDreamDraft, saveDreamDraft } from "@/lib/dreamDraft";
+import {
+  BALLOON_COLORS,
+  LABELS,
+  LABEL_COLORS,
+  MAX_MEMO_LENGTH,
+  MAX_TITLE_LENGTH,
+  MAX_TRIGGER_LENGTH,
+  ageOptions,
+  findPerson,
+  personKey,
+  targetYearOf,
+  yearOptions,
+  type AgePerson,
+  type DreamWhen,
+  type WhenKind,
+} from "@/lib/dreams";
+import { EMOJI_LIST, firstGrapheme, suggestEmojis } from "@/lib/emoji";
+
+/** 「🎈 空へ放つ」のあと、風船が飛んでいく時間(globals.css の yume-flyaway と同じ)。 */
+export const FLY_AWAY_MS = 1300;
+
+const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
+const INPUT = `w-full ${FIELD}`;
+const PILL =
+  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]";
+
+const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
+  { value: "year", name: "年" },
+  { value: "age", name: "年齢" },
+  { value: "trigger", name: "きっかけ" },
+  { value: "undecided", name: "未定" },
+];
+
+/** 書くほど、見本の風船がふくらむ(上限あり。SPEC §6.3)。 */
+export function inflateScale(title: string, memo: string): number {
+  const amount = Math.min(1, (title.trim().length + memo.trim().length / 8) / 24);
+  return Math.round((0.75 + amount * 0.55) * 100) / 100;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function Field({ label, note, htmlFor, children }: { label: string; note?: string; htmlFor?: string; children: ReactNode }) {
+  const head = (
+    <>
+      {label}
+      {note && <small className="ml-1.5 text-[11px] font-medium">{note}</small>}
+    </>
+  );
+  return (
+    <div className="flex flex-col gap-1.5">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className="text-[13px] font-bold text-[var(--sub)]">
+          {head}
+        </label>
+      ) : (
+        <span className="text-[13px] font-bold text-[var(--sub)]">{head}</span>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * ゆめを足す・直す画面の入力(docs/SPEC.md §4〜§6・§9.3)。
+ * 入力途中の内容は、利用者・ゆめごとにこの端末に残す。保存できたら下書きを消す。
+ * 足すときは、保存できたら風船が空へ飛んでいく動きのあと一覧へ戻る。直すときは動きを出さず、詳細へ戻る。
+ */
+export function DreamForm({
+  mode,
+  dreamId,
+  initial,
+  me,
+  people,
+  currentYear,
+}: {
+  mode: "new" | "edit";
+  /** 直すときの、ゆめの id。 */
+  dreamId?: string;
+  initial: DreamInput;
+  me: string;
+  people: readonly AgePerson[];
+  currentYear: number;
+}) {
+  const router = useRouter();
+  const draftKey = mode === "edit" && dreamId ? dreamId : NEW_DREAM_DRAFT;
+  const [restored] = useState(() => loadDreamDraft(me, draftKey));
+  const [form, setForm] = useState<DreamInput>(() => restored?.form ?? initial);
+  const [newId] = useState(() => restored?.newId ?? crypto.randomUUID());
+  const [showRestored, setShowRestored] = useState(!!restored);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [flying, setFlying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [moreEmojis, setMoreEmojis] = useState(false);
+  const [freeEmoji, setFreeEmoji] = useState("");
+  const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (flyTimer.current) clearTimeout(flyTimer.current);
+  }, []);
+
+  // 書き換えたら、端末に残す(画面を閉じても、保存に失敗しても、続きから書けるように)。
+  useEffect(() => {
+    if (!dirty || saving || flying) return;
+    saveDreamDraft(me, draftKey, { form, newId: mode === "new" ? newId : undefined, savedAt: new Date().toISOString() });
+  }, [dirty, saving, flying, form, me, draftKey, mode, newId]);
+
+  function update(patch: Partial<DreamInput>) {
+    setForm((prev) => ({ ...prev, ...patch }));
+    setDirty(true);
+    setError(null);
+  }
+
+  function updateWhen(patch: Partial<DreamWhen>) {
+    setForm((prev) => ({ ...prev, when: { ...prev.when, ...patch } }));
+    setDirty(true);
+    setError(null);
+  }
+
+  function startOver() {
+    clearDreamDraft(me, draftKey);
+    setForm(initial);
+    setDirty(false);
+    setShowRestored(false);
+    setError(null);
+  }
+
+  const person = findPerson(people, form.when);
+  const canUseAge = people.length > 0 || form.when.kind === "age";
+  const suggestions = suggestEmojis(`${form.title} ${form.memo}`);
+  const shownEmoji = form.emoji ?? suggestions[0] ?? "✨";
+  const shownColor = form.color ?? LABEL_COLORS[form.label];
+
+  function chooseKind(kind: WhenKind) {
+    if (kind === "year") updateWhen({ kind, year: form.when.year ?? currentYear });
+    else if (kind === "age") {
+      const p = person ?? people[0];
+      const ages = ageOptions(p, null);
+      updateWhen({
+        kind,
+        childId: p?.kind === "child" ? p.id : null,
+        userId: p?.kind === "user" ? p.id : null,
+        age: form.when.age !== null && ages.includes(form.when.age) ? form.when.age : (ages[0] ?? null),
+      });
+    } else updateWhen({ kind });
+  }
+
+  function choosePerson(key: string) {
+    const p = people.find((x) => personKey(x) === key);
+    if (!p) return;
+    const ages = ageOptions(p, null);
+    updateWhen({
+      childId: p.kind === "child" ? p.id : null,
+      userId: p.kind === "user" ? p.id : null,
+      age: form.when.age !== null && ages.includes(form.when.age) ? form.when.age : (ages[0] ?? null),
+    });
+  }
+
+  async function save() {
+    const input: DreamInput = { ...form, emoji: form.emoji ?? suggestions[0] ?? null };
+    const problem = validateDreamInput(input);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      if (mode === "new") await createDream(newId, input);
+      else if (dreamId) await updateDream(dreamId, input);
+    } catch (e) {
+      console.error(e);
+      reportHandledError(mode === "new" ? "save/yume-item-create" : "save/yume-item-update", e);
+      // 入力は残したまま(下書きにも残る)知らせる。
+      setError(describeErrorForUser(e, "保存できませんでした。もう一度お試しください。"));
+      setSaving(false);
+      return;
+    }
+    clearDreamDraft(me, draftKey);
+    if (mode === "edit") {
+      router.replace(`/item?id=${dreamId}`);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      router.replace("/");
+      return;
+    }
+    setFlying(true);
+    flyTimer.current = setTimeout(() => router.replace("/"), FLY_AWAY_MS);
+  }
+
+  const busy = saving || flying;
+  const target = targetYearOf(form.when, people);
+
+  return (
+    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
+      <div
+        className={`yume-inflate relative grid h-[150px] place-items-end justify-center overflow-hidden rounded-2xl bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,var(--bg)),var(--bg))]${flying ? " is-flying" : ""}`}
+        aria-hidden="true"
+      >
+        <span className="yume-bl mb-2.5">
+          <BalloonBall color={shownColor} emoji={shownEmoji} scale={inflateScale(form.title, form.memo)} />
+          <span className="yume-str" />
+        </span>
+      </div>
+      <p className="-mt-2 text-center text-[13px] text-[var(--sub)]">
+        {flying ? "空へ放ちました!" : mode === "new" ? "書くほど、風船がふくらみます。タイトルだけで足せます" : "書くほど、風船がふくらみます"}
+      </p>
+
+      {showRestored ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">
+          <span>前に入力していた途中の内容を出しています</span>
+          <button type="button" onClick={startOver} className="flex-none underline">
+            最初からにする
+          </button>
+        </div>
+      ) : (
+        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">入力の途中は、この端末に残ります</p>
+      )}
+
+      <Field label="やりたいこと" note="必須" htmlFor="dream-title">
+        <input
+          id="dream-title"
+          type="text"
+          maxLength={MAX_TITLE_LENGTH}
+          value={form.title}
+          onChange={(e) => update({ title: e.target.value })}
+          placeholder="例: 家族でディズニーランドに行く"
+          className={INPUT}
+        />
+      </Field>
+
+      <Field label="いつごろ" note="あとで決めてもOK">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="時期の種類">
+          {WHEN_KINDS.filter((k) => k.value !== "age" || canUseAge).map((k) => (
+            <button key={k.value} type="button" aria-pressed={form.when.kind === k.value} onClick={() => chooseKind(k.value)} className={PILL}>
+              {k.name}
+            </button>
+          ))}
+        </div>
+        {form.when.kind === "year" && (
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="年"
+              value={form.when.year ?? ""}
+              onChange={(e) => updateWhen({ year: Number(e.target.value) })}
+              className={`${FIELD} w-28`}
+            >
+              {yearOptions(currentYear, form.when.year).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <span className="whitespace-nowrap">年ごろ</span>
+          </div>
+        )}
+        {form.when.kind === "age" && (
+          <div className="flex flex-col gap-2">
+            <select aria-label="誰が" value={person ? personKey(person) : ""} onChange={(e) => choosePerson(e.target.value)} className={INPUT}>
+              {!person && <option value="">選んでください</option>}
+              {people.map((p) => (
+                <option key={personKey(p)} value={personKey(p)}>
+                  {p.name}({p.birthYear}年生まれ)
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="年齢"
+                value={form.when.age ?? ""}
+                onChange={(e) => updateWhen({ age: Number(e.target.value) })}
+                className={`${FIELD} w-28`}
+              >
+                {ageOptions(person, form.when.age).map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+              <span className="whitespace-nowrap">歳になったら</span>
+            </div>
+            {target !== null && <p className="text-[13px] text-[var(--sub)]">→ {target}年ごろ(誕生日や生まれ年を直すと、自動でずれます)</p>}
+          </div>
+        )}
+        {form.when.kind === "trigger" && (
+          <input
+            type="text"
+            aria-label="きっかけ"
+            maxLength={MAX_TRIGGER_LENGTH}
+            value={form.when.trigger ?? ""}
+            onChange={(e) => updateWhen({ trigger: e.target.value })}
+            placeholder="例: ボーナスが入ったら"
+            className={INPUT}
+          />
+        )}
+        {!canUseAge && (
+          <p className="text-xs leading-relaxed text-[var(--sub)]">
+            「〇歳になったら」で書くには、設定でお子さまの誕生日か、自分の生まれ年を入れてください。
+          </p>
+        )}
+      </Field>
+
+      <Field label="誰の夢か">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="誰の夢か">
+          {LABELS.map((l) => (
+            <button key={l.value} type="button" aria-pressed={form.label === l.value} onClick={() => update({ label: l.value })} className={PILL}>
+              {l.name}
+            </button>
+          ))}
+        </div>
+        <p className="text-[13px] text-[var(--sub)]">見える人は変わりません。一覧の絞り込みに使います。</p>
+      </Field>
+
+      <Field label="風船の色" note="選ばなければ「誰の夢か」の色">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="風船の色">
+          <button
+            type="button"
+            aria-pressed={form.color === null}
+            onClick={() => update({ color: null })}
+            className="h-[30px] rounded-full bg-[var(--surface-2)] px-2.5 text-[11px] font-bold text-[var(--sub)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
+          >
+            おまかせ
+          </button>
+          {BALLOON_COLORS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-label={c.name}
+              aria-pressed={form.color === c.value}
+              onClick={() => update({ color: c.value })}
+              className="size-[30px] rounded-full border-[3px] border-[var(--surface)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
+              style={{ backgroundColor: balloonHex(c.value) }}
+            />
+          ))}
+        </div>
+      </Field>
+
+      <Field label="風船の絵" note="書いた言葉から選んだ候補">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="風船の絵">
+          {suggestions.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              aria-pressed={shownEmoji === emoji}
+              onClick={() => update({ emoji })}
+              className="size-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] text-[19px] aria-pressed:border-[var(--accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent-soft)]"
+            >
+              {emoji}
+            </button>
+          ))}
+          {!suggestions.includes(shownEmoji) && (
+            <button
+              type="button"
+              aria-pressed="true"
+              className="size-[38px] rounded-[10px] border border-[var(--accent)] bg-[var(--surface)] text-[19px] ring-2 ring-[var(--accent-soft)]"
+            >
+              {shownEmoji}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={moreEmojis}
+            onClick={() => setMoreEmojis((v) => !v)}
+            className="h-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs text-[var(--sub)]"
+          >
+            ほかの絵…
+          </button>
+        </div>
+        {moreEmojis && (
+          <div className="flex flex-col gap-2 rounded-xl bg-[var(--surface-2)] p-2.5">
+            <div className="flex flex-wrap gap-1" role="group" aria-label="ほかの絵">
+              {EMOJI_LIST.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  aria-pressed={shownEmoji === emoji}
+                  onClick={() => update({ emoji })}
+                  className="size-[34px] rounded-lg bg-[var(--surface)] text-[18px] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 text-xs text-[var(--sub)]">
+              <span className="flex-none">ほかの絵文字</span>
+              <input
+                type="text"
+                value={freeEmoji}
+                onChange={(e) => {
+                  setFreeEmoji(e.target.value);
+                  const emoji = firstGrapheme(e.target.value);
+                  if (emoji) update({ emoji });
+                }}
+                placeholder="絵文字を1つ入れる"
+                className={`${INPUT} py-1.5`}
+              />
+            </label>
+          </div>
+        )}
+      </Field>
+
+      <Field label="メモ" note="金額もここに" htmlFor="dream-memo">
+        <AutoGrowTextarea
+          id="dream-memo"
+          rows={3}
+          maxLength={MAX_MEMO_LENGTH}
+          value={form.memo}
+          onChange={(e) => update({ memo: e.target.value })}
+          className={`${INPUT} leading-relaxed`}
+        />
+      </Field>
+
+      {error && (
+        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={busy || !form.title.trim()}
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
+      >
+        {mode === "new" ? (saving ? "保存しています…" : flying ? "空へ放ちました" : "🎈 空へ放つ") : saving ? "保存しています…" : "保存"}
+      </button>
+    </main>
+  );
+}

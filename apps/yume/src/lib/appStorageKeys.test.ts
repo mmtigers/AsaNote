@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_ID } from "./appConfig";
+import { saveDreamDraft } from "./dreamDraft";
+import { UNDECIDED } from "./dreams";
 import { markVersionSeen } from "./releaseSeen";
 
 // 公開後は、ユーザーの端末にこれらのキー・イベント名で値が保存される。
@@ -20,5 +22,13 @@ describe("localStorage のキーとイベント名(変更禁止)", () => {
 
     expect(window.localStorage.getItem("yume-note:lastSeenReleaseVersion")).toBe("1.2.3");
     expect(notified).toBe(1);
+  });
+
+  it("入力途中の下書き: 利用者・ゆめごとのキー(足す画面は new)", () => {
+    const form = { title: "ハワイ", memo: "", label: "family" as const, when: UNDECIDED, color: null, emoji: null };
+    saveDreamDraft("u1", "new", { form, savedAt: "2026-12-05T00:00:00Z" });
+    saveDreamDraft("u1", "d1", { form, savedAt: "2026-12-05T00:00:00Z" });
+    expect(window.localStorage.getItem("yume-note:draft:u1:new")).not.toBeNull();
+    expect(window.localStorage.getItem("yume-note:draft:u1:d1")).not.toBeNull();
   });
 });
