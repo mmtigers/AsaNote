@@ -4,4 +4,4 @@
 export const APP_ID = "sakuhin-note";
 
 // 画面に出る、このアプリの名前。
-export const APP_NAME = "さくひんノート";
+export const APP_NAME = "かざるノート";

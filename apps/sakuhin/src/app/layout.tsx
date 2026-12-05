@@ -7,7 +7,7 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "さくひんノート 〜我が家の美術館〜",
+  title: "かざるノート 〜我が家の美術館〜",
   description: "子どもが持ち帰った作品を写真で残して、額縁に入れて見返せる、我が家の美術館。",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "さくひんノート",
+    title: "かざるノート",
   },
 };
 

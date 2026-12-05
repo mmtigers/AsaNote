@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
 };
 
-// 写真を拡大して見ることがあるので、ピンチ拡大は止めない(さくひんノート・おやノートと同じ)。
+// 写真を拡大して見ることがあるので、ピンチ拡大は止めない(かざるノート・おやノートと同じ)。
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

@@ -8,7 +8,7 @@
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 構成の決定: [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)
-- DB・ログインは、あさノート・よるノート・さくひんノートと同じ Supabase プロジェクトを使う(`yume_` 表。共通表は変えない)
+- DB・ログインは、あさノート・よるノート・かざるノートと同じ Supabase プロジェクトを使う(`yume_` 表。共通表は変えない)
 - DB の定義: [supabase/schema.sql](supabase/schema.sql)(本番へは `db-deploy-yume.yml` が適用。権限のテストは [supabase/tests/rls.test.sql](supabase/tests/rls.test.sql))
 
 ## コマンド(このディレクトリで)

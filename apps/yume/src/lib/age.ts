@@ -1,5 +1,5 @@
 // 年齢の計算(docs/SPEC.md §5)。日付は "YYYY-MM-DD" の文字列で扱う(タイムゾーンの影響を受けないよう、Date には変換しない)。
-// さくひんノートの src/lib/age.ts と同じ決まり。
+// かざるノートの src/lib/age.ts と同じ決まり。
 
 interface YMD {
   y: number;

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { AuthProvider as CoreAuthProvider } from "@note/core/auth";
 
-// 認証の実装は @note/core/auth(あさノート・よるノート・さくひんノートと同じ Supabase のログイン。SPEC §11 Y2)。
+// 認証の実装は @note/core/auth(あさノート・よるノート・かざるノートと同じ Supabase のログイン。SPEC §11 Y2)。
 // ゆめノートはゆめをサーバーへ直接保存する(SPEC §9.3)ので、同期のコールバックは渡さない。
 export { useAuth } from "@note/core/auth";
 

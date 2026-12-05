@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // アプリ固有の supabase/schema.sql が、そのアプリのもの(<prefix>_*)以外に触れていないかを検査する(#366)。
-// よるノート(evening)・さくひんノート(sakuhin)・ゆめノート(yume)で別々に持っていた同じ検査を、ここへ1つにまとめた。
+// よるノート(evening)・かざるノート(sakuhin)・ゆめノート(yume)で別々に持っていた同じ検査を、ここへ1つにまとめた。
 //
 // 共有モードでは同じ本番DBへ複数アプリのスキーマを自動適用するため、あるアプリの schema.sql が
 // 共通表(groups / group_members / group_invites / children)やほかのアプリの表へ
@@ -21,7 +21,7 @@ import { pathToFileURL } from "node:url";
 export const APPS = {
   yoru: { label: "よるノート", prefix: "evening", bucket: "evening-photos", docs: "apps/yoru/docs/SPEC.md" },
   sakuhin: {
-    label: "さくひんノート",
+    label: "かざるノート",
     prefix: "sakuhin",
     bucket: "sakuhin-works",
     // 作品がある子どもの削除を止めるトリガー(§11 D11)。

@@ -24,7 +24,7 @@ export default function AccountSettingsPage() {
         otherAppName="あさノート"
         summary={
           <>
-            {APP_NAME}の記録と、<strong>あさノートの記録(写真を含む)・さくひんノートの作品(写真を含む)</strong>。同じアカウントなので、すべて消えます
+            {APP_NAME}の記録と、<strong>あさノートの記録(写真を含む)・かざるノートの作品(写真を含む)</strong>。同じアカウントなので、すべて消えます
           </>
         }
         exportHref="/export"

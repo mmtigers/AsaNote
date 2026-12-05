@@ -5,7 +5,7 @@ import { reportHandledError } from "@note/core/clientErrors";
 import { getSupabaseClient } from "@note/core/supabase/client";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 
-// ログアウト。さくひんノートは作品をサーバーに保存するので、ログアウトしても作品は消えない。
+// ログアウト。かざるノートは作品をサーバーに保存するので、ログアウトしても作品は消えない。
 // この端末に残る入力途中の作品・選んでいた子どもは消す(共有端末で次の人に見せないため)。
 export function SignOutSection() {
   const [signingOut, setSigningOut] = useState(false);

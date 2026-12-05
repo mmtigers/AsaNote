@@ -3,7 +3,7 @@
 # Docker でコンテナ内 Postgres を一時的に起動し、supabase gen types typescript(要 Docker)で型を再生成する。
 # CI の db-types-check ジョブ(.github/workflows/ci-sakuhin.yml)も同じ順で適用して、ずれを検出する。
 #
-# 適用する順: スタブ(auth・storage・ロール) → 共通表の正(ルートの supabase/schema.sql) → さくひんノートの schema.sql。
+# 適用する順: スタブ(auth・storage・ロール) → 共通表の正(ルートの supabase/schema.sql) → かざるノートの schema.sql。
 # 共通表(children など)もあさノートの定義そのものを使うので、共通表の列が変わると、ここの型も変わる。
 set -euo pipefail
 

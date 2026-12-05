@@ -310,8 +310,8 @@ flowchart TD
 - 子どもを削除しても記録は残る。`records.child_id` が `on delete set null` のため、割り当てだけが外れて「未分類」に戻る（記録を巻き込んで消さない）。
 - 子どもの一覧は**オンライン時にSupabaseへ直接読み書き**し、IndexedDBへはミラーしない（家族単位の設定情報で、記録のようにオフラインで作る必要が薄いため。`src/lib/db/children.ts`）。
 - 名前の変更（と誕生日）は、作成者と、作成者と同じグループのメンバーができる（RLS）。画面から更新できる列は `name`・`birth_date` だけ（列の権限。`created_by` は書き換えられない）。削除できるのは作成者のみ（RLS）。
-- 誕生日（`children.birth_date`、任意）は、さくひんノートが作品の年齢・学年に使う。あさノート・よるノートの画面では使わない（`apps/sakuhin/docs/SPEC.md` §11 D8）。
-- さくひんノートに作品がある子どもは削除できない（`apps/sakuhin/supabase/schema.sql` のトリガー。削除しようとすると「さくひんノートにこのお子さまの作品があるため…」と表示する）。退会（アカウントの削除）の連鎖は止めない。
+- 誕生日（`children.birth_date`、任意）は、かざるノートが作品の年齢・学年に使う。あさノート・よるノートの画面では使わない（`apps/sakuhin/docs/SPEC.md` §11 D8）。
+- かざるノートに作品がある子どもは削除できない（`apps/sakuhin/supabase/schema.sql` のトリガー。削除しようとすると「かざるノートにこのお子さまの作品があるため…」と表示する）。退会（アカウントの削除）の連鎖は止めない。
 - 作成者がグループを脱退すると、その人が作成した子どもの所有（`children.created_by`）は、**同じグループに残るメンバーのうち最も早く参加した人**（`group_members.joined_at` が最も古い人。同時刻は `user_id` 順。脱退する本人を除く）に移る（DBの `group_members` の before delete トリガー `transfer_children_on_group_leave()`）。これにより、残ったメンバーからその子どもが見えなくなったり、誰も編集・削除できなくなったりしない。残るメンバーがいない（最後の1人の脱退）ときは何もせず、子どもは作成者のまま。グループに属さないユーザーの子どもには触れない。子どもの行は消えず、`records.child_id` も変わらない。
 
 #### 通知
@@ -484,7 +484,7 @@ Supabase Edge Function `send-reminders`（`supabase/functions/send-reminders/ind
 | `morning_rules` | `user_id`(FK、削除で連鎖), `child_id`(FK→`children`、削除で null=全員), `title` 1〜100文字, `started_on`, `ended_on`(null=続けている), `created_at` | 試したこと（§3.5.1） |
 | `morning_concerns` | `user_id`(FK、削除で連鎖), `child_id`(同上), `title` 1〜200文字, `resolved_at`(null=未解決), `created_at` | 検討事項ボード（§3.5.1） |
 | `analytics_events` | `user_id`, `record_id`, `event_name`, `properties`(jsonb), `client_ts`, `created_at`。索引 `user_id` / `record_id` | 記録フローの計測（§11）。書き込み専用。あさノート・よるノート共用。`properties` は2000字まで（check 制約。既存の行は検査しない）。**365日で掃除**（`cleanup_old_logs()`、§8.3） |
-| `client_errors` | `user_id`(null可), `app`, `source`, `message`, `stack`, `path`, `user_agent`, `app_version`, `context`(jsonb), `client_ts`, `created_at`。索引 `created_at` | ブラウザ側の想定外エラーの記録（§11.4）。書き込み専用。あさノート・よるノート・さくひんノート・ゆめノート共用（`app` は check 制約 `client_errors_app_check` の一覧のみ。型 `CLIENT_ERROR_APPS` と同じにする。#356）。**90日で掃除**（`cleanup_old_logs()`、§8.3）、匿名insertの濫用対策として**総行数の上限20,000行**（`client_errors_enforce_cap` トリガー）。確認用ビュー `client_errors_summary_7d` |
+| `client_errors` | `user_id`(null可), `app`, `source`, `message`, `stack`, `path`, `user_agent`, `app_version`, `context`(jsonb), `client_ts`, `created_at`。索引 `created_at` | ブラウザ側の想定外エラーの記録（§11.4）。書き込み専用。あさノート・よるノート・かざるノート・ゆめノート共用（`app` は check 制約 `client_errors_app_check` の一覧のみ。型 `CLIENT_ERROR_APPS` と同じにする。#356）。**90日で掃除**（`cleanup_old_logs()`、§8.3）、匿名insertの濫用対策として**総行数の上限20,000行**（`client_errors_enforce_cap` トリガー）。確認用ビュー `client_errors_summary_7d` |
 
 `Group` / `GroupInvite` / `Child` / `GroupMemberProfile` の型は `src/types/models.ts`。
 
@@ -895,7 +895,7 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 - 送る契機: `error.tsx` / `global-error.tsx`（`source=error-boundary`）、`window` の `error`（`window-error`）、`unhandledrejection`（`unhandled-rejection`）。後2つは `ClientErrorReporter` がルートレイアウトで拾う。
   画面側で握りつぶして表示だけしているエラーも送る: 同期の失敗（`source=sync-failure`。`sync.ts` の各失敗箇所。`context.phase` に段階、`count` に件数）と、よるノートの端末DB不可（`local-db`。`LocalDbNotice`）。
   try/catch で受け止めたエラーは `source=handled-error` で送り、**場所を `context.where` で区別する**（#213。`reportHandledError(where, error)`。アプリ・版は `ClientErrorReporter` が覚える）。今あるのは認証・ログアウト（`auth/push-unsubscribe` / `auth/sign-out` / `auth/clear-local-data` / `auth/sync-before-logout`）、グループ操作（`group/action`。`runAction` の共通経路）、招待の共有（`group/share-invite`）、一覧取得の失敗（`list/children` / `list/group-members`。`useAuthedList` の `where`）、localStorage が使えない・端末に覚えた子ども一覧の読み書き失敗（`storage/unavailable` / `storage/children-cache-read` / `storage/children-cache-write`）、Service Worker の登録失敗（`sw/register`）、Push 購読（`push/subscribe` / `push/save-subscription`）。よるノートの写真（`photo/process` / `photo/thumb`。縮小・保存・表示の失敗。枚数の上限は記録しない）。計測（`analytics.ts`）の送信失敗は、障害の記録と混ざるので対象外。
-- 送るアプリ: `ClientErrorReporter` をルートレイアウトに置いたアプリ（あさノート・よるノート・さくひんノート。ゆめノートはログインを足すときに置く）。`error.tsx` は core の `ErrorView` に `app` を渡して送る。かでんノート（DB なし）・おやノート（専用 DB に `client_errors` 表が無い）は送らない。
+- 送るアプリ: `ClientErrorReporter` をルートレイアウトに置いたアプリ（あさノート・よるノート・かざるノート。ゆめノートはログインを足すときに置く）。`error.tsx` は core の `ErrorView` に `app` を渡して送る。かでんノート（DB なし）・おやノート（専用 DB に `client_errors` 表が無い）は送らない。
 - 送る内容: エラーの文言・スタック・画面のパス（クエリ除く）・UA・アプリの版・付帯情報 `context`（オンライン状態・PWAか・同期の段階と件数）・ログイン中ならユーザーID。**記録の内容（メモ・タグ等）は送らない**。
 - fire-and-forget。送信失敗は `console.warn` に留める。
 - 送信の上限は、1ページ読み込みあたり **source ごとに枠を分ける**（#214）: 想定外エラー系（`error-boundary` / `window-error` / `unhandled-rejection`）は合わせて10件、`sync-failure` は5件、`local-db` は1件、`handled-error` は5件（合計で最大21件）。同期は復帰のたびに繰り返し走り、原因ごとに文言も変わるため、枠を共有すると同期失敗で使い切って、あとから起きた想定外エラーが送られなくなるのを防ぐ。

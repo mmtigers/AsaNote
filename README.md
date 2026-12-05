@@ -1,12 +1,12 @@
-# あさノート / よるノート / おやノート / さくひんノート / ゆめノート(モノレポ)
+# あさノート / よるノート / おやノート / かざるノート / ゆめノート(モノレポ)
 
-登校渋りの「朝」を記録する**あさノート**と、「夜」を記録する**よるノート**、離れて暮らす両親の毎日を記録する**おやノート**、子どもが持ち帰った作品を写真で残す**さくひんノート**、家族で「いつかやりたいこと」を残す**ゆめノート**を、1つのリポジトリで開発する。
+登校渋りの「朝」を記録する**あさノート**と、「夜」を記録する**よるノート**、離れて暮らす両親の毎日を記録する**おやノート**、子どもが持ち帰った作品を写真で残す**かざるノート**、家族で「いつかやりたいこと」を残す**ゆめノート**を、1つのリポジトリで開発する。
 
 ```
 apps/asa/      あさノート(本番運用中)
 apps/yoru/     よるノート(公開前)
 apps/oya/      おやノート(土台のみ。専用の Supabase プロジェクトを使う。apps/oya/docs/adr/0001-architecture.md)
-apps/sakuhin/  さくひんノート(土台のみ。あさノート・よるノートと同じ Supabase を使う予定。apps/sakuhin/docs/SPEC.md)
+apps/sakuhin/  かざるノート(土台のみ。あさノート・よるノートと同じ Supabase を使う予定。apps/sakuhin/docs/SPEC.md)
 apps/yume/     ゆめノート(土台のみ。あさノート・よるノートと同じ Supabase を使う予定。apps/yume/docs/SPEC.md)
 packages/core/ 共通コード(@note/core。日付・祝日・エラー表示・localStorage ストアなど。Phase 1 で少しずつ移している)
 supabase/      あさノートの schema・Edge Functions・cron(共有DBの共通表の「正」。移動しない)
@@ -27,7 +27,7 @@ npm ci                 # 全ワークスペースの依存を入れる(package-l
 npm run dev:asa        # あさノートを起動
 npm run dev:yoru       # よるノートを起動
 npm run dev:oya        # おやノートを起動
-npm run dev:sakuhin    # さくひんノートを起動
+npm run dev:sakuhin    # かざるノートを起動
 npm run dev:yume       # ゆめノートを起動
 npm run lint           # 全アプリの lint
 npm run test           # 全アプリ・共通コードの単体テスト

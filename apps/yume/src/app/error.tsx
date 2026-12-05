@@ -4,7 +4,7 @@ import { ErrorView } from "@note/core/components/ErrorView";
 import { releases } from "@/data/releases";
 
 // ルートセグメントで発生した想定外のランタイムエラーの画面。文言は core の ErrorView の既定(「記録はこの端末に保存されている」)が
-// このアプリには合わないため、差し替える。エラーは client_errors へも送る(app="yume"。さくひんノートと同じ)。
+// このアプリには合わないため、差し替える。エラーは client_errors へも送る(app="yume"。かざるノートと同じ)。
 // Next 16 の error.tsx の prop は `retry`(`reset` ではない)。
 export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (

@@ -75,7 +75,7 @@ describe("BottomNav", () => {
     expect(primary.className).toContain("rounded-full");
   });
 
-  it("primary を付けた項目が無ければ、丸いボタンは出さない(さくひんノートのように / が普通のタブのアプリ)", () => {
+  it("primary を付けた項目が無ければ、丸いボタンは出さない(かざるノートのように / が普通のタブのアプリ)", () => {
     const plain = items.map(({ href, label, icon }) => ({ href, label, icon }));
     render(<BottomNav items={plain} hasDraft onHomeReselect={vi.fn()} />);
     expect(screen.queryByTestId("bottom-nav-primary")).toBeNull();

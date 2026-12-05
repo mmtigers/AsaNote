@@ -6,7 +6,7 @@ import { getSupabaseClient } from "@note/core/supabase/client";
 import type { Child } from "@note/core/types/group";
 
 // お子さまの名前・ニックネーム・顔写真・誕生日(共通の children 表。ほかのノートと共通)を扱う(SPEC §5・§6)。
-// 誕生日は、年齢の「目安の年」(誕生年 + 年齢)に使う。さくひんノートの childProfiles.ts から、館の名前を除いたもの。
+// 誕生日は、年齢の「目安の年」(誕生年 + 年齢)に使う。かざるノートの childProfiles.ts から、館の名前を除いたもの。
 
 export const MAX_NAME_LENGTH = 50;
 

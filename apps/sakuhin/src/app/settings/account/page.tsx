@@ -20,7 +20,7 @@ export default function AccountSettingsPage() {
         otherAppName="あさノート・よるノート"
         summary={
           <>
-            さくひんノートの作品(写真を含む)と、<strong>あさノート・よるノートの記録(写真を含む)</strong>。同じアカウントなので、すべて消えます
+            かざるノートの作品(写真を含む)と、<strong>あさノート・よるノートの記録(写真を含む)</strong>。同じアカウントなので、すべて消えます
           </>
         }
         clearLocal={clearThisDevice}
