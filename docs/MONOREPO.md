@@ -115,6 +115,18 @@
 - アプリごとに違うもの(通知の文言 `reminderPayload` / `partnerRecordPayload`、あさノートだけが使う追いつき窓・印の解除)は、
   各アプリの `pushLogic.ts` に残す。`pushLogic.ts` は共通部分を再 export するので、呼び出し側の import は変わらない。
 
+## Service Worker(`public/sw.js`。生成ファイル)
+
+`apps/*/public/sw.js` は、雛形から**生成した**ファイル。直接編集しない(#358。以前は6アプリに手でコピーしていて、あさノートだけ修正が入らないまま古い形で残った)。
+
+- 雛形は `scripts/sw/sw.template.js`(キャッシュ・取得の方針)と `scripts/sw/push.template.js`(Push 通知。あさノート・よるノートだけが入れる)。
+- アプリごとの違い(キャッシュ名・先頭のコメント・Push の有無と既定の文言)は `scripts/sw/apps.mjs`。
+- 直したら `node scripts/sync-sw.mjs` で全アプリの `sw.js` を作り直し、**生成した `sw.js` も一緒にコミットする**。`--check` でずれの確認だけできる。
+- ずれたら CI が失敗する(各アプリの `src/lib/swSync.test.ts`)。あさノートの `swBehavior.test.ts` は、取得の方針(`/_next/static/` だけキャッシュ優先、それ以外はネットワーク優先)を確かめる。
+- 方針を変えたら、端末に残った旧キャッシュを一掃するため、そのアプリの `cacheName` の版を上げる(`apps.mjs`)。生成結果が同じアプリは上げない。
+- Service Worker の不具合は端末に残る。方針を変えたら、実機で(オフライン起動・Push 通知)確認する。
+- 新しいアプリを足すときは、`apps.mjs` に足して `node scripts/sync-sw.mjs` を実行し、そのアプリに `swSync.test.ts` を置く。
+
 ## 共通コード(`packages/core`)の方針
 
 - **2つのアプリで同一にしたいものだけ**を移す。先回りの抽象化はしない。アプリ固有のもの(記録フロー・同期・選択肢など)は各アプリに残す。

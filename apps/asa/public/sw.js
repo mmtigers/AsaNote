@@ -1,5 +1,7 @@
-// v2: アプリ内遷移のRSCデータをキャッシュしないようにした際に上げた(v1の保存を一掃するため)。
-const CACHE_NAME = "asa-note-shell-v2";
+// v3: 同じオリジンのものを何でもキャッシュ優先で返していたのを、/_next/static/ だけにした(アイコン・manifest の更新が端末に反映されない不具合の修正。#358)。
+//     v2 までの保存を一掃するため上げた。v2: アプリ内遷移のRSCデータをキャッシュしないようにした際に上げた。
+// キャッシュ名を上げると旧キャッシュを一掃する。
+const CACHE_NAME = "asa-note-shell-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -51,19 +53,36 @@ self.addEventListener("fetch", (event) => {
   // 増えるため。取得に失敗したときはNext.jsがページ全体の遷移(上のnavigate分岐)に切り替える。
   if (url.searchParams.has("_rsc") || request.headers.has("RSC")) return;
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
+  // /_next/static/ はファイル名にハッシュが入っていて中身が変わらないので、キャッシュ優先で速く返す。
+  // それ以外(アイコン・manifest など、URLが同じまま中身が変わりうるもの)は、キャッシュ優先だと
+  // 更新後も古いまま残る(アイコンを差し替えても反映されない)ため、ネットワーク優先にして
+  // 通信できないときだけキャッシュを返す。
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
           return response;
-        })
-        .catch(() => cached);
-    })
+        });
+      })
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });
 
@@ -94,7 +113,7 @@ self.addEventListener("message", (event) => {
   );
 });
 
-// 未入力日のリマインドPush通知(#3-2)。送信側(supabase/functions/send-reminders)は
+// 未入力日のリマインドPush通知。送信側(supabase/functions/send-reminders)は
 // { title, body, url, tag? } のJSONを送る。ペイロードが読めない場合は最低限の表示にフォールバックする。
 self.addEventListener("push", (event) => {
   let payload = { title: "あさノート", body: "今日の記録がまだのようです", url: "/" };
