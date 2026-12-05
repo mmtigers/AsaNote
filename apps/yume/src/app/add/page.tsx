@@ -1,18 +1,33 @@
 "use client";
 
-import { AppHeader } from "@/components/AppHeader";
-import { ComingSoon } from "@/components/ComingSoon";
+import { Skeleton } from "@note/core/components/Skeleton";
+import { BackHeader } from "@/components/BackHeader";
+import { DreamForm } from "@/components/DreamForm";
+import { SignInPrompt } from "@/components/SignInPrompt";
+import type { DreamInput } from "@/lib/db/dreams";
+import { UNDECIDED } from "@/lib/dreams";
+import { useDreamBoard } from "@/lib/useDreamBoard";
 
-// ゆめを足す画面(下のタブの「足す」)。入力の画面は、これから作る(docs/SPEC.md §13 の 6)。
+const EMPTY_DREAM: DreamInput = { title: "", memo: "", label: "family", when: UNDECIDED, color: null, emoji: null };
+
+// ゆめを足す画面(下のタブの「足す」。docs/SPEC.md §6)。足すのに必要なのはタイトルだけ。
 export default function AddPage() {
+  const { loading, signedIn, me, people, currentYear } = useDreamBoard();
   return (
     <>
-      <AppHeader>
-        <p className="text-sm font-bold">ゆめを足す</p>
-      </AppHeader>
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
-        <ComingSoon signedOutMessage="ゆめを足すには、ログインしてください。" />
-      </main>
+      <BackHeader title="ゆめを足す" />
+      {loading ? (
+        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </main>
+      ) : !signedIn ? (
+        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+          <SignInPrompt message="ゆめを足すには、ログインしてください。" />
+        </main>
+      ) : (
+        <DreamForm mode="new" initial={EMPTY_DREAM} me={me} people={people} currentYear={currentYear} />
+      )}
     </>
   );
 }

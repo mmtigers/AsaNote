@@ -1,20 +1,100 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { Skeleton } from "@note/core/components/Skeleton";
 import { ReleaseNotice } from "@note/core/components/ReleaseNotice";
 import { AppHeader } from "@/components/AppHeader";
-import { ComingSoon } from "@/components/ComingSoon";
+import { DreamList } from "@/components/DreamList";
+import { DreamSky } from "@/components/DreamSky";
+import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
+import { FILTERS, filterDreams, fulfilledDreams, groupDreams, planSky, type DreamFilter } from "@/lib/dreams";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
+import { useDreamBoard } from "@/lib/useDreamBoard";
 
-// ホーム。ゆめの一覧(空の風船とリスト)は、これから作る(docs/SPEC.md §13 の 6)。
+// ホーム(docs/SPEC.md §6)。上に空(風船)、その下に時期の区切りの見出しで並べたリスト。
+// いちばん上の「誰の夢か」の絞り込みは、空とリストの両方に効く。
 export default function Home() {
   const lastSeenVersion = useLastSeenVersion();
+  const { loading, signedIn, me, dreams, people, names, currentYear, error } = useDreamBoard();
+  const [filter, setFilter] = useState<DreamFilter>("all");
+  const [fulfilledOpen, setFulfilledOpen] = useState(false);
+
+  const shown = useMemo(() => filterDreams(dreams, filter, me), [dreams, filter, me]);
+  const plan = useMemo(() => planSky(shown, people, currentYear), [shown, people, currentYear]);
+  const sections = useMemo(() => groupDreams(shown, people, currentYear), [shown, people, currentYear]);
+  const fulfilled = useMemo(() => fulfilledDreams(shown), [shown]);
+  const hasDreams = signedIn && !loading && dreams.length > 0;
+
+  function openFulfilled() {
+    if (fulfilled.length === 0) return;
+    setFulfilledOpen(true);
+    requestAnimationFrame(() => document.getElementById("fulfilled")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   return (
     <>
-      <AppHeader />
-      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
+      <AppHeader>
+        {hasDreams && (
+          <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="誰の夢か">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]"
+              >
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </AppHeader>
+      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        <ComingSoon signedOutMessage="ゆめノートは、家族で「いつかやりたいこと」をメモして共有するアプリです。使うにはログインしてください。" />
+        {error && (
+          <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+            {error}
+          </p>
+        )}
+        {loading ? (
+          <>
+            <Skeleton className="h-72 w-full rounded-2xl" />
+            <Skeleton className="h-16 w-full rounded-2xl" />
+          </>
+        ) : !signedIn ? (
+          <SignInPrompt message="ゆめノートは、家族で「いつかやりたいこと」をメモして共有するアプリです。使うにはログインしてください。" />
+        ) : dreams.length === 0 ? (
+          !error && (
+            <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-7 text-center text-sm leading-loose text-[var(--sub)]">
+              まだゆめがありません。
+              <br />
+              下の <b className="text-[var(--accent)]">＋ 足す</b> から、いつかやりたいことを
+              <br />
+              ひとつ書いてみましょう。
+            </p>
+          )
+        ) : (
+          <>
+            <DreamSky plan={plan} people={people} currentYear={currentYear} onOpenFulfilled={openFulfilled} />
+            {shown.length === 0 ? (
+              <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
+                「{FILTERS.find((f) => f.value === filter)?.name}」のゆめは、まだありません。
+              </p>
+            ) : (
+              <DreamList
+                sections={sections}
+                fulfilled={fulfilled}
+                people={people}
+                names={names}
+                currentYear={currentYear}
+                fulfilledOpen={fulfilledOpen}
+                onFulfilledToggle={setFulfilledOpen}
+              />
+            )}
+          </>
+        )}
       </main>
     </>
   );

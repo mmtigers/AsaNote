@@ -1,0 +1,76 @@
+"use client";
+
+import { APP_ID } from "@/lib/appConfig";
+import type { DreamInput } from "@/lib/db/dreams";
+
+// 足す・直す画面の、入力途中の内容を、この端末に残す(docs/SPEC.md §9.3)。
+// 画面を閉じても、通信できずに保存に失敗しても、次に開いたときに続きから書けるようにする。
+// 利用者・ゆめごとに分けて残す(足す画面は "new")。文字だけなので localStorage に置く。
+// 共有端末で次の人に見せないよう、ログアウト・退会で全部消す(clearThisDevice)。
+// **公開後はキーの形を変えないこと**(appStorageKeys.test.ts で固定している)。
+
+const PREFIX = `${APP_ID}:draft:`;
+
+export const NEW_DREAM_DRAFT = "new";
+
+export interface DreamDraft {
+  form: DreamInput;
+  /** 足す画面で、端末で決めたゆめの id(再試行しても二重に足されないように、下書きと一緒に残す)。 */
+  newId?: string;
+  savedAt: string;
+}
+
+function keyOf(userId: string, dreamId: string): string {
+  return `${PREFIX}${userId}:${dreamId}`;
+}
+
+export function saveDreamDraft(userId: string, dreamId: string, draft: DreamDraft): void {
+  try {
+    window.localStorage.setItem(keyOf(userId, dreamId), JSON.stringify(draft));
+  } catch (e) {
+    // 容量いっぱい・プライベートモードなど。下書きが残らないだけで、入力は続けられる。
+    console.error(e);
+  }
+}
+
+function isDraft(value: unknown): value is DreamDraft {
+  if (!value || typeof value !== "object") return false;
+  const form = (value as { form?: unknown }).form;
+  if (!form || typeof form !== "object") return false;
+  const f = form as Record<string, unknown>;
+  return typeof f.title === "string" && typeof f.memo === "string" && typeof f.label === "string" && !!f.when && typeof f.when === "object";
+}
+
+/** その人の、そのゆめの下書き。無い・壊れていれば null。 */
+export function loadDreamDraft(userId: string, dreamId: string): DreamDraft | null {
+  try {
+    const raw = window.localStorage.getItem(keyOf(userId, dreamId));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return isDraft(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearDreamDraft(userId: string, dreamId: string): void {
+  try {
+    window.localStorage.removeItem(keyOf(userId, dreamId));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/** この端末に残る下書きを、誰のものでも全部消す(ログアウト・退会)。 */
+export function clearAllDreamDrafts(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key?.startsWith(PREFIX)) keys.push(key);
+    }
+    for (const key of keys) window.localStorage.removeItem(key);
+  } catch (e) {
+    console.error(e);
+  }
+}

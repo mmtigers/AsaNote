@@ -81,6 +81,12 @@ test("未ログインでは、ホームと設定からログイン画面へ進�
   await nav.getByRole("link", { name: /ゆめ/ }).click();
   await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
 
+  // ゆめの詳細・直す画面も、未ログインならログインへの案内を出す。
+  await page.goto("/item?id=00000000-0000-0000-0000-000000000000");
+  await expect(page.getByText("ゆめを見るには、ログインしてください。")).toBeVisible();
+  await page.goto("/edit?id=00000000-0000-0000-0000-000000000000");
+  await expect(page.getByText("ゆめを直すには、ログインしてください。")).toBeVisible();
+
   expect(await violations()).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
