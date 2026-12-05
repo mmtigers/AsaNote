@@ -384,3 +384,28 @@ describe("E2E・DB テストの共通化(#364)", () => {
     }
   });
 });
+
+describe("共通表のスタブの廃止(#362)", () => {
+  const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+  const read = (p: string) => readFileSync(`${ROOT}${p}`, "utf8");
+
+  it("よるノートの型ずれの検査は、共通表の正(ルートの supabase/schema.sql)を使う。手書きのスタブは使わない", () => {
+    const yaml = read(".github/workflows/ci-yoru.yml");
+    expect(yaml).toContain(
+      "sql-files: supabase/ci/auth-stub.sql supabase/schema.sql apps/yoru/supabase/schema.sql apps/yoru/supabase/schema.sql",
+    );
+    const script = read("apps/yoru/scripts/gen-db-types.sh");
+    // CI(ci-yoru.yml)と同じ順: スタブ → 共通表の正 → よるノート。
+    const order = ["../../supabase/ci/auth-stub.sql", "../../supabase/schema.sql", "-f supabase/schema.sql"].map((s) => script.indexOf(s));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("スタブとその検査(shared-tables-stub・check:stub・yoru-stub)が、どこにも残っていない", () => {
+    expect(existsSync(`${ROOT}apps/yoru/supabase/ci`)).toBe(false);
+    expect(existsSync(`${ROOT}apps/yoru/scripts/check-shared-stub.mjs`)).toBe(false);
+    for (const p of [".github/workflows/_app-ci.yml", ".github/workflows/ci-yoru.yml", ".claude/verify.steps", "apps/yoru/package.json", "CLAUDE.md"]) {
+      expect(read(p), p).not.toMatch(/shared-tables-stub|check:stub|yoru-stub/);
+    }
+  });
+});

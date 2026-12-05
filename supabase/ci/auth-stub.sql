@@ -31,7 +31,7 @@ end
 $$;
 
 -- 子どもの顔写真のバケット(child-avatars)とそのポリシーが storage.objects / storage.buckets を参照するため、
--- 型生成用に空の表だけ用意する(よるノートの auth-stub.sql と同じ)。
+-- 型生成用に空の表だけ用意する(あさノート・よるノートの型生成と CI が使う)。
 create schema if not exists storage;
 
 create table if not exists storage.buckets (

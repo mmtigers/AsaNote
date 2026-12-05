@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # supabase/schema.sql の変更を src/lib/db/database.types.ts へ反映する。
 # Docker でコンテナ内 Postgres を一時的に起動し、supabase gen types typescript(要 Docker)で
-# 型を再生成する。CI の db-types-check ジョブ(.github/workflows/ci.yml)も同じ手順でズレを検出する。
+# 型を再生成する。CI の db-types-check ジョブ(.github/workflows/ci-yoru.yml)も同じ順で適用して、ずれを検出する。
 #
-# schema.sql は共通表(groups / group_members / children)と auth / storage に依存するため、
-# それらの最小スタブ(supabase/ci/*.sql)を先に適用する。共通表の定義の正はあさノート側(docs/SPEC.md §7)。
+# 適用する順: スタブ(auth・storage・ロール。ルートの supabase/ci/auth-stub.sql) → 共通表の正(ルートの supabase/schema.sql) → よるノートの schema.sql。
+# 共通表(groups / children など)もあさノートの定義そのものを使うので、共通表の列が変わると、ここの型も変わる(#362)。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -28,9 +28,9 @@ until docker exec "$CONTAINER_NAME" pg_isready -U postgres >/dev/null 2>&1; do
   sleep 1
 done
 
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/ci/auth-stub.sql
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/ci/shared-tables-stub.sql
-psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f ../../supabase/ci/auth-stub.sql
+psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f ../../supabase/schema.sql
+psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/schema.sql
 
 npx supabase gen types typescript --db-url "$DB_URL" > src/lib/db/database.types.ts
 
