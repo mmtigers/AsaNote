@@ -904,14 +904,14 @@ create policy "analytics_events are insertable by their own user"
 -- ブラウザ側で起きた想定外のエラーの記録(後から原因を追うための書き込み専用ログ)。
 -- console.error はユーザーの端末に残るだけで開発者には届かないため、error.tsx / window の
 -- error・unhandledrejection で捕まえたものを、パッケージ共通の reportClientError()
--- (packages/core/src/clientErrors.ts)がここへ送る。あさノート・よるノートで共用する。
+-- (packages/core/src/clientErrors.ts)がここへ送る。あさノート・よるノート・さくひんノート・ゆめノートで共用する。
 -- ログイン前や認証切れでも原因を残したいので anon からの insert も許可する(user_id は null)。
 -- analytics_events と同じく読み取りは許可せず、確認はダッシュボードのSQL Editor/service
 -- roleから行う。巨大な値で表を膨らませられないよう、長さはcheck制約で縛る。
 create table if not exists client_errors (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid references auth.users(id) on delete set null,
-  app text not null check (app in ('asa', 'yoru')),
+  app text not null,
   source text not null,
   message text not null check (char_length(message) <= 1000),
   stack text check (char_length(stack) <= 8000),
@@ -1261,6 +1261,12 @@ alter table client_errors add column if not exists context jsonb;
 alter table client_errors drop constraint if exists client_errors_context_check;
 alter table client_errors add constraint client_errors_context_check
   check (char_length(context::text) <= 2000);
+-- app: 送ってくるアプリ。型(packages/core/src/clientErrors.ts の CLIENT_ERROR_APPS)と同じ一覧にする(足し忘れると、
+-- そのアプリのエラーは insert が丸ごと失敗して1件も届かない。#356。clientErrors.test.ts が一致を検査する)。
+-- not valid: 既存の行は検査せず、これから入る行だけ検査する(再適用しても同じ結果になるよう、作り直す)。
+alter table client_errors drop constraint if exists client_errors_app_check;
+alter table client_errors add constraint client_errors_app_check
+  check (app in ('asa', 'yoru', 'sakuhin', 'yume')) not valid;
 alter table client_errors drop constraint if exists client_errors_source_check;
 alter table client_errors add constraint client_errors_source_check
   check (source in ('error-boundary', 'window-error', 'unhandled-rejection', 'sync-failure', 'local-db', 'handled-error'));
