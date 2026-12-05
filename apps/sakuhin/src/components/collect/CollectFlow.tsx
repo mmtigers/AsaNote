@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { describeErrorForUser } from "@note/core/errors";
 import { reportHandledError } from "@note/core/clientErrors";
 import { AppHeader } from "@/components/AppHeader";
+import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FramedImage } from "@/components/FramedImage";
 import { CollectedStage, type CollectedVariant } from "@/components/collect/CollectedStage";
 import { CornerCropper } from "@/components/collect/CornerCropper";
@@ -480,13 +481,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             {profiles.length > 1 && (
               <fieldset className="flex flex-col gap-1.5">
                 <legend className="mb-1.5 text-[13px] font-bold">作者</legend>
-                <div className="flex flex-wrap gap-1.5">
-                  {profiles.map((p) => (
-                    <button key={p.id} type="button" aria-pressed={p.id === form.childId} onClick={() => setForm({ ...form, childId: p.id })} className={pill(p.id === form.childId)}>
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
+                <ChildChoiceButtons profiles={profiles} selectedId={form.childId} onSelect={(id) => setForm({ ...form, childId: id })} />
               </fieldset>
             )}
 
