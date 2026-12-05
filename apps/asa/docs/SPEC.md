@@ -819,7 +819,7 @@ npm run lint           # ESLint
 npm run test           # Vitest（ユニット）
 npm run test:coverage  # カバレッジ付き（CIと同じ。閾値なし）
 npm run build          # 型チェック込みの本番ビルド
-npm run test:e2e       # Playwright（dev サーバーを自動起動）
+npm run test:e2e       # Playwright（本番ビルド=next start に対して動く。先に npm run build。手順は README）
 npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（Secrets/環境変数が無ければ skip。docs/e2e-supabase.md）
 ```
 

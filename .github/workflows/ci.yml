@@ -62,6 +62,14 @@ jobs:
         working-directory: .
         run: npm ci
 
+      # 本番ビルド(next start)に対して E2E を動かし、本番の CSP を検証する(#361)。
+      # Supabase の URL は CSP の接続先の許可に使われるため、placeholder を渡す(通信は発生しない)。
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+        run: npm run build
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
