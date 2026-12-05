@@ -1,0 +1,54 @@
+# 新しいアプリを足すときのチェックリスト(#366)
+
+`apps/<name>/` を足すときの配線をまとめる。**各項目は、できるだけテストが漏れを止める**(`apps/asa/src/lib/newAppChecklist.test.ts`。
+これが赤くなったら、下の該当項目が抜けている)。迷ったら、いちばん近い既存アプリ(DB なし: `kaden`、共有DB: `yume` / `sakuhin`、専用DB: `oya`)を複製して直す。
+
+## 1. アプリの骨組み(`apps/<name>/`)
+
+- [ ] `package.json`(`name`・`dev` / `build` / `lint` / `test` / `test:coverage` / `test:e2e`)、`tsconfig.json`(ルートの `tsconfig.base.json` を `extends`)、
+      `eslint.config.mjs`(ルートの `eslint.base.mjs` を取り込む)、`next.config.ts`、`vitest.config.mts`、`playwright.config.ts`、`README.md`。
+- [ ] `next.config.ts` のセキュリティヘッダは、`@note/core/csp` の `buildSecurityHeaders` を呼ぶ(自前で並べない)。
+- [ ] 共通部品・共通ロジックは `@note/core` から使う(`docs/MONOREPO.md`「共通コードの方針」)。同じ版でそろえる依存は `workspaceDeps.test.ts` が見る(#367)。
+- [ ] `src/data/releases.ts`(更新履歴)と、`package.json` / `package-lock.json` の version。ユーザーに見える変更のたびに必要(`scripts/check-release-notes.mjs` が CI で強制)。
+- [ ] 端末内データのキー名の接頭辞はアプリごとに固有にし、`src/lib/appStorageKeys.test.ts` を置く。`src/app/globalsCss.test.ts` も置く(既存アプリのものを複製)。
+- [ ] `package-lock.json`: ルートで `npm install` し、`packages["apps/<name>"]` ができていること。
+
+## 2. PWA(Service Worker・manifest)
+
+- [ ] `public/manifest.webmanifest`、`public/apple-touch-icon.png`、`public/icons/`(`scripts/generate-icons.mjs` を既存アプリから複製)。
+- [ ] `scripts/sw/apps.mjs` の `SW_APPS` に足し、`node scripts/sync-sw.mjs` で `public/sw.js` を生成して**一緒にコミット**する。`src/lib/swSync.test.ts` を置く(`docs/MONOREPO.md`「Service Worker」)。
+
+## 3. CI
+
+- [ ] `.github/workflows/ci-<name>.yml`(既存の `ci-yume.yml` などを複製)。共通ジョブ `_app-ci.yml` を `app: apps/<name>` で呼ぶ。`paths` に `apps/<name>/**`・`packages/core/**`・`scripts/**`・`package-lock.json` を含める。
+      `e2e: true` で E2E も共通ジョブで走る。固有の `schema.sql` を持つなら `check-schema: true`。
+- [ ] `.claude/verify.steps` に `<name>-lint` / `-typegen` / `-typecheck` / `-test` / `-build` を足す(CI と同じ順)。
+- [ ] `docs/MONOREPO.md` の CI の表と、`CLAUDE.md` の `verify.steps` の対象、ルート `package.json` の `description`・`dev:*` / `build:*` を更新する(`docsConsistency.test.ts` が数を見る)。
+- [ ] ブランチ保護(ruleset `protect-main`)の必須チェックは共通ジョブ名(`lint-build-test / lint-build-test`、`db-types-check / Supabase type drift check`)なので、新しいアプリでも足し直しは要らない。
+
+## 4. DB(使うアプリだけ)
+
+DB を使わないアプリ(`kaden` のように端末の localStorage だけ)は、この節を飛ばす。
+
+- [ ] **共通表**(`groups` / `group_members` / `group_invites` / `children` など)は、ルートの `supabase/schema.sql` が正。**アプリの `schema.sql` から共通表を変更しない**(安全検査が止める)。
+- [ ] アプリ固有の表・関数は `<prefix>_*` で `apps/<name>/supabase/schema.sql` に置く。何度流しても同じ結果になる(冪等)ように書く。
+- [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
+- [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
+      CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
+- [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。
+- [ ] **本番への適用**: `.github/workflows/db-deploy-<name>.yml`(`db-deploy-yume.yml` を複製)。**`main` へのマージで本番 DB に自動適用される**ので、
+      最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。
+      同じ DB に流すワークフローは同じ `concurrency` group にする。
+
+## 5. Vercel・Supabase の設定(オーナーの手作業)
+
+- [ ] Vercel のプロジェクトを作る: Root Directory を `apps/<name>`、「ルート外のファイルを含める」を有効、つなぐリポジトリは必ず `mmtigers/AsaNote`(`docs/MONOREPO.md`「Vercel の設定」)。
+- [ ] 環境変数(Production と Preview): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`(DB を使うアプリ)。通知を使うなら `NEXT_PUBLIC_VAPID_PUBLIC_KEY`。
+- [ ] Supabase(共有 DB を使う場合)の Authentication → URL Configuration → **Redirect URLs に新しいアプリの本番 URL(`https://<host>/**`)を登録**する。無いと、ログインのメールのリンクが Site URL(あさノート)へ飛ぶ。
+- [ ] 本番 URL が決まったら `docs/MONOREPO.md` の Vercel の表に書く。**URL(ドメイン)を後から変えると、端末に入れた PWA は別のサイト扱いになる**(データ・ログイン・通知を引き継げない)ので、公開前に決める。
+- [ ] 通知を使うなら `apps/asa/docs/push-notifications-setup.md`(Edge Function・cron は手動デプロイ)。
+
+## 6. 最後に
+
+- [ ] `bash ~/.claude/skills/verify-handoff/verify.sh --keep-going --only apps/<name>`(または `devx/skills/verify-handoff/verify.sh`)が通る。
+- [ ] ルートで `cd apps/asa && npx vitest run src/lib/newAppChecklist.test.ts` が通る(全アプリ分の配線を見る)。
