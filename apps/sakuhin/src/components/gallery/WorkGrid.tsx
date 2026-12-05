@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
-import { formatAge } from "@/lib/age";
 import type { Work } from "@/lib/db/works";
 
 /** 詳細の画面で「前の作品・次の作品」をたどる範囲(どの一覧から開いたか)。 */
@@ -28,12 +27,11 @@ export function frameWidthPercent(width: number, height: number): number {
 }
 
 // 額縁に入れた作品を、木の棚に2点ずつ立てかけて並べる(docs/SPEC.md §6.2)。最後の段が1点だけなら真ん中に置く。
-// 棚の下に、タイトル・制作時の年齢・制作日。作品名の行の右端に、お気に入りの☆。
+// 棚の下に、タイトル・制作年(西暦)・制作日。作品名の行の右端に、お気に入りの☆。
 // 作品を開くリンクはタイトルに置き、その押せる範囲を作品全体へ広げる(☆はその上に重ね、押しても開かない)。
 export function WorkGrid({
   works,
   thumbUrls,
-  birthDate,
   emptyMessage,
   context,
   onToggleFavorite,
@@ -41,7 +39,6 @@ export function WorkGrid({
 }: {
   works: Work[];
   thumbUrls: Map<string, string>;
-  birthDate: string | null | undefined;
   emptyMessage: string;
   context: WorkListContext;
   /** 作品名の右の☆を押したとき(お気に入りのオン・オフ)。 */
@@ -59,7 +56,7 @@ export function WorkGrid({
           {shelf.map((work) => {
             const url = thumbUrls.get(work.thumbPath);
             const title = work.title || "無題";
-            const age = formatAge(birthDate, work.madeOn);
+            const year = work.madeOn.slice(0, 4);
             const alone = shelf.length === 1;
             const frameStyle: CSSProperties = { width: `${frameWidthPercent(work.width, work.height) * (alone ? 0.5 : 1)}%` };
             return (
@@ -94,7 +91,7 @@ export function WorkGrid({
                     />
                   </div>
                   <small className="museum-caption-meta">
-                    {age && <span>{age}</span>}
+                    <span>{year}</span>
                     <span>{work.madeOn.slice(5).replace("-", ".")}</span>
                   </small>
                 </div>
