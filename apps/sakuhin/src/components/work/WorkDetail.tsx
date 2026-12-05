@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
 import { reportHandledError } from "@note/core/clientErrors";
 import { describeErrorForUser } from "@note/core/errors";
+import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
 import { ExtraPhotos } from "@/components/work/ExtraPhotos";
 import { workHref, type WorkListContext } from "@/components/gallery/WorkGrid";
@@ -230,13 +231,7 @@ export function WorkDetail({
           {profiles.length > 1 && (
             <fieldset>
               <legend className="mb-1.5 text-[13px] font-bold">作者</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {profiles.map((p) => (
-                  <button key={p.id} type="button" aria-pressed={p.id === editing.childId} onClick={() => setEditing({ ...editing, childId: p.id })} className={pill(p.id === editing.childId)}>
-                    {p.name}
-                  </button>
-                ))}
-              </div>
+              <ChildChoiceButtons profiles={profiles} selectedId={editing.childId} onSelect={(id) => setEditing({ ...editing, childId: id })} />
             </fieldset>
           )}
           <label className="flex flex-col gap-1.5 text-[13px] font-bold">
