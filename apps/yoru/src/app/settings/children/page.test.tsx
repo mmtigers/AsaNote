@@ -37,7 +37,7 @@ vi.mock("@note/core/db/children", () => ({
   clearChildrenCache: vi.fn(),
 }));
 
-// 連絡メモの設定(この画面の一部)は、ここでは扱わない(LiaisonSection.test.tsx)。サーバーへは行かせない。
+// 連絡メモの設定(この画面の一部)は、ここでは扱わない(packages/core の LiaisonSection.test.tsx)。サーバーへは行かせない。
 vi.mock("@note/core/db/liaisonMemos", () => ({
   fetchLiaisonSettings: vi.fn(async () => new Map()),
   saveLiaisonSettings: vi.fn(),

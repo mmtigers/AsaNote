@@ -12,8 +12,13 @@ const mocks = vi.hoisted(() => ({
   markMemoSent: vi.fn(),
   unmarkMemoSent: vi.fn(),
   requestLiaisonDraft: vi.fn(),
+  saveLiaisonSettings: vi.fn(),
+  setNotifyLiaisonMemo: vi.fn(),
 }));
 vi.mock("@/lib/auth/AuthProvider", () => ({ useAuth: mocks.useAuth }));
+vi.mock("@/app/settings/notifications/useNotificationSettings", () => ({
+  useNotificationSettings: () => ({ supported: true, setNotifyLiaisonMemo: mocks.setNotifyLiaisonMemo }),
+}));
 vi.mock("@/lib/db/children", () => ({ useChildren: mocks.useChildren }));
 vi.mock("@note/core/db/liaisonMemos", () => ({
   fetchLiaisonSettings: mocks.fetchLiaisonSettings,
@@ -22,6 +27,7 @@ vi.mock("@note/core/db/liaisonMemos", () => ({
   markMemoSent: mocks.markMemoSent,
   unmarkMemoSent: mocks.unmarkMemoSent,
   requestLiaisonDraft: mocks.requestLiaisonDraft,
+  saveLiaisonSettings: mocks.saveLiaisonSettings,
 }));
 
 import MemoPage from "./page";
@@ -70,7 +76,7 @@ describe("/memo", () => {
 
   it("今週の下書きと、これまでの連絡メモを出す", async () => {
     render(<MemoPage />);
-    expect(((await screen.findByLabelText(/おうちでのご様子/)) as HTMLTextAreaElement).value).toBe("落ち着いて過ごせました。");
+    expect(((await screen.findByLabelText(/^おうちでのご様子/)) as HTMLTextAreaElement).value).toBe("落ち着いて過ごせました。");
     expect(screen.getByText("11/6〜11/12の記録から作成")).toBeTruthy();
     expect(screen.getByText("先週の文面")).toBeTruthy();
   }, 10_000);
@@ -83,7 +89,7 @@ describe("/memo", () => {
 
   it("編集してから作り直すときは、確かめてから作り直す", async () => {
     render(<MemoPage />);
-    fireEvent.change(await screen.findByLabelText(/おうちでのご様子/), { target: { value: "直した" } });
+    fireEvent.change(await screen.findByLabelText(/^おうちでのご様子/), { target: { value: "直した" } });
     fireEvent.click(screen.getByRole("button", { name: /作り直す\(あと/ }));
     fireEvent.change(screen.getByLabelText(/作り直しの希望/), { target: { value: "もっと短く" } });
     fireEvent.click(screen.getByRole("button", { name: "作り直す" }));
@@ -97,11 +103,26 @@ describe("/memo", () => {
     fireEvent.click(await screen.findByRole("button", { name: "今すぐ作る" }));
     await waitFor(() => expect(mocks.requestLiaisonDraft).toHaveBeenCalledWith("c1", null));
   });
-  it("オフのときは、よるノートの設定でオンにするよう案内する(あさノートには設定画面が無い。#296)", async () => {
+  it("オフのときは、画面の中の設定でオンにできる(同意を取り、保存し、通知の許可を求め、下書きの画面に切り替わる)", async () => {
     mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", { childId: "c1", ...DEFAULT_LIAISON_SETTINGS, enabled: false }]]));
+    mocks.saveLiaisonSettings.mockImplementation(async (v: object) => ({ ...v, consentedBy: "uA", consentedAt: "2026-11-12T00:00:00Z" }));
+    mocks.setNotifyLiaisonMemo.mockResolvedValue(undefined);
+    mocks.fetchLiaisonMemos.mockResolvedValue([]);
     render(<MemoPage />);
 
-    expect(await screen.findByText(/よるノートの設定/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /設定/ })).toBeNull();
+    expect(await screen.findByText(/連絡メモの下書きがオフになっています/)).toBeTruthy();
+    expect(screen.queryByText(/よるノート/)).toBeNull();
+    fireEvent.click(await screen.findByRole("switch", { name: "連絡メモの下書き" }));
+    fireEvent.click(screen.getByRole("button", { name: "同意してオンにする" }));
+
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ childId: "c1", enabled: true })));
+    await waitFor(() => expect(mocks.setNotifyLiaisonMemo).toHaveBeenCalledWith(true));
+    expect(await screen.findByRole("button", { name: "今すぐ作る" })).toBeTruthy();
+  });
+
+  it("オンのときも、設定は同じ画面の下に出る(下書きの画面へのリンクは出さない)", async () => {
+    render(<MemoPage />);
+    expect(await screen.findByRole("switch", { name: "連絡メモの下書き" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "連絡メモ" })).toBeNull();
   });
 });

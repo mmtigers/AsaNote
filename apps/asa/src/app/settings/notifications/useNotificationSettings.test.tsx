@@ -269,6 +269,48 @@ describe("useNotificationSettings", () => {
     });
   });
 
+  describe("setNotifyLiaisonMemo(連絡メモの下書きの通知。既定ON)", () => {
+    it("OFFにするときは購読を作らず、連絡メモのフラグだけを倒して保存する", async () => {
+      mocks.fetchNotificationSettings.mockResolvedValue({
+        reminderTime: "20:30",
+        enabled: false,
+        notifyPartnerRecord: false,
+        notifyPartnerComment: false,
+        notifyLiaisonMemo: true,
+      });
+      const { result } = await setup();
+      expect(result.current.notifyLiaisonMemo).toBe(true);
+      await act(() => result.current.setNotifyLiaisonMemo(false));
+      expect(mocks.requestPushSubscription).not.toHaveBeenCalled();
+      expect(mocks.saveNotificationSettings).toHaveBeenCalledWith("u1", {
+        reminderTime: "20:30",
+        enabled: false,
+        notifyPartnerRecord: false,
+        notifyPartnerComment: false,
+        notifyLiaisonMemo: false,
+      });
+      expect(result.current.notifyLiaisonMemo).toBe(false);
+    });
+
+    it("ONにするときは購読を作成して保存する。許可が拒否されたらONにしない", async () => {
+      mocks.fetchNotificationSettings.mockResolvedValue({
+        reminderTime: "20:30",
+        enabled: false,
+        notifyPartnerRecord: false,
+        notifyPartnerComment: false,
+        notifyLiaisonMemo: false,
+      });
+      const { result } = await setup();
+      mocks.requestPushSubscription.mockResolvedValueOnce(null);
+      await act(() => result.current.setNotifyLiaisonMemo(true));
+      expect(mocks.saveNotificationSettings).not.toHaveBeenCalled();
+      expect(result.current.notifyLiaisonMemo).toBe(false);
+      await act(() => result.current.setNotifyLiaisonMemo(true));
+      expect(mocks.savePushSubscription).toHaveBeenCalledWith("u1", KEYS);
+      expect(result.current.notifyLiaisonMemo).toBe(true);
+    });
+  });
+
   describe("setReminderTime", () => {
     it("画面の値を即時更新し、他の設定を保ったまま保存する", async () => {
       const { result } = await setup();

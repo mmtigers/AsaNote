@@ -7,6 +7,7 @@ import {
   type LiaisonStore,
   type MemoPatch,
   type MemoRow,
+  type SubscriptionApp,
   runAuto,
   runManual,
 } from "./liaisonHandler.ts";
@@ -46,8 +47,8 @@ function makeStore() {
     ] as Row[],
     yoru: [{ user_id: PARENT_B, child_id: "c1", record_date: "2026-11-11", outcome: "calm" }] as Row[],
     subscriptions: [
-      { id: "s1", user_id: PARENT_A, endpoint: "e1", p256dh: "p", auth_key: "a" },
-      { id: "s2", user_id: PARENT_B, endpoint: "e2", p256dh: "p", auth_key: "a" },
+      { id: "s1", user_id: PARENT_A, endpoint: "e1", p256dh: "p", auth_key: "a", app: "yoru" as SubscriptionApp },
+      { id: "s2", user_id: PARENT_B, endpoint: "e2", p256dh: "p", auth_key: "a", app: "yoru" as SubscriptionApp },
     ],
     deletedSubscriptions: [] as string[],
     sent: [] as string[],
@@ -89,8 +90,8 @@ function makeStore() {
     openConcerns: async () => state.concerns,
     sentTexts: async () => state.sent,
     subscriptionsFor: async (userIds) => state.subscriptions.filter((s) => userIds.includes(s.user_id)),
-    deleteSubscriptions: async (ids) => {
-      state.deletedSubscriptions.push(...ids);
+    deleteSubscriptions: async (app, ids) => {
+      state.deletedSubscriptions.push(...ids.map((id) => `${app}:${id}`));
     },
   };
   return { store, state };
@@ -204,6 +205,22 @@ describe("runAuto(cron)", () => {
     send.mockRejectedValueOnce(Object.assign(new Error("gone"), { statusCode: 410 }));
     await runAuto({ store: env.store, generate, send }, NOW);
     expect(env.state.deletedSubscriptions).toHaveLength(1);
+  });
+
+  it("あさノートの購読にも、あさノートの名前で送る(失効したら、あさノートの購読として消す)", async () => {
+    env.state.subscriptions.push({ id: "a1", user_id: PARENT_A, endpoint: "ea1", p256dh: "p", auth_key: "a", app: "asa" });
+    const result = await runAuto({ store: env.store, generate, send }, NOW);
+    const titles = send.mock.calls.map(([sub, payload]) => `${sub.endpoint}:${JSON.parse(payload).title}:${JSON.parse(payload).tag}`);
+    expect(titles.sort()).toEqual(["e1:よるノート:liaison-memo", "e2:よるノート:liaison-memo", "ea1:あさノート:liaison-memo"]);
+    expect(result.notified).toBe(3);
+
+    send.mockClear();
+    env.state.subscriptions.splice(0, 2);
+    generate.mockResolvedValue(draft());
+    send.mockRejectedValue(Object.assign(new Error("gone"), { statusCode: 410 }));
+    env.state.memos.length = 0;
+    await runAuto({ store: env.store, generate, send }, NOW);
+    expect(env.state.deletedSubscriptions).toContain("asa:a1");
   });
 });
 

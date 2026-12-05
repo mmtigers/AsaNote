@@ -144,8 +144,10 @@ SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<ANO
 (仕様: `docs/liaison-memo.md`)。関数 `generate-liaison-memos` と cron `cron-liaison-memos.sql` を使う。VAPID 鍵と
 `EVENING_CRON_SECRET` は夜のリマインドと共通なので、先に手順1〜6を済ませておく。
 
-1. 表(`liaison_memo_settings` / `liaison_memos`)はルートの `supabase/schema.sql`、通知設定の列(`evening_notification_settings.notify_liaison_memo`)は
-   よるノートの `supabase/schema.sql` にある。どちらも main へのマージで自動適用される。
+1. 表(`liaison_memo_settings` / `liaison_memos`)と、あさノートの通知設定の列(`notification_settings.notify_liaison_memo`)はルートの `supabase/schema.sql`、
+   よるノートの通知設定の列(`evening_notification_settings.notify_liaison_memo`)はよるノートの `supabase/schema.sql` にある。どちらも main へのマージで自動適用される。
+   **通知は、よるノートの購読とあさノートの購読(`push_subscriptions`)の両方に送る。関数を再デプロイする(手順3)のは、ルートの `schema.sql` が適用されたあとにする**
+   (先にデプロイしても、あさノート側の列が読めないあいだは、あさノートへだけ送らず、よるノートへは送る)。
 2. Claude API のキーを設定する(Claude Console で発行。公開してはいけない値)。
 
    ```bash

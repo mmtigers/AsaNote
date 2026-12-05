@@ -438,6 +438,7 @@ export type Database = {
       notification_settings: {
         Row: {
           enabled: boolean
+          notify_liaison_memo: boolean
           notify_partner_comment: boolean
           notify_partner_record: boolean
           reminder_time: string
@@ -446,6 +447,7 @@ export type Database = {
         }
         Insert: {
           enabled?: boolean
+          notify_liaison_memo?: boolean
           notify_partner_comment?: boolean
           notify_partner_record?: boolean
           reminder_time?: string
@@ -454,6 +456,7 @@ export type Database = {
         }
         Update: {
           enabled?: boolean
+          notify_liaison_memo?: boolean
           notify_partner_comment?: boolean
           notify_partner_record?: boolean
           reminder_time?: string

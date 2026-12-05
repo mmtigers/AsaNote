@@ -80,8 +80,7 @@ CIが強制しないもの（レビューで担保する。PRを出すときの�
 | `/timeline` | これまでの記録 | 自分＋パートナーの記録を新しい順に見る | 子ども・結果での絞り込み、編集、削除 | `/?date=…`（編集）、`/export` |
 | `/stats` | 傾向 | 内訳・カレンダー・曜日別/起床時刻別スムーズ率・理由を見る | 子ども切替、各項目タップで詳細シート | `/?date=…`（詳細シートから編集） |
 | `/export` | エクスポート | 期間を指定して日記形式で印刷/PDF、またはCSV出力する | 期間・パートナー含有の指定、印刷、CSV | `/timeline` |
-| `/memo` | 連絡メモ | 療育先などへ毎週送るメモの下書きを、読んで直し、書き写す(またはコピーする)。作る処理・設定画面は、よるノート側(`apps/yoru/docs/liaison-memo.md`。#296)。画面の中身は よるノートの `/memo` と同じ形で、計算と DB の読み書きは `@note/core`(`liaisonMemo`・`db/liaisonMemos`) | 下書きの編集(自動保存)、作り直し、送った/取り消し、今すぐ作る | `/settings`、ホームのお知らせ |
-| `/soon` | 準備中 | 下部ナビ4番目の、将来の機能のための場所。「今後新しい機能が入る」と知らせるだけ | — | — |
+| `/memo` | 連絡メモ | 療育先などへ毎週送るメモの下書きを、読んで直し、書き写す(またはコピーする)。作る処理は、よるノート側(`apps/yoru/docs/liaison-memo.md`。#296)。**下部ナビ4番目**。画面の中身は よるノートの `/memo` と同じ形で、計算と DB の読み書きは `@note/core`(`liaisonMemo`・`db/liaisonMemos`)。**設定(オン・オフ、曜日・時刻など)は、この画面の下**に、`@note/core` の `LiaisonSection`(よるノートの `/settings/liaison` と共通)で置く。オンにしたら、この端末の通知の許可も求める | 下書きの編集(自動保存)、作り直し、送った/取り消し、今すぐ作る、設定 | 下部ナビ、ホームのお知らせ |
 | `/rules` | 試したこと | 試したこと(ルール変更)の前後比較と、検討事項ボード。**下部ナビからは外した**（URL を直接開けば使える。§3.5.1） | 試したこと・検討事項の登録/終了/解決/削除 | `/login`（未ログイン時の案内のみ） |
 | `/settings` | 設定 | 設定のカテゴリをカードで並べる（§3.5） | カードを選ぶ | 各カテゴリの画面、`/export`、`/updates` |
 | `/settings/family` | 設定 › 家族 | グループの設定 | グループ作成/参加/脱退、招待 | `/settings`、`/login`（未ログイン時） |
@@ -96,7 +95,7 @@ CIが強制しないもの（レビューで担保する。PRを出すときの�
 
 共通要素:
 
-- **下部ナビ**（`src/components/BottomNav.tsx`。表示は `@note/core` の `BottomNav`）: これまで(`/timeline`)・傾向(`/stats`)・**記録する(`/`)**・準備中(`/soon`)・設定(`/settings`)の5タブ。「準備中」は将来の機能のための場所（「試したこと」`/rules` はタブから外した）。「記録する」は真ん中のアクセント色の丸いボタンで、バーの上へはみ出す（記録の画面にいるときは丸の外側に輪を付ける）。はみ出す分は、本文の下の余白（`layout.tsx` の `pb-28`）と、画面下のトースト・同期失敗の通知の位置（`bottom-28`）で空けている。現在地は完全一致で判定する（「設定」だけは `matchPrefix` で `/settings/…` の画面でも選択状態にする）。`/export` `/login` `/updates` `/rules` ではどのタブも選択状態にならない。入力途中の下書きがあると、丸いボタンの右上にドットのバッジを出す。印刷時は非表示。
+- **下部ナビ**（`src/components/BottomNav.tsx`。表示は `@note/core` の `BottomNav`）: これまで(`/timeline`)・傾向(`/stats`)・**記録する(`/`)**・連絡メモ(`/memo`。✉️)・設定(`/settings`)の5タブ。4番目は以前「準備中」(`/soon`)だったが、連絡メモに置き換えた（「試したこと」`/rules` はタブから外した）。「記録する」は真ん中のアクセント色の丸いボタンで、バーの上へはみ出す（記録の画面にいるときは丸の外側に輪を付ける）。はみ出す分は、本文の下の余白（`layout.tsx` の `pb-28`）と、画面下のトースト・同期失敗の通知の位置（`bottom-28`）で空けている。現在地は完全一致で判定する（「設定」だけは `matchPrefix` で `/settings/…` の画面でも選択状態にする）。`/export` `/login` `/updates` `/rules` ではどのタブも選択状態にならない。入力途中の下書きがあると、丸いボタンの右上にドットのバッジを出す。印刷時は非表示。
 - **同期失敗の通知**（`SyncFailureNotice`）: 同期が連続失敗したときだけ画面下部に出す（§7.6）。
 - **ログイン状態表示**（`AuthStatus`）: ホーム画面のヘッダーにのみ表示される（ログインへのリンク／メールアドレス・未同期件数・ログアウト）。他の画面にはログアウト導線が無い。
 - **読み込み中**（`loading.tsx`）: ルート遷移中のスケルトン。
@@ -296,7 +295,6 @@ flowchart TD
 | 👨‍👩‍👧 家族 | グループ・招待 | `/settings/family`（下の「グループ」） |
 | 🧒 お子さま | 登録・名前 | `/settings/children`（下の「お子さま」） |
 | 🔔 通知 | リマインド・パートナー | `/settings/notifications`（§4.2） |
-| 📝 連絡メモ | 下書きを見る | `/memo`（オンにするのは、よるノートの設定） |
 | 💾 データ | 書き出し（PDF・CSV） | `/export`（§3.4） |
 | 👤 アカウント | ログアウト・退会 | `/settings/account`（メールアドレスとログアウト＝ホームの `AuthStatus` と同じ、退会） |
 | 🆕 更新履歴 | これまでの更新 | `/updates`（§3.7） |
@@ -334,7 +332,7 @@ ON/OFFと時刻の設定。仕様は §4。
 
 ### 3.5.1 試したこと・検討事項ボード（`/rules`）
 
-よるノートの「試したこと」(よるノート SPEC §4.4)と同じ機能。**下部ナビからは外した**（4番目は「準備中」`/soon`）。画面・表・データは残しており、URL を直接開けば使える。画面と読み書きは `@note/core`(`components/RulesBoardView`・`board`)の共通部品で、表と前後比較の中身だけがあさノート用。
+よるノートの「試したこと」(よるノート SPEC §4.4)と同じ機能。**下部ナビからは外した**（4番目は「連絡メモ」`/memo`）。画面・表・データは残しており、URL を直接開けば使える。画面と読み書きは `@note/core`(`components/RulesBoardView`・`board`)の共通部品で、表と前後比較の中身だけがあさノート用。
 
 - 試したこと: 「前の晩に持ち物をそろえる」のような**ルール変更**を、内容(100文字まで)・開始日・対象の子ども(全員も可。子どもが2人以上のときだけ選べる)で登録する。
   - 開始前14日と開始後(開始日を含み、終了日か今日まで・最大14日)を並べて見られる。各期間の値は次のとおり(`src/app/rules/compare.ts`)。
@@ -396,7 +394,7 @@ ON/OFFと時刻の設定。仕様は §4。
 ### 4.2 通知設定（`/settings/notifications`）
 
 - ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`src/lib/push.ts` の `isPushSupported`）。
-- 項目: 「未入力日のリマインド通知」スイッチ、「パートナーがきろくを追加したとき」スイッチ、「パートナーがコメントしたとき」スイッチ、「通知時刻」（既定21:00。変更は即保存）。
+- 項目: 「未入力日のリマインド通知」スイッチ、「パートナーがきろくを追加したとき」スイッチ、「パートナーがコメントしたとき」スイッチ、「連絡メモの下書きができたとき」スイッチ（既定ON。行が無い人にも送る。`notify_liaison_memo`）、「通知時刻」（既定21:00。変更は即保存）。
 - どちらかのスイッチをONにすると、この端末にまだPush購読が無ければブラウザの通知許可を求め、購読を作成して `push_subscriptions` へ登録（同じ `endpoint` なら上書き）し、続けて設定を `notification_settings` へ保存する。次の場合はエラー文を出して保存しない: 公開鍵 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 未設定、許可が得られない、購読の保存に失敗。
 - OFFにしても購読は残し、フラグだけ倒す（送信側がフラグを見てスキップするため）。
 - 既定値: 設定行が無い間、画面はリマインドOFF・パートナー通知OFF・21:00を表示する。設定行は最初の保存で作られる。DBの列既定は `enabled = true` だが、行が無ければ送信対象にならない（`fetchNotificationSettings`）。パートナー通知（きろく追加・コメントとも）の列既定はOFF（許可を求める操作を伴うため、本人が明示的にONにするまで送らない）。
@@ -480,7 +478,7 @@ Supabase Edge Function `send-reminders`（`supabase/functions/send-reminders/ind
 | `children` | `id`, `created_by`(FK、削除で連鎖), `name` 1〜50文字(`CHECK`), `created_at`。索引 `created_by` | 子ども。グループ内で共有 |
 | `push_subscriptions` | `user_id`, `endpoint` **unique**, `p256dh`, `auth_key`。索引 `user_id` | Push購読。1ユーザーが複数端末を持てる |
 | `reminder_deliveries` | `(user_id, sent_on)` PK, `created_at` | 未入力リマインドの送信済み記録（ユーザー×JSTの日付。§4.3）。Edge Function（service role）専用。**7日で掃除**（使うのは当日の行だけ。`cleanup_old_logs()`） |
-| `notification_settings` | `user_id` PK, `reminder_time`(time, 既定 21:00), `enabled`(既定 true), `notify_partner_record`(既定 false), `notify_partner_comment`(既定 false), `updated_at` | 通知設定。ユーザー1人につき1行 |
+| `notification_settings` | `user_id` PK, `reminder_time`(time, 既定 21:00), `enabled`(既定 true), `notify_partner_record`(既定 false), `notify_partner_comment`(既定 false), `notify_liaison_memo`(既定 true。連絡メモの下書きの通知), `updated_at` | 通知設定。ユーザー1人につき1行 |
 | `record_reads` | PK(`record_id`,`user_id`)、`record_id`(FK→`records`、削除で連鎖)、`user_id`(FK、削除で連鎖)、`read_at`(既定 now) | 記録の「読んだ」印（§3.2）。誰がどの記録をいつ読んだか。追加のみ |
 | `record_comments` | PK(`record_id`,`user_id`)（=1つの記録に1人1件）、`body` 1〜100文字（前後の空白を除いて。`CHECK`）、`created_at`、`updated_at` | 記録へのひとことコメント（§3.2）。`record_id` は `records` へのFK（削除で連鎖） |
 | `morning_rules` | `user_id`(FK、削除で連鎖), `child_id`(FK→`children`、削除で null=全員), `title` 1〜100文字, `started_on`, `ended_on`(null=続けている), `created_at` | 試したこと（§3.5.1） |

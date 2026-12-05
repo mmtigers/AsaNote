@@ -15,7 +15,7 @@ const CHILD = { id: "c1", name: "ともや", created_by: "uA", created_at: "2026
 const off: LiaisonSettings = { childId: "c1", ...DEFAULT_LIAISON_SETTINGS };
 
 function renderSection(onEnabled = vi.fn(async () => {})) {
-  render(<LiaisonSection childList={[CHILD]} currentUserId="uA" onError={() => {}} onEnabled={onEnabled} />);
+  render(<LiaisonSection childList={[CHILD]} currentUserId="uA" onError={() => {}} onEnabled={onEnabled} memoHref="/memo" />);
   return onEnabled;
 }
 
@@ -78,5 +78,30 @@ describe("LiaisonSection", () => {
     await waitFor(() =>
       expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ maskedNames: ["ともくん", "田中", "佐藤"] }))
     );
+  });
+});
+
+describe("LiaisonSection(置き場所の違い)", () => {
+  beforeEach(() => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", off]]));
+    mocks.saveLiaisonSettings.mockImplementation(async (s: LiaisonSettings) => ({ ...s, consentedBy: "uA", consentedAt: "2026-11-12T00:00:00Z" }));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("memoHref が無いとき(下書きの画面の中)は、画面へのリンクを出さない", async () => {
+    render(<LiaisonSection childList={[CHILD]} currentUserId="uA" onError={() => {}} onEnabled={async () => {}} />);
+    await screen.findByRole("switch", { name: "連絡メモの下書き" });
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("設定を保存したら、置かれた画面へ知らせる", async () => {
+    const onSaved = vi.fn();
+    render(<LiaisonSection childList={[CHILD]} currentUserId="uA" onError={() => {}} onEnabled={async () => {}} onSaved={onSaved} />);
+    fireEvent.click(await screen.findByRole("switch", { name: "連絡メモの下書き" }));
+    fireEvent.click(screen.getByRole("button", { name: "同意してオンにする" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ childId: "c1", enabled: true })));
   });
 });

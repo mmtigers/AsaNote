@@ -756,6 +756,11 @@ create policy "notification_settings are deletable by owner"
 -- パートナーがきろくにコメントしたときのPush通知を受け取るか。notify_partner_recordと同じく既定はOFF。
 alter table notification_settings add column if not exists notify_partner_comment boolean not null default false;
 
+-- 連絡メモの下書きができたときのPush通知を受け取るか(apps/yoru/docs/liaison-memo.md §3)。
+-- notify_partner_* と違い既定はON。行が無い人にも送る(Edge Function 側で「行が無い=ON」として扱う)。
+-- よるノートの evening_notification_settings.notify_liaison_memo と同じ意味。
+alter table notification_settings add column if not exists notify_liaison_memo boolean not null default true;
+
 -- 記録の「読んだ」印。誰が(user_id)どの記録(record_id)を読んだかを1行で表し、押した日時を残す。
 -- 自分の記録にも押せる(読む側が未読/既読を見分けるため)。記録が見える人(本人+同じグループのメンバー)
 -- だけが読み書きでき、行は追加のみ(取り消しなし)。印は記録を保存し直しても消えない。
