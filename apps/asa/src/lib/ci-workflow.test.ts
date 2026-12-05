@@ -437,3 +437,35 @@ describe("DB の検査・テストの共通化(#366)", () => {
     }
   });
 });
+
+describe("core の共通表の型(#363)", () => {
+  const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+  const read = (p: string) => readFileSync(`${ROOT}${p}`, "utf8");
+
+  it("ci-core.yml が、共通表の型ずれの検査(_db-types-check.yml)をルートの schema.sql の入力で呼ぶ", () => {
+    const yaml = read(".github/workflows/ci-core.yml");
+    expect(yaml).toContain("uses: ./.github/workflows/_db-types-check.yml");
+    expect(yaml).toContain("sql-files: supabase/ci/auth-stub.sql supabase/schema.sql supabase/schema.sql");
+    expect(yaml).toContain("types-file: packages/core/src/db/shared.types.ts");
+    // schema.sql の変更でも起動する(共通表の変更が core の型へ反映されているかを見るため)。
+    expect(yaml).toContain('"supabase/schema.sql"');
+  });
+
+  it("再生成スクリプトは、CI と同じ順(スタブ → 共通表の正)で ON_ERROR_STOP=1 付きで適用し、package.json から呼べる", () => {
+    const sh = read("packages/core/scripts/gen-db-types.sh");
+    const order = ["-f \"$SUPABASE_DIR/ci/auth-stub.sql\"", "-f \"$SUPABASE_DIR/schema.sql\""].map((s) => sh.indexOf(s));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect(order[0]).toBeLessThan(order[1] ?? 0);
+    expect(sh.match(/psql .* -f /g)?.every((l) => l.includes("ON_ERROR_STOP=1"))).toBe(true);
+    expect(sh).toContain("src/db/shared.types.ts");
+    expect(JSON.parse(read("packages/core/package.json")).scripts["db:types"]).toBe("bash scripts/gen-db-types.sh");
+  });
+
+  it("shared.types.ts は、あさノートの型(同じ入力から生成)と同じ内容である", () => {
+    expect(read("packages/core/src/db/shared.types.ts")).toBe(read("apps/asa/src/lib/db/database.types.ts"));
+  });
+
+  it("CLAUDE.md の db:types の対象に core が入っている", () => {
+    expect(read("CLAUDE.md")).toMatch(/db:types[^\n]*packages\/core/);
+  });
+});

@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "../supabase/client";
+import { sharedDb } from "./shared";
 import { useAuthedList } from "./useAuthedList";
 import type { Group, GroupInvite, GroupMemberProfile } from "../types/group";
 
@@ -21,7 +22,7 @@ async function requireUserId(): Promise<string> {
 
 // 未所属の場合はnullを返す(1ユーザー1グループのため、所属していれば必ず1件)。
 export async function getMyGroup(): Promise<Group | null> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from("group_members")
@@ -30,7 +31,7 @@ export async function getMyGroup(): Promise<Group | null> {
     .maybeSingle();
   if (error) throw error;
 
-  const row = data?.groups as Group | Group[] | null | undefined;
+  const row = data?.groups;
   if (!row) return null;
   return Array.isArray(row) ? (row[0] ?? null) : row;
 }
@@ -39,7 +40,7 @@ export async function getMyGroup(): Promise<Group | null> {
 // groups行の追加とgroup_membersへの追加はcreate_group() (SECURITY DEFINER、DB側)で
 // アトミックに行う。
 export async function createGroup(): Promise<Group> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   await requireUserId();
 
   const { data, error } = await supabase.rpc("create_group");
@@ -49,12 +50,12 @@ export async function createGroup(): Promise<Group> {
     }
     throw error;
   }
-  return data as Group;
+  return data;
 }
 
 // 既存の未使用・期限内の招待コードがあれば返す(設定画面での併記用)。
 export async function getActiveInvite(groupId: string): Promise<GroupInvite | null> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const { data, error } = await supabase
     .from("group_invites")
     .select("*")
@@ -65,12 +66,12 @@ export async function getActiveInvite(groupId: string): Promise<GroupInvite | nu
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return (data as GroupInvite | null) ?? null;
+  return data;
 }
 
 // 新しい招待コードを発行する(24時間後に失効)。既存メンバーなら誰でも発行可能。
 export async function createInvite(groupId: string): Promise<GroupInvite> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const userId = await requireUserId();
   const { data, error } = await supabase
     .from("group_invites")
@@ -82,13 +83,13 @@ export async function createInvite(groupId: string): Promise<GroupInvite> {
     .select()
     .single();
   if (error) throw error;
-  return data as GroupInvite;
+  return data;
 }
 
 // 招待コードでの参加。コードの照合・消費(group_invites.used_at更新)と
 // group_membersへの追加はredeem_group_invite() (SECURITY DEFINER)側でアトミックに行う。
 export async function joinGroupByCode(code: string): Promise<string> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) throw new Error("招待コードを入力してください");
 
@@ -112,7 +113,7 @@ export async function joinGroupByCode(code: string): Promise<string> {
 
 // グループを抜ける。自分の行のみ削除するため相手側のグループには影響しない。
 export async function leaveGroup(): Promise<void> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const userId = await requireUserId();
   const { error } = await supabase.from("group_members").delete().eq("user_id", userId);
   if (error) throw error;
@@ -121,10 +122,10 @@ export async function leaveGroup(): Promise<void> {
 // メンバー一覧(email表示用)。auth.usersに直接アクセスできないため
 // SECURITY DEFINER関数(get_group_members)経由で取得する。
 export async function getGroupMembers(): Promise<GroupMemberProfile[]> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const { data, error } = await supabase.rpc("get_group_members");
   if (error) throw error;
-  return (data ?? []) as GroupMemberProfile[];
+  return data ?? [];
 }
 
 // タイムラインで「誰の記録か」を表示するための軽量フック。グループに所属していない
