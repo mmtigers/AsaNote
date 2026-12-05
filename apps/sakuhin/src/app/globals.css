@@ -692,7 +692,7 @@ h3 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .museum-shelf-row + .museum-shelf-row {
-  padding-top: 24px;
+  padding-top: 12px;
 }
 .museum-item {
   position: relative;
