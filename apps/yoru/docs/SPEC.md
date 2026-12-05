@@ -77,7 +77,7 @@
 | `/settings` | 設定 | カテゴリのカード(家族・お子さま・通知・連絡メモ・データ・アカウント・更新履歴)。表示は `@note/core` の `SettingsMenu`(あさノートと共通) |
 | `/settings/family` `/settings/children` `/settings/notifications` `/settings/liaison` `/settings/account` | 設定の各画面 | グループ・子ども・通知・連絡メモ・ログアウトと退会。上に「← 設定」。未ログインならログインへの導線だけを出す(データ=`/export` と更新履歴=`/updates` はログイン不要) |
 | `/group` | (転送) | 旧「共有」。`/settings/family` へ転送する(`next.config.ts` の `redirects`。307) |
-| `/memo` | 連絡メモ | 療育先などへの連絡メモの下書き(編集・コピー・送った・作り直し・履歴)。[liaison-memo.md](liaison-memo.md)。下部ナビには無く、ホームのお知らせ・Push 通知から開く。設定は `/settings/liaison` |
+| `/memo` | 連絡メモ | 療育先などへの連絡メモの下書き(編集・コピー・送った・作り直し・履歴)。[liaison-memo.md](liaison-memo.md)。下部ナビには無く、ホームのお知らせ・Push 通知から開く。画面の上に **詳細設定 / 今週 / これまで** の切替(`@note/core` の `LiaisonMemoTabs`。あさノートと共通。初期は「今週」、オフのときは「詳細設定」を自動で開く)があり、「詳細設定」には `/settings/liaison` と同じ `LiaisonSection` を出す |
 | `/updates` | 更新履歴 | 全バージョンの変更点。ホームに最新版のお知らせを出し、開くと既読になる |
 | `/login` | ログイン | メールのマジックリンク(あさノートと同様)。ログイン無しでも、この端末だけで記録できる |
 
