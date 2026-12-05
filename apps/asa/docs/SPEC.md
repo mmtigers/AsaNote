@@ -148,7 +148,7 @@ flowchart TD
 2. 更新通知（§3.7）。
 3. パートナーの完了バッジ: グループに2人以上いて、**今日**の、**選択中の子ども**（子ども1人以下なら未分類）のパートナーの記録に結果が入っていれば「💐 パートナーが今日の記録を済ませています」を出す（`PartnerRecordStatus`）。未完了のときは何も出さない。
 4. 子ども切替: 子どもが2人以上のときだけ表示（「すべて」は無い。記録は必ず特定の子に紐づくため）。
-5. 月カレンダー（`MonthCalendar`）。
+5. 月カレンダー（`MonthCalendar`。実体は `@note/core/components/MonthCalendar`、結果ごとの色はこのアプリの `OUTCOME_*_STYLES` を渡す）。
 6. アプリ内リマインド（§4.1）。
 7. 記録ボタン、または記録済みの要約カード。
 
@@ -393,7 +393,7 @@ ON/OFFと時刻の設定。仕様は §4。
 
 ### 4.2 通知設定（`/settings/notifications`）
 
-- ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`src/lib/push.ts` の `isPushSupported`）。
+- ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`@note/core/push` の `isPushSupported`。`src/lib/push.ts` は再 export）。
 - 項目: 「未入力日のリマインド通知」スイッチ、「パートナーがきろくを追加したとき」スイッチ、「パートナーがコメントしたとき」スイッチ、「連絡メモの下書きができたとき」スイッチ（既定ON。行が無い人にも送る。`notify_liaison_memo`）、「通知時刻」（既定21:00。変更は即保存）。
 - どちらかのスイッチをONにすると、この端末にまだPush購読が無ければブラウザの通知許可を求め、購読を作成して `push_subscriptions` へ登録（同じ `endpoint` なら上書き）し、続けて設定を `notification_settings` へ保存する。次の場合はエラー文を出して保存しない: 公開鍵 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 未設定、許可が得られない、購読の保存に失敗。
 - OFFにしても購読は残し、フラグだけ倒す（送信側がフラグを見てスキップするため）。
@@ -788,7 +788,7 @@ src/
     localStorageStore.ts  localStorage 1値の読み書き・同一タブ通知の唯一の定型
     draft.ts, recordFlowReset.ts, otpCooldown.ts, releaseSeen.ts, errors.ts
     date.ts, holidays.ts, wakeTime.ts, departTime.ts, reasonOptions.ts, recordPreview.ts
-    push.ts               ブラウザPush APIの薄いラッパー
+    push.ts               ブラウザPush APIの薄いラッパー(実体は @note/core/push。再 export)
     analytics.ts          計測イベントの送信
   constants/              choices.ts（選択肢の唯一の情報源）、outcomeStyles.ts（結果ごとの色）
   data/releases.ts        更新履歴（新しい順。先頭が最新版）
@@ -986,7 +986,7 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 | Q2 | `buildExportFilename` が `.csv` 付きの名前を返し、印刷時の `document.title`（PDF保存名の候補）にも `.csv` が付く | §3.4 | `src/app/export/page.tsx`, `selectEntries.ts`, 同テスト |
 | Q3 | （解決済み）`analytics_step_funnel_daily` に `reached_form` を追加した（旧列は過去データ用に残す）。 | §11.3 | `supabase/schema.sql` |
 | Q4（解決済み #137） | 体調（`conditionScale`）は入力しない方針とし、`ConditionScalePicker` と型・保存・同期のコードを削除した。DB列 `condition_scale` は本番DBの変更になるため今回は残し、#114 の旧フィールド整理で削除する | §5.1 | `supabase/schema.sql`, `src/lib/db/sync.ts` |
-| Q5（解消済み #131） | ログアウト時にPush購読（ブラウザ側とサーバー側 `push_subscriptions`）を解除するようにした | §3.6, §6.6 | `src/lib/push.ts`, `src/components/AuthStatus.tsx` |
+| Q5（解消済み #131） | ログアウト時にPush購読（ブラウザ側とサーバー側 `push_subscriptions`）を解除するようにした | §3.6, §6.6 | `packages/core/src/push.ts`, `src/components/AuthStatus.tsx` |
 | Q6 | (解消) `send-reminders` と `notify-partner` を、専用の合言葉(`CRON_SECRET` / `PARTNER_NOTIFY_SECRET`)で確かめるようにした。非推奨の `SUPABASE_SERVICE_ROLE_KEY` との一致は、正しい鍵でも 401 になったため使わない | §4.6, §6.7 | `supabase/functions/*/index.ts`, `docs/push-notifications-setup.md` |
 | Q7 | `manifest` の `theme_color` / `background_color`（`#f6f3ec`）と、`layout.tsx` の `themeColor`・CSSの背景（`#fff5f6`）が不一致 | §13.2 | `public/manifest.webmanifest`, `src/app/layout.tsx`, `globals.css` |
 | Q8 | 子ども一覧の取得に失敗（オフライン起動など）すると「子どもなし」扱いになり、複数の子どもがいても `childId: null` で保存される。許容か | §3.1.7 | `src/lib/db/children.ts`, `src/lib/db/useAuthedList.ts` |
@@ -999,4 +999,4 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 | Q16（解消済み #131） | ログアウトで、IndexedDBに加え、`localStorage` の下書き・選択中の子ども・リマインドを閉じた日付も消すようにした | §3.6, §5.3, §6.6 | `src/lib/db/localDb.ts`, `src/components/AuthStatus.tsx` |
 | Q17 | （解決済み）`entry_point` を `push_reminder` から `in_app_reminder` に改名した（過去データはビューで読み替え）。Push通知のタップの計測は行わない。 | §11.2 | `src/app/page.tsx`, `supabase/schema.sql` |
 | Q18 | Google Fonts を外部から取得（CSSの `@import`）。プライバシー・オフライン時の見た目の方針 | §6.5, §12 | `src/app/globals.css`, `public/sw.js` |
-| Q19（解決済み #134） | ホームのカレンダーで未来日を選べて記録できた。オーナーの判断で「未来日の記録は許可しない」とし、カレンダーで選択不可にした。URLの `?date=` で未来日（や日付として読めない値）を指定した場合は今日に丸め、編集リンクとしては扱わない（記録フォームを自動で開かない）。端末にある未来日の保存済み記録は消さない（タイムラインには出る） | §3.1.1 | `src/components/MonthCalendar.tsx`, `src/app/page.tsx` |
+| Q19（解決済み #134） | ホームのカレンダーで未来日を選べて記録できた。オーナーの判断で「未来日の記録は許可しない」とし、カレンダーで選択不可にした。URLの `?date=` で未来日（や日付として読めない値）を指定した場合は今日に丸め、編集リンクとしては扱わない（記録フォームを自動で開かない）。端末にある未来日の保存済み記録は消さない（タイムラインには出る） | §3.1.1 | `packages/core/src/components/MonthCalendar.tsx`, `src/app/page.tsx` |

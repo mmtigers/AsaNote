@@ -1,138 +1,25 @@
-/**
- * Issue #4: 傾向タブでも同じカレンダーを使えるよう、日付選択なし(読み取り専用)の
- * モードを足した。ホーム画面の記録フローと共有しているコンポーネントなので、
- * 「日付を選べる側」の挙動が変わっていないことも併せて固定する。
- */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { MonthCalendar } from "./MonthCalendar";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Outcome } from "@/constants/choices";
+import { OUTCOME_COLOR_STYLES, OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
+import { MonthCalendar } from "./MonthCalendar";
 
-afterEach(() => {
-  cleanup();
-});
+afterEach(cleanup);
 
-const statusByDate = new Map<string, Outcome | null>([
-  ["2026-09-14", "smooth"],
-  ["2026-09-15", "reluctant"],
-  ["2026-09-16", null],
-]);
-
-describe("MonthCalendar(日付を選べるモード)", () => {
-  it("日セルがボタンになり、押すとその日付を返す", () => {
-    const onSelectDate = vi.fn();
-    render(
-      <MonthCalendar
-        year={2026}
-        month={9}
-        todayValue="2026-09-14"
-        statusByDate={statusByDate}
-        onMonthChange={() => {}}
-        selectedDate="2026-09-14"
-        onSelectDate={onSelectDate}
-      />
+// 実体は @note/core/components/MonthCalendar(テストはそちら)。ここでは、このアプリの結果と色が渡されていることだけを確かめる(#357)。
+describe("MonthCalendar(このアプリの結果と色)", () => {
+  it("結果ごとに、このアプリの OUTCOME_SOFT_STYLES(セル)と OUTCOME_COLOR_STYLES(ドット)が付く", () => {
+    const outcomes: Outcome[] = ["smooth", "reluctant", "absent"];
+    const statusByDate = new Map<string, Outcome | null>(outcomes.map((o, i) => [`2026-09-${10 + i}`, o]));
+    const { container } = render(
+      <MonthCalendar year={2026} month={9} todayValue="2026-09-20" statusByDate={statusByDate} onMonthChange={() => {}} />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "13" }));
-
-    expect(onSelectDate).toHaveBeenCalledWith("2026-09-13");
-  });
-
-  it("未来日は選べない(押してもonSelectDateを呼ばない)。今日と過去日は選べる(#134)", () => {
-    const onSelectDate = vi.fn();
-    render(
-      <MonthCalendar
-        year={2026}
-        month={9}
-        todayValue="2026-09-14"
-        statusByDate={statusByDate}
-        onMonthChange={() => {}}
-        selectedDate="2026-09-14"
-        onSelectDate={onSelectDate}
-      />
-    );
-
-    const future = screen.getByRole("button", { name: "15" }) as HTMLButtonElement;
-    expect(future.disabled).toBe(true);
-    fireEvent.click(future);
-    expect(onSelectDate).not.toHaveBeenCalled();
-
-    expect((screen.getByRole("button", { name: "14" }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: "13" }) as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("別の月を見ているときの「今日」で今日の日付に戻す", () => {
-    const onSelectDate = vi.fn();
-    render(
-      <MonthCalendar
-        year={2026}
-        month={8}
-        todayValue="2026-09-14"
-        statusByDate={undefined}
-        onMonthChange={() => {}}
-        selectedDate="2026-08-01"
-        onSelectDate={onSelectDate}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "今日" }));
-
-    expect(onSelectDate).toHaveBeenCalledWith("2026-09-14");
-  });
-});
-
-describe("MonthCalendar(読み取り専用モード)", () => {
-  it("日セルをボタンにしない(押しても何も起きないため)", () => {
-    render(
-      <MonthCalendar
-        year={2026}
-        month={9}
-        todayValue="2026-09-14"
-        statusByDate={statusByDate}
-        onMonthChange={() => {}}
-      />
-    );
-
-    expect(screen.queryByRole("button", { name: "15" })).toBeNull();
-    // 日付自体は表示されている(色分けの土台)。
-    expect(screen.getByText("15")).toBeTruthy();
-    // 残るボタンは前月・次月の2つだけ(今月を表示中なので「今月」ボタンは出ない)。
-    expect(screen.getAllByRole("button")).toHaveLength(2);
-  });
-
-  it("別の月を見ているときの「今月」で今月の表示に戻す(日付は選ばない)", () => {
-    const onMonthChange = vi.fn();
-    render(
-      <MonthCalendar
-        year={2026}
-        month={7}
-        todayValue="2026-09-14"
-        statusByDate={undefined}
-        onMonthChange={onMonthChange}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "今月" }));
-
-    expect(onMonthChange).toHaveBeenCalledWith(2026, 9);
-  });
-
-  it("前の月・次の月へ移動できる", () => {
-    const onMonthChange = vi.fn();
-    render(
-      <MonthCalendar
-        year={2026}
-        month={1}
-        todayValue="2026-01-14"
-        statusByDate={undefined}
-        onMonthChange={onMonthChange}
-      />
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "前の月" }));
-    expect(onMonthChange).toHaveBeenCalledWith(2025, 12);
-
-    fireEvent.click(screen.getByRole("button", { name: "次の月" }));
-    expect(onMonthChange).toHaveBeenCalledWith(2026, 2);
+    outcomes.forEach((outcome, i) => {
+      const cell = screen.getByText(String(10 + i)).parentElement as HTMLElement;
+      expect(cell.className, outcome).toContain(OUTCOME_SOFT_STYLES[outcome]);
+      expect(cell.querySelector("span.h-1")?.className, outcome).toContain(OUTCOME_COLOR_STYLES[outcome]);
+    });
+    expect(container.querySelectorAll("span.h-1").length).toBeGreaterThanOrEqual(3);
   });
 });

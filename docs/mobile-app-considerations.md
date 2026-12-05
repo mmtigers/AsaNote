@@ -100,7 +100,7 @@
 
 | 論点 | 現状と根拠 | 影響 | 判断に必要な情報 |
 |---|---|---|---|
-| WebView では Web Push が使えない | iOS の WKWebView は Service Worker・Push API に対応しない。`isPushSupported()` が false になり「対応していません」と出る(`apps/asa/src/lib/push.ts`, SPEC §4.2) | 高 | — |
+| WebView では Web Push が使えない | iOS の WKWebView は Service Worker・Push API に対応しない。`isPushSupported()` が false になり「対応していません」と出る(`packages/core/src/push.ts`、SPEC §4.2) | 高 | — |
 | APNs / FCM への切り替え | Capacitor の Push プラグインで端末トークンを取り、FCM(iOS は APNs 経由)で送る。必要な作業:`push_subscriptions` に種別(web / ios / android)とトークンの列を足す(`supabase/schema.sql`、**main マージで本番に自動適用**・`npm run db:types` も)、`supabase/functions/_shared/pushLogic.ts` の送信を分岐、APNs の鍵・Firebase の設定をシークレットに追加(手動デプロイ) | 高 | Firebase を使ってよいか |
 | 通知のタップでの遷移 | 今は Service Worker の `notificationclick` で `url` に遷移(`public/sw.js`)。アプリではプラグインのイベントで同等の処理が要る | 中 | — |
 | 二重通知 | 同じ人が PWA とアプリの両方で購読すると、両方に届く(送信は「全購読へ」SPEC §4.3)。ログアウトでの購読解除(SPEC §3.6)はアプリ側でも作り直す必要 | 中 | 移行期間の方針 |
