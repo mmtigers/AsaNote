@@ -2,7 +2,7 @@
 //
 // このリポジトリの vitest 既定環境は jsdom だが、jsdom では import.meta.url が
 // file: URL にならず fileURLToPath が落ちる。ファイルを読むだけの検査なので node 環境に切り替える。
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -218,5 +218,42 @@ describe("apps/yoru の README・SPEC・docs(#228)", () => {
     // 残っていることを、肯定形で検査する。名前を戻すと、この行が書き換わって失敗する。
     const doc = readFileSync(`${YORU}/docs/device-verification.md`, "utf8");
     expect(doc).toContain("期待: あさノートで登録済みのグループと子どもが表示される。");
+  });
+});
+
+describe("モノレポの文書と実体のずれ(#368)", () => {
+  const ROOT = resolve(APP_ROOT, "../../");
+  const read = (p: string) => readFileSync(resolve(ROOT, p), "utf8");
+  const apps = readdirSync(resolve(ROOT, "apps"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(resolve(ROOT, "apps", d.name, "package.json")))
+    .map((d) => d.name);
+
+  it("CLAUDE.md の verify.steps の対象に、apps/ の全アプリが載っている", () => {
+    const line = read("CLAUDE.md").split("\n").find((l) => l.startsWith("- `verify.steps` の対象")) ?? "";
+    expect(line).not.toBe("");
+    for (const app of apps) expect(line, app).toContain(`apps/${app}`);
+  });
+
+  it("verify.steps に、全アプリのステップがある", () => {
+    const steps = read(".claude/verify.steps");
+    for (const app of apps) expect(steps, app).toContain(`| apps/${app} |`);
+  });
+
+  it("MONOREPO.md の tsconfig.base / eslint.base の説明が、実際の利用箇所数と合っている", () => {
+    const users = (file: string, base: string) =>
+      [...apps.map((a) => `apps/${a}`), "packages/core"].filter(
+        (d) => existsSync(resolve(ROOT, d, file)) && read(`${d}/${file}`).includes(base),
+      ).length;
+    const n = users("tsconfig.json", "tsconfig.base");
+    const m = users("eslint.config.mjs", "eslint.base");
+    const doc = read("docs/MONOREPO.md");
+    expect(doc).toContain(`計${n}か所の \`tsconfig.json\``);
+    expect(doc).toContain(`計${m}か所の \`eslint.config.mjs\``);
+  });
+
+  it("ルート package.json の description に、全アプリの名前が出ている", () => {
+    const desc = JSON.parse(read("package.json")).description as string;
+    expect(desc).toContain("packages/core");
+    expect(desc).not.toContain("Phase 1");
   });
 });
