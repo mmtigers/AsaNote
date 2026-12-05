@@ -200,7 +200,6 @@ export default function Home() {
                 <WorkGrid
                   works={sortWorks(filterByFrame(activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? []), frameFilter), order)}
                   thumbUrls={thumbUrls}
-                  birthDate={selected.birth_date}
                   context={activeKey === FEATURED ? "featured" : "room"}
                   onToggleFavorite={(work) => void toggleFavorite(work)}
                   pendingIds={pendingIds}

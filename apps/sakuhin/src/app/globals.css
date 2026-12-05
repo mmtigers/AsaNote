@@ -141,7 +141,7 @@ h3 {
   --fw-lip: 4px;
   --fw-cove: 6px;
   --fw-bead: 2px;
-  --mat-width: 13%;
+  --mat-width: 6.5%;
   position: relative;
   display: block;
   border: var(--fw-lip) solid;
@@ -233,7 +233,7 @@ h3 {
   --fw-lip: 5px;
   --fw-cove: 8px;
   --fw-bead: 3px;
-  --mat-width: 12%;
+  --mat-width: 6%;
 }
 .frame-large[data-frame="gold"] {
   --fw-cove: 11px;
