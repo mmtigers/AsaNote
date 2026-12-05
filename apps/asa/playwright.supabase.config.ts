@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { loadE2EConfigFromProcess } from "./e2e-supabase/env";
 
 // 実Supabase(テスト専用プロジェクト)に対するE2E用の設定(#117)。通常の playwright.config.ts とは別物で、
-// `npm run test:e2e:supabase` でだけ動く(通常の `npm run test:e2e` と CI の e2e-test ジョブには影響しない)。
+// `npm run test:e2e:supabase` でだけ動く(通常の `npm run test:e2e` と CI の `lint-build-test`(E2E の step)には影響しない)。
 //
 // E2E_SUPABASE_URL などが未設定なら、dev サーバーも起動せず、テストは自動で skip される。
 // 設定されていて接続先が本番と一致する等の危険があれば、ここで例外になり中止する(e2e-supabase/config.ts)。

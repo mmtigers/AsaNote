@@ -1,7 +1,7 @@
 name: CI (yumenote)
 
 # ゆめノート(apps/yume)の CI。共通のジョブ(依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査)は
-# _app-ci.yml にあり、ここにはゆめノート固有のもの(E2E・DB の権限のテスト・型ずれの検査)だけを置く。
+# _app-ci.yml にあり、ここにはゆめノート固有のもの(DB の権限のテスト・型ずれの検査。E2E は共通ジョブの `e2e: true`)だけを置く。
 # DB のジョブは、さくひんノート(ci-sakuhin.yml)と同じ形。
 
 on:
@@ -38,80 +38,15 @@ jobs:
     uses: ./.github/workflows/_app-ci.yml
     with:
       app: apps/yume
+      e2e: true
 
-  e2e:
-    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
-    if: ${{ !github.event.pull_request.draft }}
-    name: E2E (Playwright)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: apps/yume
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install dependencies
-        # モノレポ: package-lock.json はルートにあるので、ルートで全ワークスペースを入れる。
-        working-directory: .
-        run: npm ci
-
-      # Supabase の URL は CSP の接続先の許可に使われるため、placeholder を渡す(通信は発生しない)。
-      - name: Build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
-        run: npm run build
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: E2E tests
-        run: npm run test:e2e
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: |
-            apps/yume/playwright-report/
-            apps/yume/test-results/
-          retention-days: 7
-
+  # DB の権限(RLS・RPC など)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364)。
   db-test:
     # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
     if: ${{ !github.event.pull_request.draft }}
-    name: DB permission tests (RLS)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    defaults:
-      run:
-        working-directory: apps/yume
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: RLS tests
-        env:
-          DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
-        run: bash scripts/test-db.sh
+    uses: ./.github/workflows/_db-rls-test.yml
+    with:
+      app: apps/yume
 
   db-types-check:
     # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
