@@ -1,4 +1,3 @@
-import { getSupabaseClient } from "./supabase/client";
 
 // client_errors.app を送るアプリ。supabase/schema.sql の client_errors_app_check と同じ一覧にする(#356。test が一致を検査する)。
 // 新しいアプリで報告を使うときは、ここと schema.sql の両方へ足し、そのアプリの layout.tsx に ClientErrorReporter を置く。
@@ -189,7 +188,6 @@ export function reportClientError(
     if (keys.has(key) || keys.size >= MAX_REPORTS_PER_BUCKET[bucket]) return;
     keys.add(key);
 
-    const supabase = getSupabaseClient();
     const baseContext: ClientErrorContext = {
       online: typeof navigator !== "undefined" ? navigator.onLine : null,
       standalone: typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(display-mode: standalone)").matches : null,
@@ -208,14 +206,18 @@ export function reportClientError(
 
     // 付帯情報(未同期の件数・Service Worker の状態・ストレージなど)は、送ると決めた時にだけ集める。
     // 非同期で、取れなくても(タイムアウト含め)送信は止めない。優先度が低いので、大きすぎれば先に落とされる。
-    void Promise.all([collectExtraContext(), supabase.auth.getSession()])
-      .then(([extra, { data }]) =>
-        supabase.from("client_errors").insert({
-          ...row,
-          context: fitContext({ ...baseContext, ...extra }),
-          user_id: data.session?.user.id ?? null,
-        })
-      )
+    // Supabase の SDK は送るときに初めて読み込む(静的に import すると、DB を持たない kaden のバンドルにも入る。#365)。
+    void import("./supabase/client")
+      .then(({ getSupabaseClient }) => {
+        const supabase = getSupabaseClient();
+        return Promise.all([collectExtraContext(), supabase.auth.getSession()]).then(([extra, { data }]) =>
+          supabase.from("client_errors").insert({
+            ...row,
+            context: fitContext({ ...baseContext, ...extra }),
+            user_id: data.session?.user.id ?? null,
+          })
+        );
+      })
       .then(
         ({ error: insertError }) => {
           // ここで console.error すると、送信失敗が再び error として拾われかねないので warn に留める。
