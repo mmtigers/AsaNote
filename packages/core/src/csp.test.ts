@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContentSecurityPolicy } from "./csp";
+import { buildContentSecurityPolicy, buildSecurityHeaders } from "./csp";
 
 const directive = (policy: string, name: string) =>
   policy
@@ -48,5 +48,26 @@ describe("buildContentSecurityPolicy", () => {
   it("Google Fonts(CSS と実体)を許可する", () => {
     expect(directive(policy, "style-src")).toContain("https://fonts.googleapis.com");
     expect(directive(policy, "font-src")).toContain("https://fonts.gstatic.com");
+  });
+});
+
+describe("buildSecurityHeaders(#366)", () => {
+  it("CSP と、固定の4つのヘッダを、この順で返す(全アプリの next.config.ts が同じ値を返す)", () => {
+    const headers = buildSecurityHeaders({ supabaseUrl: "https://abc.supabase.co" });
+    expect(headers).toEqual([
+      { key: "Content-Security-Policy", value: buildContentSecurityPolicy({ supabaseUrl: "https://abc.supabase.co" }) },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ]);
+  });
+
+  it("開発のときだけ CSP に 'unsafe-eval' が入り、ほかのヘッダは変わらない", () => {
+    const prod = buildSecurityHeaders({ isDev: false });
+    const dev = buildSecurityHeaders({ isDev: true });
+    expect(prod[0]?.value).not.toContain("'unsafe-eval'");
+    expect(dev[0]?.value).toContain("'unsafe-eval'");
+    expect(dev.slice(1)).toEqual(prod.slice(1));
   });
 });
