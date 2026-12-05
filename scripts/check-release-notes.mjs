@@ -6,7 +6,8 @@
 //   - PRのタイトル/本文、またはコミットメッセージに `[skip release-note]` を含める
 // 例外にしても、versionの一致(releases.ts / package.json / package-lock.json)は常に確認する。
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SKIP_LABEL = "no-release-note";
@@ -14,17 +15,107 @@ export const SKIP_MARKER = "[skip release-note]";
 const RELEASES_PATH = "src/data/releases.ts";
 
 // ユーザーに見える挙動・文言・選択肢に影響しうるディレクトリ。
-// 共通パッケージ(packages/core/src/)は両アプリの画面に影響するため、リポジトリルートからの相対パスで監視する(#200)。
-// どちらのアプリのチェックでも、core の変更は「そのアプリのユーザー向けの変更」として扱う
-// (=core を変えたら、あさノート・よるノートの両方で更新履歴と版上げが要る。載せない変更は例外指定を使う)。
+// 共通パッケージ(packages/core/src/)は各アプリの画面に影響するため、リポジトリルートからの相対パスで監視する(#200)。
+// ただし core の変更は、**そのアプリから届くモジュールのときだけ**そのアプリのユーザー向けの変更として扱う(#359。
+// 以前は、どのアプリの検査でも core の変更を対象にし、core を1行変えると全アプリで更新履歴と版上げが要った)。
+// 届くかどうかは coreModulesReachableFrom で調べる。調べられないとき(null)は、安全側として core の変更をすべて対象にする。
 export const CORE_PREFIX = "packages/core/src/";
 const WATCHED_PREFIXES = ["src/app/", "src/components/", "src/lib/", "src/constants/", "public/", CORE_PREFIX];
 
-export function isUserFacingChange(file) {
+/**
+ * @param {string} file 変更されたファイル(アプリ相対。core はリポジトリルートからの相対)
+ * @param {Set<string> | null} [coreReachable] このアプリから届く core のファイル(coreModulesReachableFrom の結果)。
+ *   省略または null のときは、絞らずに、すべての core の変更を対象にする。
+ */
+export function isUserFacingChange(file, coreReachable = null) {
   if (!WATCHED_PREFIXES.some((p) => file.startsWith(p))) return false;
   if (/\.test\.tsx?$/.test(file)) return false;
   if (file === "src/lib/db/database.types.ts") return false;
+  if (file.startsWith(CORE_PREFIX) && coreReachable && !coreReachable.has(file)) return false;
   return true;
+}
+
+// --- そのアプリから届く core のモジュール(#359) ---
+// アプリのソースが `@note/core/...` で import する core のファイルを集め、core の中の相対 import(`./` `../`)を辿って閉包を作る。
+// 正規表現で読む(新しい依存パッケージは使わない)。文字列として `@note/core/<パス>` が出てくれば、コメントでも拾う(多めに拾う分には安全側)。
+
+const CORE_SPECIFIER = /@note\/core\/([A-Za-z0-9_\-./]*[A-Za-z0-9_-])/g;
+const DYNAMIC_CORE_SPECIFIER = /@note\/core\/(?:\$\{|["'`]\s*\+)/;
+const RELATIVE_SPECIFIER = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']*)["']/g;
+const SOURCE_EXT = /\.(?:tsx?|mts|mjs|jsx?|css)$/;
+// アプリの中で、本番の画面に入らないもの(依存の置き場・生成物・テスト・ドキュメント)。
+const SKIP_DIRS = new Set(["node_modules", ".next", "coverage", "playwright-report", "test-results", "docs", "e2e", "e2e-supabase"]);
+const SKIP_FILE = /(?:\.test\.|\.spec\.|^vitest\.|^playwright[\w.-]*\.config\.)/;
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      if (!SKIP_DIRS.has(name)) yield* walk(path);
+    } else if (SOURCE_EXT.test(name) && !SKIP_FILE.test(name)) {
+      yield path;
+    }
+  }
+}
+
+// `@note/core/<rest>` が指す core のファイル(packages/core/package.json の exports と同じ対応)。見つからなければ null。
+function resolveCoreSpecifier(root, rest) {
+  const src = join(root, CORE_PREFIX);
+  const candidates = rest === "auth" ? ["auth.tsx"] : rest.startsWith("components/") ? [`${rest}.tsx`] : [`${rest}.ts`, `${rest}.tsx`, `${rest}/index.ts`];
+  const hit = candidates.find((c) => existsSync(join(src, c)) && statSync(join(src, c)).isFile());
+  return hit ? CORE_PREFIX + hit : null;
+}
+
+// core の中の相対 import が指すファイル。見つからなければ null。
+function resolveRelative(root, fromFile, specifier) {
+  const target = posix.normalize(posix.join(posix.dirname(fromFile), specifier));
+  const candidates = SOURCE_EXT.test(target) ? [target] : [`${target}.ts`, `${target}.tsx`, `${target}/index.ts`, `${target}/index.tsx`];
+  return candidates.find((c) => existsSync(join(root, c)) && statSync(join(root, c)).isFile()) ?? null;
+}
+
+/**
+ * アプリから届く core のファイル(リポジトリルートからの相対パス)の集合を返す。
+ * 絞れないとき(動的な `@note/core/${…}` の import がある・import を解決できない)は null。呼び出し側は、すべての core を対象にする。
+ * @param {string} root リポジトリのルート
+ * @param {string} appDir ルートからのアプリのディレクトリ(例 apps/kaden)
+ * @returns {Set<string> | null}
+ */
+export function coreModulesReachableFrom(root, appDir) {
+  const reached = new Set();
+  const queue = [];
+  const enqueue = (file) => {
+    if (!reached.has(file)) {
+      reached.add(file);
+      queue.push(file);
+    }
+  };
+
+  const scan = (text) => {
+    if (DYNAMIC_CORE_SPECIFIER.test(text)) return false;
+    for (const [, rest] of text.matchAll(CORE_SPECIFIER)) {
+      // 文章中の「@note/core/...」のような、パスではない言及は無視する(読み取れた先頭の部分だけで判断する)。
+      if (/^\.+$/.test(rest)) continue;
+      const file = resolveCoreSpecifier(root, rest);
+      if (!file) return false;
+      enqueue(file);
+    }
+    return true;
+  };
+
+  for (const file of walk(join(root, appDir))) {
+    if (!scan(readFileSync(file, "utf8"))) return null;
+  }
+  while (queue.length > 0) {
+    const file = queue.pop();
+    const text = readFileSync(join(root, file), "utf8");
+    if (!scan(text)) return null;
+    for (const [, specifier] of text.matchAll(RELATIVE_SPECIFIER)) {
+      const next = resolveRelative(root, file, specifier);
+      if (!next) return null;
+      enqueue(next);
+    }
+  }
+  return reached;
 }
 
 // 先頭(releases[0])のversion。releases.tsは新しい順に並べる決まり。
@@ -51,6 +142,7 @@ export function compareVersions(a, b) {
  * @param {string | null} input.baseReleasesSource BASEのreleases.ts(無ければnull)
  * @param {string} input.packageVersion package.jsonのversion
  * @param {string} input.lockVersion package-lock.jsonのトップレベルversion
+ * @param {Set<string> | null} [input.coreReachable] このアプリから届く core のファイル。省略・null なら、すべての core の変更が対象(#359)
  * @returns {{ ok: boolean, errors: string[], notes: string[] }}
  */
 export function checkReleaseNotes(input) {
@@ -71,7 +163,7 @@ export function checkReleaseNotes(input) {
   }
 
   // 2. ユーザー向けの変更があるときは、更新履歴の追加を必須にする。
-  const userFacing = input.changedFiles.filter(isUserFacingChange);
+  const userFacing = input.changedFiles.filter((file) => isUserFacingChange(file, input.coreReachable));
   if (userFacing.length === 0) {
     notes.push("ユーザー向けの変更が無いため、更新履歴の追加チェックはスキップしました。");
     return { ok: errors.length === 0, errors, notes };
@@ -112,6 +204,15 @@ function readLockVersion() {
   return lock.packages?.[prefix]?.version ?? lock.version;
 }
 
+// このアプリから届く core のファイル(#359)。絞れなければ null(=すべての core の変更を対象にする)。
+function readCoreReachable() {
+  const topLevel = git("rev-parse", "--show-toplevel").trim();
+  const prefix = git("rev-parse", "--show-prefix").trim().replace(/\/$/, "");
+  const reachable = coreModulesReachableFrom(topLevel, prefix);
+  if (!reachable) console.log("このアプリから届く core のモジュールを絞れなかったため、core の変更はすべて対象にします。");
+  return reachable;
+}
+
 function main() {
   const base = process.env.BASE ?? "";
   if (!base || /^0+$/.test(base)) {
@@ -142,6 +243,7 @@ function main() {
     baseReleasesSource,
     packageVersion: JSON.parse(readFileSync("package.json", "utf8")).version,
     lockVersion: readLockVersion(),
+    coreReachable: readCoreReachable(),
   });
 
   for (const n of result.notes) console.log(n);

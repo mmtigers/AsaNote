@@ -37,7 +37,7 @@
 
 `check-release-notes.mjs` はルートの `scripts/` に1つだけ置き、各アプリの CI が `working-directory` をアプリにして実行する(あさノート・よるノートで共通。テストは `apps/asa/src/lib/releaseNotesCheck.test.ts`)。アプリ単位で動く(変更ファイルはアプリ相対、lock の version はルートの
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
-`packages/core/src/` の変更は両アプリの画面に影響するため、どちらのアプリの検査でも「ユーザー向けの変更」として扱う(#200)。つまり core を変えたら、あさノート・よるノートの両方で更新履歴と版上げが要る。載せない変更は `[skip release-note]` / `no-release-note` で除外する。
+`packages/core/src/` の変更は、**そのアプリから届く core のモジュールのときだけ**、そのアプリの「ユーザー向けの変更」として扱う(#200、#359)。届くかどうかは、アプリのソース(テスト・e2e・docs を除く)が `@note/core/*` で import するモジュールと、そこから core の中の相対 import で辿れるモジュール(`coreModulesReachableFrom`)で決める。つまり core を変えたら、**そのモジュールを使うアプリだけ**で更新履歴と版上げが要る(あさノート・よるノートは core のほぼすべてに届く。かでんノートなどは一部だけ)。動的な `@note/core/${…}` の import や、解決できない import があって絞れないときは、安全側として core の変更をすべて対象にする。lint・型・単体テスト・ビルドは、引き続き全アプリで走る(絞るのは更新履歴の要求だけ)。載せない変更は `[skip release-note]` / `no-release-note` で除外する(例外指定は PR 全体に効く)。
 
 ## Vercel の設定(あさノート・本番切り替え時)
 
