@@ -100,6 +100,15 @@ npm run test:coverage   # カバレッジ付き（CIと同じ。閾値は設け�
 npm run build           # 型チェック込みの本番ビルド
 ```
 
+E2E(Playwright)は、dev サーバーではなく**本番ビルド(`next start`)**に対して動かす(本番の CSP を検証するため。#361)。
+先にダミーの Supabase 値でビルドしてから実行する(`NEXT_PUBLIC_*` と CSP はビルド時に埋め込まれる。CI の E2E ジョブも同じ手順)。
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key npm run build
+npx playwright install chromium   # 初回のみ
+npm run test:e2e
+```
+
 push・PR毎に `.github/workflows/ci.yml` が上記を自動実行する（`lint-build-test` / E2E の
 Playwright / Supabase型ドリフト検査の3ジョブ。更新履歴チェックは `lint-build-test` の先頭の step）。ワークフローは最小権限（`permissions: contents: read`）で
 動き、各ジョブに `timeout-minutes` を設定している。カバレッジは閾値でブロックせず、
