@@ -6,7 +6,7 @@
 ## 1. アプリの骨組み(`apps/<name>/`)
 
 - [ ] `package.json`(`name`・`dev` / `build` / `lint` / `test` / `test:coverage` / `test:e2e`)、`tsconfig.json`(ルートの `tsconfig.base.json` を `extends`)、
-      `eslint.config.mjs`(ルートの `eslint.base.mjs` を取り込む)、`next.config.ts`、`vitest.config.mts`、`playwright.config.ts`、`README.md`。
+      `eslint.config.mjs`(ルートの `eslint.base.mjs` を取り込み、`appBoundaries({ childRecord: true|false })` で依存の向きを縛る。子どもの記録を持つアプリだけ `true`)、`next.config.ts`、`vitest.config.mts`、`playwright.config.ts`、`README.md`。
 - [ ] `next.config.ts` のセキュリティヘッダは、`@note/core/platform/csp` の `buildSecurityHeaders` を呼ぶ(自前で並べない)。
 - [ ] 共通部品・共通ロジックは `@note/core` から使う(`docs/MONOREPO.md`「共通コードの方針」)。同じ版でそろえる依存は `workspaceDeps.test.ts` が見る(#367)。
 - [ ] `src/data/releases.ts`(更新履歴)と、`package.json` / `package-lock.json` の version。ユーザーに見える変更のたびに必要(`scripts/check-release-notes.mjs` が CI で強制)。
