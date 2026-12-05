@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 // core の依存の向きの回帰テスト(#365)。層分けとそれを強制する lint を入れるまでの間、既に直した違反が戻らないようにする。
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), "utf-8");
-const importsOf = (p: string) => [...read(p).matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)].map((m) => m[1]);
+const importsOf = (p: string) => [...read(p).matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)].map((m) => m[1] ?? "");
 
 describe("依存の向き(#365)", () => {
   it.each(["clientErrors.ts", "localStorageStore.ts"])("%s は、Supabase の SDK へ静的に依存しない(DB を持たないアプリのバンドルに入るため)", (file) => {
