@@ -1,7 +1,7 @@
 {
   "name": "notes",
   "private": true,
-  "description": "あさノート・よるノート・おやノートのモノレポ。アプリは apps/ 配下、共通コードは packages/ 配下(Phase 1 で追加)。",
+  "description": "あさノート・よるノート・おやノート・作品ノート・夢ノート・家電ノートのモノレポ。アプリは apps/ 配下、共通コードは packages/core。",
   "workspaces": [
     "apps/*",
     "packages/*"

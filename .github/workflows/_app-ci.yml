@@ -45,7 +45,7 @@ jobs:
       # releases.ts / package.json / package-lock.json でずれる場合は失敗させる。
       # 更新履歴に載せない変更(依存更新・内部リファクタ等)は、PRに `no-release-note` ラベルを
       # 付けるか、PR本文・コミットメッセージに `[skip release-note]` と書くと例外にできる。
-      # 判定の中身はリポジトリルートの scripts/check-release-notes.mjs(あさノート・よるノート共通。テストは apps/asa/src/lib/releaseNotesCheck.test.ts)。
+      # 判定の中身はリポジトリルートの scripts/check-release-notes.mjs(全アプリ共通。テストは apps/asa/src/lib/releaseNotesCheck.test.ts)。
       # PRのタイトル・本文・ラベルは外部入力なので、シェルへ直接埋め込まず環境変数で渡す。
       - name: Release notes check
         env:
