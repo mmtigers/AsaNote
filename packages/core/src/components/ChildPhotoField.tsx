@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { ChildAvatar } from "./ChildAvatar";
 import { ChildPhotoCropper } from "./ChildPhotoCropper";
 
-/** 顔写真の入力の状態。undefined は「変えない」、null は「写真を消す」、File は「この写真にする」。 */
-export type ChildPhotoChoice = File | null | undefined;
+import type { ChildPhotoChoice } from "../types/childPhoto";
+
+// 型の置き場は types/childPhoto(db・group が components に依存しないように。#365)。既存の import 元の互換のため再エクスポートする。
+export type { ChildPhotoChoice };
 
 // 顔写真(任意)の選択欄。写真を選ぶと範囲の指定(ChildPhotoCropper)が開き、決めた範囲を choice にする。
 // 保存のときは、さらに正方形へ切り抜いて小さくして送る(db/childAvatars の makeAvatarBlob)。

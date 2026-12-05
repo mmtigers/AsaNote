@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChildPhotoChoice } from "../components/ChildPhotoField";
+import type { ChildPhotoChoice } from "../types/childPhoto";
 import type { Child } from "../types/group";
 import { makeAvatarBlob, removeChildAvatarFile, uploadChildAvatar } from "./childAvatars";
 import { updateChild } from "./children";

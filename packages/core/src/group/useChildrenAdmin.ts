@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { ChildPhotoChoice } from "../components/ChildPhotoField";
+import type { ChildPhotoChoice } from "../types/childPhoto";
 import { saveChildProfile } from "../db/childProfile";
 import { createChild, deleteChild, getChildren } from "../db/children";
 import type { Child } from "../types/group";
