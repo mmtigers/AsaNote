@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { MemberSettings } from "@/lib/agePeople";
 import {
   MAX_EMOJI_LENGTH,

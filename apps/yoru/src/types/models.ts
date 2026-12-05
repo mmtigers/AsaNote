@@ -1,7 +1,7 @@
 import type { DinnerState, MilestoneKey, Outcome, ResponseEffect } from "@/constants/choices";
 
 // グループ・子どもの型は共通表のものなので @note/core にある。import 元を変えずに済むよう、ここから再エクスポートする。
-export type { Child, Group, GroupInvite, GroupMemberProfile } from "@note/core/types/group";
+export type { Child, Group, GroupInvite, GroupMemberProfile } from "@note/core/family/types/group";
 
 // 夜の記録(1日×1人の子ども)。時刻は "HH:MM"、未入力は null。
 export interface EveningRecord {

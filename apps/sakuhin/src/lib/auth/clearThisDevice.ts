@@ -1,7 +1,7 @@
 "use client";
 
-import { reportHandledError } from "@note/core/clientErrors";
-import { clearChildrenCache } from "@note/core/db/children";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { clearChildrenCache } from "@note/core/family/db/children";
 import { clearCollectDraft } from "@/lib/collectDraft";
 import { clearOfflineCache } from "@/lib/offlineCache";
 import { setSelectedChildId } from "@/lib/selectedChild";

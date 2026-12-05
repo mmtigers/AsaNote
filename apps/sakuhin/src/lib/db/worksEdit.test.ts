@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ update: vi.fn(), del: vi.fn(), remove: vi.fn(), extras: vi.fn(), order: [] as string[] }));
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     from: () => ({
       // 補足写真の一覧(deleteWork が、実体も消すために読む)

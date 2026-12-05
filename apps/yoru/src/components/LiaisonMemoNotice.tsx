@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { APP_ID } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
-import { fetchLiaisonMemos, fetchLiaisonSettings } from "@note/core/db/liaisonMemos";
-import { consentKey, noticeMemo, unseenConsents, type LiaisonMemo, type LiaisonSettings } from "@note/core/liaisonMemo";
+import { fetchLiaisonMemos, fetchLiaisonSettings } from "@note/core/childRecord/db/liaisonMemos";
+import { consentKey, noticeMemo, unseenConsents, type LiaisonMemo, type LiaisonSettings } from "@note/core/childRecord/liaisonMemo";
 
 // ホームに出す連絡メモのお知らせ(docs/liaison-memo.md §3・§7)。
 //   1. 今週の下書きができていて、まだ「送った」にしていない(または作れなかった)とき。

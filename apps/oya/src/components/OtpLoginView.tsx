@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { useAuth } from "@note/core/auth";
-import { COOLDOWN_SECONDS } from "@note/core/otpCooldown";
+import { useAuth } from "@note/core/platform/auth";
+import { COOLDOWN_SECONDS } from "@note/core/platform/otpCooldown";
 import { describeServerError } from "@/lib/errors";
 import { otpCooldown } from "@/lib/otpCooldown";
 import { db } from "@/lib/supabase";

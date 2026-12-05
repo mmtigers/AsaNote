@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
-import { runAction } from "@note/core/group/runAction";
-import { useChildrenAdmin } from "@note/core/group/useChildrenAdmin";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { runAction } from "@note/core/family/group/runAction";
+import { useChildrenAdmin } from "@note/core/family/group/useChildrenAdmin";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useNotificationSettings } from "../notifications/useNotificationSettings";
-import { LiaisonSection } from "@note/core/components/LiaisonSection";
+import { LiaisonSection } from "@note/core/childRecord/components/LiaisonSection";
 
 // 設定 › 連絡メモ。療育先などへの連絡メモの下書き(liaison-memo.md)を、子どもごとにオン・オフし、時刻などを決める。
 export default function LiaisonSettingsPage() {

@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { Balloon } from "@/components/Balloon";
 import { deleteDream } from "@/lib/db/dreams";
 import { clearDreamDraft } from "@/lib/dreamDraft";

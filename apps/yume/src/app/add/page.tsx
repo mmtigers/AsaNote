@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@note/core/components/Skeleton";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamForm } from "@/components/DreamForm";
 import { SignInPrompt } from "@/components/SignInPrompt";

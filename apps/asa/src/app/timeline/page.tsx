@@ -2,24 +2,24 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { matchesChildFilter } from "@note/core/childFilter";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
-import { ChildName } from "@note/core/components/ChildName";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
-import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/components/RecordFeedback";
-import { SkeletonList } from "@note/core/components/Skeleton";
+import { matchesChildFilter } from "@note/core/childRecord/childFilter";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
+import { ChildName } from "@note/core/family/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
+import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
+import { SkeletonList } from "@note/core/platform/components/Skeleton";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
-import { buildMemberEmailMap, useGroupMembers } from "@note/core/db/groups";
-import { canEditRecord, isOwnRecord } from "@note/core/ownership";
-import { useRecordFeedback } from "@note/core/useRecordFeedback";
+import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
+import { canEditRecord, isOwnRecord } from "@note/core/childRecord/ownership";
+import { useRecordFeedback } from "@note/core/childRecord/useRecordFeedback";
 import { deleteRecord } from "@/lib/db/records";
 import { useRecordsTimeline } from "@/lib/db/queries";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
-import { formatDateShort } from "@note/core/date";
+import { formatDateShort } from "@note/core/platform/date";
 import { wakeTimeLabel } from "@/lib/wakeTime";
 
 // 「読んだ」印とコメントの表(定義は supabase/schema.sql)。useRecordFeedback の依存になるのでモジュールレベルに置く。

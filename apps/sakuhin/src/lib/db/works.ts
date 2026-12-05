@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, type FrameStyle, type WorkKind, normalizeFrame } from "@/constants/works";
 import type { PreparedImages } from "@/lib/image/canvas";
 

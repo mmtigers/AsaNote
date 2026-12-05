@@ -2,26 +2,26 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { matchesChildFilter } from "@note/core/childFilter";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { Skeleton } from "@note/core/components/Skeleton";
+import { matchesChildFilter } from "@note/core/childRecord/childFilter";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { formatDateShort } from "@note/core/date";
+import { formatDateShort } from "@note/core/platform/date";
 import { useChildren } from "@/lib/db/children";
 import type { LocalRecord } from "@/lib/db/localDb";
-import { canEditRecord } from "@note/core/ownership";
+import { canEditRecord } from "@note/core/childRecord/ownership";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { useRecordsTimeline } from "@/lib/db/queries";
 import { deleteRecord } from "@/lib/db/records";
-import { useGroupMembers, buildMemberEmailMap } from "@note/core/db/groups";
-import { ChildName } from "@note/core/components/ChildName";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
-import { PartnerAvatar } from "@note/core/components/PartnerAvatar";
-import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/components/RecordFeedback";
-import { useRecordFeedback, type RecordFeedbackState } from "@note/core/useRecordFeedback";
+import { useGroupMembers, buildMemberEmailMap } from "@note/core/family/db/groups";
+import { ChildName } from "@note/core/family/components/ChildName";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
+import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
+import { useRecordFeedback, type RecordFeedbackState } from "@note/core/childRecord/useRecordFeedback";
 import { buildRecordPreview } from "@/lib/recordPreview";
 
 // 「読んだ」印とコメントの表(定義は supabase/schema.sql)。useRecordFeedback の依存になるのでモジュールレベルに置く。

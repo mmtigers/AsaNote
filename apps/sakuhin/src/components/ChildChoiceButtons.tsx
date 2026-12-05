@@ -1,7 +1,7 @@
 "use client";
 
-import { ChildAvatar } from "@note/core/components/ChildAvatar";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import type { ChildProfile } from "@/lib/db/childProfiles";
 
 // 作者を選ぶボタン列(収蔵・作品の編集で共通)。顔写真があるお子さんは、名前の左に丸い写真を添える。

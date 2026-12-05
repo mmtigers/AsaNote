@@ -7,7 +7,7 @@ const authGetSession = vi.fn();
 const fromMock = vi.fn();
 const reportSyncOutcome = vi.fn();
 
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     auth: { getUser: authGetUser, getSession: authGetSession },
     from: fromMock,

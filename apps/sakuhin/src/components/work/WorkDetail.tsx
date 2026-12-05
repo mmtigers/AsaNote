@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { reportHandledError } from "@note/core/clientErrors";
-import { describeErrorForUser } from "@note/core/errors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
 import { ExtraPhotos } from "@/components/work/ExtraPhotos";

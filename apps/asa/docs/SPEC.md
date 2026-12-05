@@ -148,7 +148,7 @@ flowchart TD
 2. 更新通知（§3.7）。
 3. パートナーの完了バッジ: グループに2人以上いて、**今日**の、**選択中の子ども**（子ども1人以下なら未分類）のパートナーの記録に結果が入っていれば「💐 パートナーが今日の記録を済ませています」を出す（`PartnerRecordStatus`）。未完了のときは何も出さない。
 4. 子ども切替: 子どもが2人以上のときだけ表示（「すべて」は無い。記録は必ず特定の子に紐づくため）。
-5. 月カレンダー（`MonthCalendar`。実体は `@note/core/components/MonthCalendar`、結果ごとの色はこのアプリの `OUTCOME_*_STYLES` を渡す）。
+5. 月カレンダー（`MonthCalendar`。実体は `@note/core/platform/components/MonthCalendar`、結果ごとの色はこのアプリの `OUTCOME_*_STYLES` を渡す）。
 6. アプリ内リマインド（§4.1）。
 7. 記録ボタン、または記録済みの要約カード。
 
@@ -393,7 +393,7 @@ ON/OFFと時刻の設定。仕様は §4。
 
 ### 4.2 通知設定（`/settings/notifications`）
 
-- ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`@note/core/push` の `isPushSupported`。`src/lib/push.ts` は再 export）。
+- ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`@note/core/childRecord/push` の `isPushSupported`。`src/lib/push.ts` は再 export）。
 - 項目: 「未入力日のリマインド通知」スイッチ、「パートナーがきろくを追加したとき」スイッチ、「パートナーがコメントしたとき」スイッチ、「連絡メモの下書きができたとき」スイッチ（既定ON。行が無い人にも送る。`notify_liaison_memo`）、「通知時刻」（既定21:00。変更は即保存）。
 - どちらかのスイッチをONにすると、この端末にまだPush購読が無ければブラウザの通知許可を求め、購読を作成して `push_subscriptions` へ登録（同じ `endpoint` なら上書き）し、続けて設定を `notification_settings` へ保存する。次の場合はエラー文を出して保存しない: 公開鍵 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 未設定、許可が得られない、購読の保存に失敗。
 - OFFにしても購読は残し、フラグだけ倒す（送信側がフラグを見てスキップするため）。
@@ -600,7 +600,7 @@ stateDiagram-v2
 
 ### 6.7 その他の防御
 
-- セキュリティヘッダ（`next.config.ts` が `@note/core/csp` の `buildSecurityHeaders` を呼ぶ。全アプリで同じ値。#366）: `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（camera / microphone / geolocation を無効）。CSP は `Content-Security-Policy`（**違反をブロックする強制**）で配っている（#197）。Report-Only で導入し、実運用の通常の操作（ログイン・記録・同期・Push 通知の購読）で違反が出ないことを確かめてから、強制へ切り替えた。方針はよるノートと共用の `packages/core/src/csp.ts`（nonce なしの静的な方式。接続先は Supabase、フォントは Google Fonts だけ許可し、`object-src 'none'`・`base-uri` / `form-action` は自分のみ）。違反はブラウザの開発者ツールのコンソールに出る。通常の操作で違反が出ないことを E2E（`e2e/csp.spec.ts`）で確認している。新しい接続先・外部リソースを足すときは、`csp.ts` の許可も合わせて直す（直さないとブロックされる）。許可の漏れで本番が壊れたときは、`next.config.ts` のキーを `Content-Security-Policy-Report-Only` に戻せば、ブロックを止められる（`e2e/csp.spec.ts` の `ENFORCED` も合わせて変える）。
+- セキュリティヘッダ（`next.config.ts` が `@note/core/platform/csp` の `buildSecurityHeaders` を呼ぶ。全アプリで同じ値。#366）: `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（camera / microphone / geolocation を無効）。CSP は `Content-Security-Policy`（**違反をブロックする強制**）で配っている（#197）。Report-Only で導入し、実運用の通常の操作（ログイン・記録・同期・Push 通知の購読）で違反が出ないことを確かめてから、強制へ切り替えた。方針はよるノートと共用の `packages/core/src/platform/csp.ts`（nonce なしの静的な方式。接続先は Supabase、フォントは Google Fonts だけ許可し、`object-src 'none'`・`base-uri` / `form-action` は自分のみ）。違反はブラウザの開発者ツールのコンソールに出る。通常の操作で違反が出ないことを E2E（`e2e/csp.spec.ts`）で確認している。新しい接続先・外部リソースを足すときは、`csp.ts` の許可も合わせて直す（直さないとブロックされる）。許可の漏れで本番が壊れたときは、`next.config.ts` のキーを `Content-Security-Policy-Report-Only` に戻せば、ブロックを止められる（`e2e/csp.spec.ts` の `ENFORCED` も合わせて変える）。
 - Edge Function: `send-reminders` は cron 専用の合言葉（`x-cron-secret` = `CRON_SECRET`）、`notify-partner` はトリガー専用の合言葉（`x-notify-secret` = `PARTNER_NOTIFY_SECRET`）を要求する（どちらも `isAuthorizedSecret`）。Supabase の JWT 検証は公開の anon キーでも通してしまうため、関数側で確かめる。`SUPABASE_SERVICE_ROLE_KEY` は非推奨で、値がダッシュボードの鍵と同じとは限らないため、どちらの関数でも使わない。
 - CI: GitHub Actions はコミットSHAで固定（テストで固定。`src/lib/ci-workflow.test.ts`）、ワークフローは最小権限（`contents: read`）、`npm audit --omit=dev` で本番依存の脆弱性を検査（§10）。
 
@@ -650,7 +650,7 @@ IDはクライアントで生成するUUIDをそのままクラウドでも使�
 ### 7.3 pull（`pullFromCloud`）
 
 - **呼ばれるタイミング**: 起動時（ログイン済みの場合）、新規ログイン（`SIGNED_IN`）直後、グループ参加後、グループ脱退後、**アプリが前面に戻ったとき**（#125、下記）。トークン更新等では呼ばない。定期実行と Realtime は使わない。
-- **前面に戻ったときの取り込み**（#125）: `visibilitychange` で `visible` になったとき、ログイン済み（ローカルのセッションがある）・オンラインで、**前回の取り込みから5分以上**空いていれば `pullFromCloud` を呼ぶ。前回の取り込み時刻はメモリ上だけで持つ（起動し直せば起動時の取り込みが走る）。上記の既存の取り込みも時刻を更新するため、直後に二重で取り込まない。実行中は無視し、失敗してもエラー表示は出さずログのみ。リスナーは `registerSyncListeners` が張り、クリーンアップで解除する（共通部分は `packages/core/src/pullOnResume.ts`）。
+- **前面に戻ったときの取り込み**（#125）: `visibilitychange` で `visible` になったとき、ログイン済み（ローカルのセッションがある）・オンラインで、**前回の取り込みから5分以上**空いていれば `pullFromCloud` を呼ぶ。前回の取り込み時刻はメモリ上だけで持つ（起動し直せば起動時の取り込みが走る）。上記の既存の取り込みも時刻を更新するため、直後に二重で取り込まない。実行中は無視し、失敗してもエラー表示は出さずログのみ。リスナーは `registerSyncListeners` が張り、クリーンアップで解除する（共通部分は `packages/core/src/childRecord/pullOnResume.ts`）。
 - `records` を `record_date, id` の安定した順序で `PULL_PAGE_SIZE`（500）件ずつ全ページ取得する。PostgRESTは1リクエストの行数上限を黙って切り捨てるため、ページング無しだと取得漏れの行を「見えなくなった」と誤判定して消してしまう（#55）。**途中のページが失敗したら、反映も「見えなくなった行の削除」も行わない**。
 - 取得した行は `synced` として保存する。ただし、`pending` の行と、削除キューにあるIDは上書き・復活させない。
 - クラウド（RLS）から見えなくなった `synced` 行はローカルから削除する（グループ脱退、他端末での削除など）。`pending` は自分の未送信変更のため対象外。
@@ -788,7 +788,7 @@ src/
     localStorageStore.ts  localStorage 1値の読み書き・同一タブ通知の唯一の定型
     draft.ts, recordFlowReset.ts, otpCooldown.ts, releaseSeen.ts, errors.ts
     date.ts, holidays.ts, wakeTime.ts, departTime.ts, reasonOptions.ts, recordPreview.ts
-    push.ts               ブラウザPush APIの薄いラッパー(実体は @note/core/push。再 export)
+    push.ts               ブラウザPush APIの薄いラッパー(実体は @note/core/childRecord/push。再 export)
     analytics.ts          計測イベントの送信
   constants/              choices.ts（選択肢の唯一の情報源）、outcomeStyles.ts（結果ごとの色）
   data/releases.ts        更新履歴（新しい順。先頭が最新版）
@@ -890,7 +890,7 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 
 ### 11.4 ブラウザ側エラーの記録
 
-`console.error` は端末にしか残らないため、想定外のエラーは `client_errors` にも送り、あとから原因を追えるようにする（`packages/core/src/clientErrors.ts` の `reportClientError()`）。
+`console.error` は端末にしか残らないため、想定外のエラーは `client_errors` にも送り、あとから原因を追えるようにする（`packages/core/src/platform/clientErrors.ts` の `reportClientError()`）。
 
 - 送る契機: `error.tsx` / `global-error.tsx`（`source=error-boundary`）、`window` の `error`（`window-error`）、`unhandledrejection`（`unhandled-rejection`）。後2つは `ClientErrorReporter` がルートレイアウトで拾う。
   画面側で握りつぶして表示だけしているエラーも送る: 同期の失敗（`source=sync-failure`。`sync.ts` の各失敗箇所。`context.phase` に段階、`count` に件数）と、よるノートの端末DB不可（`local-db`。`LocalDbNotice`）。
@@ -985,11 +985,11 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 | Q2 | `buildExportFilename` が `.csv` 付きの名前を返し、印刷時の `document.title`（PDF保存名の候補）にも `.csv` が付く | §3.4 | `src/app/export/page.tsx`, `selectEntries.ts`, 同テスト |
 | Q3 | （解決済み）`analytics_step_funnel_daily` に `reached_form` を追加した（旧列は過去データ用に残す）。 | §11.3 | `supabase/schema.sql` |
 | Q4（解決済み #137） | 体調（`conditionScale`）は入力しない方針とし、`ConditionScalePicker` と型・保存・同期のコードを削除した。DB列 `condition_scale` は本番DBの変更になるため今回は残し、#114 の旧フィールド整理で削除する | §5.1 | `supabase/schema.sql`, `src/lib/db/sync.ts` |
-| Q5（解消済み #131） | ログアウト時にPush購読（ブラウザ側とサーバー側 `push_subscriptions`）を解除するようにした | §3.6, §6.6 | `packages/core/src/push.ts`, `src/components/AuthStatus.tsx` |
+| Q5（解消済み #131） | ログアウト時にPush購読（ブラウザ側とサーバー側 `push_subscriptions`）を解除するようにした | §3.6, §6.6 | `packages/core/src/childRecord/push.ts`, `src/components/AuthStatus.tsx` |
 | Q6 | (解消) `send-reminders` と `notify-partner` を、専用の合言葉(`CRON_SECRET` / `PARTNER_NOTIFY_SECRET`)で確かめるようにした。非推奨の `SUPABASE_SERVICE_ROLE_KEY` との一致は、正しい鍵でも 401 になったため使わない | §4.6, §6.7 | `supabase/functions/*/index.ts`, `docs/push-notifications-setup.md` |
 | Q7 | `manifest` の `theme_color` / `background_color`（`#f6f3ec`）と、`layout.tsx` の `themeColor`・CSSの背景（`#fff5f6`）が不一致 | §13.2 | `public/manifest.webmanifest`, `src/app/layout.tsx`, `globals.css` |
 | Q8 | 子ども一覧の取得に失敗（オフライン起動など）すると「子どもなし」扱いになり、複数の子どもがいても `childId: null` で保存される。許容か | §3.1.7 | `src/lib/db/children.ts`, `src/lib/db/useAuthedList.ts` |
-| Q9（解決済み #125） | 前面に戻ったとき、前回の取り込みから5分以上空いていれば `pullFromCloud` を呼ぶようにした。定期取得と Realtime は使わない | §7.3 | `src/lib/db/sync.ts`, `packages/core/src/pullOnResume.ts`, `packages/core/src/cloudSync.ts` |
+| Q9（解決済み #125） | 前面に戻ったとき、前回の取り込みから5分以上空いていれば `pullFromCloud` を呼ぶようにした。定期取得と Realtime は使わない | §7.3 | `src/lib/db/sync.ts`, `packages/core/src/childRecord/pullOnResume.ts`, `packages/core/src/childRecord/cloudSync.ts` |
 | Q11（解決済み #208） | 招待コード（8文字×32種）にアプリ側の試行回数制限が無い。→ 家族内の限定運用のため許容する。利用者の増加・公開範囲の拡大（Q13）の際にロックまたはレート制限を入れる。**入れた（#291）**: 利用者ごとに15分で5回失敗すると15分ロック（§6.4） | §6.4 | `src/lib/db/groups.ts`, `schema.sql` |
 | Q12 | 対応ブラウザ・OSの公式な範囲（ホスティング先は Vercel、本番URLは `asa-note.vercel.app` と確認済み） | §8.1, §12 | `docs/push-notifications-setup.md`、PRのVercelプレビュー |
 | Q13 | （一部解消）利用範囲は一般公開（#291）、退会はデータを削除する（#290 で実装）。残り: 記録データ本体の保持期間（ログは決定済み: `client_errors` 90日・`reminder_deliveries` 7日・`analytics_events` 365日） | §1.2, §6.5 | README、コード全般 |
@@ -998,4 +998,4 @@ npm run test:e2e:supabase  # 実Supabaseテストプロジェクト向けE2E（S
 | Q16（解消済み #131） | ログアウトで、IndexedDBに加え、`localStorage` の下書き・選択中の子ども・リマインドを閉じた日付も消すようにした | §3.6, §5.3, §6.6 | `src/lib/db/localDb.ts`, `src/components/AuthStatus.tsx` |
 | Q17 | （解決済み）`entry_point` を `push_reminder` から `in_app_reminder` に改名した（過去データはビューで読み替え）。Push通知のタップの計測は行わない。 | §11.2 | `src/app/page.tsx`, `supabase/schema.sql` |
 | Q18 | Google Fonts を外部から取得（CSSの `@import`）。プライバシー・オフライン時の見た目の方針 | §6.5, §12 | `src/app/globals.css`, `public/sw.js` |
-| Q19（解決済み #134） | ホームのカレンダーで未来日を選べて記録できた。オーナーの判断で「未来日の記録は許可しない」とし、カレンダーで選択不可にした。URLの `?date=` で未来日（や日付として読めない値）を指定した場合は今日に丸め、編集リンクとしては扱わない（記録フォームを自動で開かない）。端末にある未来日の保存済み記録は消さない（タイムラインには出る） | §3.1.1 | `packages/core/src/components/MonthCalendar.tsx`, `src/app/page.tsx` |
+| Q19（解決済み #134） | ホームのカレンダーで未来日を選べて記録できた。オーナーの判断で「未来日の記録は許可しない」とし、カレンダーで選択不可にした。URLの `?date=` で未来日（や日付として読めない値）を指定した場合は今日に丸め、編集リンクとしては扱わない（記録フォームを自動で開かない）。端末にある未来日の保存済み記録は消さない（タイムラインには出る） | §3.1.1 | `packages/core/src/platform/components/MonthCalendar.tsx`, `src/app/page.tsx` |

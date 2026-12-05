@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { AuthProvider } from "@note/core/auth";
-import { ServiceWorkerRegister } from "@note/core/components/ServiceWorkerRegister";
+import { AuthProvider } from "@note/core/platform/auth";
+import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { MembershipProvider } from "@/lib/membership";
 import "./globals.css";
 

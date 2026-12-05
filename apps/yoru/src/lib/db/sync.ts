@@ -7,8 +7,8 @@ import {
   fetchAllPages,
   isUnchangedSinceSent,
   PULL_PAGE_SIZE,
-} from "@note/core/cloudSync";
-import { getSupabaseClient } from "@note/core/supabase/client";
+} from "@note/core/childRecord/cloudSync";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { DinnerState, MilestoneKey, Outcome, ResponseEffect } from "@/constants/choices";
 import type { EveningRecord } from "@/types/models";
 import { releases } from "@/data/releases";
@@ -42,7 +42,7 @@ async function markRecordsSynced(sent: LocalRecord[], userId: string) {
 
 const PHOTO_BUCKET = "evening-photos";
 
-// pullの1ページあたりの取得件数とページ送りの取得は @note/core/cloudSync。テストが参照するので再エクスポートする。
+// pullの1ページあたりの取得件数とページ送りの取得は @note/core/childRecord/cloudSync。テストが参照するので再エクスポートする。
 export { PULL_PAGE_SIZE };
 
 // 節目の key と DB の列名の対応。
@@ -310,7 +310,7 @@ function fetchAllRows<T>(table: string, orderBy: string): Promise<T[] | null> {
 //
 // 取得は全ページ取得で、途中のページが失敗した場合はローカルへの反映も「見えなくなった行の削除」も
 // 行わない(部分的な結果で削除判定すると、取得漏れの行が消えるため)。
-// 前面に戻ったときの取り込み(#125)は @note/core/cloudSync。前回の取り込み時刻は、起動時・ログイン時などの pullFromCloud も更新する。
+// 前面に戻ったときの取り込み(#125)は @note/core/childRecord/cloudSync。前回の取り込み時刻は、起動時・ログイン時などの pullFromCloud も更新する。
 const resumePuller = createCloudResumePuller(() => pullFromCloud());
 
 export async function pullFromCloud() {
@@ -400,5 +400,5 @@ export async function pullFromCloud() {
   }
 }
 
-// 起動時とオンライン復帰時に同期をトリガーし、前面に戻ったときは(5分以上空いていれば)取り込む(実装は @note/core/cloudSync)。
+// 起動時とオンライン復帰時に同期をトリガーし、前面に戻ったときは(5分以上空いていれば)取り込む(実装は @note/core/childRecord/cloudSync)。
 export const registerSyncListeners = createSyncListenersRegistrar(syncPendingChanges, resumePuller);

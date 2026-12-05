@@ -1,19 +1,19 @@
 "use client";
 
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { useMemo, useState } from "react";
-import { matchesChildFilter } from "@note/core/childFilter";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
+import { matchesChildFilter } from "@note/core/childRecord/childFilter";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { MonthCalendar } from "@/components/MonthCalendar";
-import { SkeletonList } from "@note/core/components/Skeleton";
+import { SkeletonList } from "@note/core/platform/components/Skeleton";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
-import { buildMemberEmailMap, useGroupMembers } from "@note/core/db/groups";
+import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
 import { useRecordsTimeline } from "@/lib/db/queries";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { OUTCOME_COLOR_STYLES } from "@/constants/outcomeStyles";
-import { toDateInputValue, toMonthOf } from "@note/core/date";
+import { toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { normalizeTags } from "@/lib/normalizeTag";
 import {
   outcomeByDate,

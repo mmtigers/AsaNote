@@ -1,6 +1,6 @@
 import type { Outcome } from "@/constants/choices";
 import { localDb, type LocalRecord } from "./localDb";
-import { isOwnRecord } from "@note/core/ownership";
+import { isOwnRecord } from "@note/core/childRecord/ownership";
 import { pickLatestForChild } from "./childMatch";
 import { syncPendingChanges } from "./sync";
 

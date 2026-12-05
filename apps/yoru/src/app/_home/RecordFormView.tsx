@@ -13,8 +13,8 @@ import {
   isRoughOutcome,
   type TagField,
 } from "@/constants/choices";
-import { ChildName } from "@note/core/components/ChildName";
-import { formatDateLabel } from "@note/core/date";
+import { ChildName } from "@note/core/family/components/ChildName";
+import { formatDateLabel } from "@note/core/platform/date";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";

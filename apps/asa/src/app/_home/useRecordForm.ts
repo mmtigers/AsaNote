@@ -8,7 +8,7 @@ import { normalizeTags } from "@/lib/normalizeTag";
 import { countReasonUsage, rankReasonOptions } from "@/lib/reasonOptions";
 import { buildDiaryText } from "@/lib/recordPreview";
 import { track } from "@/lib/analytics";
-import { diffInDays } from "@note/core/date";
+import { diffInDays } from "@note/core/platform/date";
 import { loadDraft } from "./draftStorage";
 import { emptyForm, type Step } from "./types";
 

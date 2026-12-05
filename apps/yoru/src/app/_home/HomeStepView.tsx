@@ -1,14 +1,14 @@
 "use client";
 
 import { AuthStatus } from "@/components/AuthStatus";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
 import { RecordReminderNotice } from "@/components/RecordReminderNotice";
 import { LiaisonMemoNotice } from "@/components/LiaisonMemoNotice";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
-import { formatDateLabel, toMonthOf } from "@note/core/date";
+import { formatDateLabel, toMonthOf } from "@note/core/platform/date";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";

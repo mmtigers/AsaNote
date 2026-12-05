@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signOut = vi.fn().mockResolvedValue({});
 const removePush = vi.hoisted(() => vi.fn());
-vi.mock("@note/core/supabase/client", () => ({ getSupabaseClient: () => ({ auth: { signOut } }) }));
+vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ auth: { signOut } }) }));
 vi.mock("@/lib/auth/AuthProvider", () => ({
   useAuth: () => ({ session: { user: { id: "u1", email: "a@example.com" } }, loading: false }),
 }));

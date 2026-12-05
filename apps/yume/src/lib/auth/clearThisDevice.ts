@@ -1,6 +1,6 @@
 "use client";
 
-import { clearChildrenCache } from "@note/core/db/children";
+import { clearChildrenCache } from "@note/core/family/db/children";
 import { clearAllDreamDrafts } from "@/lib/dreamDraft";
 
 // この端末に残る、ログインしていた人のデータを消す(ログアウト・退会で共通。かざるノートと同じ考え方)。

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { useAuth } from "@note/core/auth";
+import { useAuth } from "@note/core/platform/auth";
 import { fetchMyMembership, type Member } from "@/lib/db/family";
 
 // ログイン中の人が、どの家族に・どの役割で属しているか。画面の出し分けに使う。

@@ -12,7 +12,7 @@ vi.mock("@/lib/db/works", async (importOriginal) => ({
   getPhotoUrls: mocks.getPhotoUrls,
   listWorkPhotos: mocks.listWorkPhotos,
 }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-11-28" }));
 
 import { WorkDetail } from "./WorkDetail";

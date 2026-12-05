@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { reportClientError } from "@note/core/clientErrors";
+import { reportClientError } from "@note/core/platform/clientErrors";
 import { releases } from "@/data/releases";
 import { checkLocalDb, type LocalDbHealth } from "@/lib/db/localDb";
 

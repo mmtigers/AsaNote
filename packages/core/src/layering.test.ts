@@ -7,12 +7,12 @@ const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), "utf-8
 const importsOf = (p: string) => [...read(p).matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)].map((m) => m[1] ?? "");
 
 describe("依存の向き(#365)", () => {
-  it.each(["clientErrors.ts", "localStorageStore.ts"])("%s は、Supabase の SDK へ静的に依存しない(DB を持たないアプリのバンドルに入るため)", (file) => {
+  it.each(["platform/clientErrors.ts", "platform/localStorageStore.ts"])("%s は、Supabase の SDK へ静的に依存しない(DB を持たないアプリのバンドルに入るため)", (file) => {
     const statics = importsOf(file);
     expect(statics.filter((s) => s.includes("supabase") || s.includes("db/shared")), file).toEqual([]);
   });
 
-  it.each(["db/childProfile.ts", "db/children.ts", "db/groups.ts", "group/useChildrenAdmin.ts", "group/useGroupAdmin.ts", "group/runAction.ts"])(
+  it.each(["family/db/childProfile.ts", "family/db/children.ts", "family/db/groups.ts", "family/group/useChildrenAdmin.ts", "family/group/useGroupAdmin.ts", "family/group/runAction.ts"])(
     "%s(データ・ロジック層)は、components(UI)に依存しない",
     (file) => {
       expect(importsOf(file).filter((s) => /(^|\/)components\//.test(s)), file).toEqual([]);
@@ -20,7 +20,7 @@ describe("依存の向き(#365)", () => {
   );
 
   it("顔写真の入力の型は types にあり、components から再エクスポートされる(既存の import 元の互換)", () => {
-    expect(read("types/childPhoto.ts")).toContain("export type ChildPhotoChoice");
-    expect(read("components/ChildPhotoField.tsx")).toContain("export type { ChildPhotoChoice }");
+    expect(read("family/types/childPhoto.ts")).toContain("export type ChildPhotoChoice");
+    expect(read("family/components/ChildPhotoField.tsx")).toContain("export type { ChildPhotoChoice }");
   });
 });

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
-import { reportHandledError } from "@note/core/clientErrors";
-import { describeErrorForUser } from "@note/core/errors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { deleteWork, getPhotoUrls, listTrashedWorks, restoreWork, type Work } from "@/lib/db/works";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ReleaseNotice } from "@note/core/components/ReleaseNotice";
+import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { KadenAvatar } from "@/components/KadenAvatar";
 import { IncidentCard, Loading, SampleBanner, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";

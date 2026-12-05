@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { SignOutSection } from "@/components/SignOutSection";
 import { useAuth } from "@/lib/auth/AuthProvider";
 

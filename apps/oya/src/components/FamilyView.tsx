@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import {
   createInvite,
   deleteInvite,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_LIAISON_SETTINGS, type LiaisonMemo } from "@note/core/liaisonMemo";
+import { DEFAULT_LIAISON_SETTINGS, type LiaisonMemo } from "@note/core/childRecord/liaisonMemo";
 
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("@/app/settings/notifications/useNotificationSettings", () => ({
   useNotificationSettings: () => ({ supported: true, setNotifyLiaisonMemo: mocks.setNotifyLiaisonMemo }),
 }));
 vi.mock("@/lib/db/children", () => ({ useChildren: mocks.useChildren }));
-vi.mock("@note/core/db/liaisonMemos", () => ({
+vi.mock("@note/core/childRecord/db/liaisonMemos", () => ({
   fetchLiaisonSettings: mocks.fetchLiaisonSettings,
   fetchLiaisonMemos: mocks.fetchLiaisonMemos,
   saveMemoEdits: mocks.saveMemoEdits,

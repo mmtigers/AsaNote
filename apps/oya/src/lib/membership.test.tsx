@@ -8,7 +8,7 @@ const { useAuthMock, fetchMyMembership, rejectWith } = vi.hoisted(() => ({
   // 呼び出し側で catch していても、テストの失敗として報告されるため(このテストの実装の都合)。
   rejectWith: { error: null as unknown },
 }));
-vi.mock("@note/core/auth", () => ({ useAuth: useAuthMock }));
+vi.mock("@note/core/platform/auth", () => ({ useAuth: useAuthMock }));
 vi.mock("@/lib/db/family", () => ({
   fetchMyMembership: (userId: string) => (rejectWith.error ? Promise.reject(rejectWith.error) : fetchMyMembership(userId)),
 }));

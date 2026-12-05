@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import { describeErrorForUser } from "@note/core/errors";
-import { reportHandledError } from "@note/core/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { AppHeader } from "@/components/AppHeader";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FramedImage } from "@/components/FramedImage";

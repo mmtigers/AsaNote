@@ -6,8 +6,8 @@ vi.mock("@/lib/db/childProfiles", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db/childProfiles")>()),
   saveChildProfile: mocks.saveChildProfile,
 }));
-vi.mock("@note/core/db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild, MAX_NICKNAME_LENGTH: 30 }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/family/db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild, MAX_NICKNAME_LENGTH: 30 }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 vi.mock("@/lib/today", () => ({ todayString: () => "2026-12-04" }));
 
 import { ChildProfilesSection } from "./ChildProfilesSection";

@@ -1,4 +1,4 @@
-import type { Child } from "@note/core/types/group";
+import type { Child } from "@note/core/family/types/group";
 import { ageAt } from "@/lib/age";
 import type { AgePerson } from "@/lib/dreams";
 

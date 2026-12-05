@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 
 // ログアウト。かざるノートは作品をサーバーに保存するので、ログアウトしても作品は消えない。

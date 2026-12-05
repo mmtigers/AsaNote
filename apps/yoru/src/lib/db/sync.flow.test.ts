@@ -6,7 +6,7 @@ import { pullFromCloud, syncPendingChanges, toRecordRow } from "./sync";
 const authGetUser = vi.fn();
 const fromMock = vi.fn();
 
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     auth: { getUser: authGetUser, getSession: vi.fn().mockResolvedValue({ data: { session: null } }) },
     from: fromMock,

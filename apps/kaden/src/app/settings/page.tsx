@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { noteApps } from "@note/core/noteApps";
+import { noteApps } from "@note/core/platform/noteApps";
 import { copyText, Loading, SampleBanner, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { addDays, ds } from "@/lib/dates";

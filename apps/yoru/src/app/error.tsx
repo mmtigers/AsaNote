@@ -1,6 +1,6 @@
 "use client"; // エラーバウンダリはClient Componentである必要がある
 
-import { ErrorView } from "@note/core/components/ErrorView";
+import { ErrorView } from "@note/core/platform/components/ErrorView";
 import { releases } from "@/data/releases";
 
 // 画面は @note/core。Next 16 の error.tsx の prop は `retry`(`reset` ではない)。

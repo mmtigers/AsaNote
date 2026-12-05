@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Skeleton } from "@note/core/components/Skeleton";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamForm } from "@/components/DreamForm";
 import { DreamNotFound } from "@/components/DreamNotFound";

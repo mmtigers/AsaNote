@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 
 // 利用者ごとの設定(呼び名・生まれ年。SPEC §6・§9.2 の yume_user_settings)。
 // 呼び名は「自分」のラベルとコメントの作者の表示に、生まれ年は「自分が60歳になったら」の目安の年に使う。

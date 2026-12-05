@@ -19,8 +19,8 @@ const mocks = vi.hoisted(() => ({
   pullFromCloud: vi.fn(),
 }));
 
-vi.mock("@note/core/auth", () => ({ useAuth: mocks.useAuth }));
-vi.mock("@note/core/db/groups", () => ({
+vi.mock("@note/core/platform/auth", () => ({ useAuth: mocks.useAuth }));
+vi.mock("@note/core/family/db/groups", () => ({
   getMyGroup: mocks.getMyGroup,
   getGroupMembers: mocks.getGroupMembers,
   getActiveInvite: mocks.getActiveInvite,
@@ -29,7 +29,7 @@ vi.mock("@note/core/db/groups", () => ({
   joinGroupByCode: mocks.joinGroupByCode,
   leaveGroup: mocks.leaveGroup,
 }));
-vi.mock("@note/core/db/children", () => ({
+vi.mock("@note/core/family/db/children", () => ({
   getChildren: mocks.getChildren,
   createChild: mocks.createChild,
   updateChild: mocks.updateChild,
@@ -38,7 +38,7 @@ vi.mock("@note/core/db/children", () => ({
 }));
 
 // 連絡メモの設定(この画面の一部)は、ここでは扱わない(packages/core の LiaisonSection.test.tsx)。サーバーへは行かせない。
-vi.mock("@note/core/db/liaisonMemos", () => ({
+vi.mock("@note/core/childRecord/db/liaisonMemos", () => ({
   fetchLiaisonSettings: vi.fn(async () => new Map()),
   saveLiaisonSettings: vi.fn(),
 }));

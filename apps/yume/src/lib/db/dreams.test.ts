@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
-vi.mock("@note/core/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
+vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
 
 import { UNDECIDED, type DreamWhen } from "@/lib/dreams";
 import { createDream, deleteDream, listDreams, normalizeWhen, toDream, updateDream, validateDreamInput, type DreamInput } from "./dreams";

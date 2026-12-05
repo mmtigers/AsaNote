@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Skeleton } from "@note/core/components/Skeleton";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { CollectFlow } from "@/components/collect/CollectFlow";

@@ -1,6 +1,6 @@
 "use client"; // エラーバウンダリはClient Componentである必要がある
 
-import { ErrorView } from "@note/core/components/ErrorView";
+import { ErrorView } from "@note/core/platform/components/ErrorView";
 import { releases } from "@/data/releases";
 
 // ルートセグメントで発生した想定外のランタイムエラーの画面。文言は core の ErrorView の既定(「記録はこの端末に保存されている」)が

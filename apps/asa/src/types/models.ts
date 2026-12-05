@@ -1,7 +1,7 @@
 import type { Outcome } from "@/constants/choices";
 
 // グループ・子どもの型は共通表のものなので @note/core にある。import 元を変えずに済むよう、ここから再エクスポートする。
-export type { Child, Group, GroupInvite, GroupMemberProfile } from "@note/core/types/group";
+export type { Child, Group, GroupInvite, GroupMemberProfile } from "@note/core/family/types/group";
 
 // 登校渋りの朝の様子を1日1〜数件記録するレコード。
 export interface SchoolRecord {

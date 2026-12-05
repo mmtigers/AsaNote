@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { ClientErrorReporter } from "@note/core/components/ClientErrorReporter";
-import { ServiceWorkerRegister } from "@note/core/components/ServiceWorkerRegister";
+import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
+import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   themeColor: "#f8f6f0",
 };
 
-// ログインはあさノート・よるノートと同じ Supabase(@note/core/auth)。下のタブは core の BottomNav(SPEC §6.3)。
+// ログインはあさノート・よるノートと同じ Supabase(@note/core/platform/auth)。下のタブは core の BottomNav(SPEC §6.3)。
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">

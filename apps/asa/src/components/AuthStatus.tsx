@@ -1,16 +1,16 @@
 "use client";
 
-import { reportHandledError } from "@note/core/clientErrors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import Link from "next/link";
 import { useState } from "react";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 import { removeThisDevicePushSubscription } from "@/lib/db/notificationSettings";
 import { usePendingSyncCount } from "@/lib/db/queries";
 import { countUnsyncedChanges } from "@/lib/db/records";
 import { syncPendingChanges } from "@/lib/db/sync";
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 
 export function AuthStatus() {
   const { session, loading } = useAuth();
