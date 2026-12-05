@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { noteApps } from "@note/core/platform/noteApps";
 import { copyText, Loading, SampleBanner, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { addDays, ds } from "@/lib/dates";
@@ -186,6 +187,29 @@ function Settings({ state }: { state: KadenState }) {
                 </button>
               </div>
             </div>
+          )}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>
+          📚 ほかのノート<small>新しいタブで開きます</small>
+        </h2>
+        <div className="stack">
+          {noteApps.map((app) =>
+            app.id === "kaden" ? (
+              <div key={app.id} className="note" aria-current="page">
+                {app.icon} {app.title}（いま開いているノート）
+              </div>
+            ) : app.url === null ? (
+              <div key={app.id} className="note">
+                {app.icon} {app.title}（更新予定）
+              </div>
+            ) : (
+              <a key={app.id} className="btn block" href={app.url} target="_blank" rel="noopener noreferrer">
+                {app.icon} {app.title}　{app.description} ↗
+              </a>
+            ),
           )}
         </div>
       </section>

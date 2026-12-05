@@ -12,8 +12,13 @@ const mocks = vi.hoisted(() => ({
   markMemoSent: vi.fn(),
   unmarkMemoSent: vi.fn(),
   requestLiaisonDraft: vi.fn(),
+  saveLiaisonSettings: vi.fn(),
+  setNotifyLiaisonMemo: vi.fn(),
 }));
 vi.mock("@/lib/auth/AuthProvider", () => ({ useAuth: mocks.useAuth }));
+vi.mock("@/app/settings/notifications/useNotificationSettings", () => ({
+  useNotificationSettings: () => ({ supported: true, setNotifyLiaisonMemo: mocks.setNotifyLiaisonMemo }),
+}));
 vi.mock("@/lib/db/children", () => ({ useChildren: mocks.useChildren }));
 vi.mock("@note/core/childRecord/db/liaisonMemos", () => ({
   fetchLiaisonSettings: mocks.fetchLiaisonSettings,
@@ -22,6 +27,7 @@ vi.mock("@note/core/childRecord/db/liaisonMemos", () => ({
   markMemoSent: mocks.markMemoSent,
   unmarkMemoSent: mocks.unmarkMemoSent,
   requestLiaisonDraft: mocks.requestLiaisonDraft,
+  saveLiaisonSettings: mocks.saveLiaisonSettings,
 }));
 
 import MemoPage from "./page";
@@ -72,6 +78,7 @@ describe("/memo", () => {
     render(<MemoPage />);
     expect(((await screen.findByLabelText(/おうちでのご様子/)) as HTMLTextAreaElement).value).toBe("落ち着いて過ごせました。");
     expect(screen.getByText("11/6〜11/12の記録から作成")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "これまで" }));
     expect(screen.getByText("先週の文面")).toBeTruthy();
   }, 10_000);
 
@@ -96,5 +103,32 @@ describe("/memo", () => {
     render(<MemoPage />);
     fireEvent.click(await screen.findByRole("button", { name: "今すぐ作る" }));
     await waitFor(() => expect(mocks.requestLiaisonDraft).toHaveBeenCalledWith("c1", null));
+  });
+
+  it("上部に「詳細設定」「今週」「これまで」の順で並び、はじめは「今週」", async () => {
+    render(<MemoPage />);
+    await screen.findByLabelText(/おうちでのご様子/);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["詳細設定", "今週", "これまで"]);
+    expect(screen.getByRole("tab", { name: "今週" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("「これまで」には過去の連絡メモだけを出し、「詳細設定」で設定を開ける", async () => {
+    render(<MemoPage />);
+    await screen.findByLabelText(/おうちでのご様子/);
+    expect(screen.queryByText("先週の文面")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "これまで" }));
+    expect(screen.getByText("先週の文面")).toBeTruthy();
+    expect(screen.queryByLabelText(/おうちでのご様子/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "詳細設定" }));
+    expect(await screen.findByRole("switch", { name: "連絡メモの下書き" })).toBeTruthy();
+  });
+
+  it("オフのときは「詳細設定」が自動で開く", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", { childId: "c1", ...DEFAULT_LIAISON_SETTINGS, enabled: false }]]));
+    mocks.fetchLiaisonMemos.mockResolvedValue([]);
+    render(<MemoPage />);
+    expect(await screen.findByText(/連絡メモの下書きがオフになっています/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "詳細設定" }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("switch", { name: "連絡メモの下書き" })).toBeTruthy();
   });
 });

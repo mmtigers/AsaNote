@@ -9,6 +9,7 @@ const items = [
   { href: "/settings/notifications", icon: "🔔", title: "通知", description: "リマインド・パートナー" },
   { href: "/export", icon: "💾", title: "データ", description: "書き出し(PDF・CSV)" },
   { href: "/settings/account", icon: "👤", title: "アカウント", description: "ログアウト・退会" },
+  { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "シリーズのほかのアプリ" },
   { href: "/updates", icon: "🆕", title: "更新履歴", description: "これまでの更新" },
 ] as const;
 
