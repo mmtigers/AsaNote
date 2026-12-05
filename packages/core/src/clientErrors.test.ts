@@ -330,3 +330,34 @@ describe("付帯情報の取得(#213)", () => {
     expect(context).not.toHaveProperty("junk");
   });
 });
+
+describe("アプリ ID(#356)", () => {
+  it("さくひんノート・ゆめノートの ID でも、app をそのまま入れて insert する", async () => {
+    for (const app of ["sakuhin", "yume"] as const) {
+      insertMock.mockClear();
+      resetClientErrorReports();
+      reportClientError(app, "error-boundary", new Error(`boom-${app}`));
+      await flush();
+      expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ app, source: "error-boundary" }));
+    }
+  });
+
+  it("registerClientErrorApp で登録したアプリ ID で handled-error を送る", async () => {
+    registerClientErrorApp("sakuhin", "0.1.0");
+    reportHandledError("auth/sign-in", new Error("denied"));
+    await flush();
+    expect(insertMock).toHaveBeenCalledWith(expect.objectContaining({ app: "sakuhin", source: "handled-error", app_version: "0.1.0" }));
+  });
+
+  // 型に足したのに DB の check 制約へ足し忘れると、insert が丸ごと失敗し、エラーが1件も届かなくなる(#356)。
+  it("ClientErrorApp の全 ID が、schema.sql の client_errors.app の check 制約に入っている(逆も同じ)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { CLIENT_ERROR_APPS } = await import("./clientErrors");
+    const schema = readFileSync(resolve(__dirname, "../../../supabase/schema.sql"), "utf8");
+    const checks = [...schema.matchAll(/client_errors_app_check\s+check\s*\(\s*app in \(([^)]*)\)\s*\)/g)];
+    expect(checks.length).toBe(1);
+    const inSchema = [...(checks[0]?.[1] ?? "").matchAll(/'([^']+)'/g)].map((m) => m[1]).sort();
+    expect(inSchema).toEqual([...CLIENT_ERROR_APPS].sort());
+  });
+});
