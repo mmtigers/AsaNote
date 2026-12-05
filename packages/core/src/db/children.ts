@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "../supabase/client";
+import { sharedDb } from "./shared";
 import { reportHandledError } from "../clientErrors";
 import { removeChildAvatarFile } from "./childAvatars";
 import { useAuthedList } from "./useAuthedList";
@@ -12,10 +12,10 @@ const MAX_NAME_LENGTH = 50;
 // 作成する必要は薄いため、groups.tsと同じ「オンライン時にSupabaseへ直接読み書きする」
 // 方式にする(Dexieへのミラーリングはしない)。
 export async function getChildren(): Promise<Child[]> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const { data, error } = await supabase.from("children").select("*").order("created_at", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as Child[];
+  return data ?? [];
 }
 
 // 子ども一覧の最後に取得できた結果を端末に覚えておく(#126)。子どもが複数いる家庭で、
@@ -62,7 +62,7 @@ export function clearChildrenCache(): void {
 
 // 一覧フック用: 取得できれば結果を覚え、失敗したときは覚えている一覧を返す(無ければ例外のまま)。
 async function getChildrenWithCache(): Promise<Child[]> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   // getSession はローカルに保存された認証情報を読むだけで、オフラインでも失敗しない。
   const userId = (await supabase.auth.getSession()).data.session?.user.id;
   try {
@@ -81,7 +81,7 @@ export async function createChild(name: string): Promise<Child> {
   if (!trimmed) throw new Error("名前を入力してください");
   if (trimmed.length > MAX_NAME_LENGTH) throw new Error(`名前は${MAX_NAME_LENGTH}文字以内で入力してください`);
 
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const { data: userData } = await supabase.auth.getUser();
   const userId = userData.user?.id;
   if (!userId) throw new Error("ログインが必要です");
@@ -92,7 +92,7 @@ export async function createChild(name: string): Promise<Child> {
     .select()
     .single();
   if (error) throw error;
-  return data as Child;
+  return data;
 }
 
 export const MAX_NICKNAME_LENGTH = 30;
@@ -118,7 +118,7 @@ export async function updateChild(id: string, name: string, profile?: ChildProfi
   }
   if (profile?.avatarPath !== undefined) row.avatar_path = profile.avatarPath;
 
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   const { data, error } = await supabase
     .from("children")
     .update(row)
@@ -126,7 +126,7 @@ export async function updateChild(id: string, name: string, profile?: ChildProfi
     .select()
     .single();
   if (error) throw error;
-  return data as Child;
+  return data;
 }
 
 // さくひんノートに作品がある子どもの削除を、DB のトリガーが止めたときのエラー
@@ -142,7 +142,7 @@ export const CHILD_HAS_SAKUHIN_WORKS_MESSAGE =
  * さくひんノートに作品がある子どもは削除できない(記念の作品を巻き込んで消さないため)。
  */
 export async function deleteChild(id: string): Promise<void> {
-  const supabase = getSupabaseClient();
+  const supabase = sharedDb();
   // 顔写真の実体は、行が消えると見られる範囲が決まらなくなるため、行を消す前に控えておき、消えたあとに片付ける。
   const avatarPath = await readAvatarPath(id);
   const { error } = await supabase.from("children").delete().eq("id", id);
@@ -155,8 +155,8 @@ export async function deleteChild(id: string): Promise<void> {
 
 async function readAvatarPath(id: string): Promise<string | null> {
   try {
-    const { data } = await getSupabaseClient().from("children").select("avatar_path").eq("id", id).maybeSingle();
-    return (data as { avatar_path?: string | null } | null)?.avatar_path ?? null;
+    const { data } = await sharedDb().from("children").select("avatar_path").eq("id", id).maybeSingle();
+    return data?.avatar_path ?? null;
   } catch {
     return null;
   }

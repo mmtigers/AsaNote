@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.2.0",
+    date: "2026-12-05",
+    title: "設定から、ほかのノートを開けるようになりました",
+    summary: "設定に「ほかのノート」を足しました。ノートシリーズのほかのアプリへ、ここから行き来できます。",
+    details: [
+      "設定の「ほかのノート」から、あさノート・よるノート・さくひんノートなどを新しいタブで開けます",
+      "まだ公開していないノートは「更新予定」と表示されます。公開されるとリンクになります",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-12-04",
     title: "かでんノートができました",

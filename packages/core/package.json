@@ -12,7 +12,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "db:types": "bash scripts/gen-db-types.sh"
   },
   "dependencies": {
     "@holiday-jp/holiday_jp": "^2.5.2",

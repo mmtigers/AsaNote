@@ -207,9 +207,9 @@ export function reportClientError(
     // 付帯情報(未同期の件数・Service Worker の状態・ストレージなど)は、送ると決めた時にだけ集める。
     // 非同期で、取れなくても(タイムアウト含め)送信は止めない。優先度が低いので、大きすぎれば先に落とされる。
     // Supabase の SDK は送るときに初めて読み込む(静的に import すると、DB を持たない kaden のバンドルにも入る。#365)。
-    void import("./supabase/client")
-      .then(({ getSupabaseClient }) => {
-        const supabase = getSupabaseClient();
+    void import("./db/shared")
+      .then(({ sharedDb }) => {
+        const supabase = sharedDb();
         return Promise.all([collectExtraContext(), supabase.auth.getSession()]).then(([extra, { data }]) =>
           supabase.from("client_errors").insert({
             ...row,
