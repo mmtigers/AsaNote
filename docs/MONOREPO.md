@@ -25,7 +25,7 @@
 | `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査、E2E(`e2e: true` のとき。ビルドを1回にするため同じジョブで動かす。#364)。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行。**必須のステータスチェック(ruleset `protect-main`)は、このジョブの名前 `lint-build-test / lint-build-test` なので、E2E も必須になる**(以前は別ジョブで、必須ではなかった) |
 | `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume が呼ぶ(#364) |
-| `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト |
+| `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
 | `_db-types-check.yml` | 共通(再利用ワークフロー) | 型ずれの検査(素の Postgres 16 へ `schema.sql` を2回適用し、生成した型とコミット済みの型を比べる)。`ci.yml`・`ci-yoru.yml` が、SQL・型定義のパスを入力として渡して呼ぶ。Supabase CLI の版はここの1か所だけ |
 | `db-deploy.yml` | あさノート → 本番DB | **変更していない**。`supabase/schema.sql` の変更で自動適用 |

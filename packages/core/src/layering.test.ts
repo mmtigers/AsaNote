@@ -9,7 +9,7 @@ const importsOf = (p: string) => [...read(p).matchAll(/(?:^|\n)\s*(?:import|expo
 describe("依存の向き(#365)", () => {
   it.each(["clientErrors.ts", "localStorageStore.ts"])("%s は、Supabase の SDK へ静的に依存しない(DB を持たないアプリのバンドルに入るため)", (file) => {
     const statics = importsOf(file);
-    expect(statics.filter((s) => s.includes("supabase")), file).toEqual([]);
+    expect(statics.filter((s) => s.includes("supabase") || s.includes("db/shared")), file).toEqual([]);
   });
 
   it.each(["db/childProfile.ts", "db/children.ts", "db/groups.ts", "group/useChildrenAdmin.ts", "group/useGroupAdmin.ts", "group/runAction.ts"])(
