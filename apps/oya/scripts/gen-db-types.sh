@@ -27,7 +27,7 @@ until psql "$DB_URL" -c "select 1" >/dev/null 2>&1; do
   sleep 1
 done
 
-psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/ci/supabase-stub.sql
+psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f ../../supabase/ci/supabase-stub.sql
 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/schema.sql
 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/schema.sql
 

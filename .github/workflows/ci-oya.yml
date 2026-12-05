@@ -52,7 +52,7 @@ jobs:
     uses: ./.github/workflows/_db-types-check.yml
     with:
       # 素のPostgresへ、auth・storage のスタブ → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
-      sql-files: apps/oya/supabase/ci/supabase-stub.sql apps/oya/supabase/schema.sql apps/oya/supabase/schema.sql
+      sql-files: supabase/ci/supabase-stub.sql apps/oya/supabase/schema.sql apps/oya/supabase/schema.sql
       types-file: apps/oya/src/lib/db/database.types.ts
       app: apps/oya
       schema-file: apps/oya/supabase/schema.sql

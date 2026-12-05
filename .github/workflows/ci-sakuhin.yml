@@ -2,7 +2,7 @@ name: CI (sakuhinnote)
 
 # さくひんノート(apps/sakuhin)の CI。共通のジョブ(依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査)は
 # _app-ci.yml にあり、ここにはさくひんノート固有のもの(DB の権限のテスト・型ずれの検査。E2E は共通ジョブの `e2e: true`)だけを置く。
-# schema.sql が sakuhin_* 以外に触れていないかの検査(scripts/check-schema-safety.mjs)は、単体テストに含まれる。
+# schema.sql が sakuhin_* 以外に触れていないかの検査(ルートの scripts/db/check-schema-safety.mjs)は、共通ジョブの `check-schema: true`。
 
 on:
   # main への push では走らせない(マージ前の PR の CI で済ませる。#225)。
@@ -39,6 +39,7 @@ jobs:
     uses: ./.github/workflows/_app-ci.yml
     with:
       app: apps/sakuhin
+      check-schema: true
       e2e: true
 
   # DB の権限(RLS・RPC など)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364)。
@@ -55,7 +56,7 @@ jobs:
     uses: ./.github/workflows/_db-types-check.yml
     with:
       # 素のPostgresへ、auth・storage のスタブ → 共通表の正 → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
-      sql-files: apps/sakuhin/supabase/ci/supabase-stub.sql supabase/schema.sql apps/sakuhin/supabase/schema.sql apps/sakuhin/supabase/schema.sql
+      sql-files: supabase/ci/supabase-stub.sql supabase/schema.sql apps/sakuhin/supabase/schema.sql apps/sakuhin/supabase/schema.sql
       types-file: apps/sakuhin/src/lib/db/database.types.ts
       app: apps/sakuhin
       schema-file: apps/sakuhin/supabase/schema.sql

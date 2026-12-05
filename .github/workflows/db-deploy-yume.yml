@@ -3,7 +3,7 @@ name: Deploy DB schema (yumenote)
 # ゆめノートの apps/yume/supabase/schema.sql を、本番の Supabase へ適用する。
 # **共有モード**: あさノート・よるノート・さくひんノートと同じ Supabase プロジェクト(同じ Secret SUPABASE_DB_URL)へ流す
 # (apps/yume/docs/SPEC.md §9・§11 Y2)。schema.sql は yume_* の表・関数・写真のバケットだけに触れる決まりで、
-# 適用前に scripts/check-schema-safety.mjs でそれを検査する(例外は、group_members の上の
+# 適用前に scripts/db/check-schema-safety.mjs でそれを検査する(例外は、group_members の上の
 # yume_transfer_items_on_group_leave トリガー1つ。ADR 0001)。共通表の変更は、ルートの supabase/schema.sql(db-deploy.yml)で流す。
 #
 # **自分自身のパスは paths に含めない**: このワークフローを追加・更新するだけで、本番DBへの適用が
@@ -67,7 +67,7 @@ jobs:
       # 共通表・ほかのアプリの表に触れる変更を、本番へ流す前に必ず止める。
       - name: Check schema.sql only touches yume_* objects
         if: steps.gate.outputs.enabled == 'true'
-        run: node apps/yume/scripts/check-schema-safety.mjs apps/yume/supabase/schema.sql
+        run: node scripts/db/check-schema-safety.mjs yume apps/yume/supabase/schema.sql
 
       # 有効にしたのに未設定のまま「成功した」ように見えるのが一番危ないので、先に落とす。
       - name: Check secret is configured

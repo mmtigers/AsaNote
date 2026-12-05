@@ -38,6 +38,7 @@ jobs:
     uses: ./.github/workflows/_app-ci.yml
     with:
       app: apps/yume
+      check-schema: true
       e2e: true
 
   # DB の権限(RLS・RPC など)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364)。
@@ -54,7 +55,7 @@ jobs:
     uses: ./.github/workflows/_db-types-check.yml
     with:
       # 素のPostgresへ、auth・storage のスタブ → 共通表の正 → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
-      sql-files: apps/yume/supabase/ci/supabase-stub.sql supabase/schema.sql apps/yume/supabase/schema.sql apps/yume/supabase/schema.sql
+      sql-files: supabase/ci/supabase-stub.sql supabase/schema.sql apps/yume/supabase/schema.sql apps/yume/supabase/schema.sql
       types-file: apps/yume/src/lib/db/database.types.ts
       app: apps/yume
       schema-file: apps/yume/supabase/schema.sql

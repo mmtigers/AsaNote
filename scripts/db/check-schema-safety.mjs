@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// アプリ固有の supabase/schema.sql が、そのアプリのもの(<prefix>_*)以外に触れていないかを検査する(#366)。
+// よるノート(evening)・さくひんノート(sakuhin)・ゆめノート(yume)で別々に持っていた同じ検査を、ここへ1つにまとめた。
+//
+// 共有モードでは同じ本番DBへ複数アプリのスキーマを自動適用するため、あるアプリの schema.sql が
+// 共通表(groups / group_members / group_invites / children)やほかのアプリの表へ
+// DROP / ALTER / ポリシー追加をすると、ほかのアプリを壊す。人の注意に頼らず CI と、DB へ流す前に止める。
+//
+// 方針は許可リスト: 対象が <prefix>_ で始まる表・名前に <prefix> を含む関数に限り許可し、それ以外の
+// 文(未知の文を含む)はすべて違反として報告する。許可すべき文が増えたらここへ明示的に足すこと。
+// 例外(共通表の上に置くトリガー)はアプリごとに1つだけ、下の APPS に名前と表を明示する。
+//
+//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume)
+//   新しいアプリは APPS に足す(docs/NEW_APP.md)。
+
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+// app: CLI で指す名前。prefix: 表・関数の接頭辞。bucket: Storage の写真バケット。
+// trigger: 共通表の上に置いてよいトリガー(無ければ省略)。
+export const APPS = {
+  yoru: { label: "よるノート", prefix: "evening", bucket: "evening-photos", docs: "apps/yoru/docs/SPEC.md" },
+  sakuhin: {
+    label: "さくひんノート",
+    prefix: "sakuhin",
+    bucket: "sakuhin-works",
+    // 作品がある子どもの削除を止めるトリガー(§11 D11)。
+    trigger: { name: "sakuhin_keep_child_with_works", table: "children" },
+    docs: "apps/sakuhin/docs/SPEC.md",
+  },
+  yume: {
+    label: "ゆめノート",
+    prefix: "yume",
+    bucket: "yume-photos",
+    // 家族を抜けたときにゆめを残るメンバーへ移すトリガー(§9.2・§11 Y7、ADR 0001)。
+    trigger: { name: "yume_transfer_items_on_group_leave", table: "group_members" },
+    docs: "apps/yume/docs/SPEC.md",
+  },
+};
+
+// コメントを除き、$$ ... $$ の中身(関数本体の ; )を潰したうえで、文ごとに分ける。
+export function splitStatements(sql) {
+  const noComments = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+  const masked = noComments.replace(/\$\$[\s\S]*?\$\$/g, (m) => m.replace(/;/g, "\u0000"));
+  return masked
+    .split(";")
+    .map((s) => s.replace(/\u0000/g, ";").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+const NAME = String.raw`(?:public\.)?"?([a-z0-9_.]+)"?`;
+const ROLES = String.raw`(?:anon|authenticated|public)(?:\s*,\s*(?:anon|authenticated|public))*`;
+
+function buildRules({ prefix, bucket, trigger }) {
+  const own = (name) => name.startsWith(`${prefix}_`) || name.startsWith(`public.${prefix}_`);
+  const mentions = (name) => name.includes(prefix);
+  const onAllowedTrigger = (name, table) =>
+    trigger !== undefined &&
+    name === trigger.name &&
+    new RegExp(`^(public\\.)?${trigger.table}$`).test(table);
+  const policyName = new RegExp(`^${prefix}(?![a-z0-9])`, "i");
+
+  return [
+    { re: /^create extension\b/i, ok: () => true },
+    { re: new RegExp(`^create table (?:if not exists )?${NAME}`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^alter table (?:if exists )?(?:only )?${NAME}`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^update (?:only )?${NAME} set\\b`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^create (?:unique )?index (?:if not exists )?\\S+ on ${NAME}`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^create (?:or replace )?function ${NAME}`, "i"), ok: (m) => mentions(m[1]) },
+    {
+      re: new RegExp(`^create (?:or replace )?trigger (\\S+) .* on ${NAME}`, "i"),
+      ok: (m) => own(m[2]) || onAllowedTrigger(m[1], m[2]),
+    },
+    {
+      re: new RegExp(`^drop trigger (?:if exists )?(\\S+) on ${NAME}`, "i"),
+      ok: (m) => own(m[2]) || onAllowedTrigger(m[1], m[2]),
+    },
+    // ポリシーは自分の表、または Storage の写真バケット用(ポリシー名が接頭辞で始まるもの)だけ。
+    {
+      re: /^(?:create|drop) policy (?:if exists )?"([^"]+)" on ([a-z0-9_.]+)/i,
+      ok: (m) => own(m[2]) || (m[2] === "storage.objects" && policyName.test(m[1])),
+    },
+    // 写真用バケットの登録だけ。
+    { re: /^insert into storage\.buckets\b/i, ok: (_m, stmt) => stmt.includes(`'${bucket}'`) && !/\bdelete\b/i.test(stmt) },
+    // 自分の表の列の権限(更新できる列を絞る)と、自分の関数の実行権限だけ。
+    { re: new RegExp(`^revoke (?:update|all) on (?:table )?${NAME} from ${ROLES}$`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^grant update \\([a-z0-9_, ]+\\) on (?:table )?${NAME} to authenticated$`, "i"), ok: (m) => own(m[1]) },
+    { re: new RegExp(`^revoke all on function ${NAME}\\([^)]*\\) from ${ROLES}$`, "i"), ok: (m) => mentions(m[1]) },
+    { re: new RegExp(`^grant execute on function ${NAME}\\([^)]*\\) to authenticated$`, "i"), ok: (m) => mentions(m[1]) },
+  ];
+}
+
+// 違反した文のリストを返す(空なら安全)。config は APPS の値(または同じ形のもの)。
+export function findUnsafeStatements(sql, config) {
+  const rules = buildRules(config);
+  const problems = [];
+  for (const stmt of splitStatements(sql)) {
+    const rule = rules.find((r) => r.re.test(stmt));
+    const match = rule?.re.exec(stmt);
+    if (!rule || !match || !rule.ok(match, stmt)) {
+      problems.push(stmt.length > 140 ? `${stmt.slice(0, 140)}…` : stmt);
+    }
+  }
+  return problems;
+}
+
+async function main() {
+  const [app, schemaPath = "supabase/schema.sql"] = process.argv.slice(2);
+  const config = APPS[app];
+  if (!config) {
+    console.error(`使い方: node scripts/db/check-schema-safety.mjs <${Object.keys(APPS).join(" | ")}> [schema.sql のパス]`);
+    process.exit(2);
+  }
+  const problems = findUnsafeStatements(await readFile(schemaPath, "utf-8"), config);
+  if (problems.length === 0) {
+    console.log(`${schemaPath}: ${config.label}固有のもの(${config.prefix}_*)以外には触れていません。`);
+    return;
+  }
+  console.error(`${schemaPath} に、${config.prefix}_* 以外へ触れる(または許可リストに無い)文があります:`);
+  for (const p of problems) console.error(`  - ${p}`);
+  console.error(`共通表(ほかのノートと共有)を壊さないため、共通表の変更はルートの supabase/schema.sql で行ってください(${config.docs})。`);
+  process.exit(1);
+}
+
+const isMainModule = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMainModule) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

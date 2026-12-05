@@ -1,6 +1,6 @@
 -- おやノートの権限(RLS・RPC)のテスト。素の Postgres で実行する(scripts/test-db.sh、CI の ci-oya.yml)。
 --
--- 前提: supabase/ci/supabase-stub.sql と supabase/schema.sql を適用済みの DB。
+-- 前提: ルートの supabase/ci/supabase-stub.sql と supabase/schema.sql を適用済みの DB。
 -- 全体を1つのトランザクションで実行し、最後に rollback する(DB に何も残さない)。
 -- 利用者の切り替えは、PostgREST と同じく「JWT の sub を設定して authenticated ロールになる」ことで再現する
 -- (下の :as_xxx)。失敗すると FAIL: ... の例外で止まる(psql -v ON_ERROR_STOP=1 で実行すること)。

@@ -337,7 +337,7 @@ v0.12 の壁・額縁は、このモックより新しい(§6.1・§6.2 が正)�
 | `sakuhin_work_photos` | `id`(端末で決める)、`work_id`(作品を消すと連鎖して消える)、`created_by`、`image_path`、`width`、`height`、`created_at` | 作品の補足写真(§5.10)。1つの作品に3枚まで(トリガー `sakuhin_limit_work_photos`)。行は足す・消すだけで、更新はしない |
 | `sakuhin_works` | `id`(端末で決める)、`child_id`、`created_by`、`made_on`(制作日)、`title`、`kind`(種類: `drawing` / `craft` / `calligraphy` / `other`)、`memo`、`frame`(額縁: `copper` / `silver` / `gold`。既定は `copper`)、`is_featured`(お気に入り)、`image_path`、`thumb_path`、`width`、`height`、`created_at`、`updated_at` | 作品 |
 
-- 定義は `apps/sakuhin/supabase/schema.sql`(sakuhin_* と写真のバケットだけに触れる。`scripts/check-schema-safety.mjs` が単体テストと本番への適用の前に検査する)。
+- 定義は `apps/sakuhin/supabase/schema.sql`(sakuhin_* と写真のバケットだけに触れる。`scripts/db/check-schema-safety.mjs` が単体テストと本番への適用の前に検査する)。
 - **見られる範囲は「その子どもを見られる人」**: RLS のポリシーの中で `children` を問い合わせ、`children` の RLS(登録した人と、その人と同じグループのメンバー)をそのまま使う。
   家族のグループの id は持たない。ひとりで使う人・家族で使う人・家族を抜けた人(子どもは残る家族へ移る)を、同じ仕組みで扱える。
 - 収蔵(insert)は自分の名前(`created_by = auth.uid()`)で、見られる子どもに対してだけ。更新・削除は、見られる子どもの作品なら家族の誰でもできる(§2)。
