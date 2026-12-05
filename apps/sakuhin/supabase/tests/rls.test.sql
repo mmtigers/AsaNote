@@ -258,10 +258,16 @@ select sk_test.eq('作者(子ども)を、家族の別の子どもへ直せる',
 select sk_test.raises('作者(子ども)を、別の家族の子どもへは直せない',
   $$update sakuhin_works set child_id = 'aaaaaaaa-0000-0000-0000-000000000004' where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'row-level security');
 update sakuhin_works set child_id = 'aaaaaaaa-0000-0000-0000-000000000001' where id = 'bbbbbbbb-0000-0000-0000-000000000001';
+select sk_test.eq('パパは、ママが収蔵した作品をゴミ箱に入れられる(削除日時を入れる)',
+  sk_test.count($$update sakuhin_works set deleted_at = now() where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+select sk_test.eq('ゴミ箱に入れても行は残る(家族には見える)', sk_test.count($$select * from sakuhin_works where deleted_at is not null$$), 1::bigint);
+select sk_test.eq('パパは、ゴミ箱の作品を元に戻せる(削除日時を null に戻す)',
+  sk_test.count($$update sakuhin_works set deleted_at = null where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
 
 :as_outsider
 select sk_test.eq('別の家族の人からは、家族Aの作品が見えない', sk_test.count($$select * from sakuhin_works where child_id <> 'aaaaaaaa-0000-0000-0000-000000000004'$$), 0::bigint);
 select sk_test.denied('別の家族の人は、家族Aの作品を更新できない', $$update sakuhin_works set title = 'x' where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
+select sk_test.denied('別の家族の人は、家族Aの作品をゴミ箱に入れられない', $$update sakuhin_works set deleted_at = now() where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
 select sk_test.denied('別の家族の人は、家族Aの作品を削除できない', $$delete from sakuhin_works where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
 
 :as_anon

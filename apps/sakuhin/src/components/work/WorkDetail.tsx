@@ -21,7 +21,7 @@ import {
 } from "@/constants/works";
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
 import type { ChildProfile } from "@/lib/db/childProfiles";
-import { deleteWork, getPhotoUrls, updateWork, validateWork, type Work, type WorkPatch } from "@/lib/db/works";
+import { getPhotoUrls, trashWork, updateWork, validateWork, type Work, type WorkPatch } from "@/lib/db/works";
 import { todayString } from "@/lib/today";
 
 const SWIPE_MIN_PX = 50;
@@ -137,7 +137,7 @@ export function WorkDetail({
     setError(null);
     setSaving(true);
     try {
-      await deleteWork(work);
+      await trashWork(work.id);
       // 消した作品の次(無ければ前)へ移ってから、一覧を読み直す(先に読み直すと「見つかりません」が一瞬出る)。
       // どちらも無ければ一覧へ戻る。
       const target = next ?? prev;
@@ -146,8 +146,8 @@ export function WorkDetail({
       await onChanged();
     } catch (e) {
       console.error(e);
-      reportHandledError("sakuhin/delete-work", e);
-      setError(describeErrorForUser(e, "削除できませんでした"));
+      reportHandledError("sakuhin/trash-work", e);
+      setError(describeErrorForUser(e, "ゴミ箱に入れられませんでした"));
       setSaving(false);
     }
   }
@@ -339,7 +339,7 @@ export function WorkDetail({
         </button>
       )}
       <button type="button" onClick={() => setConfirmingDelete(true)} disabled={saving} className="self-center px-2 py-2 text-[13px] font-bold text-[var(--holiday)]">
-        この作品を削除する
+        この作品をゴミ箱に入れる
       </button>
       <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent)] underline underline-offset-2">
         {"美術館へもどる"}
@@ -347,8 +347,8 @@ export function WorkDetail({
 
       <ConfirmDialog
         open={confirmingDelete}
-        message={`『${title}』を削除しますか？写真も消え、元に戻せません。`}
-        confirmLabel="削除する"
+        message={`『${title}』をゴミ箱に入れますか？設定の「ゴミ箱」から、いつでも元に戻せます。`}
+        confirmLabel="ゴミ箱に入れる"
         onConfirm={() => void remove()}
         onCancel={() => setConfirmingDelete(false)}
       />

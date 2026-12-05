@@ -8,11 +8,11 @@ vi.mock("@note/core/supabase/client", () => ({
   }),
 }));
 
-import { getPhotoUrls, listWorks } from "./works";
+import { getPhotoUrls, listTrashedWorks, listWorks } from "./works";
 
 beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset());
-  mocks.select.mockReturnValue({ order: () => ({ order: mocks.order2 }) });
+  mocks.select.mockReturnValue({ is: () => ({ order: () => ({ order: mocks.order2 }) }), not: () => ({ order: mocks.order2 }) });
 });
 
 describe("listWorks", () => {
@@ -34,6 +34,7 @@ describe("listWorks", () => {
           width: 1200,
           height: 1640,
           created_at: "2026-11-20T09:00:00Z",
+          deleted_at: null,
         },
       ],
       error: null,
@@ -46,6 +47,22 @@ describe("listWorks", () => {
   it("サーバーのエラーはそのまま投げる", async () => {
     mocks.order2.mockResolvedValue({ data: null, error: new Error("rls") });
     await expect(listWorks()).rejects.toThrow("rls");
+  });
+});
+
+describe("listTrashedWorks", () => {
+  it("ゴミ箱の作品を、削除日時つきで返す", async () => {
+    mocks.order2.mockResolvedValue({
+      data: [
+        {
+          id: "w1", child_id: "c1", created_by: "u1", made_on: "2026-11-20", title: "", kind: "drawing", memo: "", frame: "copper",
+          is_featured: false, image_path: "u1/w1.jpg", thumb_path: "u1/w1_thumb.jpg", width: 1, height: 1,
+          created_at: "2026-11-20T09:00:00Z", deleted_at: "2026-12-05T01:00:00Z",
+        },
+      ],
+      error: null,
+    });
+    expect(await listTrashedWorks()).toEqual([expect.objectContaining({ id: "w1", deletedAt: "2026-12-05T01:00:00Z" })]);
   });
 });
 

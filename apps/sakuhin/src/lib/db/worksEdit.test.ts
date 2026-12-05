@@ -25,7 +25,7 @@ vi.mock("@note/core/supabase/client", () => ({
   }),
 }));
 
-import { deleteWork, updateWork } from "./works";
+import { deleteWork, restoreWork, trashWork, updateWork } from "./works";
 
 beforeEach(() => {
   mocks.update.mockReset();
@@ -79,5 +79,28 @@ describe("deleteWork", () => {
     mocks.remove.mockResolvedValue({ data: null, error: new Error("network") });
     await expect(deleteWork(work)).rejects.toThrow("network");
     expect(mocks.del).not.toHaveBeenCalled();
+  });
+});
+
+describe("trashWork / restoreWork", () => {
+  it("ゴミ箱に入れる: 削除日時だけを入れる(行も写真も消さない)", async () => {
+    mocks.update.mockResolvedValue({ data: [{ id: "w1" }], error: null });
+    await trashWork("w1");
+    const [row, id] = mocks.update.mock.calls[0] as [{ deleted_at: string }, string];
+    expect(id).toBe("w1");
+    expect(Number.isNaN(Date.parse(row.deleted_at))).toBe(false);
+    expect(mocks.del).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("元に戻す: 削除日時を null に戻す", async () => {
+    mocks.update.mockResolvedValue({ data: [{ id: "w1" }], error: null });
+    await restoreWork("w1");
+    expect(mocks.update).toHaveBeenCalledWith({ deleted_at: null }, "w1");
+  });
+
+  it("RLS で0件になったら、失敗として伝える", async () => {
+    mocks.update.mockResolvedValue({ data: [], error: null });
+    await expect(trashWork("w1")).rejects.toThrow("この作品は変えられませんでした");
   });
 });

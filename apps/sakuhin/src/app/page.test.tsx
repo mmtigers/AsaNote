@@ -47,6 +47,7 @@ function work(id: string, childId: string, madeOn: string, extra: Partial<Work> 
     width: 600,
     height: 800,
     createdAt: `${madeOn}T00:00:00Z`,
+    deletedAt: null,
     ...extra,
   };
 }
