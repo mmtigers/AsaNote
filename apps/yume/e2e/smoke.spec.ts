@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// 土台の段階(DB 未接続)。本番ビルドを起動して、画面・セキュリティヘッダ・PWA の配信を確かめる。
+// 本番ビルドを起動して、未ログインの画面・セキュリティヘッダ・PWA の配信を確かめる
+// (ログイン後の操作は、実際の Supabase が要るので単体テストで確かめる)。
 // ビルド時の NEXT_PUBLIC_SUPABASE_URL(CI では placeholder)が接続先として許可される。
 const SUPABASE_ORIGIN = "https://placeholder.supabase.co";
 
@@ -54,4 +55,32 @@ test("ホーム画面に追加するための manifest とアイコンを配信�
   }
   expect((await request.get("/apple-touch-icon.png")).status()).toBe(200);
   expect((await request.get("/sw.js")).status()).toBe(200);
+});
+
+test("未ログインでは、ホームと設定からログイン画面へ進め、下のタブで画面を移れる", async ({ page }) => {
+  const violations = await collectViolations(page);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "ログインする" }).click();
+  await expect(page.getByLabel("メールアドレス")).toBeVisible();
+
+  const nav = page.getByRole("navigation", { name: "メインメニュー" });
+  await nav.getByRole("link", { name: /設定/ }).click();
+  await expect(page.getByRole("heading", { name: "設定" })).toBeVisible();
+  for (const card of ["家族", "お子さま", "自分の情報", "アカウント"]) {
+    await page.getByRole("link", { name: new RegExp(card) }).click();
+    await expect(page.getByText("この設定を使うにはログインが必要です。")).toBeVisible();
+    await page.goBack();
+  }
+
+  await nav.getByRole("link", { name: /足す/ }).click();
+  await expect(page.getByText("ゆめを足すには、ログインしてください。")).toBeVisible();
+
+  await nav.getByRole("link", { name: /ゆめ/ }).click();
+  await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
+
+  expect(await violations()).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });

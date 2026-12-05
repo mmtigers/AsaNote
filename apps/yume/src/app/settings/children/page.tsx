@@ -1,0 +1,24 @@
+"use client";
+
+import { useState } from "react";
+import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { ChildProfilesSection } from "@/components/ChildProfilesSection";
+import { useChildProfiles } from "@/lib/useChildProfiles";
+
+// 設定 › お子さま。名前・誕生日の登録と変更、削除(SPEC §5・§6)。お子さまは、ほかのノートと共通。
+export default function ChildrenSettingsPage() {
+  const { profiles, error: loadError, reload, authLoading, signedIn, userId } = useChildProfiles();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const message = errorMessage ?? loadError;
+
+  return (
+    <SettingsPage title="お子さま" requireLogin signedIn={signedIn} loading={authLoading || (signedIn && profiles === null)}>
+      {message && (
+        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          {message}
+        </p>
+      )}
+      {signedIn && userId && <ChildProfilesSection profiles={profiles ?? []} currentUserId={userId} onChanged={reload} onError={setErrorMessage} />}
+    </SettingsPage>
+  );
+}
