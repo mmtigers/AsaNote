@@ -51,6 +51,12 @@ describe(".github/workflows のアクション参照", () => {
     const refs = usesRefs(yaml);
 
     it("uses: を1つ以上検出できている(正規表現が壊れていないことの確認)", () => {
+      // 再利用ワークフロー(./.github/workflows/_*.yml)を呼ぶだけの薄いファイルは、外部アクションを持たない(#364)。
+      // その場合も、呼び出し(ローカルの uses)があることは確かめる。
+      if (refs.length === 0) {
+        expect(yaml).toMatch(/uses:\s*\.\/\.github\/workflows\/_[\w-]+\.yml/);
+        return;
+      }
       expect(refs.length).toBeGreaterThan(0);
     });
 
@@ -331,6 +337,50 @@ describe("ドラフトの PR では CI を走らせない(#225)", () => {
     for (const name of CI_WORKFLOWS) {
       const yaml = readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8");
       expect(yaml.slice(yaml.indexOf("\non:"), yaml.indexOf("\nconcurrency:")), name).toContain("ready_for_review");
+    }
+  });
+});
+
+describe("E2E・DB テストの共通化(#364)", () => {
+  const read = (name: string) => readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8");
+  const E2E_APPS: Record<string, string> = {
+    "ci.yml": "apps/asa",
+    "ci-yoru.yml": "apps/yoru",
+    "ci-oya.yml": "apps/oya",
+    "ci-sakuhin.yml": "apps/sakuhin",
+    "ci-yume.yml": "apps/yume",
+    "ci-kaden.yml": "apps/kaden",
+  };
+
+  it("E2E は _app-ci.yml の1か所にあり、各アプリの CI は e2e: true で呼ぶだけ(ビルドは PR ごとに1回)", () => {
+    const appCi = read("_app-ci.yml");
+    expect(appCi).toContain("npm run test:e2e");
+    expect(appCi.match(/npx playwright install/g)).toHaveLength(1);
+    // E2E はビルドの後(同じ成果物を使う)。
+    expect(appCi.indexOf("- name: Build")).toBeLessThan(appCi.indexOf("- name: E2E tests"));
+    for (const [name, app] of Object.entries(E2E_APPS)) {
+      const yaml = read(name);
+      expect(yaml, name).toMatch(new RegExp(`app: ${app}\\n\\s+e2e: true`));
+      // アプリ側で、もう一度ビルド・E2E をしない。
+      expect(yaml, name).not.toContain("npm run build");
+      expect(yaml, name).not.toContain("npm run test:e2e");
+      expect(yaml, name).not.toContain("playwright install");
+    }
+  });
+
+  it("DB の権限テストは _db-rls-test.yml の1か所にあり、oya・sakuhin・yume が呼ぶ", () => {
+    expect(read("_db-rls-test.yml")).toContain("bash scripts/test-db.sh");
+    for (const name of ["ci-oya.yml", "ci-sakuhin.yml", "ci-yume.yml"]) {
+      const yaml = read(name);
+      expect(yaml, name).toContain("uses: ./.github/workflows/_db-rls-test.yml");
+      expect(yaml, name).not.toContain("services:");
+    }
+  });
+
+  it("必須のステータスチェック名(lint-build-test)を変えていない(ruleset protect-main が参照する)", () => {
+    expect(read("_app-ci.yml")).toMatch(/^ {2}lint-build-test:/m);
+    for (const name of Object.keys(E2E_APPS)) {
+      expect(read(name), name).toMatch(/^ {2}lint-build-test:/m);
     }
   });
 });

@@ -109,8 +109,8 @@ npx playwright install chromium   # 初回のみ
 npm run test:e2e
 ```
 
-push・PR毎に `.github/workflows/ci.yml` が上記を自動実行する（`lint-build-test` / E2E の
-Playwright / Supabase型ドリフト検査の3ジョブ。更新履歴チェックは `lint-build-test` の先頭の step）。ワークフローは最小権限（`permissions: contents: read`）で
+push・PR毎に `.github/workflows/ci.yml` が上記を自動実行する（`lint-build-test`(ビルドの後に
+E2E の Playwright まで動かす) / Supabase型ドリフト検査の2ジョブ。更新履歴チェックは `lint-build-test` の先頭の step）。ワークフローは最小権限（`permissions: contents: read`）で
 動き、各ジョブに `timeout-minutes` を設定している。カバレッジは閾値でブロックせず、
 数値を CI の job summary に出し、`coverage-report` 成果物として14日間保存して推移を見る（Issue #60・#207）。
 

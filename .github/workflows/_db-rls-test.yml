@@ -1,0 +1,44 @@
+name: DB 権限テスト(アプリ共通)
+
+# おやノート・さくひんノート・ゆめノートの CI から呼ばれる、DB の権限(RLS・RPC など)のテストの共通ジョブ(#364)。
+# 素の Postgres へ、各アプリの scripts/test-db.sh がスタブと schema を適用し、テストの SQL を流す。
+# 何を適用して何を確かめるかは、アプリごとの scripts/test-db.sh と supabase/tests/rls.test.sql にある。
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: 対象アプリのディレクトリ(apps/oya など)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  db-test:
+    name: DB permission tests (RLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: RLS tests
+        env:
+          DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: bash scripts/test-db.sh
