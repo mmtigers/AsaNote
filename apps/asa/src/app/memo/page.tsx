@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
 import { ChildName } from "@note/core/components/ChildName";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { LiaisonMemoTabs, type LiaisonMemoTab } from "@note/core/components/LiaisonMemoTabs";
 import { LiaisonSection } from "@note/core/components/LiaisonSection";
 import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { SkeletonList } from "@note/core/components/Skeleton";
@@ -57,6 +58,8 @@ export default function MemoPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [memos, setMemos] = useState<LiaisonMemo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 開いている表示。まだ選んでいなければ「今週」(連絡メモがオフのときは「詳細設定」)。
+  const [selectedTab, setSelectedTab] = useState<LiaisonMemoTab | null>(null);
 
   // 連絡メモをオンにしたら、この端末で下書きの通知を受け取れるようにする(Push の許可を求める)。
   // 通知に対応していない端末では何もしない(下書きは画面で見られる)。
@@ -84,6 +87,7 @@ export default function MemoPage() {
     [children, settings]
   );
   const childId = selectedId && enabledChildren.some((c) => c.id === selectedId) ? selectedId : (enabledChildren[0]?.id ?? null);
+  const tab: LiaisonMemoTab = selectedTab ?? (enabledChildren.length === 0 ? "settings" : "current");
   const avatarUrls = useChildAvatarUrls(enabledChildren);
   const childSettings = childId ? (settings?.get(childId) ?? null) : null;
 
@@ -127,7 +131,7 @@ export default function MemoPage() {
 
       {session && enabledChildren.length === 0 && (
         <p className="text-sm text-[var(--sub)]">
-          連絡メモの下書きがオフになっています。下の「連絡メモ」の設定でオンにしてください。
+          連絡メモの下書きがオフになっています。{tab === "settings" ? "下の設定でオンにしてください。" : "「詳細設定」でオンにしてください。"}
         </p>
       )}
 
@@ -148,10 +152,13 @@ export default function MemoPage() {
         </div>
       )}
 
-      {childId && childSettings && memos === null && <SkeletonList />}
-      {childId && childSettings && memos && (
+      {session && <LiaisonMemoTabs value={tab} onChange={setSelectedTab} />}
+
+      {tab !== "settings" && childId && childSettings && memos === null && <SkeletonList />}
+      {tab !== "settings" && childId && childSettings && memos && (
         <MemoBody
           key={childId}
+          view={tab}
           childId={childId}
           settings={childSettings}
           memos={memos}
@@ -160,7 +167,7 @@ export default function MemoPage() {
         />
       )}
 
-      {session && children && (
+      {session && children && tab === "settings" && (
         <LiaisonSection
           childList={children}
           currentUserId={session.user.id}
@@ -174,12 +181,14 @@ export default function MemoPage() {
 }
 
 function MemoBody({
+  view,
   childId,
   settings,
   memos,
   onReload,
   onError,
 }: {
+  view: "current" | "history";
   childId: string;
   settings: LiaisonSettings;
   memos: LiaisonMemo[];
@@ -206,6 +215,7 @@ function MemoBody({
 
   return (
     <>
+      {view === "current" && (
       <section className={CARD} aria-labelledby="current-heading">
         <h2 id="current-heading" className="text-sm font-semibold">
           今週の連絡メモ({md(dueDate)} {settings.hour}:00 に作成)
@@ -223,8 +233,10 @@ function MemoBody({
           <CurrentMemo memo={current} settings={settings} onRequest={request} onReload={onReload} onError={onError} />
         )}
       </section>
+      )}
 
-      {history.length > 0 && (
+      {view === "history" && history.length === 0 && <p className="text-sm text-[var(--sub)]">これまでの連絡メモはまだありません。</p>}
+      {view === "history" && history.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="history-heading">
           <h2 id="history-heading" className="text-sm font-semibold text-[var(--sub)]">
             これまでの連絡メモ

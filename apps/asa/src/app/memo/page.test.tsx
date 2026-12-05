@@ -78,6 +78,7 @@ describe("/memo", () => {
     render(<MemoPage />);
     expect(((await screen.findByLabelText(/^おうちでのご様子/)) as HTMLTextAreaElement).value).toBe("落ち着いて過ごせました。");
     expect(screen.getByText("11/6〜11/12の記録から作成")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "これまで" }));
     expect(screen.getByText("先週の文面")).toBeTruthy();
   }, 10_000);
 
@@ -103,7 +104,7 @@ describe("/memo", () => {
     fireEvent.click(await screen.findByRole("button", { name: "今すぐ作る" }));
     await waitFor(() => expect(mocks.requestLiaisonDraft).toHaveBeenCalledWith("c1", null));
   });
-  it("オフのときは、画面の中の設定でオンにできる(同意を取り、保存し、通知の許可を求め、下書きの画面に切り替わる)", async () => {
+  it("オフのときは「詳細設定」が開き、そこでオンにできる(同意を取り、保存し、通知の許可を求め、下書きの画面に切り替わる)", async () => {
     mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", { childId: "c1", ...DEFAULT_LIAISON_SETTINGS, enabled: false }]]));
     mocks.saveLiaisonSettings.mockImplementation(async (v: object) => ({ ...v, consentedBy: "uA", consentedAt: "2026-11-12T00:00:00Z" }));
     mocks.setNotifyLiaisonMemo.mockResolvedValue(undefined);
@@ -111,6 +112,7 @@ describe("/memo", () => {
     render(<MemoPage />);
 
     expect(await screen.findByText(/連絡メモの下書きがオフになっています/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "詳細設定" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByText(/よるノート/)).toBeNull();
     fireEvent.click(await screen.findByRole("switch", { name: "連絡メモの下書き" }));
     fireEvent.click(screen.getByRole("button", { name: "同意してオンにする" }));
@@ -120,9 +122,31 @@ describe("/memo", () => {
     expect(await screen.findByRole("button", { name: "今すぐ作る" })).toBeTruthy();
   });
 
-  it("オンのときも、設定は同じ画面の下に出る(下書きの画面へのリンクは出さない)", async () => {
+  it("オンのときも、「詳細設定」を押すと設定が出る(下書きの画面へのリンクは出さない)", async () => {
     render(<MemoPage />);
+    await screen.findByLabelText(/^おうちでのご様子/);
+    expect(screen.queryByRole("switch", { name: "連絡メモの下書き" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "詳細設定" }));
     expect(await screen.findByRole("switch", { name: "連絡メモの下書き" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "連絡メモ" })).toBeNull();
+  });
+
+  it("上部に「詳細設定」「今週」「これまで」の順で並び、はじめは「今週」", async () => {
+    render(<MemoPage />);
+    await screen.findByLabelText(/^おうちでのご様子/);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["詳細設定", "今週", "これまで"]);
+    expect(screen.getByRole("tab", { name: "今週" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("「これまで」には過去の連絡メモだけを出し、「今週」に戻すと下書きが出る", async () => {
+    render(<MemoPage />);
+    await screen.findByLabelText(/^おうちでのご様子/);
+    expect(screen.queryByText("先週の文面")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "これまで" }));
+    expect(screen.getByText("先週の文面")).toBeTruthy();
+    expect(screen.queryByLabelText(/^おうちでのご様子/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "今週" }));
+    expect(await screen.findByLabelText(/^おうちでのご様子/)).toBeTruthy();
   });
 });

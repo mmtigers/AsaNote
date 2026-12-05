@@ -11,6 +11,10 @@ vi.mock("./supabase/client", () => ({
 
 const { reportClientError, reportHandledError, registerClientErrorApp, registerClientErrorContextProvider, resetClientErrorReports } = await import("./clientErrors");
 
+// 送信時に動的 import される ./db/shared を先に読み込んでおく。初回の読み込みは flush(1回のタイマー)より遅く、
+// 最初に走るテストだけ insert が間に合わずに落ちていた(読み込み済みなら import は次の microtask で解決する)。
+await import("./db/shared");
+
 // fire-and-forget の Promise チェーンが流れ切るのを待つ。
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
