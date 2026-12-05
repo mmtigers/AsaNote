@@ -1,6 +1,9 @@
 import { getSupabaseClient } from "./supabase/client";
 
-export type ClientErrorApp = "asa" | "yoru";
+// client_errors.app を送るアプリ。supabase/schema.sql の client_errors_app_check と同じ一覧にする(#356。test が一致を検査する)。
+// 新しいアプリで報告を使うときは、ここと schema.sql の両方へ足し、そのアプリの layout.tsx に ClientErrorReporter を置く。
+export const CLIENT_ERROR_APPS = ["asa", "yoru", "sakuhin", "yume"] as const;
+export type ClientErrorApp = (typeof CLIENT_ERROR_APPS)[number];
 // handled-error は、try/catch で受け止めて画面に出す(または黙って続ける)ことにしたエラーで、場所は context.where で区別する(#213)。
 // sync-failure / local-db は、画面側で握りつぶして表示だけしているエラー(同期の失敗・端末DBが使えない)。
 export type ClientErrorSource =
