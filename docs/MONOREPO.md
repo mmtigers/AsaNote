@@ -92,6 +92,7 @@
 - `tsconfig.base.json`(ルート): `apps/*`(asa・yoru・oya・sakuhin・yume・kaden)と `packages/core` の計7か所の `tsconfig.json` が `extends` する、型検査の共通の土台。アプリごとに違うもの(`allowJs`・`incremental`・Next のプラグイン・`@/*` のパス・`include`)だけ、各 `tsconfig.json` に残す。
 - `eslint.base.mjs`(ルート): `apps/*` と `packages/core` の計7か所の `eslint.config.mjs` が取り込む、`eslint-config-next` の共通の土台。`ignore` など固有の設定は各 `eslint.config.mjs` に残す。`eslint.config.*` という名前にしないのは、ルートで eslint を動かしたときに自動で拾われないようにするため。
 - Vercel のあさノートのプロジェクトは「ルート外のファイルを含める」設定(上記)が有効なので、ルートの `tsconfig.base.json` を `extends` できる。この設定を切ると、ビルドが通らなくなる。
+- **devDependencies はルートへ寄せない(#367)**。eslint・typescript・vitest・@playwright/test・tailwindcss・@testing-library/* など約15個を、7か所の `package.json` が同じ版で宣言している。寄せる案と比べて、次の理由で現状を維持する: ①版のずれは 0、lock の入れ子の重複も 0 で健全(`apps/asa/src/lib/workspaceDeps.test.ts` が「ずれ 0」を保つ)。②Vercel は Root Directory がアプリ・Install はルートの lock なので、寄せても動くはずだが、本番のビルド設定への影響を実機で確かめられない。③dependabot は minor/patch を1本にまとめるため、触る `package.json` が多いことは、レビューの負担にしかならない。`packages/core` の `peerDependencies`(react・next)は、devDependencies にも固定の版で持つ(ホイストに頼らない)。
 - `vitest.config` / `playwright.config` は、アプリごとに中身が実質違う(対象ファイル・並列数・ポート・ブラウザの扱い)ため、共通化していない。
 
 ## 日付と「今日」の基準(#369)
