@@ -1,0 +1,105 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { SW_APPS } from "../../../../scripts/sw/apps.mjs";
+
+// 新しいアプリ(apps/<name>/)を足したとき、毎回やる配線の漏れをここで止める(#366。手順は docs/NEW_APP.md)。
+// 全アプリに共通で必要なものだけを見る。固有のもの(DB・通知など)は各アプリの README と SPEC にある。
+const ROOT = resolve(import.meta.dirname, "../../../../");
+const read = (p: string) => readFileSync(resolve(ROOT, p), "utf-8");
+const apps = readdirSync(resolve(ROOT, "apps"), { withFileTypes: true })
+  .filter((d) => d.isDirectory() && existsSync(resolve(ROOT, "apps", d.name, "package.json")))
+  .map((d) => d.name)
+  .sort();
+
+// CI のワークフロー名は、あさノートだけ ci.yml(最初のアプリだったため)。
+const ciFile = (app: string) => (app === "asa" ? "ci.yml" : `ci-${app}.yml`);
+
+describe("apps/ の一覧", () => {
+  it("アプリが見つかる(このテストが空振りしない)", () => {
+    expect(apps.length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
+  const dir = `apps/${app}`;
+
+  it.each([
+    "package.json",
+    "tsconfig.json",
+    "eslint.config.mjs",
+    "next.config.ts",
+    "vitest.config.mts",
+    "playwright.config.ts",
+    "README.md",
+    "src/data/releases.ts",
+    "src/app/globalsCss.test.ts",
+    "src/lib/appStorageKeys.test.ts",
+    "src/lib/swSync.test.ts",
+    "public/sw.js",
+    "public/manifest.webmanifest",
+  ])("%s がある", (file) => {
+    expect(existsSync(resolve(ROOT, dir, file)), `${dir}/${file}`).toBe(true);
+  });
+
+  it("package.json に、CI(_app-ci.yml)と verify.steps が呼ぶスクリプトがある", () => {
+    const scripts = JSON.parse(read(`${dir}/package.json`)).scripts as Record<string, string>;
+    for (const s of ["dev", "build", "lint", "test", "test:coverage", "test:e2e"]) {
+      expect(scripts[s], `${dir}: scripts.${s}`).toBeTruthy();
+    }
+  });
+
+  it("CI のワークフローが、共通ジョブ(_app-ci.yml)をこのアプリで呼んでいる", () => {
+    const f = `.github/workflows/${ciFile(app)}`;
+    expect(existsSync(resolve(ROOT, f)), f).toBe(true);
+    const yaml = read(f);
+    expect(yaml, f).toContain("uses: ./.github/workflows/_app-ci.yml");
+    expect(yaml, f).toContain(`app: ${dir}`);
+    // アプリのパスと、共通の入力(scripts / packages / package-lock)で CI が起動する。
+    expect(yaml, f).toContain(`"${dir}/**"`);
+    expect(yaml, f).toContain('"package-lock.json"');
+  });
+
+  it("Service Worker の設定(scripts/sw/apps.mjs)にある", () => {
+    expect(Object.keys(SW_APPS), "scripts/sw/apps.mjs の SW_APPS").toContain(app);
+  });
+
+  it("verify.steps に載っている(lint / typecheck / test / build)", () => {
+    const steps = read(".claude/verify.steps");
+    for (const kind of ["lint", "typecheck", "test", "build"]) {
+      expect(steps, `${app}-${kind}`).toMatch(new RegExp(`^${app}-${kind} \\| ${dir} \\|`, "m"));
+    }
+  });
+
+  it("docs/MONOREPO.md の CI の表に載っている", () => {
+    expect(read("docs/MONOREPO.md"), `${ciFile(app)}`).toContain(`\`${ciFile(app)}\``);
+  });
+});
+
+describe("docs/NEW_APP.md", () => {
+  const doc = read("docs/NEW_APP.md");
+
+  it("手順が指すファイル・スクリプトが実在する", () => {
+    for (const p of [
+      "scripts/db/check-schema-safety.mjs",
+      "scripts/db/test-db.sh",
+      "scripts/sw/apps.mjs",
+      "scripts/sync-sw.mjs",
+      "scripts/check-release-notes.mjs",
+      ".github/workflows/_app-ci.yml",
+      ".github/workflows/_db-rls-test.yml",
+      ".github/workflows/_db-types-check.yml",
+      ".github/workflows/db-deploy-yume.yml",
+      "apps/asa/docs/push-notifications-setup.md",
+      "tsconfig.base.json",
+      "eslint.base.mjs",
+    ]) {
+      expect(doc, p).toContain(p.startsWith(".github/workflows/") ? p.split("/").pop()! : p);
+      expect(existsSync(resolve(ROOT, p)), p).toBe(true);
+    }
+  });
+
+  it("docs/MONOREPO.md から辿れる", () => {
+    expect(read("docs/MONOREPO.md")).toContain("docs/NEW_APP.md");
+  });
+});

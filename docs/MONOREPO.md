@@ -87,6 +87,8 @@
 2. Vercel の Root Directory を空(リポジトリのルート)に戻す。
 3. 急ぐ場合は、Vercel の Deployments から直前の成功デプロイを **Promote to Production**(即時に戻せる)。
 
+新しいアプリを足すときのチェックリストは `docs/NEW_APP.md`(#366)。
+
 ## 共通の設定(tsconfig・ESLint)
 
 - `tsconfig.base.json`(ルート): `apps/*`(asa・yoru・oya・sakuhin・yume・kaden)と `packages/core` の計7か所の `tsconfig.json` が `extends` する、型検査の共通の土台。アプリごとに違うもの(`allowJs`・`incremental`・Next のプラグイン・`@/*` のパス・`include`)だけ、各 `tsconfig.json` に残す。
