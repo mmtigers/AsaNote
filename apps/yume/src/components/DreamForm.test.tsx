@@ -8,7 +8,7 @@ vi.mock("@/lib/db/dreams", async (importOriginal) => ({
   updateDream: mocks.update,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, push: vi.fn(), back: vi.fn() }) }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { DreamForm, FLY_AWAY_MS, inflateScale } from "./DreamForm";
 import type { DreamInput } from "@/lib/db/dreams";

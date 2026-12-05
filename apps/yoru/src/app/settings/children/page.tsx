@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
-import { ChildrenSection } from "@note/core/components/group/ChildrenSection";
-import { runAction } from "@note/core/group/runAction";
-import { useChildrenAdmin } from "@note/core/group/useChildrenAdmin";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { ChildrenSection } from "@note/core/family/components/group/ChildrenSection";
+import { runAction } from "@note/core/family/group/runAction";
+import { useChildrenAdmin } from "@note/core/family/group/useChildrenAdmin";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
 // 設定 › お子さま。登録・名前の変更・削除(状態と操作は useChildrenAdmin、表示は ChildrenSection)。

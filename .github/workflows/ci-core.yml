@@ -13,7 +13,7 @@ on:
     paths:
       - "packages/core/**"
       - "scripts/**"
-      # 共通表の型(packages/core/src/db/shared.types.ts)は、ルートの schema.sql から生成する(#363)。
+      # 共通表の型(packages/core/src/platform/db/shared.types.ts)は、ルートの schema.sql から生成する(#363)。
       - "supabase/schema.sql"
       - "supabase/ci/**"
       - "package.json"
@@ -65,7 +65,7 @@ jobs:
         if: always()
         run: node ../../scripts/coverage-summary.mjs coverage/coverage-summary.json packages/core
 
-  # core が触る共通表の型(src/db/shared.types.ts)が、ルートの supabase/schema.sql(共通表の正)から生成した結果と一致するかの検査(#363)。
+  # core が触る共通表の型(src/platform/db/shared.types.ts)が、ルートの supabase/schema.sql(共通表の正)から生成した結果と一致するかの検査(#363)。
   # 共通表の列を変えたら `cd packages/core && npm run db:types`(要 Docker)で作り直す。
   db-types-check:
     # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
@@ -73,6 +73,6 @@ jobs:
     uses: ./.github/workflows/_db-types-check.yml
     with:
       sql-files: supabase/ci/auth-stub.sql supabase/schema.sql supabase/schema.sql
-      types-file: packages/core/src/db/shared.types.ts
+      types-file: packages/core/src/platform/db/shared.types.ts
       app: packages/core
       schema-file: supabase/schema.sql

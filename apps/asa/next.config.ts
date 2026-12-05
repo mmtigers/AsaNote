@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
-import { buildSecurityHeaders } from "@note/core/csp";
+import { buildSecurityHeaders } from "@note/core/platform/csp";
 
 // Issue #62: 認証 Cookie を扱うアプリとして最低限のセキュリティヘッダを付与する。
-// CSP(#197): よるノートと同じ方針(packages/core/src/csp.ts。nonce なしの静的な方式)を使い、
+// CSP(#197): よるノートと同じ方針(packages/core/src/platform/csp.ts。nonce なしの静的な方式)を使い、
 // 違反をブロックする(強制)。Report-Only で配って、実運用の通常の操作で違反が出ないことを
 // 確かめてから切り替えた。許可の漏れでブロックが起きたら、ブラウザの開発者ツールのコンソールに
 // 「Content-Security-Policy」の違反が出る。

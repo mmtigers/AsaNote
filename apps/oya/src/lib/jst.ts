@@ -1,5 +1,5 @@
 // 記録の対象日は日本時間(JST)で決める(SPEC §4)。端末のタイムゾーン設定に依存しない。
-// あさノート・よるノートの @note/core/date は端末のタイムゾーンで「今日」を求めるため、ここでは使わない
+// あさノート・よるノートの @note/core/platform/date は端末のタイムゾーンで「今日」を求めるため、ここでは使わない
 // (日付の文字列 "YYYY-MM-DD" の加減算・表示は core と同じ形式)。
 
 const JST_DATE = new Intl.DateTimeFormat("en-CA", {
@@ -32,4 +32,4 @@ export function isValidDateString(value: string): boolean {
  * (2015〜2025 年の全日付 × 5 つの加減数を、JST・UTC・サンパウロ・ハバナ・アピア・テヘランで突き合わせて一致を確認した。#369)。
  * 「今日」の基準(JST に固定)とは無関係なので、ここでは core のものをそのまま使う。
  */
-export { addDays as addDaysToDate } from "@note/core/date";
+export { addDays as addDaysToDate } from "@note/core/platform/date";

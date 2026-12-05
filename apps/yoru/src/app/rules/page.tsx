@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { AuthStatus } from "@/components/AuthStatus";
-import { RuleComparisonPanel, RulesBoardView, type RulePeriodView } from "@note/core/components/RulesBoardView";
-import type { Rule } from "@note/core/board";
+import { RuleComparisonPanel, RulesBoardView, type RulePeriodView } from "@note/core/childRecord/components/RulesBoardView";
+import type { Rule } from "@note/core/childRecord/board";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { boardApi } from "@/lib/db/board";
 import { useChildren } from "@/lib/db/children";

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PHOTO_MAX_PER_RECORD } from "@/constants/choices";
-import { reportHandledError } from "@note/core/clientErrors";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import type { LocalPhoto } from "@/lib/db/localDb";
 import { addPhoto, getPhotoUrl, PhotoLimitError, removePhoto, useRecordPhotos } from "@/lib/db/photos";
 

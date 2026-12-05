@@ -5,7 +5,7 @@
 - npm workspaces(`apps/*`)。依存のロックはルートの `package-lock.json` 1つ。
 - 共通コードは `packages/core`(`@note/core`)に置く。ビルド不要で、TS のソースをそのまま公開し、Next.js 側が取り込んで変換する
   (Next の Turbopack / webpack は、workspaces のパッケージを自動で変換するので `transpilePackages` は不要)。
-  アプリからは `import { ... } from "@note/core/date"` のように、`src/` 配下のパスで取り込む。
+  アプリからは `import { ... } from "@note/core/platform/date"` のように、`src/` 配下のパスで取り込む。
   `package.json` の `exports` で公開するのは、`.ts`(`./*`)、`auth.tsx`、UI 部品(`./components/*` は `.tsx`)。
   `.tsx` を足すときは、`exports` に対応するパターンを足すこと。
 - `supabase/` は**あさノートのものをルート直下のまま**残している(共有DBの共通表の定義の正。
@@ -25,7 +25,7 @@
 | `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査、E2E(`e2e: true` のとき。ビルドを1回にするため同じジョブで動かす。#364)。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行。**必須のステータスチェック(ruleset `protect-main`)は、このジョブの名前 `lint-build-test / lint-build-test` なので、E2E も必須になる**(以前は別ジョブで、必須ではなかった) |
 | `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume が呼ぶ(#364) |
-| `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
+| `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/platform/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
 | `_db-types-check.yml` | 共通(再利用ワークフロー) | 型ずれの検査(素の Postgres 16 へ `schema.sql` を2回適用し、生成した型とコミット済みの型を比べる)。`ci.yml`・`ci-yoru.yml` が、SQL・型定義のパスを入力として渡して呼ぶ。Supabase CLI の版はここの1か所だけ |
 | `db-deploy.yml` | あさノート → 本番DB | **変更していない**。`supabase/schema.sql` の変更で自動適用 |
@@ -103,7 +103,7 @@
 
 | 対象 | 「今日」の基準 | 日付の持ち方 | 実装 |
 | --- | --- | --- | --- |
-| あさノート・よるノート・さくひん・ゆめ | **端末のローカル時刻**(日本の端末なら JST) | 文字列 `"YYYY-MM-DD"` | `@note/core/date`(`toDateInputValue`・`addDays` など) |
+| あさノート・よるノート・さくひん・ゆめ | **端末のローカル時刻**(日本の端末なら JST) | 文字列 `"YYYY-MM-DD"` | `@note/core/platform/date`(`toDateInputValue`・`addDays` など) |
 | おやノート | **JST に固定**(端末の設定に依存しない。SPEC §4。DB も同じ基準で未来日を拒否する) | 文字列 `"YYYY-MM-DD"` | `apps/oya/src/lib/jst.ts`(`todayJst`・`isFutureJst`)。日数の加減は core の `addDays` をそのまま使う(暦の計算でタイムゾーンに依らない) |
 | かでんノート | 端末のローカル時刻 | `Date`(正午に寄せて時差のずれを避ける) と文字列 | `apps/kaden/src/lib/dates.ts`(`ds`・`addDays`・`daysBetween`)。core の文字列版とは型が違うので共通化していない |
 | Edge Function(リマインド・通知) | **JST に固定**(サーバーは UTC で動くため) | 文字列 | `supabase/functions/_shared/pushCommon.ts`(`Asia/Tokyo`) |
@@ -150,17 +150,17 @@
 
 - **2つのアプリで同一にしたいものだけ**を移す。先回りの抽象化はしない。アプリ固有のもの(記録フロー・同期・選択肢など)は各アプリに残す。
 - アプリ名・文言・localStorage のキー接頭辞などの違いは、引数や設定で渡して吸収する(共通コードの中でアプリを判別しない)。
-  - 例: `@note/core/selectedChild` などは `createXxx(appId)` のファクトリで、各アプリの `src/lib/appConfig.ts`(`APP_ID`)を渡して
+  - 例: `@note/core/family/selectedChild` などは `createXxx(appId)` のファクトリで、各アプリの `src/lib/appConfig.ts`(`APP_ID`)を渡して
     アプリ用のインスタンスを作る。アプリ側には薄いラッパー(`src/lib/db/selectedChild.ts` など)を残し、import 元は変えない。
   - キー・イベント名は `${APP_ID}:...` で組み立てる。値は既存と同じ(`asa-note:` / `yoru-note:`)。
-  - 例: 認証(`@note/core/auth`)は、クラウド同期の呼び出し(`pullFromCloud` など)をコールバックで受け取る。
+  - 例: 認証(`@note/core/platform/auth`)は、クラウド同期の呼び出し(`pullFromCloud` など)をコールバックで受け取る。
     アプリ側の `src/lib/auth/AuthProvider.tsx` が、自分の `sync.ts` の関数(モジュールレベルの安定した関数)を渡す。
-  - 例: グループ管理(`@note/core/group/useGroupAdmin`)は、招待の文面に入るアプリ名(`APP_NAME`。`src/lib/appConfig.ts`)と、
+  - 例: グループ管理(`@note/core/family/group/useGroupAdmin`)は、招待の文面に入るアプリ名(`APP_NAME`。`src/lib/appConfig.ts`)と、
     同期の関数(`pullFromCloud`)を引数で受け取る。画面(`app/group/page.tsx`)はアプリに残し、部品とフックは core から使う。
   - アプリごとの値に依存する部分(例: `useEffectiveChildId` は選択中の子ども)は、アプリ側のラッパー(`src/lib/db/children.ts`)に残す。
     各アプリの `src/lib/appStorageKeys.test.ts` が、キー名とイベント名が変わっていないことを固定している(変えると端末の保存済みの値が消える)。
   - 例: ログイン画面(`LoginView`)と更新履歴の画面(`UpdatesView`)は core にあり、各アプリの `app/login/page.tsx`・`app/updates/page.tsx` は、アプリの値(`createOtpCooldown(APP_ID)` のインスタンス、`releases`、`markVersionSeen`)を渡すだけの薄いラッパー。
-  - 例: 同期(`sync.ts`)のうち、両アプリで同一の部分(ページ送りの取得 `fetchAllPages`、前面に戻ったときの取り込みの組み立て、同期の起動の購読、失敗の報告)は `@note/core/cloudSync`。
+  - 例: 同期(`sync.ts`)のうち、両アプリで同一の部分(ページ送りの取得 `fetchAllPages`、前面に戻ったときの取り込みの組み立て、同期の起動の購読、失敗の報告)は `@note/core/childRecord/cloudSync`。
     **push・pull の本体(どのテーブルを、どう変換して送る・取り込むか。よるノートは写真もある)は、アプリごとに違うので各アプリの `sync.ts` に残す**(#202 で、同期の流れ全体を core に置く案は、読みにくさと事故のリスクが重複の解消を上回るとして見送った)。
 - 端末内データのキー名は変えない(変えるとユーザーの保存済みの状態が消える)。
 - **UI 部品は「表示は core、値はアプリ」に分ける**(例: `SyncFailureNotice` は `failing` と `onDismiss` を props で受け取り、

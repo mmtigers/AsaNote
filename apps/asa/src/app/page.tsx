@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { MonthCalendar } from "@/components/MonthCalendar";
-import { ChildSwitcher } from "@note/core/components/ChildSwitcher";
+import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
 import { RecordReminderNotice } from "@/components/RecordReminderNotice";
 import { LiaisonMemoNotice } from "@/components/LiaisonMemoNotice";
@@ -19,7 +19,7 @@ import { useRecordForm } from "./_home/useRecordForm";
 import { useIdleMeter } from "./_home/useIdleMeter";
 import { useDraftPersistence } from "./_home/useDraftPersistence";
 import type { Step } from "./_home/types";
-import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/date";
+import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
 

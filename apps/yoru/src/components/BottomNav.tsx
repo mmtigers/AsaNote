@@ -1,6 +1,6 @@
 "use client";
 
-import { BottomNav as BottomNavView } from "@note/core/components/BottomNav";
+import { BottomNav as BottomNavView } from "@note/core/platform/components/BottomNav";
 import { useHasDraft } from "@/lib/draft";
 import { requestRecordFlowReset } from "@/lib/recordFlowReset";
 

@@ -1,5 +1,5 @@
-import { reportHandledError } from "@note/core/clientErrors";
-import { clearChildrenCache } from "@note/core/db/children";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { clearChildrenCache } from "@note/core/family/db/children";
 import { clearDraft } from "@/app/_home/draftStorage";
 import { clearLocalData } from "@/lib/db/localDb";
 import { clearReminderDismissal } from "@/lib/db/reminderDismissal";

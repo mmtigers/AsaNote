@@ -1,11 +1,11 @@
 "use client";
 
-import { resolveEffectiveChildId as resolveCoreChildId, useChildren } from "@note/core/db/children";
-import type { Child } from "@note/core/types/group";
+import { resolveEffectiveChildId as resolveCoreChildId, useChildren } from "@note/core/family/db/children";
+import type { Child } from "@note/core/family/types/group";
 import { useSelectedChildId } from "./selectedChild";
 
-// 子どもの取得・作成・更新・削除と一覧フックの実装は @note/core/db/children。ここから再エクスポートする。
-export * from "@note/core/db/children";
+// 子どもの取得・作成・更新・削除と一覧フックの実装は @note/core/family/db/children。ここから再エクスポートする。
+export * from "@note/core/family/db/children";
 // 上の再エクスポートの同名関数は、下で定義するこのアプリ用の版が優先される。
 
 // 記録フォーム(ホーム画面)で「今どの子どもを記録対象にしているか」を返す。

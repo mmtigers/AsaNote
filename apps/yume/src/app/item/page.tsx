@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Skeleton } from "@note/core/components/Skeleton";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamDetail } from "@/components/DreamDetail";
 import { DreamNotFound } from "@/components/DreamNotFound";

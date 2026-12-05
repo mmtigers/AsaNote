@@ -1,7 +1,7 @@
 "use client"; // エラーバウンダリはClient Componentである必要がある
 
 import { useEffect } from "react";
-import { reportClientError } from "@note/core/clientErrors";
+import { reportClientError } from "@note/core/platform/clientErrors";
 import { releases } from "@/data/releases";
 
 // ルートレイアウト自身でエラーが起きたときの最後の砦。

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { formatDateLabel } from "@note/core/date";
-import { LoadingView } from "@note/core/components/LoadingView";
+import { formatDateLabel } from "@note/core/platform/date";
+import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { RecordForm } from "@/components/RecordForm";
 import { addDaysToDate, isFutureJst, isValidDateString, todayJst } from "@/lib/jst";
 import { useMembership } from "@/lib/membership";

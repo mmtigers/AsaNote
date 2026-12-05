@@ -1,6 +1,6 @@
 "use client";
 
-import { getSupabaseClient } from "@note/core/supabase/client";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { unsubscribeCurrentDevice, type PushSubscriptionKeys } from "@/lib/push";
 
 export interface NotificationSettings {

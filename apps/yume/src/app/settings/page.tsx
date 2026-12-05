@@ -1,6 +1,6 @@
 "use client";
 
-import { SettingsMenu } from "@note/core/components/SettingsMenu";
+import { SettingsMenu } from "@note/core/platform/components/SettingsMenu";
 
 // 設定の入口(SPEC §6)。カテゴリをカードで並べる(表示は core の SettingsMenu。ほかのノートと同じ形)。
 // 「データの書き出し」は、書き出しを作るとき(§13 の 10)に足す。

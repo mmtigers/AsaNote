@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
-import { GroupMemberSections } from "@note/core/components/group/GroupMemberSections";
-import { GroupOnboardingSections } from "@note/core/components/group/GroupOnboardingSections";
-import { runAction } from "@note/core/group/runAction";
-import { useGroupAdmin } from "@note/core/group/useGroupAdmin";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { GroupMemberSections } from "@note/core/family/components/group/GroupMemberSections";
+import { GroupOnboardingSections } from "@note/core/family/components/group/GroupOnboardingSections";
+import { runAction } from "@note/core/family/group/runAction";
+import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildProfiles } from "@/lib/useChildProfiles";

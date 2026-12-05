@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ order2: vi.fn(), createSignedUrls: vi.fn(), select: vi.fn() }));
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     from: () => ({ select: mocks.select }),
     storage: { from: () => ({ createSignedUrls: mocks.createSignedUrls }) },

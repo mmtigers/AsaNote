@@ -20,7 +20,7 @@ vi.mock("@/lib/image/canvas", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/image/canvas")>()),
   prepareExtraPhoto: mocks.prepareExtraPhoto,
 }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { ExtraPhotos } from "./ExtraPhotos";
 

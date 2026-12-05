@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { ServiceWorkerRegister } from "@note/core/components/ServiceWorkerRegister";
+import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
 

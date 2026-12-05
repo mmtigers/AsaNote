@@ -446,7 +446,7 @@ describe("core の共通表の型(#363)", () => {
     const yaml = read(".github/workflows/ci-core.yml");
     expect(yaml).toContain("uses: ./.github/workflows/_db-types-check.yml");
     expect(yaml).toContain("sql-files: supabase/ci/auth-stub.sql supabase/schema.sql supabase/schema.sql");
-    expect(yaml).toContain("types-file: packages/core/src/db/shared.types.ts");
+    expect(yaml).toContain("types-file: packages/core/src/platform/db/shared.types.ts");
     // schema.sql の変更でも起動する(共通表の変更が core の型へ反映されているかを見るため)。
     expect(yaml).toContain('"supabase/schema.sql"');
   });
@@ -457,12 +457,12 @@ describe("core の共通表の型(#363)", () => {
     expect(order.every((i) => i > 0)).toBe(true);
     expect(order[0]).toBeLessThan(order[1] ?? 0);
     expect(sh.match(/psql .* -f /g)?.every((l) => l.includes("ON_ERROR_STOP=1"))).toBe(true);
-    expect(sh).toContain("src/db/shared.types.ts");
+    expect(sh).toContain("src/platform/db/shared.types.ts");
     expect(JSON.parse(read("packages/core/package.json")).scripts["db:types"]).toBe("bash scripts/gen-db-types.sh");
   });
 
   it("shared.types.ts は、あさノートの型(同じ入力から生成)と同じ内容である", () => {
-    expect(read("packages/core/src/db/shared.types.ts")).toBe(read("apps/asa/src/lib/db/database.types.ts"));
+    expect(read("packages/core/src/platform/db/shared.types.ts")).toBe(read("apps/asa/src/lib/db/database.types.ts"));
   });
 
   it("CLAUDE.md の db:types の対象に core が入っている", () => {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatDateLabel } from "@note/core/date";
+import { formatDateLabel } from "@note/core/platform/date";
 import { fetchOwnRecordStatuses, type RecordStatus } from "@/lib/db/records";
 import { describeServerError } from "@/lib/errors";
 import { addDaysToDate, todayJst } from "@/lib/jst";

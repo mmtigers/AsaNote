@@ -1,10 +1,10 @@
 "use client";
 
-import type { ChildPhotoChoice } from "@note/core/components/ChildPhotoField";
-import { saveChildProfile as saveCoreChildProfile } from "@note/core/db/childProfile";
-import { MAX_NICKNAME_LENGTH, getChildren } from "@note/core/db/children";
-import { getSupabaseClient } from "@note/core/supabase/client";
-import type { Child } from "@note/core/types/group";
+import type { ChildPhotoChoice } from "@note/core/family/components/ChildPhotoField";
+import { saveChildProfile as saveCoreChildProfile } from "@note/core/family/db/childProfile";
+import { MAX_NICKNAME_LENGTH, getChildren } from "@note/core/family/db/children";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import type { Child } from "@note/core/family/types/group";
 
 // 子どもの名前・ニックネーム・顔写真・誕生日(共通の children 表)と、館の名前(sakuhin_child_settings)をまとめて扱う(SPEC §4)。
 // 子どもの一覧はオンライン時にサーバーへ直接読み書きする(あさノート・よるノートの children.ts と同じ方式)。
@@ -71,7 +71,7 @@ export function validateChildProfile(input: ChildProfileInput, today: string): s
 
 /**
  * 名前・ニックネーム・顔写真・誕生日・館の名前を保存する。家族の誰でも直せる(children の更新の RLS。SPEC §11 D10)。
- * 名前・ニックネーム・顔写真は、4つのアプリ共通の手順(@note/core/db/childProfile。写真は端末で正方形にして送る)。
+ * 名前・ニックネーム・顔写真は、4つのアプリ共通の手順(@note/core/family/db/childProfile。写真は端末で正方形にして送る)。
  * 館の名前は、子どもごとに1行(child_id が主キー)。更新できる列は museum_name だけに絞っている(schema.sql)ので、
  * upsert(child_id も更新対象に含める)は使えない。まず更新し、行が無ければ追加する。
  */

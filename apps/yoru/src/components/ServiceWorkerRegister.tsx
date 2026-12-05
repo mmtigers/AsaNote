@@ -1,7 +1,7 @@
 "use client";
 
-import { registerClientErrorContextProvider } from "@note/core/clientErrors";
-import { ServiceWorkerRegister as ServiceWorkerRegisterBase } from "@note/core/components/ServiceWorkerRegister";
+import { registerClientErrorContextProvider } from "@note/core/platform/clientErrors";
+import { ServiceWorkerRegister as ServiceWorkerRegisterBase } from "@note/core/platform/components/ServiceWorkerRegister";
 import { countUnsyncedChanges } from "@/lib/db/records";
 import { registerSyncListeners } from "@/lib/db/sync";
 import { getLastSuccessAt } from "@/lib/db/syncStatus";

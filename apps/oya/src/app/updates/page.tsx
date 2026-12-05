@@ -1,6 +1,6 @@
 "use client";
 
-import { UpdatesView } from "@note/core/components/UpdatesView";
+import { UpdatesView } from "@note/core/platform/components/UpdatesView";
 import { releases } from "@/data/releases";
 import { markVersionSeen } from "@/lib/releaseSeen";
 

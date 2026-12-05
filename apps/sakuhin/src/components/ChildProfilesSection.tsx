@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChildAvatar } from "@note/core/components/ChildAvatar";
-import { ChildPhotoField, type ChildPhotoChoice } from "@note/core/components/ChildPhotoField";
-import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
-import { useChildAvatarUrls } from "@note/core/db/childAvatars";
-import { saveChildProfile as saveCoreChildProfile } from "@note/core/db/childProfile";
-import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "@note/core/db/children";
-import { runAction } from "@note/core/group/runAction";
+import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
+import { ChildPhotoField, type ChildPhotoChoice } from "@note/core/family/components/ChildPhotoField";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { saveChildProfile as saveCoreChildProfile } from "@note/core/family/db/childProfile";
+import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "@note/core/family/db/children";
+import { runAction } from "@note/core/family/group/runAction";
 import { formatAge } from "@/lib/age";
 import {
   MAX_MUSEUM_NAME_LENGTH,

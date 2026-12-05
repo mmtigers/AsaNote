@@ -1,10 +1,10 @@
-import { matchesChildFilter } from "@note/core/childFilter";
-import { isOwnRecord } from "@note/core/ownership";
+import { matchesChildFilter } from "@note/core/childRecord/childFilter";
+import { isOwnRecord } from "@note/core/childRecord/ownership";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { departTimeLabel } from "@/lib/departTime";
 import { normalizeTags } from "@/lib/normalizeTag";
 import { wakeTimeLabel } from "@/lib/wakeTime";
-import { parseDateInputValue, WEEKDAYS } from "@note/core/date";
+import { parseDateInputValue, WEEKDAYS } from "@note/core/platform/date";
 
 export interface ExportableRecord {
   recordDate: string;

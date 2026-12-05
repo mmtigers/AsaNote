@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { BalloonBall, balloonHex } from "@/components/Balloon";
 import { createDream, updateDream, validateDreamInput, type DreamInput } from "@/lib/db/dreams";
 import { NEW_DREAM_DRAFT, clearDreamDraft, loadDreamDraft, saveDreamDraft } from "@/lib/dreamDraft";

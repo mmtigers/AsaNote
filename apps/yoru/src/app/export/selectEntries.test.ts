@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNASSIGNED_FILTER } from "@note/core/childFilter";
+import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { buildCsvContent, buildCsvFilename, buildExportFilename, selectExportEntries } from "./selectEntries";
 

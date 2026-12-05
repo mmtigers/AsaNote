@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { NotificationSection } from "./NotificationSection";
 import { useNotificationSettings } from "./useNotificationSettings";

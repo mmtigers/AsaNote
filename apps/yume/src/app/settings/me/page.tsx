@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { reportHandledError } from "@note/core/clientErrors";
-import { SettingsPage } from "@note/core/components/SettingsMenu";
-import { describeErrorForUser } from "@note/core/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { describeErrorForUser } from "@note/core/platform/errors";
 import { MySettingsSection } from "@/components/MySettingsSection";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getMyUserSettings, type UserSettings } from "@/lib/db/userSettings";

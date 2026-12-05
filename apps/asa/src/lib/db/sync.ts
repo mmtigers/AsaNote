@@ -7,8 +7,8 @@ import {
   fetchAllPages,
   isUnchangedSinceSent,
   PULL_PAGE_SIZE,
-} from "@note/core/cloudSync";
-import { getSupabaseClient } from "@note/core/supabase/client";
+} from "@note/core/childRecord/cloudSync";
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { Outcome } from "@/constants/choices";
 import type { SchoolRecord } from "@/types/models";
 import type { Database } from "./database.types";
@@ -38,7 +38,7 @@ async function markRecordsSynced(sent: LocalRecord[]) {
   });
 }
 
-// pullの1ページあたりの取得件数とページ送りの取得は @note/core/cloudSync。テストが参照するので再エクスポートする。
+// pullの1ページあたりの取得件数とページ送りの取得は @note/core/childRecord/cloudSync。テストが参照するので再エクスポートする。
 export { PULL_PAGE_SIZE };
 
 // user_idはRLSのINSERT/UPDATEポリシーが要求するため必須で付与する。
@@ -249,5 +249,5 @@ export async function pullFromCloud() {
   }
 }
 
-// 起動時とオンライン復帰時に同期をトリガーし、前面に戻ったときは(5分以上空いていれば)取り込む(実装は @note/core/cloudSync)。
+// 起動時とオンライン復帰時に同期をトリガーし、前面に戻ったときは(5分以上空いていれば)取り込む(実装は @note/core/childRecord/cloudSync)。
 export const registerSyncListeners = createSyncListenersRegistrar(syncPendingChanges, resumePuller);

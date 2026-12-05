@@ -13,7 +13,7 @@ const { signOutMock, syncPendingChangesMock, countUnsyncedChangesMock, clearLoca
 vi.mock("@/lib/auth/AuthProvider", () => ({
   useAuth: () => ({ session: { user: { email: "a@example.com" } }, loading: false }),
 }));
-vi.mock("@note/core/supabase/client", () => ({
+vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({ auth: { signOut: signOutMock } }),
 }));
 vi.mock("@/lib/db/sync", () => ({ syncPendingChanges: syncPendingChangesMock }));

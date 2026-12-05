@@ -18,7 +18,7 @@ vi.mock("@/lib/offlineCache", () => ({
   syncCachedThumbs: mocks.syncCachedThumbs,
   loadCachedThumbUrls: mocks.loadCachedThumbUrls,
 }));
-vi.mock("@note/core/clientErrors", () => ({ reportHandledError: vi.fn() }));
+vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { useWorks } from "./useWorks";
 

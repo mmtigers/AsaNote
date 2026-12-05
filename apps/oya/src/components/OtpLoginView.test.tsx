@@ -7,7 +7,7 @@ const { useAuthMock, signInWithOtp, verifyOtp, replace } = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   replace: vi.fn(),
 }));
-vi.mock("@note/core/auth", () => ({ useAuth: useAuthMock }));
+vi.mock("@note/core/platform/auth", () => ({ useAuth: useAuthMock }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/lib/supabase", () => ({ db: () => ({ auth: { signInWithOtp, verifyOtp } }) }));
 
