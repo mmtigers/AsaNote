@@ -1,7 +1,12 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   checkReleaseNotes,
   compareVersions,
+  coreModulesReachableFrom,
   CORE_PREFIX,
   isUserFacingChange,
   topReleaseVersion,
@@ -131,5 +136,103 @@ describe("checkReleaseNotes", () => {
       packageVersion: "0.2.1",
     });
     expect(r.ok).toBe(false);
+  });
+});
+
+// #359: core の変更は、そのアプリから届くモジュールのときだけ、そのアプリのユーザー向けの変更として扱う。
+describe("coreModulesReachableFrom / 届かない core の変更(#359)", () => {
+  // 使い捨てのリポジトリ(packages/core/src と apps/<app>)を作る。
+  function fixture(files: Record<string, string>) {
+    const root = mkdtempSync(join(tmpdir(), "core-reach-"));
+    for (const [path, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), body);
+    }
+    return root;
+  }
+  const C = "packages/core/src/";
+  // 絞れる(null でない)はずのケースで使う。null なら、テストを失敗させる。
+  const reachable = (root: string, appDir: string) => {
+    const set = coreModulesReachableFrom(root, appDir);
+    if (!set) throw new Error("届く core を絞れませんでした(null)");
+    return set;
+  };
+
+  it("アプリが import する core のモジュールと、そこから相対 import で辿れるものだけが届く", () => {
+    const root = fixture({
+      "apps/kaden/src/app/page.tsx": 'import { BottomNav } from "@note/core/components/BottomNav";\nimport { a } from "@note/core/a";\nimport { useAuth } from "@note/core/auth";',
+      [`${C}components/BottomNav.tsx`]: 'import { helper } from "../helper";\nimport "./nav.css";',
+      [`${C}components/nav.css`]: "",
+      [`${C}helper.ts`]: 'export * from "./deep/index";',
+      [`${C}deep/index.ts`]: "export const x = 1;",
+      [`${C}a.ts`]: "export const a = 1;",
+      [`${C}auth.tsx`]: "export const useAuth = () => {};",
+      [`${C}liaisonMemo.ts`]: 'import { never } from "./never";',
+      [`${C}never.ts`]: "",
+    });
+    const reach = reachable(root, "apps/kaden");
+    expect([...reach].sort()).toEqual(
+      [`${C}a.ts`, `${C}auth.tsx`, `${C}components/BottomNav.tsx`, `${C}components/nav.css`, `${C}deep/index.ts`, `${C}helper.ts`].sort()
+    );
+  });
+
+  it("アプリのテストと e2e だけが使う core は、届いたことにしない(本番の画面に入らない)", () => {
+    const root = fixture({
+      "apps/kaden/src/app/page.tsx": "export {};",
+      "apps/kaden/src/app/page.test.tsx": 'import "@note/core/a";',
+      "apps/kaden/e2e/x.spec.ts": 'import "@note/core/a";',
+      [`${C}a.ts`]: "",
+    });
+    expect([...reachable(root, "apps/kaden")]).toEqual([]);
+  });
+
+  it("アプリの設定ファイル(next.config.ts など src の外)が使う core も届く", () => {
+    const root = fixture({
+      "apps/kaden/next.config.ts": 'import { buildContentSecurityPolicy } from "@note/core/csp";',
+      "apps/kaden/src/app/page.tsx": "export {};",
+      [`${C}csp.ts`]: "",
+    });
+    expect([...reachable(root, "apps/kaden")]).toEqual([`${C}csp.ts`]);
+  });
+
+  it("動的な import(`@note/core/${x}`)や、解決できない import があれば、絞れないので null(=すべての core を対象にする)", () => {
+    const dynamic = fixture({ "apps/kaden/src/a.ts": "import(`@note/core/${name}`);", [`${C}a.ts`]: "" });
+    expect(coreModulesReachableFrom(dynamic, "apps/kaden")).toBeNull();
+    const missing = fixture({ "apps/kaden/src/a.ts": 'import "@note/core/nothing";', [`${C}a.ts`]: "" });
+    expect(coreModulesReachableFrom(missing, "apps/kaden")).toBeNull();
+    const relMissing = fixture({ "apps/kaden/src/a.ts": 'import "@note/core/a";', [`${C}a.ts`]: 'import "./gone";' });
+    expect(coreModulesReachableFrom(relMissing, "apps/kaden")).toBeNull();
+  });
+
+  it("届かない core の変更は、ユーザー向けの変更として扱わない。届く core は従来どおり", () => {
+    const reach = new Set([`${C}a.ts`]);
+    expect(isUserFacingChange(`${C}a.ts`, reach)).toBe(true);
+    expect(isUserFacingChange(`${C}liaisonMemo.ts`, reach)).toBe(false);
+    // 絞れないとき(null・省略)は、すべての core が対象(従来どおり)。
+    expect(isUserFacingChange(`${C}liaisonMemo.ts`, null)).toBe(true);
+    expect(isUserFacingChange(`${C}liaisonMemo.ts`)).toBe(true);
+    // アプリ自身の変更は、core の届く範囲に関係なく対象。
+    expect(isUserFacingChange("src/app/page.tsx", reach)).toBe(true);
+  });
+
+  it("kaden が使わない core モジュールの変更では、kaden の更新履歴を求めない(届く core なら求める)", () => {
+    const reach = new Set([`${C}a.ts`]);
+    const unrelated = checkReleaseNotes({ ...base, changedFiles: [`${C}liaisonMemo.ts`], coreReachable: reach });
+    expect(unrelated.ok).toBe(true);
+    const related = checkReleaseNotes({ ...base, changedFiles: [`${C}a.ts`], coreReachable: reach });
+    expect(related.ok).toBe(false);
+    expect(related.errors.join("\n")).toContain(`${C}a.ts`);
+  });
+
+  it("実際のリポジトリ: 全アプリで届く範囲を絞れる(import を解決し損ねていない)。よるノートは、kaden が使わない core にも届く", () => {
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+    const reach = Object.fromEntries(
+      ["asa", "yoru", "oya", "sakuhin", "yume", "kaden"].map((app) => [app, coreModulesReachableFrom(root, `apps/${app}`)])
+    );
+    for (const [app, set] of Object.entries(reach)) expect(set, `${app} の core の import を解決できませんでした`).not.toBeNull();
+    // 画面の共通部品(ErrorView)は、全アプリが使う。
+    for (const set of Object.values(reach)) expect(set).toContain(`${C}components/ErrorView.tsx`);
+    // よるノートは、かでんノートより多くの core を使う。
+    expect((reach.yoru as Set<string>).size).toBeGreaterThan((reach.kaden as Set<string>).size);
   });
 });
