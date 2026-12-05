@@ -72,6 +72,15 @@
 - かざるノートも同じ Supabase プロジェクトでログインする。Redirect URLs にかざるノートの本番 URL(`https://sakuhin-note.vercel.app/**`)も登録する(`apps/sakuhin/README.md`)。
 - **本番 URL(ドメイン)を変えると、端末に入れた PWA は別のサイト扱いになる**(端末内のデータ・ログイン・通知の登録を引き継げない)。プロジェクト名の変更でドメインが変わりうるので、公開後は変えないこと。
 
+### 関係のない変更ではビルドを飛ばす(Ignored Build Step)
+
+1回の push で、アプリごとの Vercel プロジェクトがそれぞれデプロイを始める。無料枠は1日100デプロイなので、各アプリの `vercel.json` の `ignoreCommand` で、`scripts/vercel-ignore-build.sh` を呼び、そのアプリに関係のない変更ではビルドを飛ばす(2026-12-05。この日は上限に達し、プレビューが止まった)。
+
+- 前回ビルドに成功したコミット(`VERCEL_GIT_PREVIOUS_SHA`)と今のコミットを比べ、`apps/<app>`・`packages`・`scripts`・ルートの `package.json` / `package-lock.json`・`.nvmrc` に変更が無ければ飛ばす。1回の push に複数コミットがあっても、間の変更を取りこぼさない。
+- 前回のコミットが無い・取得できないとき(ブランチの最初のデプロイなど)は、必ずビルドする。迷ったらビルドする。
+- 「ルート外のファイルを含める」が有効であることが前提(スクリプトを `../../scripts/` で読む)。新しいアプリを足したら、その `apps/<app>/vercel.json` も同じ形で足す。
+- Vercel の画面の Settings → Git → Ignored Build Step に別のコマンドが入っていると、画面の値が `vercel.json` より優先されることがある。効かないときは画面の値を空にする。
+
 ### 切り替えの順序
 
 1. PR のプレビュー(Vercel の Preview)が、Root Directory 変更前は**失敗する**のは想定どおり。
