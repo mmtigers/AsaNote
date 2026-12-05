@@ -27,9 +27,9 @@ export function isValidDateString(value: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-/** 日付に日数を足す(暦の上の計算。タイムゾーンの影響を受けないよう UTC で計算する)。 */
-export function addDaysToDate(date: string, delta: number): string {
-  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  const next = new Date(Date.UTC(y, m - 1, d + delta));
-  return next.toISOString().slice(0, 10);
-}
+/**
+ * 日付に日数を足す。暦の上の計算なので、core の `addDays` と同じ結果になる
+ * (2015〜2025 年の全日付 × 5 つの加減数を、JST・UTC・サンパウロ・ハバナ・アピア・テヘランで突き合わせて一致を確認した。#369)。
+ * 「今日」の基準(JST に固定)とは無関係なので、ここでは core のものをそのまま使う。
+ */
+export { addDays as addDaysToDate } from "@note/core/date";

@@ -257,3 +257,20 @@ describe("モノレポの文書と実体のずれ(#368)", () => {
     expect(desc).not.toContain("Phase 1");
   });
 });
+
+describe("日付と「今日」の基準の文書(#369)", () => {
+  it("MONOREPO.md に基準の表があり、各実装のファイルが実在する", () => {
+    const ROOT = resolve(APP_ROOT, "../../");
+    const doc = readFileSync(resolve(ROOT, "docs/MONOREPO.md"), "utf8");
+    expect(doc).toContain("## 日付と「今日」の基準");
+    for (const f of [
+      "apps/oya/src/lib/jst.ts",
+      "apps/kaden/src/lib/dates.ts",
+      "supabase/functions/_shared/pushCommon.ts",
+      "packages/core/src/date.ts",
+    ]) {
+      expect(doc, f).toContain(f.replace("packages/core/src/date.ts", "@note/core/date"));
+      expect(existsSync(resolve(ROOT, f)), f).toBe(true);
+    }
+  });
+});
