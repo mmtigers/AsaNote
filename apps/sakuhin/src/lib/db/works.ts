@@ -119,6 +119,8 @@ export interface Work {
   width: number;
   height: number;
   createdAt: string;
+  /** ゴミ箱に入れた日時。通常の作品は null。 */
+  deletedAt: string | null;
 }
 
 interface WorkRow {
@@ -136,6 +138,7 @@ interface WorkRow {
   width: number;
   height: number;
   created_at: string;
+  deleted_at: string | null;
 }
 
 function toWork(row: WorkRow): Work {
@@ -154,18 +157,32 @@ function toWork(row: WorkRow): Work {
     width: row.width,
     height: row.height,
     createdAt: row.created_at,
+    deletedAt: row.deleted_at,
   };
 }
 
-/** 見られる作品をすべて読む(見られる範囲は RLS が決める: 見られる子どもの作品)。制作日の新しい順。 */
+const WORK_COLUMNS =
+  "id, child_id, created_by, made_on, title, kind, memo, frame, is_featured, image_path, thumb_path, width, height, created_at, deleted_at";
+
+/** 見られる作品をすべて読む(ゴミ箱の作品は除く)。見られる範囲は RLS が決める: 見られる子どもの作品。制作日の新しい順。 */
 export async function listWorks(): Promise<Work[]> {
   const { data, error } = await getSupabaseClient()
     .from("sakuhin_works")
-    .select(
-      "id, child_id, created_by, made_on, title, kind, memo, frame, is_featured, image_path, thumb_path, width, height, created_at",
-    )
+    .select(WORK_COLUMNS)
+    .is("deleted_at", null)
     .order("made_on", { ascending: false })
     .order("created_at", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as WorkRow[]).map(toWork);
+}
+
+/** ゴミ箱の作品。入れた日時の新しい順。 */
+export async function listTrashedWorks(): Promise<Work[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("sakuhin_works")
+    .select(WORK_COLUMNS)
+    .not("deleted_at", "is", null)
+    .order("deleted_at", { ascending: false });
   if (error) throw error;
   return ((data ?? []) as WorkRow[]).map(toWork);
 }
@@ -216,8 +233,25 @@ export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
   if (!data || data.length === 0) throw new Error("この作品は直せませんでした(見られなくなった可能性があります)");
 }
 
+async function setDeletedAt(id: string, value: string | null): Promise<void> {
+  const { data, error } = await getSupabaseClient().from("sakuhin_works").update({ deleted_at: value }).eq("id", id).select("id");
+  if (error) throw error;
+  // RLS で弾かれると、エラーにならず0件になる(家族を抜けた後など)。
+  if (!data || data.length === 0) throw new Error("この作品は変えられませんでした(見られなくなった可能性があります)");
+}
+
+/** 作品をゴミ箱に入れる。行も写真も残るので、ゴミ箱から元に戻せる。 */
+export async function trashWork(id: string): Promise<void> {
+  await setDeletedAt(id, new Date().toISOString());
+}
+
+/** ゴミ箱の作品を元に戻す。 */
+export async function restoreWork(id: string): Promise<void> {
+  await setDeletedAt(id, null);
+}
+
 /**
- * 作品を削除する。写真を先に消してから行を消す(行を先に消すと、写真を使う作品が無くなり、
+ * 作品を完全に削除する(ゴミ箱の画面から。元に戻せない)。写真を先に消してから行を消す(行を先に消すと、写真を使う作品が無くなり、
  * 収蔵した人以外は写真を消せなくなるため。Storage のポリシー)。補足写真の実体も、行(作品の削除で連鎖して消える)より先に消す。
  */
 export async function deleteWork(work: Pick<Work, "id" | "imagePath" | "thumbPath">): Promise<void> {

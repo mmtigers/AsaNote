@@ -128,9 +128,14 @@ update sakuhin_works
 alter table sakuhin_works alter column frame set default 'copper';
 alter table sakuhin_works add constraint sakuhin_works_frame_check check (frame in ('copper', 'silver', 'gold'));
 
+-- ゴミ箱(削除の取り消し)。削除すると、行も写真も消さずに、ここへ削除した日時を入れる(null = 通常の作品)。
+-- 戻すときは null に戻す。完全に消すのは、ゴミ箱の画面から(行と写真を消す。期限での自動削除はしない)。
+-- 見られる人・戻せる人は、これまでの更新と同じ(RLS は変えない。写真の権限も、行が残るのでそのまま使える)。
+alter table sakuhin_works add column if not exists deleted_at timestamptz;
+
 -- 画面から直せる列だけを更新できるようにする(収蔵した人・写真の置き場所・大きさは変えさせない)。
 revoke update on sakuhin_works from anon, authenticated;
-grant update (child_id, made_on, title, kind, memo, frame, is_featured) on sakuhin_works to authenticated;
+grant update (child_id, made_on, title, kind, memo, frame, is_featured, deleted_at) on sakuhin_works to authenticated;
 
 -- 更新日時はサーバーで付ける(端末の時計に頼らない)。
 create or replace function sakuhin_touch_updated_at()

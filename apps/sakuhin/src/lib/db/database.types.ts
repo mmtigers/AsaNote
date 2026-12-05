@@ -708,6 +708,7 @@ export type Database = {
           child_id: string
           created_at: string
           created_by: string | null
+          deleted_at: string | null
           frame: string
           height: number
           id: string
@@ -725,6 +726,7 @@ export type Database = {
           child_id: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           frame?: string
           height: number
           id?: string
@@ -742,6 +744,7 @@ export type Database = {
           child_id?: string
           created_at?: string
           created_by?: string | null
+          deleted_at?: string | null
           frame?: string
           height?: number
           id?: string
