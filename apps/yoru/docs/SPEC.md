@@ -135,7 +135,7 @@
 - 共通表の変更が必要な場合は、あさノート側で行ってからよるノートが追随する。
 - 分離モードに切り替える場合は、共通部のSQLをよるノート側へコピーして適用する。
 
-この約束はCIで守っている。`npm run check:schema` が `schema.sql` の `evening_*` 以外への操作を許可リスト方式で検査し、`Supabase type drift check` が素のPostgres(あさノート側の共通表の最小スタブつき)へ `schema.sql` を2回流して、型 `src/lib/db/database.types.ts` との差分を確かめる。あさノート側で共通表の列が変わったら、`supabase/ci/shared-tables-stub.sql` と型を追随させる。
+この約束はCIで守っている。`npm run check:schema` が `schema.sql` の `evening_*` 以外への操作を許可リスト方式で検査し、`Supabase type drift check` が素のPostgresへ、auth・storage のスタブ → 共通表の正(ルートの `supabase/schema.sql`) → よるノートの `schema.sql`(2回)の順に流して、型 `src/lib/db/database.types.ts` との差分を確かめる。共通表はあさノートの定義そのものなので、あさノート側で共通表の列が変わると、よるノートの型も変わる(`npm run db:types` で再生成する。手書きのスタブは #362 で廃止した)。
 
 ### 7.1 退会(#290)
 

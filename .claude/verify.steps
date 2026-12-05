@@ -9,7 +9,6 @@ asa-test | apps/asa | npm run test:coverage
 asa-build | apps/asa | npm run build
 yoru-lint | apps/yoru | npm run lint
 yoru-schema | apps/yoru | npm run check:schema
-yoru-stub | apps/yoru | npm run check:stub
 yoru-typegen | apps/yoru | npx next typegen
 yoru-typecheck | apps/yoru | npx tsc --noEmit
 yoru-test | apps/yoru | npm run test:coverage
