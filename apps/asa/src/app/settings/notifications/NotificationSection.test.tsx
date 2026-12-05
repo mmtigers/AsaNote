@@ -13,10 +13,12 @@ function makeAdmin(overrides: Partial<NotificationSettingsAdmin> = {}): Notifica
     enabled: false,
     notifyPartnerRecord: false,
     notifyPartnerComment: false,
+    notifyLiaisonMemo: true,
     setReminderTime: vi.fn(),
     setEnabled: vi.fn().mockResolvedValue(undefined),
     setNotifyPartnerRecord: vi.fn().mockResolvedValue(undefined),
     setNotifyPartnerComment: vi.fn().mockResolvedValue(undefined),
+    setNotifyLiaisonMemo: vi.fn().mockResolvedValue(undefined),
     reload: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };

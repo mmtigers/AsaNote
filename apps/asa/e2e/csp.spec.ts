@@ -49,7 +49,7 @@ test("通常の操作(記録・一覧・各ページ)で CSP 違反が1件も出
   await expect(page.getByRole("button", { name: "記録を編集する" })).toBeVisible();
 
   // 全ページを開く(ログイン前でも開ける画面)。
-  for (const path of ["/timeline", "/stats", "/soon", "/rules", "/export", "/settings", "/settings/family", "/settings/children", "/settings/notifications", "/settings/account", "/updates", "/login"]) {
+  for (const path of ["/timeline", "/stats", "/memo", "/rules", "/export", "/settings", "/settings/family", "/settings/children", "/settings/notifications", "/settings/account", "/updates", "/login"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }

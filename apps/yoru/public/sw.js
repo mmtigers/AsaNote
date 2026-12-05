@@ -112,7 +112,7 @@ self.addEventListener("message", (event) => {
 });
 
 // 未入力日のリマインドPush通知。送信側(supabase/functions/send-reminders)は
-// { title, body, url } のJSONを送る。ペイロードが読めない場合は最低限の表示にフォールバックする。
+// { title, body, url, tag? } のJSONを送る。ペイロードが読めない場合は最低限の表示にフォールバックする。
 self.addEventListener("push", (event) => {
   let payload = { title: "よるノート", body: "今夜の記録がまだのようです", url: "/" };
   if (event.data) {
@@ -130,6 +130,8 @@ self.addEventListener("push", (event) => {
       // badge は Android のステータスバー用。透明度だけで単色に描かれるので、全面塗りのアイコンではなく専用の白いシルエットを使う。
       badge: "/icons/badge-96.png",
       data: { url: payload.url },
+      // tag が付いた通知(連絡メモなど)は、同じ tag の前の通知を置き換える。
+      ...(payload.tag ? { tag: payload.tag } : {}),
     })
   );
 });

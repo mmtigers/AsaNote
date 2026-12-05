@@ -1,6 +1,7 @@
 // LiaisonStore(liaisonHandler.ts)を、supabase-js(service role)で実装したもの。generate-liaison-memos/index.ts が使う。
 // service role は RLS を通らないので、「その子どもが見える人」の範囲は liaisonHandler.ts が familyOf で絞る。
 import type { ClaimCondition, LiaisonSettings, LiaisonStore, MemoPatch, MemoRow } from "./liaisonHandler.ts";
+import type { PushSubscriptionRow } from "./pushLogic.ts";
 
 // supabase-js のクエリビルダーは型が大きいため、ここでは緩く扱う(この関数群は Edge Function の中だけで使う)。
 // deno-lint-ignore no-explicit-any
@@ -145,21 +146,38 @@ export function createLiaisonStore(db: SupabaseLike): LiaisonStore {
 
     async subscriptionsFor(userIds) {
       // 通知設定の行が無い人も受け取る(既定ON)。notify_liaison_memo=false の人だけ除く。
-      const settings = await rows<{ user_id: string; notify_liaison_memo: boolean }>(
-        db.from("evening_notification_settings").select("user_id, notify_liaison_memo").in("user_id", userIds),
-        "evening_notification_settings"
+      // あさノート(notification_settings / push_subscriptions)とよるノート(evening_*)で、それぞれ別に見る。
+      const tables = [
+        { app: "yoru", settings: "evening_notification_settings", subscriptions: "evening_push_subscriptions" },
+        { app: "asa", settings: "notification_settings", subscriptions: "push_subscriptions" },
+      ] as const;
+      const found = await Promise.all(
+        tables.map(async ({ app, settings, subscriptions }) => {
+          try {
+            const settingRows = await rows<{ user_id: string; notify_liaison_memo: boolean }>(
+              db.from(settings).select("user_id, notify_liaison_memo").in("user_id", userIds),
+              settings
+            );
+            const optedOut = new Set(settingRows.filter((s) => s.notify_liaison_memo === false).map((s) => s.user_id));
+            const targets = userIds.filter((id) => !optedOut.has(id));
+            if (targets.length === 0) return [];
+            const subs = await rows<PushSubscriptionRow & { user_id: string }>(
+              db.from(subscriptions).select("id, user_id, endpoint, p256dh, auth_key").in("user_id", targets),
+              subscriptions
+            );
+            return subs.map((sub) => ({ ...sub, app }));
+          } catch (error) {
+            // 片方のアプリの購読を読めなくても(あさノート側の列がまだ無いときなど)、もう片方には送る。
+            console.warn(`${app}の購読の取得に失敗しました。このアプリへは送りません:`, error);
+            return [];
+          }
+        })
       );
-      const optedOut = new Set(settings.filter((s) => s.notify_liaison_memo === false).map((s) => s.user_id));
-      const targets = userIds.filter((id) => !optedOut.has(id));
-      if (targets.length === 0) return [];
-      return rows(
-        db.from("evening_push_subscriptions").select("id, user_id, endpoint, p256dh, auth_key").in("user_id", targets),
-        "evening_push_subscriptions"
-      );
+      return found.flat();
     },
 
-    async deleteSubscriptions(ids) {
-      await db.from("evening_push_subscriptions").delete().in("id", ids);
+    async deleteSubscriptions(app, ids) {
+      await db.from(app === "asa" ? "push_subscriptions" : "evening_push_subscriptions").delete().in("id", ids);
     },
   };
 }

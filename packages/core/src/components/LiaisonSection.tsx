@@ -41,9 +41,13 @@ interface Props {
   onError: (message: string | null) => void;
   // オンにしたとき、この端末で連絡メモの通知を受け取れるようにする(Push の許可を求める)。
   onEnabled: () => Promise<void>;
+  // 下書きの画面(/memo)へのリンク。その画面の中で使うときは渡さない(案内文のリンクを出さない)。
+  memoHref?: string;
+  // 設定を保存したとき(オン・オフを含む)。置かれた画面が、下書きの表示を読み直すために使う。
+  onSaved?: (next: LiaisonSettings) => void;
 }
 
-export function LiaisonSection({ childList, currentUserId, onError, onEnabled }: Props) {
+export function LiaisonSection({ childList, currentUserId, onError, onEnabled, memoHref, onSaved }: Props) {
   const avatarUrls = useChildAvatarUrls(childList);
   const [settings, setSettings] = useState<Map<string, LiaisonSettings> | null>(null);
   const childIds = childList.map((c) => c.id).join(",");
@@ -66,7 +70,13 @@ export function LiaisonSection({ childList, currentUserId, onError, onEnabled }:
       </h2>
       <p className="text-xs text-[var(--sub)]">
         療育先などへ毎週送るメモの下書きを、直近1週間の記録から作って、決めた曜日・時刻にお知らせします。
-        下書きは<Link href="/memo" className="underline">連絡メモ</Link>の画面で直して使えます。
+        {memoHref ? (
+          <>
+            下書きは<Link href={memoHref} className="underline">連絡メモ</Link>の画面で直して使えます。
+          </>
+        ) : (
+          "下書きは、この画面の上で直して使えます。"
+        )}
       </p>
       {childList.length === 0 && <p className="text-xs text-[var(--sub)]">先にお子さまを登録してください。</p>}
       {settings &&
@@ -82,7 +92,10 @@ export function LiaisonSection({ childList, currentUserId, onError, onEnabled }:
               value={value}
               currentUserId={currentUserId}
               onError={onError}
-              onSaved={(next) => setSettings(new Map(settings).set(child.id, next))}
+              onSaved={(next) => {
+                setSettings(new Map(settings).set(child.id, next));
+                onSaved?.(next);
+              }}
               onEnabled={onEnabled}
             />
           );

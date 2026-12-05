@@ -65,7 +65,7 @@ export function LiaisonMemoNotice() {
         <div role="status" className="flex flex-col gap-2 rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-[13px]">
           <span>
             家族の方が{many ? `${consents.map((c) => nameOf(c.childId)).join("・")}の` : ""}
-            連絡メモの下書きをオンにしました。毎週、記録(メモ欄を含む)が AI での要約に使われます。設定はよるノートで見られます。
+            連絡メモの下書きをオンにしました。毎週、記録(メモ欄を含む)が AI での要約に使われます。設定は「連絡メモ」の画面で見られます。
           </span>
           <div className="flex gap-3">
             <button

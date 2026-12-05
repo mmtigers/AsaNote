@@ -73,7 +73,7 @@ describe("LiaisonMemoNotice(あさノートのホーム。#296)", () => {
     expect(text.closest("a")?.getAttribute("href")).toBe("/memo");
   });
 
-  it("家族がオンにしたときの案内には、(あさノートに無い)設定画面へのリンクを出さない", async () => {
+  it("家族がオンにしたときの案内には、設定画面へのリンクを出さない", async () => {
     mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", { childId: "c1", ...DEFAULT_LIAISON_SETTINGS, enabled: true, consentedBy: "uB", consentedAt: "2026-11-01T00:00:00Z" }]]));
     render(<LiaisonMemoNotice />);
 

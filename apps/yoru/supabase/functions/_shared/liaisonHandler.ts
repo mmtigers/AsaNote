@@ -83,9 +83,10 @@ export interface LiaisonStore {
   openConcerns(userIds: string[]): Promise<{ title: string; child_id: string | null }[]>;
   // その子の、直近に「送った」文面(新しい順)。
   sentTexts(childId: string, limit: number): Promise<string[]>;
-  // 通知を受け取る人(notify_liaison_memo が false の人を除く。行が無い人は受け取る)の購読。
-  subscriptionsFor(userIds: string[]): Promise<(PushSubscriptionRow & { user_id: string })[]>;
-  deleteSubscriptions(ids: string[]): Promise<void>;
+  // 通知を受け取る人(notify_liaison_memo が false の人を除く。行が無い人は受け取る)の、両アプリの購読。
+  subscriptionsFor(userIds: string[]): Promise<(PushSubscriptionRow & { user_id: string; app: SubscriptionApp })[]>;
+  // 失効した購読を、そのアプリの購読の表から消す。
+  deleteSubscriptions(app: SubscriptionApp, ids: string[]): Promise<void>;
 }
 
 export interface GenerateRequest {
@@ -95,14 +96,24 @@ export interface GenerateRequest {
 // AI の呼び出し。output は構造化出力をパースしたもの(パースできなければ null)。
 export type Generate = (request: GenerateRequest) => Promise<{ output: unknown; model: string }>;
 
+// 購読の持ち主のアプリ。あさノートの購読(push_subscriptions)にも、よるノートの購読(evening_push_subscriptions)にも送る(#305)。
+export type SubscriptionApp = "yoru" | "asa";
+
 export interface LiaisonDeps {
   store: LiaisonStore;
   generate: Generate;
   send: SendNotification;
 }
 
-export function liaisonPayload(): string {
-  return JSON.stringify({ title: "よるノート", body: "今週の連絡メモの下書きができました", url: "/memo" });
+// 通知の文面。tag を揃えておくと、同じアプリの同じ端末では、続けて届いても1件に置き換わる。
+// (あさノートとよるノートは別のサイトなので、両方を入れた端末では、それぞれに1件ずつ届く。)
+export function liaisonPayload(app: SubscriptionApp = "yoru"): string {
+  return JSON.stringify({
+    title: app === "asa" ? "あさノート" : "よるノート",
+    body: "今週の連絡メモの下書きができました",
+    url: "/memo",
+    tag: "liaison-memo",
+  });
 }
 
 // 利用者に見せる失敗の理由(API キーや内部の情報は含めない)。
@@ -206,9 +217,15 @@ async function notify(deps: LiaisonDeps, childId: string): Promise<number> {
   if (!child) return 0;
   const users = await deps.store.familyOf(child.created_by);
   const subscriptions = await deps.store.subscriptionsFor(users);
-  const { sent, staleSubscriptionIds } = await sendToSubscriptions(deps.send, subscriptions, liaisonPayload());
-  if (staleSubscriptionIds.length > 0) await deps.store.deleteSubscriptions(staleSubscriptionIds);
-  return sent;
+  let total = 0;
+  for (const app of ["yoru", "asa"] as const) {
+    const own = subscriptions.filter((s) => s.app === app);
+    if (own.length === 0) continue;
+    const { sent, staleSubscriptionIds } = await sendToSubscriptions(deps.send, own, liaisonPayload(app));
+    if (staleSubscriptionIds.length > 0) await deps.store.deleteSubscriptions(app, staleSubscriptionIds);
+    total += sent;
+  }
+  return total;
 }
 
 // cron から: 予定の時刻を過ぎた子どもの、今の回の下書きを作り、通知する(仕様 §4.2)。

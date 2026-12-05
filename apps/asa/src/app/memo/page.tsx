@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AutoGrowTextarea } from "@note/core/components/AutoGrowTextarea";
 import { ChildName } from "@note/core/components/ChildName";
 import { ConfirmDialog } from "@note/core/components/ConfirmDialog";
+import { LiaisonSection } from "@note/core/components/LiaisonSection";
 import { useChildAvatarUrls } from "@note/core/db/childAvatars";
 import { SkeletonList } from "@note/core/components/Skeleton";
 import { describeErrorForUser } from "@note/core/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
+import { useNotificationSettings } from "@/app/settings/notifications/useNotificationSettings";
 import {
   fetchLiaisonMemos,
   fetchLiaisonSettings,
@@ -55,6 +57,15 @@ export default function MemoPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [memos, setMemos] = useState<LiaisonMemo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // 連絡メモをオンにしたら、この端末で下書きの通知を受け取れるようにする(Push の許可を求める)。
+  // 通知に対応していない端末では何もしない(下書きは画面で見られる)。
+  const notificationAdmin = useNotificationSettings(session?.user.id, setError);
+  const setNotifyLiaisonMemo = notificationAdmin.setNotifyLiaisonMemo;
+  const notificationSupported = notificationAdmin.supported;
+  const enableLiaisonNotification = useCallback(async () => {
+    if (notificationSupported) await setNotifyLiaisonMemo(true);
+  }, [notificationSupported, setNotifyLiaisonMemo]);
 
   const childIds = (children ?? []).map((c) => c.id).join(",");
   useEffect(() => {
@@ -116,7 +127,7 @@ export default function MemoPage() {
 
       {session && enabledChildren.length === 0 && (
         <p className="text-sm text-[var(--sub)]">
-          連絡メモの下書きがオフになっています。よるノートの設定の「連絡メモ」でオンにしてください(オンにする画面は、いまはよるノートにあります)。
+          連絡メモの下書きがオフになっています。下の「連絡メモ」の設定でオンにしてください。
         </p>
       )}
 
@@ -146,6 +157,16 @@ export default function MemoPage() {
           memos={memos}
           onReload={reload}
           onError={setError}
+        />
+      )}
+
+      {session && children && (
+        <LiaisonSection
+          childList={children}
+          currentUserId={session.user.id}
+          onError={setError}
+          onEnabled={enableLiaisonNotification}
+          onSaved={(next) => setSettings((prev) => new Map(prev ?? []).set(next.childId, next))}
         />
       )}
     </main>

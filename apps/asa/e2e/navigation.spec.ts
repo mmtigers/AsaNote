@@ -8,13 +8,13 @@ test("下部ナビは「記録する」を真ん中に置き、各タブの画�
 
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
   const labels = await nav.getByRole("link").allTextContents();
-  expect(labels.map((l) => l.trim())).toEqual(["📅これまで", "📊傾向", "📝記録する", "🔜準備中", "⚙️設定"]);
+  expect(labels.map((l) => l.trim())).toEqual(["📅これまで", "📊傾向", "📝記録する", "✉️連絡メモ", "⚙️設定"]);
   await expect(nav.getByRole("link", { name: /記録する/ })).toHaveAttribute("aria-current", "page");
 
-  await nav.getByRole("link", { name: /準備中/ }).click();
-  await expect(page).toHaveURL(/\/soon$/);
-  await expect(page.getByRole("heading", { name: "🔜 準備中" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: /準備中/ })).toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: /連絡メモ/ }).click();
+  await expect(page).toHaveURL(/\/memo$/);
+  await expect(page.getByRole("heading", { name: "連絡メモ", level: 1 })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /連絡メモ/ })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
 
   // 「試したこと」はタブから外したが、URL を直接開けば使える。

@@ -6,7 +6,7 @@ import { runAction } from "@note/core/group/runAction";
 import { useChildrenAdmin } from "@note/core/group/useChildrenAdmin";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useNotificationSettings } from "../notifications/useNotificationSettings";
-import { LiaisonSection } from "./LiaisonSection";
+import { LiaisonSection } from "@note/core/components/LiaisonSection";
 
 // 設定 › 連絡メモ。療育先などへの連絡メモの下書き(liaison-memo.md)を、子どもごとにオン・オフし、時刻などを決める。
 export default function LiaisonSettingsPage() {
@@ -43,6 +43,7 @@ export default function LiaisonSettingsPage() {
           currentUserId={session.user.id}
           onError={setErrorMessage}
           onEnabled={enableLiaisonNotification}
+          memoHref="/memo"
         />
       )}
     </SettingsPage>
