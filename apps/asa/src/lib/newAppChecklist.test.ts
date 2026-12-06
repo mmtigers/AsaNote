@@ -60,6 +60,15 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     expect(yaml, f).toContain('"package-lock.json"');
   });
 
+  it("vercel.json が、関係のない変更でビルドを飛ばすスクリプトを、このアプリのパスで呼んでいる", () => {
+    // Vercel の無料枠は1日100デプロイ。1回の push で全アプリのプロジェクトが走るので、飛ばす設定を入れ忘れない(docs/MONOREPO.md「Ignored Build Step」)。
+    const f = `${dir}/vercel.json`;
+    expect(existsSync(resolve(ROOT, f)), f).toBe(true);
+    const cfg = JSON.parse(read(f)) as { ignoreCommand?: string };
+    expect(cfg.ignoreCommand, `${f}: ignoreCommand`).toBe(`bash ../../scripts/vercel-ignore-build.sh ${dir}`);
+    expect(existsSync(resolve(ROOT, "scripts/vercel-ignore-build.sh"))).toBe(true);
+  });
+
   it("eslint.config.mjs が、依存の向きの lint(appBoundaries。#365)を入れている", () => {
     expect(read(`apps/${app}/eslint.config.mjs`), "appBoundaries").toContain("appBoundaries(");
   });
