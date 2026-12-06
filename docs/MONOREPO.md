@@ -61,7 +61,7 @@
 | さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
 | かでんノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
-| いえノート | `ie-note`(予定。未作成) | 作成時に表示された URL で確定する(公開前にオーナーと決める。`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
+| いえノート | `ie-note` | `ie-note.vercel.app`(`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
 | ごはんノート | `gohan-note` | `gohan-note-seven.vercel.app`(`gohan-note.vercel.app` は別の人が使用中のため、Vercel が `-seven` を付けた。`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
 - 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。さくひんノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
@@ -72,6 +72,7 @@
 - ログインのメールのリンク用に、Supabase の Authentication → URL Configuration で、**Site URL をあさノートの本番 URL(`https://asa-note.vercel.app`)にし、Redirect URLs によるノートの本番 URL(`https://yorunote-mm.vercel.app/**`)を登録する**(あさノートとよるノートは同じ Supabase プロジェクトで、ログインのメールのリンクの戻り先は、Redirect URLs に無いと Site URL=あさノートへ飛ぶ)。
 - さくひんノートも同じ Supabase プロジェクトでログインする。Redirect URLs にさくひんノートの本番 URL(`https://sakuhin-note.vercel.app/**`)も登録する(`apps/sakuhin/README.md`)。
 - ごはんノートも同じ Supabase プロジェクトでログインする。Redirect URLs にごはんノートの本番 URL(`https://gohan-note-seven.vercel.app/**`)も登録済み(`apps/gohan/README.md`)。
+- いえノートも同じ Supabase プロジェクトでログインする。Redirect URLs にいえノートの本番 URL(`https://ie-note.vercel.app/**`)も登録済み(`apps/ie/README.md`)。
 - **本番 URL(ドメイン)を変えると、端末に入れた PWA は別のサイト扱いになる**(端末内のデータ・ログイン・通知の登録を引き継げない)。プロジェクト名の変更でドメインが変わりうるので、公開後は変えないこと。
 
 ### 切り替えの順序

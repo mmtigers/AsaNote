@@ -32,7 +32,7 @@ node scripts/generate-icons.mjs   # design/icon.svg からアイコンの PNG �
 `src/data/releases.ts` に新しい順で書く。ユーザーに見える変更を入れるときは追加して、`package.json` /
 `package-lock.json` の version も同じ値に上げる(CI の Release notes check が検査する。ほかのアプリと同じ)。
 
-## 公開の前に(オーナーの手作業。docs/NEW_APP.md §5)
+## 公開の手順(オーナーの手作業。docs/NEW_APP.md §5。2026-12-06 に 1〜6 を済ませ、本番は https://ie-note.vercel.app)
 
 1. Vercel のプロジェクト `ie-note` を作る(Root Directory `apps/ie`、「ルート外のファイルを含める」を有効、つなぐのは `mmtigers/AsaNote`)。URL は公開前に決める(あとで変えると端末の PWA が別サイト扱いになる)。
 2. 環境変数(Production と Preview): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`(ほかのノートと同じ値)。
