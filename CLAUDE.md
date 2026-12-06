@@ -9,3 +9,8 @@
 - 不具合を直すときは、同型のコードが**もう一方のアプリ**(あさノート ⇄ よるノート)にないか、`apps` と `packages` 全体を検索して、同じ PR で確かめる(`docs/MONOREPO.md` の「同型コードの横展開」)。「そのアプリでは症状が出ていない」は根拠にならない。
 - `supabase/schema.sql` の変更は `main` へのマージで**本番 DB に自動適用**される。変更時は `npm run db:types` も(`packages/core`(共通表の型 `src/platform/db/shared.types.ts`。core の platform/db/ が使う)と `apps/asa` と、共通表を使う `apps/yoru`・`apps/sakuhin`・`apps/yume`・`apps/gohan`・`apps/ie`。どれも共通表の正をそのまま適用して型を作るので、手書きのスタブはない)。Edge Function / cron は手動デプロイ(`apps/asa/docs/push-notifications-setup.md`)。
 - `verify.steps` の対象は `packages/core`・`apps/asa`・`apps/yoru`・`apps/oya`・`apps/sakuhin`・`apps/yume`・`apps/kaden`・`apps/gohan`・`apps/ie`(`--only apps/yoru` で絞れる)。E2E(Playwright)と、DB 接続が要る `apps/oya`・`apps/sakuhin`・`apps/yume`・`apps/gohan`・`apps/ie` の `test:db` は含めない(CI で実行)。
+- PR の進め方: 作業が終わったら push して PR を作る(ドラフトで作り、`verify.sh` が通ったら **ready にする**)。CI(必須チェック)がすべて通り、コンフリクトとレビューの指摘が無ければ、**Claude が通常のマージ(merge commit)でマージする**。GitHub の自動マージは、リポジトリの設定で許可されていないため使わない。次の場合は、マージせずにユーザーに確認する:
+  - `supabase/schema.sql`・各アプリの `schema.sql`・Edge Function・cron / trigger の変更を含む(マージで本番 DB に自動適用されるため。コメントだけの変更でも確認する)
+  - `.github/workflows` と、ブランチ保護・必須チェックに関わる設定の変更を含む
+  - CI を一度再実行しても落ちる、またはレビューで未解決の指摘が残っている
+  - Vercel の失敗が、無料枠の上限(`api-deployments-free-per-day`)など、コードと無関係なものなら、マージを止める理由にしない(PR にコメントで理由を残す)
