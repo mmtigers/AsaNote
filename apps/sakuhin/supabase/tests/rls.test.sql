@@ -1,4 +1,4 @@
--- さくひんノートの権限(RLS・列の権限・Storage・トリガー)のテスト。素の Postgres で実行する
+-- かざるノートの権限(RLS・列の権限・Storage・トリガー)のテスト。素の Postgres で実行する
 -- (scripts/test-db.sh、CI の ci-sakuhin.yml)。おやノートの supabase/tests/rls.test.sql と同じ書き方。
 --
 -- 前提: ルートの supabase/ci/supabase-stub.sql → ルートの supabase/schema.sql(共通表の正)→ supabase/schema.sql を適用済みの DB。

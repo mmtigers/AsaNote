@@ -98,14 +98,14 @@ describe("runDeleteAccount(退会。#290)", () => {
     expect(logged).not.toContain("secret");
   });
 
-  it("さくひんノートの作品の写真は、グループの所属を消して子どもを引き継いだ後に、残っている分だけ消す", async () => {
+  it("かざるノートの作品の写真は、グループの所属を消して子どもを引き継いだ後に、残っている分だけ消す", async () => {
     const { store, calls, removed } = makeStore(1, 3);
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
     expect(calls).toEqual(["photoPaths:u1", "removePhotos", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "removeSakuhinPhotos", "deleteUser:u1"]);
     expect(removed[1]).toEqual(["u1/w0.jpg", "u1/w1.jpg", "u1/w2.jpg"]);
   });
 
-  it("さくひんノートの写真を消せなければ、アカウントは消さない", async () => {
+  it("かざるノートの写真を消せなければ、アカウントは消さない", async () => {
     const { store, calls } = makeStore(0, 1);
     vi.mocked(store.removeSakuhinPhotos).mockRejectedValueOnce(new Error("storage down"));
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });

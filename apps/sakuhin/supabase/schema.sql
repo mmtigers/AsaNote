@@ -1,4 +1,4 @@
--- さくひんノート固有の表・関数・Storage(docs/SPEC.md §8・§9.2)。
+-- かざるノート固有の表・関数・Storage(docs/SPEC.md §8・§9.2)。
 --
 -- **共有モード**: あさノート・よるノートと同じ Supabase プロジェクトに適用する(§11 D7)。
 -- 共通表(groups / group_members / children など)の定義の正は、ルートの supabase/schema.sql(あさノート)。
@@ -238,7 +238,7 @@ as $$
 begin
   if auth.uid() is not null and exists (select 1 from sakuhin_works where child_id = old.id) then
     raise exception 'sakuhin_child_has_works'
-      using hint = 'さくひんノートに作品があるため、この子どもは削除できません。';
+      using hint = 'かざるノートに作品があるため、この子どもは削除できません。';
   end if;
   return old;
 end;

@@ -8,7 +8,7 @@
 //   2. グループの所属(group_members)。transfer_children_on_group_leave が、退会者が作った子どもを
 //      同じグループのパートナーへ引き継ぐ。アカウントの削除の連鎖に任せると、children の連鎖削除との順序
 //      (外部キーのトリガーの作成順)に頼ることになるため、先に明示して消す。
-//   3. さくひんノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
+//   3. かざるノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
 //      所有している子ども(=次のアカウントの削除で連鎖して消える子ども)の作品の写真だけ。家族へ引き継がれた
 //      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 4. の連鎖で消える。
 //      あわせて、その子どもの顔写真(child-avatars)も消す。
@@ -27,8 +27,8 @@ export interface DeleteAccountStore {
   photoPaths(userId: string): Promise<string[]>;
   removePhotos(paths: string[]): Promise<void>;
   leaveGroup(userId: string): Promise<void>;
-  // さくひんノート: 退会者がまだ所有している子どもの作品の写真の Storage のパス(本体とサムネイル)。
-  // さくひんノートの表がまだ無い DB(公開前)では、空にする(index.ts)。
+  // かざるノート: 退会者がまだ所有している子どもの作品の写真の Storage のパス(本体とサムネイル)。
+  // かざるノートの表がまだ無い DB(公開前)では、空にする(index.ts)。
   sakuhinPhotoPaths(userId: string): Promise<string[]>;
   removeSakuhinPhotos(paths: string[]): Promise<void>;
   // 子どもの顔写真(Storage の child-avatars)。leaveGroup の後も退会者が所有している子どもの分だけ(家族へ引き継がれた子どもの写真は残す)。

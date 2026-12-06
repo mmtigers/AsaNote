@@ -43,6 +43,7 @@ DB を使わないアプリ(`kaden` のように端末の localStorage だけ)�
 ## 5. Vercel・Supabase の設定(オーナーの手作業)
 
 - [ ] Vercel のプロジェクトを作る: Root Directory を `apps/<name>`、「ルート外のファイルを含める」を有効、つなぐリポジトリは必ず `mmtigers/AsaNote`(`docs/MONOREPO.md`「Vercel の設定」)。
+- [ ] `apps/<name>/vercel.json` に、関係のない変更でビルドを飛ばす `ignoreCommand`(`bash ../../scripts/vercel-ignore-build.sh apps/<name>`)を入れる(`docs/MONOREPO.md`「関係のない変更ではビルドを飛ばす」。`newAppChecklist.test.ts` が見る)。
 - [ ] 環境変数(Production と Preview): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`(DB を使うアプリ)。通知を使うなら `NEXT_PUBLIC_VAPID_PUBLIC_KEY`。
 - [ ] Supabase(共有 DB を使う場合)の Authentication → URL Configuration → **Redirect URLs に新しいアプリの本番 URL(`https://<host>/**`)を登録**する。無いと、ログインのメールのリンクが Site URL(あさノート)へ飛ぶ。
 - [ ] 本番 URL が決まったら `docs/MONOREPO.md` の Vercel の表に書く。**URL(ドメイン)を後から変えると、端末に入れた PWA は別のサイト扱いになる**(データ・ログイン・通知を引き継げない)ので、公開前に決める。

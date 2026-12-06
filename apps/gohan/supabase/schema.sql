@@ -1,6 +1,6 @@
 -- ごはんノート固有の表・関数・Storage(docs/SPEC.md §4・§6)。
 --
--- **共有モード**: あさノート・よるノート・さくひんノート・ゆめノートと同じ Supabase プロジェクトに適用する(SPEC G5)。
+-- **共有モード**: あさノート・よるノート・かざるノート・ゆめノートと同じ Supabase プロジェクトに適用する(SPEC G5)。
 -- 共通表(groups / group_members / children など)の定義の正は、ルートの supabase/schema.sql(あさノート)。
 -- このファイルは、gohan_ で始まる表・関数・トリガーと、写真のバケット(gohan-photos)だけに触れる
 -- (scripts/db/check-schema-safety.mjs が検査する。例外は、group_members の上のトリガー
