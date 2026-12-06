@@ -1,0 +1,147 @@
+"use client";
+
+import { useState } from "react";
+import { CheckLine } from "@/components/CheckLine";
+import { Sheet } from "@/components/Sheet";
+import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, checksOf, progressOf, yearsOf, type Item } from "@/lib/progress";
+import type { useIe } from "@/lib/useIe";
+
+type Ie = ReturnType<typeof useIe>;
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+// 項目の詳細(docs/SPEC.md §5)。年のチップで過去の年に切り替えて見られる。今年だけ、チェックの足し引きと月・題名の変更ができる。
+export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: () => void }) {
+  const { year: currentYear } = ie.now;
+  const [viewYear, setViewYear] = useState(currentYear);
+  const [newCheck, setNewCheck] = useState("");
+  const [title, setTitle] = useState(item.title);
+  const [memo, setMemo] = useState(item.memos[viewYear] ?? "");
+  const editable = viewYear === currentYear;
+  const list = checksOf(item, viewYear);
+  const progress = progressOf(item, viewYear);
+
+  function pickYear(y: number) {
+    setViewYear(y);
+    setMemo(item.memos[y] ?? "");
+  }
+
+  async function add() {
+    if (!newCheck.trim()) return;
+    if (await ie.actions.addCheck(item, newCheck)) setNewCheck("");
+  }
+
+  return (
+    <Sheet title={item.title} onClose={onClose}>
+      {editable ? (
+        <input
+          aria-label="題名"
+          value={title}
+          maxLength={MAX_TITLE_LENGTH}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={() => title.trim() && title.trim() !== item.title && void ie.actions.changeItem(item, { title, month: item.month })}
+          className="hand w-full rounded-xl bg-transparent px-1 text-2xl outline-none focus:ring-2 focus:ring-[var(--accent)]"
+        />
+      ) : (
+        <h2 className="hand px-1 text-2xl">{item.title}</h2>
+      )}
+
+      <div className="my-2 flex flex-wrap gap-1.5" role="group" aria-label="年">
+        {yearsOf(item, currentYear).map((y) => (
+          <button
+            key={y}
+            type="button"
+            aria-pressed={y === viewYear}
+            onClick={() => pickYear(y)}
+            className={`rounded-full px-3 py-1 text-[13px] ${y === viewYear ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--accent-soft)] text-[var(--sub)]"}`}
+          >
+            {y}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid-paper">
+        {list.length === 0 && <p className="min-h-12 py-3 text-sm text-[var(--sub)]">この年の記録はありません</p>}
+        {list.map((c) => (
+          <CheckLine
+            key={c.id}
+            check={c}
+            onToggle={() => editable && void ie.actions.toggle(c)}
+            onRemove={editable ? () => void ie.actions.removeCheck(c) : undefined}
+          />
+        ))}
+        {editable && (
+          <div className="flex min-h-12 items-center gap-2">
+            <input
+              aria-label="チェックを足す"
+              value={newCheck}
+              maxLength={MAX_CHECK_LENGTH}
+              placeholder="チェックを足す"
+              onChange={(e) => setNewCheck(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void add()}
+              className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            />
+            <button type="button" onClick={() => void add()} className="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">
+              足す
+            </button>
+          </div>
+        )}
+      </div>
+      {progress.total > 0 && (
+        <p className="mt-1 px-1 text-xs text-[var(--sub)]">
+          {viewYear}年: {progress.done}/{progress.total}
+        </p>
+      )}
+
+      <label className="mt-4 flex flex-col gap-1 text-[13px] text-[var(--sub)]">
+        {viewYear}年のメモ
+        <textarea
+          rows={3}
+          value={memo}
+          readOnly={!editable}
+          maxLength={MAX_MEMO_LENGTH}
+          placeholder={editable ? "今年のメモ(場所・気づいたこと)" : ""}
+          onChange={(e) => setMemo(e.target.value)}
+          onBlur={() => editable && memo.trim() !== (item.memos[viewYear] ?? "") && void ie.actions.saveMemo(item, viewYear, memo)}
+          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
+        />
+      </label>
+
+      {editable && (
+        <label className="mt-3 flex flex-col gap-1 text-[13px] text-[var(--sub)]">
+          毎年の月
+          <select
+            value={item.month}
+            onChange={(e) => void ie.actions.changeItem(item, { title: item.title, month: Number(e.target.value) })}
+            className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
+          >
+            {MONTHS.map((m) => (
+              <option key={m} value={m}>
+                {m}月
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <div className="mt-5 flex items-center gap-3">
+        <button type="button" onClick={onClose} className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+          とじる
+        </button>
+        {editable && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (window.confirm("この項目を消しますか？過去の記録も消えます")) {
+                if (await ie.actions.removeItem(item)) onClose();
+              }
+            }}
+            className="px-3 py-2 text-sm text-[var(--sub)]"
+          >
+            項目を消す
+          </button>
+        )}
+      </div>
+    </Sheet>
+  );
+}

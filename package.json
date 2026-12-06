@@ -1,7 +1,7 @@
 {
   "name": "notes",
   "private": true,
-  "description": "あさノート・よるノート・おやノート・作品ノート・夢ノート・家電ノート・ごはんノートのモノレポ。アプリは apps/ 配下、共通コードは packages/core。",
+  "description": "あさノート・よるノート・おやノート・作品ノート・夢ノート・家電ノート・ごはんノート・いえノートのモノレポ。アプリは apps/ 配下、共通コードは packages/core。",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -14,6 +14,7 @@
     "dev:yume": "npm run dev --workspace apps/yume",
     "dev:kaden": "npm run dev --workspace apps/kaden",
     "dev:gohan": "npm run dev --workspace apps/gohan",
+    "dev:ie": "npm run dev --workspace apps/ie",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build:asa": "npm run build --workspace apps/asa",
@@ -23,6 +24,7 @@
     "build:yume": "npm run build --workspace apps/yume",
     "build:kaden": "npm run build --workspace apps/kaden",
     "build:gohan": "npm run build --workspace apps/gohan",
+    "build:ie": "npm run build --workspace apps/ie",
     "typecheck:core": "npm run typecheck --workspace packages/core"
   }
 }

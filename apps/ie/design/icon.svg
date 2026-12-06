@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- いえノートのアイコン。木の板の地に、生成りの家と若葉。全面塗り・中身は中央80%の安全領域内(maskable と兼用)。 -->
+  <rect width="512" height="512" fill="#c99d6c"/>
+  <g stroke="#bf9360" stroke-width="6">
+    <path d="M64 0v512M128 0v512M192 0v512M256 0v512M320 0v512M384 0v512M448 0v512"/>
+  </g>
+  <path d="M256 112 112 238h40v138h208V238h40z" fill="#fffaf0" stroke="#7d5634" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="226" y="290" width="60" height="86" rx="8" fill="#7d5634"/>
+  <path d="M256 232c-30-6-44-30-40-56 30 0 48 22 40 56z" fill="#6f8f23"/>
+  <path d="M256 232c30-6 44-30 40-56-30 0-48 22-40 56z" fill="#8fb43a"/>
+</svg>

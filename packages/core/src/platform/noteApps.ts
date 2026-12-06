@@ -1,7 +1,7 @@
 // ノートシリーズの一覧(設定の「ほかのノート」に出す)。
 // url が null のものは、まだ本番URLが決まっていない(公開前)ので「更新予定」と表示する。
 // 公開したら url を入れるだけで、全アプリの一覧でリンクになる。URL の正は docs/MONOREPO.md の表。
-export type NoteAppId = "asa" | "yoru" | "oya" | "sakuhin" | "yume" | "kaden" | "gohan";
+export type NoteAppId = "asa" | "yoru" | "oya" | "sakuhin" | "yume" | "kaden" | "gohan" | "ie";
 
 export interface NoteApp {
   id: NoteAppId;
@@ -19,4 +19,5 @@ export const noteApps: readonly NoteApp[] = [
   { id: "yume", icon: "🌈", title: "ゆめノート", description: "いつかやりたいこと", url: null },
   { id: "kaden", icon: "🔌", title: "かでんノート", description: "うちの家電の毎日", url: null },
   { id: "gohan", icon: "🍚", title: "ごはんノート", description: "わが家の味を育てる", url: "https://gohan-note-seven.vercel.app" },
+  { id: "ie", icon: "🏠", title: "いえノート", description: "毎年の段取り帳", url: null },
 ] as const;
