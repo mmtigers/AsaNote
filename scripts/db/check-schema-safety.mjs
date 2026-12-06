@@ -10,7 +10,7 @@
 // 文(未知の文を含む)はすべて違反として報告する。許可すべき文が増えたらここへ明示的に足すこと。
 // 例外(共通表の上に置くトリガー)はアプリごとに1つだけ、下の APPS に名前と表を明示する。
 //
-//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume)
+//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan)
 //   新しいアプリは APPS に足す(docs/NEW_APP.md)。
 
 import { readFile } from "node:fs/promises";
@@ -35,6 +35,14 @@ export const APPS = {
     // 家族を抜けたときにゆめを残るメンバーへ移すトリガー(§9.2・§11 Y7、ADR 0001)。
     trigger: { name: "yume_transfer_items_on_group_leave", table: "group_members" },
     docs: "apps/yume/docs/SPEC.md",
+  },
+  gohan: {
+    label: "ごはんノート",
+    prefix: "gohan",
+    bucket: "gohan-photos",
+    // 家族を抜けたときにレシピを残るメンバーへ移すトリガー(apps/gohan/docs/SPEC.md §2)。
+    trigger: { name: "gohan_transfer_recipes_on_group_leave", table: "group_members" },
+    docs: "apps/gohan/docs/SPEC.md",
   },
 };
 

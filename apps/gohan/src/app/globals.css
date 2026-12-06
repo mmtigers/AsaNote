@@ -1,0 +1,305 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はほかのノートと同じにして、値だけ変える。
+   ごはんノートは明るいオレンジとクリーム色(docs/SPEC.md G6・G20)。
+   ほかの6本と違い、端末がダークモードでも明るい表示のまま(食べ物がおいしそうに見えるように。意図した違い)。 */
+:root {
+  --bg: #fff8ea;
+  --surface: #ffffff;
+  --surface-2: #fff1d9;
+  --ink: #3b2414;
+  --sub: #8a6a52;
+  --line: #ffdfb0;
+  --accent: #f2600c;
+  --accent-ink: #ffffff;
+  --accent-soft: #ffe8c7;
+  --amber: #e08a4f;
+  --amber-soft: #fbe6d5;
+  --calm: #d9a43a;
+  --calm-soft: #f6ead0;
+  --holiday: #c0391b;
+  --holiday-soft: #fbe3dc;
+  --mint: #3fb59a;
+  --shadow: rgba(200, 120, 16, 0.18);
+  /* 手書きノートの色(SPEC §5)。 */
+  --paper: #fffdf4;
+  --rule: #cfe0e8;
+  --pen: #c0391b;
+  --pen-guide: #d9a066;
+  --pen-focus: #d9600c;
+  --notebook-ink: #3b2414;
+  --notebook-sub: #8a6a4a;
+  color-scheme: light;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+/* ===== 図鑑(SPEC §5) ===== */
+.zukan-card {
+  border: 3px solid #ffcf8a;
+  background: var(--surface);
+}
+.zukan-card[data-gold="true"] {
+  border-color: #e0a100;
+  background: linear-gradient(135deg, #fff7cc, #ffe27a, #fff7cc);
+}
+.zukan-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ===== 手書きノート(SPEC §5・G12・G13)。罫線は32pxごとで、文字・表・入力欄の高さをこの刻みにそろえる ===== */
+.notebook {
+  --line-h: 32px;
+  background: var(--paper) repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+  box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.12);
+  color: var(--notebook-ink);
+  font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+  font-size: 17px;
+  line-height: var(--line-h);
+  padding: 0 20px var(--line-h);
+}
+.notebook h2,
+.notebook h3,
+.notebook p,
+.notebook pre,
+.notebook summary,
+.notebook label {
+  margin: 0;
+  line-height: var(--line-h);
+  font-family: inherit;
+}
+.notebook .nb-title {
+  font-size: 30px;
+  line-height: calc(var(--line-h) * 2);
+  font-weight: 400;
+}
+.notebook .nb-heading {
+  font-size: 15px;
+  color: var(--notebook-sub);
+  box-shadow: inset 0 -2px var(--notebook-sub);
+  font-weight: 400;
+}
+.notebook .nb-sub {
+  font-size: 13px;
+  color: var(--notebook-sub);
+}
+.notebook .nb-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--line-h);
+}
+.notebook .nb-pen {
+  color: var(--pen);
+}
+.notebook s {
+  opacity: 0.55;
+}
+.notebook pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.notebook .nb-say {
+  display: block;
+  width: fit-content;
+  max-width: 85%;
+  border-radius: 16px 16px 16px 2px;
+  background: #e5f2d8;
+  padding: 0 14px;
+}
+.notebook .nb-say[data-side="right"] {
+  margin-left: auto;
+  border-radius: 16px 16px 2px 16px;
+  background: #ffe3d3;
+}
+.notebook .nb-photo {
+  width: 200px;
+  margin: 8px auto 0;
+  padding: 8px 8px 0;
+  background: #fff;
+  box-shadow: 1px 3px 8px rgba(0, 0, 0, 0.18);
+  transform: rotate(-2deg);
+  text-align: center;
+  font-size: 12px;
+}
+.notebook .nb-photo svg,
+.notebook .nb-photo img {
+  display: block;
+  width: 100%;
+  height: 144px;
+  object-fit: cover;
+}
+.notebook .nb-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notebook .nb-input,
+.notebook .nb-select,
+.notebook .nb-textarea {
+  display: block;
+  height: 30px;
+  margin: 1px 0;
+  padding: 0 28px 0 8px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--pen-guide);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l1-4 8-8 3 3-8 8z' fill='none' stroke='%23d9600c' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center no-repeat;
+  color: inherit;
+  font: inherit;
+  line-height: 30px;
+  width: 100%;
+}
+.notebook .nb-select {
+  width: auto;
+  padding: 0 8px;
+  background-image: none;
+}
+.notebook .nb-textarea {
+  height: calc(var(--line-h) * 5);
+  padding: 0 8px;
+  resize: none;
+  line-height: var(--line-h);
+  background: #fff repeating-linear-gradient(#fff 0 31px, var(--rule) 31px 32px);
+  background-attachment: local;
+}
+.notebook .nb-input:focus,
+.notebook .nb-select:focus,
+.notebook .nb-textarea:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--pen-focus);
+  background-color: #fff1c9;
+}
+.notebook .nb-input::placeholder,
+.notebook .nb-textarea::placeholder {
+  color: #a89380;
+}
+.notebook .nb-chip {
+  height: 30px;
+  margin: 1px 0;
+  padding: 0 10px;
+  border: 1px solid #e0b060;
+  border-radius: 16px;
+  background: #fff1c9;
+  line-height: 28px;
+}
+.notebook .nb-chip::before {
+  content: "＋ ";
+  color: var(--pen-focus);
+}
+.notebook .nb-button {
+  display: block;
+  width: 100%;
+  height: calc(var(--line-h) * 2);
+  border: 0;
+  border-radius: 2px;
+  background: var(--notebook-ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 20px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+}
+.notebook .nb-button:disabled {
+  opacity: 0.6;
+}
+.notebook .nb-text-button {
+  height: var(--line-h);
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notebook .nb-file {
+  display: inline-block;
+  height: 30px;
+  margin: 1px 0;
+  padding: 0 12px;
+  border: 1.5px solid var(--pen-guide);
+  border-radius: 6px;
+  background: #fff;
+  line-height: 27px;
+  cursor: pointer;
+}
+.notebook .nb-file:focus-within {
+  outline: 2px solid var(--pen-focus);
+}
+
+/* 記録表(SPEC G13)。マスの点線の丸をタップして丸を付ける。 */
+.notebook .nb-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  background: var(--paper);
+}
+.notebook .nb-table th,
+.notebook .nb-table td {
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--notebook-sub);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+.notebook .nb-table th:first-child {
+  width: 64px;
+}
+.notebook .nb-mark {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 50px;
+  border: 0;
+  background: none;
+}
+.notebook .nb-mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  border: 1.5px dashed #c9a57a;
+  border-radius: 50%;
+}
+.notebook .nb-mark[aria-pressed="true"]::after {
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  border: 3px solid var(--pen);
+}
+.notebook .nb-mark:active {
+  background: #fff1c9;
+}
+
+/* 料理中の画面(SPEC §5)。大きい文字。 */
+.cooking {
+  font-size: 22px;
+}
+.cooking .nb-title {
+  font-size: 34px;
+}

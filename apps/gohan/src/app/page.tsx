@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { AppHeader } from "@/components/AppHeader";
+import { ErrorNote } from "@/components/ErrorNote";
+import { RecipeArt } from "@/components/RecipeArt";
+import { SignInPrompt } from "@/components/SignInPrompt";
+import { releases } from "@/data/releases";
+import { GOLD_LEVEL, SORT_ORDERS, filterRecipes, level, nextNo, sortRecipes, timesMade, type SortOrder } from "@/lib/recipes";
+import { useLastSeenVersion } from "@/lib/releaseSeen";
+import { useCookbook } from "@/lib/useCookbook";
+import { usePhotoUrls } from "@/lib/usePhotoUrls";
+
+const pad = (n: number) => String(n).padStart(3, "0");
+
+// 図鑑(docs/SPEC.md §5・G10・G11・G23)。番号・絵・レベルと★・作った回数のカードを3列に並べる。
+// 並び順はよく作る順(初期)・最近作った順・番号順。🔍で料理名を探せる。末尾の「？ 次の一品」から足す。
+export default function Zukan() {
+  const lastSeenVersion = useLastSeenVersion();
+  const { loading, signedIn, recipes, logs, error } = useCookbook();
+  const [order, setOrder] = useState<SortOrder>("count");
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
+
+  const shown = useMemo(() => sortRecipes(filterRecipes(recipes, query, showHidden), logs, order), [recipes, logs, query, showHidden, order]);
+  const hiddenCount = recipes.filter((r) => r.hidden).length;
+  const shotUrls = usePhotoUrls(shown.map((r) => r.shots[0]?.path ?? ""));
+  const q = query.trim();
+
+  return (
+    <>
+      <AppHeader />
+      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+        <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
+        <ErrorNote message={error} />
+        {loading ? (
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 9 }, (_, i) => (
+              <Skeleton key={i} className="h-36 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : !signedIn ? (
+          <SignInPrompt message="ごはんノートは、作るたびの「ちょい変え」を家族で残して、わが家の味を育てるアプリです。使うにはログインしてください。" />
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="並び順">
+              <button
+                type="button"
+                aria-label="料理名でさがす"
+                aria-expanded={searching}
+                onClick={() => {
+                  setSearching(!searching);
+                  if (searching) setQuery("");
+                }}
+                className={`rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+              >
+                🔍
+              </button>
+              {SORT_ORDERS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={order === o.value}
+                  onClick={() => setOrder(o.value)}
+                  className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            {searching && (
+              <input
+                type="search"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="料理名でさがす"
+                aria-label="料理名"
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              />
+            )}
+            {shown.length === 0 && q ? (
+              <div className="flex flex-col items-start gap-2 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-sm">
+                <p>「{q}」は見つかりません。</p>
+                <Link href={`/edit?name=${encodeURIComponent(q)}`} className="font-bold text-[var(--accent)] underline">
+                  「{q}」をふやす
+                </Link>
+              </div>
+            ) : (
+              <ul className="grid grid-cols-3 gap-2">
+                {shown.map((r) => {
+                  const lv = level(r.id, logs);
+                  const times = timesMade(r.id, logs);
+                  return (
+                    <li key={r.id}>
+                      <Link
+                        href={`/recipe?id=${encodeURIComponent(r.id)}`}
+                        data-gold={lv >= GOLD_LEVEL}
+                        className={`zukan-card flex h-full flex-col items-center rounded-2xl px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug ${r.hidden ? "opacity-45" : ""}`}
+                      >
+                        <small className="text-[11px]">No.{pad(r.no)}</small>
+                        <span className="my-0.5 block h-16 w-[86%]">
+                          <RecipeArt recipe={r} shotUrl={r.shots[0] ? shotUrls.get(r.shots[0].path) : undefined} />
+                        </span>
+                        <b className="break-all">{r.name}</b>
+                        <span className="text-[12px]">
+                          {times === 0 ? "まだ記録なし" : `${lv > 0 ? `Lv.${lv} ${"★".repeat(Math.min(lv, GOLD_LEVEL))}・` : ""}${times}回`}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+                {!q && (
+                  <li>
+                    <Link
+                      href="/edit"
+                      className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[#ffcf8a] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
+                    >
+                      <small className="text-[11px]">No.{pad(nextNo(recipes))}</small>
+                      <span aria-hidden="true" className="my-0.5 flex h-16 items-center text-4xl">
+                        ？
+                      </span>
+                      <b>次の一品</b>
+                      <span className="text-[12px]">ふやす</span>
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            )}
+            {hiddenCount > 0 && (
+              <button type="button" onClick={() => setShowHidden(!showHidden)} className="self-center py-2 text-sm text-[var(--sub)] underline">
+                {showHidden ? "隠した料理をしまう" : `隠した料理(${hiddenCount})を見る`}
+              </button>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
