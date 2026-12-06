@@ -1,0 +1,61 @@
+name: CI (ie)
+
+# いえノート(apps/ie)の CI。共通のジョブ(依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査)は
+# _app-ci.yml にあり、ここにはいえノート固有のもの(DB の権限のテスト・型ずれの検査。E2E は共通ジョブの `e2e: true`)だけを置く。
+# DB のジョブは、ごはんノート(ci-gohan.yml)と同じ形。
+
+on:
+  # main への push では走らせない(マージ前の PR の CI で済ませる。#225)。
+  pull_request:
+    branches: [main, master]
+    # ラベル・PR本文による例外指定(release-notes-check)を、付けた/書き換えた直後に反映させる(ci.yml と同じ)。
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review]
+    # Issue #225: Actions の無料枠(月2,000分)を守るため、関係のない変更では走らせない。
+    paths:
+      - "apps/ie/**"
+      - "packages/core/**"
+      # 共通表(groups・children など)は、ルートの supabase/schema.sql が正。
+      - "supabase/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".nvmrc"
+      - ".github/**"
+      - ".claude/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Issue #60: 明示しないとリポジトリ設定次第で write 権限のトークンが供給される。全ジョブ読み取り専用。
+permissions:
+  contents: read
+
+jobs:
+  lint-build-test:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_app-ci.yml
+    with:
+      app: apps/ie
+      check-schema: true
+      e2e: true
+
+  # DB の権限(RLS・RPC など)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364)。
+  db-test:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-rls-test.yml
+    with:
+      app: apps/ie
+
+  db-types-check:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-types-check.yml
+    with:
+      # 素のPostgresへ、auth・storage のスタブ → 共通表の正 → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
+      sql-files: supabase/ci/supabase-stub.sql supabase/schema.sql apps/ie/supabase/schema.sql apps/ie/supabase/schema.sql
+      types-file: apps/ie/src/lib/db/database.types.ts
+      app: apps/ie
+      schema-file: apps/ie/supabase/schema.sql

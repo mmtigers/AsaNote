@@ -5,10 +5,10 @@
 //
 // CLI(ワークフローの環境変数で受け取る):
 //   EVENT_NAME   push / workflow_dispatch
-//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume / gohan)
+//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume / gohan / ie)
 //   BASE_SHA     push のとき、前回うまく適用できた時点のコミット(無ければ空 → すべて対象)
 //   HEAD_SHA     今のコミット
-//   SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED / GOHAN_DB_DEPLOY_ENABLED  リポジトリ変数("true" のときだけ流す)
+//   SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED / GOHAN_DB_DEPLOY_ENABLED / IE_DB_DEPLOY_ENABLED  リポジトリ変数("true" のときだけ流す)
 // 出力: GITHUB_OUTPUT に `targets=<空白区切りの id>`、GITHUB_STEP_SUMMARY に計画。
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -21,6 +21,7 @@ export const TARGETS = [
   { id: "sakuhin", name: "さくひんノート", file: "apps/sakuhin/supabase/schema.sql", enableVar: "SAKUHIN_DB_DEPLOY_ENABLED" },
   { id: "yume", name: "ゆめノート", file: "apps/yume/supabase/schema.sql", enableVar: "YUME_DB_DEPLOY_ENABLED" },
   { id: "gohan", name: "ごはんノート", file: "apps/gohan/supabase/schema.sql", enableVar: "GOHAN_DB_DEPLOY_ENABLED" },
+  { id: "ie", name: "いえノート", file: "apps/ie/supabase/schema.sql", enableVar: "IE_DB_DEPLOY_ENABLED" },
 ];
 
 /**

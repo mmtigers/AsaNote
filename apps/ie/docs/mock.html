@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>いえノート(モック)</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Yomogi&display=swap");
+:root{--bg:#f6f4ee;--card:#fff;--ink:#2b2a26;--sub:#7a766b;--line:#e6e2d6;--accent:#8a63c9;--accent-weak:#efe8fa;--warn:#d98a2b;--warn-weak:#fbefd9;--r:18px;--paper:#fffdf8;--wood1:#ecd9ba;--wood2:#ddc29a;--wood-line:#b99a6e;--trunk:#8d6b4a;--gl:#e9e2f4;--hand:'Yomogi','Zen Maru Gothic',sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#161815;--card:#20231f;--ink:#ecebe4;--sub:#9a998d;--line:#2f332d;--accent:#b595e8;--accent-weak:#2e2540;--warn:#e6a04a;--warn-weak:#3a2f1c;--paper:#252133;--wood1:#5c4a38;--wood2:#4a3b2d;--wood-line:#7a634b;--trunk:#a98764;--gl:#352f4b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Zen Maru Gothic","Hiragino Sans",sans-serif}
+#app{max-width:448px;margin:0 auto;min-height:100vh;padding:64px 14px 96px}
+header{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header div{max-width:448px;margin:0 auto;padding:10px 14px}
+header b{font-size:16px}header small{color:var(--sub);margin-left:6px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:12px 0;box-shadow:0 1px 0 var(--line)}
+h2{font-size:14px;color:var(--sub);margin:18px 4px 4px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}.row .grow{flex:1;min-width:0}
+.sub{color:var(--sub);font-size:12.5px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--accent-weak);color:var(--accent)}
+.tag.warn{background:var(--warn-weak);color:var(--warn)}
+button{font:inherit;border:0;border-radius:99px;padding:7px 14px;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:var(--accent-weak);color:var(--accent)}
+button.plain{background:none;color:var(--sub);padding:4px 8px}
+input,textarea,select{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 8px}
+label{font-size:12.5px;color:var(--sub)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:448px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-around;padding:6px 4px}
+nav a{flex:1;text-align:center;font-size:11px;color:var(--sub);padding:4px 0;cursor:pointer}
+nav a.on{color:var(--accent);font-weight:700}nav a i{display:block;font-style:normal;font-size:20px}
+nav a.main i{width:52px;height:52px;line-height:52px;margin:-22px auto 2px;border-radius:50%;background:var(--accent);color:#fff;font-size:26px;box-shadow:0 3px 8px #0003}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sheet{position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:flex-end}
+.sheet>div{background:var(--card);width:100%;max-width:448px;margin:0 auto;border-radius:22px 22px 0 0;padding:18px 16px 28px;max-height:88vh;overflow:auto}
+.note{background:var(--warn-weak);color:var(--warn);border-radius:12px;padding:8px 12px;font-size:12.5px;margin:6px 0}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0;padding:0;list-style:none}
+.menu li{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 1px 2px #0001;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.menu li:active{background:var(--accent-weak)}
+.menu .ic{font-size:30px;line-height:1}.menu b{margin-top:12px;font-size:15px}.menu small{color:var(--sub);font-size:12px}
+.back{color:var(--sub);font-size:14px;cursor:pointer;display:inline-block;margin:6px 0}
+.panel{background:var(--accent-weak);border-radius:16px;padding:14px;margin:12px 0}
+
+.hand{font-family:var(--hand)}
+.gp{background-color:var(--paper);background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--line);border-radius:6px 14px 14px 14px;padding:10px 14px 14px;box-shadow:2px 3px 8px #0000001a}
+.hero{padding:14px 2px 10px}
+.hero .mo{font-family:var(--hand);font-size:64px;line-height:1;color:var(--accent)}
+.hero .mo small{font-size:22px;margin-left:2px;color:var(--sub)}
+.hero .lead{font-family:var(--hand);font-size:24px;line-height:1.4;margin:6px 0 2px}
+.hero button{margin-top:12px;padding:10px 22px;font-size:16px}
+.sec{font-family:var(--hand);font-size:17px;color:var(--sub);margin:26px 2px 4px;border-bottom:1px dashed var(--line);padding-bottom:2px}
+.line{display:flex;align-items:center;gap:10px;padding:7px 2px}
+.line .grow{flex:1;min-width:0}
+.line .d{width:44px;text-align:right;font-family:var(--hand);color:var(--sub);flex:none}
+button.sm{padding:3px 12px;font-size:13px}
+.tabs{display:flex;gap:3px;align-items:flex-end;margin:14px 0 -1px;padding-left:6px}
+.tabs span{padding:8px 15px 7px;border-radius:12px 12px 0 0;background:var(--accent-weak);color:var(--sub);cursor:pointer;font-family:var(--hand);font-size:16px;border:1px solid var(--line);border-bottom:0}
+.tabs span.on{background:var(--paper);color:var(--ink);font-weight:700;padding-bottom:9px}
+.tabs span.m.on{box-shadow:inset 0 3px 0 var(--warn)}
+.bind{border-radius:0 14px 14px 14px;min-height:120px}
+.pg{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:12px 2px 0;cursor:pointer;line-height:24px}
+.pg .hand{font-size:18px;white-space:nowrap}
+.pg .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgbody{white-space:pre-wrap;line-height:24px;padding-top:0}
+.yr{font-family:var(--hand);font-size:44px;line-height:1;margin:26px 0 8px;color:var(--accent)}
+.tl{position:relative;margin-left:64px;border-left:2px solid var(--line);padding-left:18px}
+.tl .ev{position:relative;padding:2px 0 16px}
+.tl .dt{position:absolute;left:-86px;width:48px;text-align:right;font-family:var(--hand);color:var(--sub);top:1px}
+.tl .dot{position:absolute;left:-30px;top:2px;background:var(--bg);color:var(--accent);font-size:13px;line-height:20px;width:20px;text-align:center}
+.flt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 2px;font-size:13px;color:var(--sub)}
+.flt span{cursor:pointer;padding:2px 0}
+.flt span.on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--accent)}
+.mon{display:flex;gap:12px;padding:5px 2px;align-items:baseline}
+.mon b{width:40px;text-align:right;font-family:var(--hand);font-size:18px;color:var(--accent);flex:none}
+
+.tree{margin:6px auto 0;max-width:260px}
+.tree svg{display:block;width:100%;height:auto}
+.ck{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 2px;cursor:pointer}
+.ck i{width:26px;height:26px;border-radius:50%;border:2px solid var(--accent);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-style:normal;flex:none;font-size:15px}
+.ck.on i{background:var(--accent)}
+.ck.on span{color:var(--sub);text-decoration:line-through;text-decoration-color:var(--sub)}
+.ck span{flex:1;min-width:0}
+.ck .x{color:var(--sub);padding:4px 8px;font-weight:400}
+.ck.add{cursor:default}.ck.add input{margin:0}
+.it{margin:14px 0 4px}.it .t{font-size:20px;display:flex;gap:8px;align-items:baseline;cursor:pointer}
+.yrs{display:flex;gap:6px;margin:8px 0}.yrs span{padding:3px 12px;border-radius:99px;background:var(--accent-weak);color:var(--sub);cursor:pointer;font-size:13px}.yrs span.on{background:var(--accent);color:#fff}
+.bar{height:8px;background:var(--accent-weak);border-radius:4px}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.rings{max-width:280px;margin:8px auto}.rings svg{display:block;width:100%;height:auto}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+#toast.on{opacity:1}
+.bigm{font-family:var(--hand);font-size:44px;line-height:1;color:var(--accent);margin-top:10px}
+.demo{text-align:center;color:var(--sub);font-size:12px;margin-top:20px}
+
+/* ---- 木の感じ: 生成りの紙・木の板・若葉 ---- */
+:root{--bg:#f5eee0;--card:#fffaf0;--ink:#3a2b1c;--sub:#85705a;--line:#e3d5bc;--accent:#6f8f23;--accent-weak:#e8efd2;--warn:#c8592a;--warn-weak:#f8e3d6;--paper:#fffaf0;--gl:#eadfc6;--trunk:#7d5634;--leaf:#6f9a2a;--leaf-off:#dcd2b6;--fruit:#d4472b;--plank1:#c99d6c;--plank2:#bf9360;--plank-ink:#3a2412}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1a13;--card:#2a241a;--ink:#f1e8d6;--sub:#b9a98a;--line:#3f3626;--accent:#a9c95c;--accent-weak:#323a1d;--warn:#e8855a;--warn-weak:#3d2a1e;--paper:#2a251b;--gl:#3a3223;--trunk:#a77d54;--leaf:#8fbf45;--leaf-off:#4a4430;--fruit:#ee6a4c;--plank1:#4d3b29;--plank2:#43331f;--plank-ink:#f1e2c8}}
+header{background:linear-gradient(180deg,#ffffff26,#00000012),repeating-linear-gradient(90deg,var(--plank1) 0 7px,var(--plank2) 7px 8px,var(--plank1) 8px 15px,var(--plank2) 15px 17px);border-bottom:2px solid #00000026;color:var(--plank-ink)}
+header b{font-family:var(--hand);font-size:19px}header small{color:var(--plank-ink);opacity:.8}
+nav{background:linear-gradient(180deg,#ffffff26,#00000012),repeating-linear-gradient(90deg,var(--plank1) 0 7px,var(--plank2) 7px 8px,var(--plank1) 8px 15px,var(--plank2) 15px 17px);border-top:2px solid #00000026}
+nav a{color:var(--plank-ink);opacity:.85}
+nav a.on{color:var(--plank-ink);opacity:1;font-weight:700}
+nav a.on:not(.main){background:#ffffff40;border-radius:14px}
+nav a.main i{box-shadow:0 3px 8px #0004;border:3px solid var(--plank1)}
+.tree{background:linear-gradient(180deg,var(--card),var(--accent-weak));border:1px solid var(--line);border-radius:26px;padding:10px 10px 4px;max-width:340px}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border-radius:50% 0 50% 0}
+.legend i.f{border-radius:50%}
+</style>
+</head>
+<body>
+<header><div><b>🏠 いえノート</b><small>〜毎年の段取り帳〜</small></div></header>
+<div id="app"></div>
+<nav><div id="nav"></div></nav>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+const NOW=new Date(),Y=NOW.getFullYear(),M=NOW.getMonth()+1;
+const iso=d=>d.toISOString().slice(0,10);
+const $=s=>document.querySelector(s);
+const esc=t=>(t||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=d=>{const[y,m,dd]=d.split('-');return `${+m}月${+dd}日`};
+const S={home:'山田家',me:'まさひろ',items:[],checks:[],memos:{},tab:'today',sub:null,open:null};
+let nid=1000;
+// ---- 見本データ ----
+[[1,'大掃除',12],[2,'年賀状',12],[3,'お花見',4],[4,'衣替え(春)',5],[5,'衣替え(秋)',10],[6,'帰省',8]].forEach(([id,title,month])=>S.items.push({id,title,month}));
+function seed(item,year,list){list.forEach(([text,done])=>S.checks.push({id:nid++,item,year,text,done}))}
+seed(1,2024,[['換気扇','2024-12-28'],['お風呂','2024-12-28'],['窓','2024-12-28'],['玄関','2024-12-28']]);
+seed(1,2025,[['換気扇','2025-12-27'],['お風呂','2025-12-27'],['窓','2025-12-27'],['玄関','2025-12-27'],['物置',null]]);
+seed(1,2026,[['換気扇',null],['お風呂',null],['窓',null],['玄関',null],['物置',null]]);
+seed(2,2024,[['宛名','2024-12-18'],['印刷','2024-12-19'],['投函','2024-12-20']]);
+seed(2,2025,[['宛名','2025-12-16'],['印刷','2025-12-17'],['投函','2025-12-18']]);
+seed(2,2026,[['宛名',null],['印刷',null],['投函',null]]);
+seed(3,2024,[['場所を決める','2024-04-01'],['お弁当','2024-04-06']]);
+seed(3,2025,[['場所を決める','2025-04-02'],['お弁当','2025-04-05']]);
+seed(3,2026,[['場所を決める','2026-04-01'],['お弁当','2026-04-04']]);
+seed(4,2025,[['冬物をしまう','2025-05-02'],['夏物を出す','2025-05-02']]);
+seed(4,2026,[['冬物をしまう','2026-05-02'],['夏物を出す','2026-05-02']]);
+seed(5,2025,[['夏物をしまう','2025-10-11'],['冬物を出す','2025-10-12']]);
+seed(5,2026,[['夏物をしまう','2026-10-12'],['冬物を出す',null]]);
+seed(6,2025,[['手土産','2025-08-09'],['新幹線の予約','2025-07-20']]);
+seed(6,2026,[['手土産','2026-08-10'],['新幹線の予約','2026-07-18']]);
+Object.assign(S.memos,{'1|2024':'換気扇は業者に頼んだ','1|2025':'物置は来年に回す','3|2025':'近所の公園','3|2026':'川沿いの桜並木','6|2025':'手土産は定番のお菓子'});
+
+// ---- 計算 ----
+const cks=(item,y)=>S.checks.filter(c=>c.item===item&&c.year===y);
+const prog=(item,y)=>{const l=cks(item,y);return{done:l.filter(c=>c.done).length,total:l.length}};
+const itemDone=(item,y)=>{const p=prog(item,y);return p.total>0&&p.done===p.total};
+const yearTot=y=>{const l=S.checks.filter(c=>c.year===y);return{done:l.filter(c=>c.done).length,total:l.length}};
+const ratio=y=>{const t=yearTot(y);return t.total?t.done/t.total:0};
+const allYears=()=>[...new Set(S.checks.map(c=>c.year))].sort();
+const memoOf=(item,y)=>S.memos[item+'|'+y]||'';
+const lastDone=(item,y)=>{const d=cks(item,y).map(c=>c.done).filter(Boolean).sort();return itemDone(item,y)?d[d.length-1]:null};
+// 新しい年になったら、去年のチェックを今年用に写す(チェックは空に戻る)
+function ensureYear(){S.items.forEach(it=>{if(cks(it.id,Y).length)return;const ys=S.checks.filter(c=>c.item===it.id).map(c=>c.year);if(!ys.length)return;const ly=Math.max(...ys);cks(it.id,ly).forEach(c=>S.checks.push({id:nid++,item:it.id,year:Y,text:c.text,done:null}))})}
+ensureYear();
+
+// ---- 絵 ----
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+
+// ---- 操作 ----
+function toggle(id){
+ const c=S.checks.find(x=>x.id===id);const was=itemDone(c.item,c.year);
+ c.done=c.done?null:iso(NOW);
+ if(!was&&itemDone(c.item,c.year))toast('全部そろいました。実がなりました');
+ render();if(S.open)openItem(S.open.id,S.open.y);
+}
+function addCheck(id){const v=($('#nc').value||'').trim();if(!v)return;S.checks.push({id:nid++,item:id,year:Y,text:v,done:null});render();openItem(id,Y)}
+function delCheck(id){S.checks=S.checks.filter(c=>c.id!==id);render();if(S.open)openItem(S.open.id,S.open.y)}
+function delItem(id){S.items=S.items.filter(i=>i.id!==id);S.checks=S.checks.filter(c=>c.item!==id);closeSheet();render()}
+function sheet(h){$('#sheet').innerHTML=`<div class="sheet" onclick="if(event.target===this)closeSheet()"><div>${h}</div></div>`}
+function closeSheet(){S.open=null;$('#sheet').innerHTML=''}
+function ckLine(c,edit){return `<div class="ck ${c.done?'on':''}" onclick="toggle(${c.id})"><i>${c.done?'✓':''}</i><span>${esc(c.text)}</span>${edit?`<b class="x" onclick="event.stopPropagation();delCheck(${c.id})">✕</b>`:''}</div>`}
+function openItem(id,y){
+ const it=S.items.find(i=>i.id===id);y=y||Y;S.open={id,y};
+ const cur=y===Y;
+ const ys=[...new Set([...S.checks.filter(c=>c.item===id).map(c=>c.year),Y])].sort((a,b)=>b-a);
+ const key=id+'|'+y;
+ sheet(`<h3 class="hand" style="font-size:24px;margin:0">${esc(it.title)}</h3>
+ <div class="yrs">${ys.map(v=>`<span class="${v===y?'on':''}" onclick="openItem(${id},${v})">${v}</span>`).join('')}</div>
+ <div class="gp">${cks(id,y).map(c=>ckLine(c,cur)).join('')||'<div class="ck sub">この年の記録はありません</div>'}
+ ${cur?`<div class="ck add"><input id="nc" placeholder="チェックを足す" onkeydown="if(event.key==='Enter')addCheck(${id})"><button class="sm" onclick="addCheck(${id})">足す</button></div>`:''}</div>
+ <label style="display:block;margin-top:10px">${y}年のメモ</label>
+ <textarea rows="3" ${cur?'':'readonly'} oninput="S.memos['${key}']=this.value" placeholder="${cur?'今年のメモ(場所・気づいたこと)':''}">${esc(S.memos[key])}</textarea>
+ ${cur?`<label>毎年の月</label><select onchange="S.items.find(i=>i.id===${id}).month=+this.value;render()">${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${it.month===i+1?'selected':''}>${i+1}月</option>`).join('')}</select>`:''}
+ <div style="margin-top:6px"><button onclick="closeSheet();render()">とじる</button> ${cur?`<button class="plain" onclick="if(confirm('この項目を消しますか?過去の記録も消えます'))delItem(${id})">項目を消す</button>`:''}</div>`);
+}
+function newItem(){
+ sheet(`<h3>毎年のことを足す</h3><label>題名</label><input id="ni" placeholder="例 エアコンの掃除"><label>毎年の月</label><select id="nm">${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${i+1===M?'selected':''}>${i+1}月</option>`).join('')}</select>
+ <label>チェック(1行に1つ。空なら題名が1つのチェックになります)</label><textarea id="nl" rows="4"></textarea>
+ <button onclick="saveItem()">足す</button> <button class="plain" onclick="closeSheet()">やめる</button>`);
+}
+function saveItem(){
+ const t=($('#ni').value||'').trim()||'毎年のこと';const id=nid++;
+ S.items.push({id,title:t,month:+$('#nm').value});
+ const lines=($('#nl').value||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ (lines.length?lines:[t]).forEach(x=>S.checks.push({id:nid++,item:id,year:Y,text:x,done:null}));
+ closeSheet();S.tab='today';S.sub=null;render();
+}
+
+// ---- 画面 ----
+const VIEWS={
+ today(){
+  const now=S.items.filter(i=>i.month===M&&cks(i.id,Y).length);
+  const late=S.items.filter(i=>i.month<M&&cks(i.id,Y).length&&!itemDone(i.id,Y));
+  const todo=now.filter(i=>!itemDone(i.id,Y));
+  const t=yearTot(Y);
+  const lead=todo.length?`今月は、${todo.map(i=>esc(i.title)).join('と')}の月。`:now.length?'今月の分は、ぜんぶそろいました。':'今月は、のんびりの月です。';
+  const block=i=>{const p=prog(i.id,Y),ld=lastDone(i.id,Y-1),lm=memoOf(i.id,Y-1);
+   return `<div class="it"><div class="t hand" onclick="openItem(${i.id})">${esc(i.title)} <span class="sub">${p.done}/${p.total}</span></div>
+   ${ld?`<div class="sub">去年は${fmt(ld)}に済ませました</div>`:''}${lm?`<div class="sub">去年のメモ: ${esc(lm)}</div>`:''}
+   <div class="gp" style="margin-top:6px">${cks(i.id,Y).map(c=>ckLine(c,false)).join('')}</div></div>`};
+  return `<div class="bigm">${M}<small style="font-size:20px;color:var(--sub)">月</small></div><div class="hero" style="padding-top:2px"><div class="lead">${lead}</div><div class="sub" style="margin-top:4px">${Y}年は、チェック ${t.done}/${t.total} が済んでいます</div></div>
+  ${now.map(block).join('')}
+  ${late.length?`<div class="sec">持ち越し</div>${late.map(i=>{const p=prog(i.id,Y);return `<div class="line" onclick="openItem(${i.id})" style="cursor:pointer"><div class="grow">${esc(i.title)} <span class="sub">${i.month}月・${p.done}/${p.total}</span></div><span class="sub">›</span></div>`}).join('')}`:''}`;
+ },
+ items(){
+  const list=[...S.items].sort((a,b)=>a.month-b.month||a.id-b.id);
+  return `<h1 class="hand" style="font-size:24px;margin:8px 2px">毎年のこと</h1>
+  <div class="gp" style="min-height:120px">${list.map(i=>{const p=prog(i.id,Y);return `<div class="pg" onclick="openItem(${i.id})"><span class="hand" style="width:40px;color:var(--accent)">${i.month}月</span><span class="hand" style="flex:1">${esc(i.title)}</span><span class="sub" style="flex:none">${p.done}/${p.total}</span></div>`}).join('')||'<div class="pg sub">まだありません</div>'}</div>
+  <div style="margin-top:14px"><button onclick="newItem()">＋ 毎年のことを足す</button></div>`;
+ },
+ settings(){
+  const sub=S.sub;
+  const back=`<span class="back" onclick="S.sub=null;render()">← 設定</span>`;
+  const head=(t,d)=>`${back}<h1 style="font-size:18px;margin:4px 0">${t}</h1>${d?`<div class="sub">${d}</div>`:''}`;
+  if(!sub)return `<h1 style="font-size:18px;margin:6px 0">設定</h1><ul class="menu">${MENU.map(m=>`<li onclick="S.sub='${m[0]}';render()"><span class="ic">${m[1]}</span><b>${m[2]}</b><small>${m[3]}</small></li>`).join('')}</ul>`;
+  if(sub==='family')return head('家族','家族でグループに入ると、同じ毎年のこと・チェック・メモを見て、誰でも書いたり直したりできます。グループは、ほかのノートと共通です。')+`<div class="panel"><label>家の名前</label><input value="${esc(S.home)}" oninput="S.home=this.value"><div class="row"><div class="grow">メンバー<div class="sub">まさひろ、はるな(2人)</div></div></div><button onclick="alert('招待コードを出します(モック)')">招待コードを出す</button></div>`;
+  if(sub==='me')return head('自分の情報','呼び名')+`<div class="panel"><label>呼び名</label><input value="${esc(S.me)}" oninput="S.me=this.value"></div>`;
+  if(sub==='account')return head('アカウント')+`<div class="panel"><button onclick="alert('ログアウト(モック)')">ログアウト</button></div><div class="panel"><b>退会する</b><div class="sub" style="margin:4px 0 8px">同じアカウントのため、ほかのノートの記録も消えます。家族のいる人は、書いた記録は家族に残ります。</div><button class="ghost" onclick="alert('退会の確認(モック)')">退会する</button></div>`;
+  if(sub==='apps')return head('ほかのノート','シリーズのほかのアプリ')+`<div class="card">${[['🌅','あさノート','朝の準備とお出かけ'],['🌙','よるノート','夜のふりかえり'],['👪','おやノート','親のこと'],['🖼️','さくひんノート','我が家の美術館'],['🌈','ゆめノート','いつかやりたいこと'],['🔌','かでんノート','うちの家電の毎日'],['🍚','ごはんノート','わが家の味を育てる']].map(a=>`<div class="row"><span style="font-size:24px">${a[0]}</span><div class="grow">${a[1]}<div class="sub">${a[2]}</div></div></div>`).join('')}</div>`;
+  if(sub==='data')return head('データ','毎年のこと・チェック・メモを書き出します。')+`<div class="panel"><button onclick="alert('コピーしました(モック)')">コピーする</button> <button class="ghost" onclick="alert('保存しました(モック)')">ファイルに保存</button></div>`;
+  if(sub==='updates')return head('更新履歴','これまでの更新')+`<div class="card"><div class="row"><div class="grow">v0.1.0<div class="sub">いえノートをはじめました</div></div></div></div>`;
+ }
+};
+const MENU=[['family','👨‍👩‍👧','家族','グループ・招待'],['me','🙂','自分の情報','呼び名'],['account','👤','アカウント','ログアウト・退会'],['apps','📚','ほかのノート','シリーズのほかのアプリ'],['data','💾','データ','書き出し'],['updates','🆕','更新履歴','これまでの更新']];
+const TABS=[['items','🗓','毎年のこと'],['today','🏠','きょう'],['settings','⚙️','設定']];
+function render(){
+ $('#app').innerHTML=VIEWS[S.tab]()+'<div class="demo">見本表示(モック)</div>';
+ $('#nav').innerHTML=TABS.map(([k,i,l])=>`<a class="${S.tab===k?'on':''} ${k==='today'?'main':''}" onclick="S.tab='${k}';S.sub=null;render()"><i>${i}</i>${l}</a>`).join('');
+}
+render();
+</script>
+</body>
+</html>

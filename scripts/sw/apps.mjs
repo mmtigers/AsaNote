@@ -59,6 +59,15 @@ export const SW_APPS = {
     ],
     push: false,
   },
+  ie: {
+    cacheName: "ie-note-shell-v1",
+    header: [
+      "いえノートの Service Worker。あさノート・よるノート・おやノートと同じ方式(アプリの画面の殻だけをキャッシュする)。",
+      "項目・チェック・メモは Supabase(他オリジン)から取得し、ここではキャッシュしない(圏外での閲覧は最初の版では作らない)。プッシュ通知は対象外。",
+      "キャッシュ名を上げると旧キャッシュを一掃する。",
+    ],
+    push: false,
+  },
   kaden: {
     cacheName: "kaden-note-shell-v1",
     header: [

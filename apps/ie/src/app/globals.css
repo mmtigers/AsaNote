@@ -1,0 +1,115 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はほかのノートと同じにして、値だけ変える。
+   いえノートは「木の感じ」(docs/SPEC.md §5・I8): 生成りの紙、木の板、若葉の黄緑。絵は描かず、色と質感だけで表す。 */
+:root {
+  --bg: #f5eee0;
+  --surface: #fffaf0;
+  --surface-2: #efe5d0;
+  --ink: #3a2b1c;
+  --sub: #85705a;
+  --line: #e3d5bc;
+  --accent: #6f8f23;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8efd2;
+  --amber: #c8592a;
+  --amber-soft: #f8e3d6;
+  --calm: #d9a43a;
+  --calm-soft: #f6ead0;
+  --holiday: #c8592a;
+  --holiday-soft: #f8e3d6;
+  --mint: #6f9a2a;
+  --shadow: rgba(125, 86, 52, 0.18);
+  /* 方眼の線と、木の板。 */
+  --grid: #eadfc6;
+  --plank1: #c99d6c;
+  --plank2: #bf9360;
+  --plank-ink: #3a2412;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1a13;
+    --surface: #2a241a;
+    --surface-2: #332b1e;
+    --ink: #f1e8d6;
+    --sub: #b9a98a;
+    --line: #3f3626;
+    --accent: #a9c95c;
+    --accent-ink: #1e1a13;
+    --accent-soft: #323a1d;
+    --amber: #e8855a;
+    --amber-soft: #3d2a1e;
+    --calm: #d9a43a;
+    --calm-soft: #3a3020;
+    --holiday: #e8855a;
+    --holiday-soft: #3d2a1e;
+    --mint: #8fbf45;
+    --shadow: rgba(0, 0, 0, 0.4);
+    --grid: #3a3223;
+    --plank1: #4d3b29;
+    --plank2: #43331f;
+    --plank-ink: #f1e2c8;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+.hand {
+  font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+}
+
+/* ===== 木の板(上のヘッダーと下のタブ) ===== */
+.plank,
+nav[aria-label="メインメニュー"] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(0, 0, 0, 0.07)),
+    repeating-linear-gradient(90deg, var(--plank1) 0 7px, var(--plank2) 7px 8px, var(--plank1) 8px 15px, var(--plank2) 15px 17px);
+  color: var(--plank-ink);
+}
+nav[aria-label="メインメニュー"] {
+  border-top: 2px solid rgba(0, 0, 0, 0.15);
+  backdrop-filter: none;
+}
+nav[aria-label="メインメニュー"] a {
+  color: var(--plank-ink);
+}
+/* 選ばれたタブは、板の上の明るい面。真ん中の丸いボタンは、若葉の黄緑に木の縁。 */
+nav[aria-label="メインメニュー"] a[aria-current="page"]:not(:has([data-testid="bottom-nav-primary"])) {
+  background: rgba(255, 255, 255, 0.25);
+}
+nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
+  color: var(--accent-ink);
+  --tw-ring-color: var(--plank1);
+}
+
+/* ===== 方眼紙(チェックリスト) ===== */
+.grid-paper {
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px 14px 14px 14px;
+  padding: 6px 14px 10px;
+  box-shadow: 2px 3px 8px var(--shadow);
+}

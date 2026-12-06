@@ -39,3 +39,9 @@ gohan-typegen | apps/gohan | npx next typegen
 gohan-typecheck | apps/gohan | npx tsc --noEmit
 gohan-test | apps/gohan | npm run test:coverage
 gohan-build | apps/gohan | npm run build
+ie-lint | apps/ie | npm run lint
+ie-schema | apps/ie | npm run check:schema
+ie-typegen | apps/ie | npx next typegen
+ie-typecheck | apps/ie | npx tsc --noEmit
+ie-test | apps/ie | npm run test:coverage
+ie-build | apps/ie | npm run build
