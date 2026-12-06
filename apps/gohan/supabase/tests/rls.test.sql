@@ -1,5 +1,5 @@
 -- ごはんノートの権限(RLS・列の権限・Storage・トリガー)のテスト。素の Postgres で実行する
--- (scripts/test-db.sh、CI の ci-gohan.yml)。さくひんノートの supabase/tests/rls.test.sql と同じ書き方。
+-- (scripts/test-db.sh、CI の ci-gohan.yml)。かざるノートの supabase/tests/rls.test.sql と同じ書き方。
 --
 -- 前提: ルートの supabase/ci/supabase-stub.sql → ルートの supabase/schema.sql(共通表の正)→ supabase/schema.sql を適用済みの DB。
 -- 全体を1つのトランザクションで実行し、最後に rollback する(DB に何も残さない)。

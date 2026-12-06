@@ -409,7 +409,7 @@ create table if not exists children (
 
 create index if not exists idx_children_created_by on children(created_by);
 
--- 誕生日(任意)。さくひんノートが、作品の制作時の年齢と学年(部屋)を求めるのに使う
+-- 誕生日(任意)。かざるノートが、作品の制作時の年齢と学年(部屋)を求めるのに使う
 -- (apps/sakuhin/docs/SPEC.md §4・§11 D8)。null 可なので、あさノート・よるノートの既存の行・画面には影響しない。
 -- 未来の日付かどうかの検査は画面で行う(DB の current_date は UTC のため、日本時間の深夜0〜9時に「今日」を拒んでしまう)。
 alter table children add column if not exists birth_date date;
@@ -904,7 +904,7 @@ create policy "analytics_events are insertable by their own user"
 -- ブラウザ側で起きた想定外のエラーの記録(後から原因を追うための書き込み専用ログ)。
 -- console.error はユーザーの端末に残るだけで開発者には届かないため、error.tsx / window の
 -- error・unhandledrejection で捕まえたものを、パッケージ共通の reportClientError()
--- (packages/core/src/platform/clientErrors.ts)がここへ送る。あさノート・よるノート・さくひんノート・ゆめノートで共用する。
+-- (packages/core/src/platform/clientErrors.ts)がここへ送る。あさノート・よるノート・かざるノート・ゆめノートで共用する。
 -- ログイン前や認証切れでも原因を残したいので anon からの insert も許可する(user_id は null)。
 -- analytics_events と同じく読み取りは許可せず、確認はダッシュボードのSQL Editor/service
 -- roleから行う。巨大な値で表を膨らませられないよう、長さはcheck制約で縛る。

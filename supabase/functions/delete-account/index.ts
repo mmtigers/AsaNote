@@ -11,13 +11,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 import { type DeleteAccountStore, runDeleteAccount } from "../_shared/deleteAccountHandler.ts";
 
 const PHOTO_BUCKET = "evening-photos";
-// さくひんノートの作品の写真(apps/sakuhin/supabase/schema.sql)。
+// かざるノートの作品の写真(apps/sakuhin/supabase/schema.sql)。
 const SAKUHIN_BUCKET = "sakuhin-works";
 // ごはんノートのスクショ・記録の写真(apps/gohan/supabase/schema.sql)。
 const GOHAN_BUCKET = "gohan-photos";
 // 子どもの顔写真(supabase/schema.sql)。
 const AVATAR_BUCKET = "child-avatars";
-// さくひんノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
+// かざるノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
 const isMissingTable = (error: { code?: string }) => error.code === "PGRST205" || error.code === "42P01";
 
 const CORS_HEADERS = {

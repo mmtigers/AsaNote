@@ -1,6 +1,6 @@
 -- ゆめノート固有の表・関数・Storage(docs/SPEC.md §8・§9.2、docs/adr/0001)。
 --
--- **共有モード**: あさノート・よるノート・さくひんノートと同じ Supabase プロジェクトに適用する(§11 Y2)。
+-- **共有モード**: あさノート・よるノート・かざるノートと同じ Supabase プロジェクトに適用する(§11 Y2)。
 -- 共通表(groups / group_members / children など)の定義の正は、ルートの supabase/schema.sql(あさノート)。
 -- このファイルは、yume_ で始まる表・関数・トリガーと、写真のバケット(yume-photos)だけに触れる
 -- (scripts/check-schema-safety.mjs が検査する。例外は、group_members の上のトリガー
