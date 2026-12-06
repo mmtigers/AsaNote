@@ -59,9 +59,9 @@ Project Settings → API から次の2つを控える。
 次のどちらか。
 
 - SQL Editor に `supabase/schema.sql` の中身を貼って実行する(冪等。何度流してもよい)。
-- または `psql "<テストプロジェクトの Session pooler 接続文字列>" --set ON_ERROR_STOP=1 --single-transaction --file supabase/schema.sql`(`db-deploy.yml` と同じ要領。**接続文字列が本番のものでないことを必ず確認**)。
+- または `psql "<テストプロジェクトの Session pooler 接続文字列>" --set ON_ERROR_STOP=1 --single-transaction --file supabase/schema.sql`(`db-deploy-production.yml` と同じ要領。**接続文字列が本番のものでないことを必ず確認**)。
 
-`schema.sql` を変更したら、テストプロジェクトにも流し直すこと(本番と違い、自動では反映されない。`db-deploy.yml` は本番専用で、テストプロジェクトには触れない)。
+`schema.sql` を変更したら、テストプロジェクトにも流し直すこと(本番と違い、自動では反映されない。`db-deploy-production.yml` は本番専用で、テストプロジェクトには触れない)。
 
 ### 3. Auth を設定する
 

@@ -93,7 +93,7 @@ describe("docs/NEW_APP.md", () => {
       ".github/workflows/_app-ci.yml",
       ".github/workflows/_db-rls-test.yml",
       ".github/workflows/_db-types-check.yml",
-      ".github/workflows/db-deploy-yume.yml",
+      "scripts/db/apply-schemas.sh",
       "apps/asa/docs/push-notifications-setup.md",
       "tsconfig.base.json",
       "eslint.base.mjs",

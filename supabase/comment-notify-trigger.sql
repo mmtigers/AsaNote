@@ -1,7 +1,7 @@
 -- パートナーへの「コメントしました」Push通知: record_commentsのトリガーのセットアップ。
 --
 -- partner-notify-trigger.sqlと同じく、プロジェクト固有の値(URL・合言葉)を埋め込むため main へのマージでは自動適用されない
--- (db-deploy.ymlはschema.sqlのみ対象)。SupabaseのSQL Editorで手動で1回実行すること。
+-- (db-deploy-production.ymlはschema.sqlのみ対象)。SupabaseのSQL Editorで手動で1回実行すること。
 -- 手順の全体像は docs/push-notifications-setup.md を参照。
 --
 -- 実行前に、下記の3つを実際の値へ置き換えること(置き換えた実値はリポジトリに残さない):

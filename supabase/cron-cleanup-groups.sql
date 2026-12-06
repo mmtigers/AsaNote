@@ -1,7 +1,7 @@
 -- 空グループと期限切れ・未使用の招待コードの掃除(Issue #128)の定期実行: pg_cronのセットアップ。
 --
 -- schema.sqlと違い、これは main へのマージでは自動適用されない
--- (db-deploy.ymlはschema.sqlのみを対象にしている)。SupabaseのSQL Editorで
+-- (db-deploy-production.ymlはschema.sqlのみを対象にしている)。SupabaseのSQL Editorで
 -- 手動で1回実行すること。手順の全体像は docs/group-cleanup.md を参照。
 --
 -- 前提: schema.sql が本番へ適用済みで、関数 cleanup_empty_groups_and_invites() が存在すること。

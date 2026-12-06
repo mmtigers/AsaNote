@@ -51,7 +51,7 @@ describe("apps/asa/docs/SPEC.md の運用ファイル・招待コードの記述
       expect(existsSync(`${ROOT}/supabase/${file}`), file).toBe(true);
       expect(spec, file).toContain(file);
     }
-    for (const file of ["_app-ci.yml", "_db-types-check.yml", "ci-core.yml", "ci-yoru.yml", "db-deploy-yoru.yml"]) {
+    for (const file of ["_app-ci.yml", "_db-types-check.yml", "ci-core.yml", "ci-yoru.yml", "db-deploy-production.yml"]) {
       expect(existsSync(`${ROOT}/.github/workflows/${file}`), file).toBe(true);
       expect(spec, file).toContain(file);
     }
@@ -160,10 +160,10 @@ describe("apps/yoru の README・SPEC・docs(#228)", () => {
     expect(readme).not.toMatch(/^npm install\b/m);
   });
 
-  it("本番DBへの自動適用は、よるノート用のワークフロー(db-deploy-yoru.yml)を案内している", () => {
-    expect(readme).toContain("db-deploy-yoru.yml");
+  it("本番DBへの自動適用は、本番用のワークフロー(db-deploy-production.yml)を案内している", () => {
+    expect(readme).toContain("db-deploy-production.yml");
     expect(readme).not.toMatch(/`\.github\/workflows\/db-deploy\.yml`/);
-    expect(existsSync(`${ROOT}/.github/workflows/db-deploy-yoru.yml`)).toBe(true);
+    expect(existsSync(`${ROOT}/.github/workflows/db-deploy-production.yml`)).toBe(true);
   });
 
   it("SPEC の「### N.M」の節番号が重複していない", () => {
