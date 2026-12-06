@@ -32,6 +32,7 @@ psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f ../../supabase/ci/auth-stub.sql
 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f ../../supabase/schema.sql
 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/schema.sql
 
-npx supabase gen types typescript --db-url "$DB_URL" > src/lib/db/database.types.ts
+# 版は CI(_db-types-check.yml の setup-cli)と同じものに固定する(違う版だと出力の形が変わり、型ずれと判定される)。上げるときは CI と全アプリの scripts/gen-db-types.sh を一緒に上げる。
+npx -y supabase@2.117.0 gen types typescript --db-url "$DB_URL" > src/lib/db/database.types.ts
 
 echo "src/lib/db/database.types.ts を更新しました。"

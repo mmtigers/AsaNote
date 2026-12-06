@@ -16,7 +16,7 @@
 --   - 費用の実額は、Claude Console の Usage で確かめる(このクエリでは出ない)。目安は1回 7〜8円(opus。#302)。
 --
 -- 切り替えと比較の手順(haiku を試す場合):
---   1) supabase secrets set LIAISON_MEMO_MODEL=claude-haiku-5-5 --remote=<PROJECT_REF>(関数のデプロイし直しは不要)
+--   1) supabase secrets set LIAISON_MEMO_MODEL=claude-haiku-5-5 --project-ref <PROJECT_REF>(関数のデプロイし直しは不要)
 --   2) 数週、同じようにためる。下書きを作ったモデルは liaison_memos.model に残る(下の 3 でモデル別に比べる)
 --   3) 同じ週に2つのモデルを並べて作る機能は無い。比べるのは「切り替える前の週」と「あとの週」。
 --      週による差(行事など)が混ざるので、件数を見て、あとで読み比べる(5)。
