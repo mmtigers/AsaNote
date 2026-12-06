@@ -22,16 +22,17 @@
 | `ci-oya.yml` | おやノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査 |
 | `ci-sakuhin.yml` | さくひんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
 | `ci-yume.yml` | ゆめノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/yume` でも `npm run db:types`) |
+| `ci-gohan.yml` | ごはんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。ゆめノートと同じ形(共有の本番DBに `gohan_*` 表を置く。`apps/gohan/docs/SPEC.md` §6) |
 | `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査、E2E(`e2e: true` のとき。ビルドを1回にするため同じジョブで動かす。#364)。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行。**必須のステータスチェック(ruleset `protect-main`)は、このジョブの名前 `lint-build-test / lint-build-test` なので、E2E も必須になる**(以前は別ジョブで、必須ではなかった) |
-| `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume が呼ぶ(#364) |
+| `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume・gohan が呼ぶ(#364) |
 | `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/platform/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
 | `_db-types-check.yml` | 共通(再利用ワークフロー) | 型ずれの検査(素の Postgres 16 へ `schema.sql` を2回適用し、生成した型とコミット済みの型を比べる)。`ci.yml`・`ci-yoru.yml` が、SQL・型定義のパスを入力として渡して呼ぶ。Supabase CLI の版はここの1か所だけ |
-| `db-deploy-production.yml` | 共有の本番DB(あさノート・よるノート・さくひん・ゆめ) | 4つの schema(`supabase/schema.sql`・`apps/{yoru,sakuhin,yume}/supabase/schema.sql`)のうち、**前回うまく適用できた時点から変更があったものだけ**を、**正 → よるノート → さくひん → ゆめ**の順に適用する(#360。旧 `db-deploy*.yml` 4本を1本にした)。手動実行は入力 `targets`(all / 1つ)。さくひん・ゆめはリポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED` / `YUME_DB_DEPLOY_ENABLED` が `true` になるまで流さず、警告を出す。適用前に、アプリの schema が自分の表だけに触れることを全対象で検査(`scripts/db/check-schema-safety.mjs`)し、1つでも違反なら何も流さない。途中で失敗したら後続は流さない。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。計画は `scripts/db/deploy-plan.mjs`、適用は `scripts/db/apply-schemas.sh`(テスト: `apps/asa/src/lib/dbDeploy.test.ts`) |
+| `db-deploy-production.yml` | 共有の本番DB(あさノート・よるノート・さくひん・ゆめ・ごはん) | 5つの schema(`supabase/schema.sql`・`apps/{yoru,sakuhin,yume,gohan}/supabase/schema.sql`)のうち、**前回うまく適用できた時点から変更があったものだけ**を、**正 → よるノート → さくひん → ゆめ → ごはん**の順に適用する(#360。旧 `db-deploy*.yml` 4本を1本にした)。手動実行は入力 `targets`(all / 1つ)。さくひん・ゆめ・ごはんはリポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED` / `YUME_DB_DEPLOY_ENABLED` / `GOHAN_DB_DEPLOY_ENABLED` が `true` になるまで流さず、警告を出す。適用前に、アプリの schema が自分の表だけに触れることを全対象で検査(`scripts/db/check-schema-safety.mjs`)し、1つでも違反なら何も流さない。途中で失敗したら後続は流さない。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。計画は `scripts/db/deploy-plan.mjs`、適用は `scripts/db/apply-schemas.sh`(テスト: `apps/asa/src/lib/dbDeploy.test.ts`) |
 | `db-deploy-oya.yml` | おやノート → **おやノート専用の**本番DB | `apps/oya/supabase/schema.sql` の変更で自動適用。Secret は `OYA_SUPABASE_DB_URL`(`SUPABASE_DB_URL` とは別)。リポジトリ変数 `OYA_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。接続先にあさノート・よるノートの表があれば中止する |
 
-**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-kaden.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy-production.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
+**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-gohan.yml`・`ci-kaden.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy-production.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
 
 `check-release-notes.mjs` はルートの `scripts/` に1つだけ置き、各アプリの CI が `working-directory` をアプリにして実行する(あさノート・よるノートで共通。テストは `apps/asa/src/lib/releaseNotesCheck.test.ts`)。アプリ単位で動く(変更ファイルはアプリ相対、lock の version はルートの
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
@@ -59,6 +60,7 @@
 | さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
 | かでんノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
+| ごはんノート | `gohan-note`(予定。未作成) | 作成時に表示された URL で確定する(`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
 - 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。さくひんノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
 
@@ -88,8 +90,8 @@
 
 ## 共通の設定(tsconfig・ESLint)
 
-- `tsconfig.base.json`(ルート): `apps/*`(asa・yoru・oya・sakuhin・yume・kaden)と `packages/core` の計7か所の `tsconfig.json` が `extends` する、型検査の共通の土台。アプリごとに違うもの(`allowJs`・`incremental`・Next のプラグイン・`@/*` のパス・`include`)だけ、各 `tsconfig.json` に残す。
-- `eslint.base.mjs`(ルート): `apps/*` と `packages/core` の計7か所の `eslint.config.mjs` が取り込む、`eslint-config-next` の共通の土台。`ignore` など固有の設定は各 `eslint.config.mjs` に残す。`eslint.config.*` という名前にしないのは、ルートで eslint を動かしたときに自動で拾われないようにするため。
+- `tsconfig.base.json`(ルート): `apps/*`(asa・yoru・oya・sakuhin・yume・kaden・gohan)と `packages/core` の計8か所の `tsconfig.json` が `extends` する、型検査の共通の土台。アプリごとに違うもの(`allowJs`・`incremental`・Next のプラグイン・`@/*` のパス・`include`)だけ、各 `tsconfig.json` に残す。
+- `eslint.base.mjs`(ルート): `apps/*` と `packages/core` の計8か所の `eslint.config.mjs` が取り込む、`eslint-config-next` の共通の土台。`ignore` など固有の設定は各 `eslint.config.mjs` に残す。`eslint.config.*` という名前にしないのは、ルートで eslint を動かしたときに自動で拾われないようにするため。
 - Vercel のあさノートのプロジェクトは「ルート外のファイルを含める」設定(上記)が有効なので、ルートの `tsconfig.base.json` を `extends` できる。この設定を切ると、ビルドが通らなくなる。
 - **devDependencies はルートへ寄せない(#367)**。eslint・typescript・vitest・@playwright/test・tailwindcss・@testing-library/* など約15個を、7か所の `package.json` が同じ版で宣言している。寄せる案と比べて、次の理由で現状を維持する: ①版のずれは 0、lock の入れ子の重複も 0 で健全(`apps/asa/src/lib/workspaceDeps.test.ts` が「ずれ 0」を保つ)。②Vercel は Root Directory がアプリ・Install はルートの lock なので、寄せても動くはずだが、本番のビルド設定への影響を実機で確かめられない。③dependabot は minor/patch を1本にまとめるため、触る `package.json` が多いことは、レビューの負担にしかならない。`packages/core` の `peerDependencies`(react・next)は、devDependencies にも固定の版で持つ(ホイストに頼らない)。
 - `vitest.config` / `playwright.config` は、アプリごとに中身が実質違う(対象ファイル・並列数・ポート・ブラウザの扱い)ため、共通化していない。
@@ -100,7 +102,7 @@
 
 | 対象 | 「今日」の基準 | 日付の持ち方 | 実装 |
 | --- | --- | --- | --- |
-| あさノート・よるノート・さくひん・ゆめ | **端末のローカル時刻**(日本の端末なら JST) | 文字列 `"YYYY-MM-DD"` | `@note/core/platform/date`(`toDateInputValue`・`addDays` など) |
+| あさノート・よるノート・さくひん・ゆめ・ごはん | **端末のローカル時刻**(日本の端末なら JST) | 文字列 `"YYYY-MM-DD"` | `@note/core/platform/date`(`toDateInputValue`・`addDays` など) |
 | おやノート | **JST に固定**(端末の設定に依存しない。SPEC §4。DB も同じ基準で未来日を拒否する) | 文字列 `"YYYY-MM-DD"` | `apps/oya/src/lib/jst.ts`(`todayJst`・`isFutureJst`)。日数の加減は core の `addDays` をそのまま使う(暦の計算でタイムゾーンに依らない) |
 | かでんノート | 端末のローカル時刻 | `Date`(正午に寄せて時差のずれを避ける) と文字列 | `apps/kaden/src/lib/dates.ts`(`ds`・`addDays`・`daysBetween`)。core の文字列版とは型が違うので共通化していない |
 | Edge Function(リマインド・通知) | **JST に固定**(サーバーは UTC で動くため) | 文字列 | `supabase/functions/_shared/pushCommon.ts`(`Asia/Tokyo`) |

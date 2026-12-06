@@ -13,6 +13,8 @@ import { type DeleteAccountStore, runDeleteAccount } from "../_shared/deleteAcco
 const PHOTO_BUCKET = "evening-photos";
 // さくひんノートの作品の写真(apps/sakuhin/supabase/schema.sql)。
 const SAKUHIN_BUCKET = "sakuhin-works";
+// ごはんノートのスクショ・記録の写真(apps/gohan/supabase/schema.sql)。
+const GOHAN_BUCKET = "gohan-photos";
 // 子どもの顔写真(supabase/schema.sql)。
 const AVATAR_BUCKET = "child-avatars";
 // さくひんノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
@@ -103,6 +105,28 @@ Deno.serve(async (request) => {
     },
     removeChildAvatars: async (paths) => {
       const { error } = await db.storage.from(AVATAR_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    gohanPhotoPaths: async (id) => {
+      // レシピの所有は leaveGroup の後に確定する(家族へ移ったレシピは、ここで外れる)。誰が足した写真かは問わない。
+      const { data: shots, error: shotsError } = await db
+        .from("gohan_shots")
+        .select("image_path, gohan_recipes!inner(created_by)")
+        .eq("gohan_recipes.created_by", id);
+      if (shotsError) {
+        if (isMissingTable(shotsError)) return [];
+        throw shotsError;
+      }
+      const { data: logs, error: logsError } = await db
+        .from("gohan_logs")
+        .select("photo_path, gohan_recipes!inner(created_by)")
+        .eq("gohan_recipes.created_by", id)
+        .not("photo_path", "is", null);
+      if (logsError) throw logsError;
+      return [...(shots ?? []).map((row) => String(row.image_path)), ...(logs ?? []).map((row) => String(row.photo_path))].filter(Boolean);
+    },
+    removeGohanPhotos: async (paths) => {
+      const { error } = await db.storage.from(GOHAN_BUCKET).remove(paths);
       if (error) throw error;
     },
     deleteUser: async (id) => {

@@ -114,4 +114,16 @@ describe("BottomNav", () => {
     fireEvent.click(screen.getByRole("link", { name: /記録する/ }));
     expect(onHomeReselect).not.toHaveBeenCalled();
   });
+
+  it("upcoming の項目は、押せない枠として出す(リンクにしない)", () => {
+    render(
+      <BottomNav
+        items={[{ href: "#upcoming", label: "更新予定", icon: "🔒", upcoming: true }, ...items]}
+        hasDraft={false}
+        onHomeReselect={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: /更新予定/ })).toBeNull();
+    expect(screen.getByText("更新予定").getAttribute("aria-disabled")).toBe("true");
+  });
 });

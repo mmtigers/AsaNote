@@ -11,6 +11,8 @@ export interface BottomNavItem {
   primary?: boolean;
   /** true のとき、`href` の下の画面(例: /settings/family)でも、このタブを選ばれた状態にする。既定は完全一致。 */
   matchPrefix?: boolean;
+  /** true のとき、押せない「準備中」の枠として薄く出す(リンクにしない)。これから足す画面の場所を空けておくのに使う(ごはんノート)。 */
+  upcoming?: boolean;
 }
 
 // 入力途中の記録があることを示す小さなドット。件数に意味はないので数字は出さない。
@@ -53,6 +55,18 @@ export function BottomNav({
           // 既にホームにいると `/` へのLinkでは画面が作り直されず、入力途中の画面がそのまま残ってしまう。
           // その場合だけ最初の画面へ戻すよう通知する。
           const resetRecordFlow = isHome && active ? onHomeReselect : undefined;
+          if (item.upcoming) {
+            return (
+              <li key={item.href} className="flex-1">
+                <span aria-disabled="true" className="flex cursor-default flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] text-[var(--sub)] opacity-45">
+                  <span aria-hidden="true" className="relative text-lg leading-none">
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </span>
+              </li>
+            );
+          }
           return (
             <li key={item.href} className="flex-1">
               <Link

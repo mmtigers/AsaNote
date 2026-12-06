@@ -1,0 +1,14 @@
+"use client";
+
+import { LoginView } from "@note/core/platform/components/LoginView";
+import { otpCooldown } from "@/lib/otpCooldown";
+
+// 画面は @note/core(ほかのノートと同じログイン)。補足の文言だけ、ごはんノートに合わせる。
+export default function LoginPage() {
+  return (
+    <LoginView
+      cooldown={otpCooldown}
+      note="ごはんノートは、レシピと記録を家族で共有するためサーバーに保存するので、ログインして使います。あさノート・よるノート・さくひんノート・ゆめノートと同じアカウントで使えます。"
+    />
+  );
+}
