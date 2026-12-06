@@ -33,3 +33,9 @@ kaden-typegen | apps/kaden | npx next typegen
 kaden-typecheck | apps/kaden | npx tsc --noEmit
 kaden-test | apps/kaden | npm run test:coverage
 kaden-build | apps/kaden | npm run build
+gohan-lint | apps/gohan | npm run lint
+gohan-schema | apps/gohan | npm run check:schema
+gohan-typegen | apps/gohan | npx next typegen
+gohan-typecheck | apps/gohan | npx tsc --noEmit
+gohan-test | apps/gohan | npm run test:coverage
+gohan-build | apps/gohan | npm run build

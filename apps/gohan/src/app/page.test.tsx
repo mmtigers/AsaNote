@@ -1,0 +1,97 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withBuiltins } from "@/lib/builtins";
+import type { Log, Recipe } from "@/lib/recipes";
+
+const book = vi.hoisted(() => ({
+  loading: false,
+  signedIn: true,
+  recipes: [] as Recipe[],
+  logs: [] as Log[],
+  error: null as string | null,
+}));
+
+vi.mock("@/lib/useCookbook", () => ({ useCookbook: () => book }));
+vi.mock("@/lib/usePhotoUrls", () => ({ usePhotoUrls: () => new Map() }));
+vi.mock("@/lib/releaseSeen", () => ({ useLastSeenVersion: () => "9.9.9" }));
+
+import Zukan from "./page";
+
+let seq = 0;
+function log(recipeId: string, over: Partial<Log> = {}): Log {
+  seq += 1;
+  return { id: `l${seq}`, recipeId, version: 1, madeOn: "2026-12-01", ratings: {}, reactions: {}, photoPath: null, createdAt: `2026-12-01T00:00:${String(seq).padStart(2, "0")}Z`, ...over };
+}
+
+function cardNames() {
+  return within(screen.getByRole("list"))
+    .getAllByRole("link")
+    .map((a) => a.querySelector("b")?.textContent);
+}
+
+beforeEach(() => {
+  book.loading = false;
+  book.signedIn = true;
+  book.recipes = withBuiltins([]);
+  book.logs = [];
+  book.error = null;
+});
+afterEach(cleanup);
+
+describe("図鑑", () => {
+  it("未ログインなら、ログインへ案内する", () => {
+    book.signedIn = false;
+    render(<Zukan />);
+    expect(screen.getByRole("link", { name: "ログインする" })).toBeTruthy();
+  });
+
+  it("はじめの20品と「次の一品」(No.021)を並べる", () => {
+    render(<Zukan />);
+    const names = cardNames();
+    expect(names).toHaveLength(21);
+    expect(names[0]).toBe("肉じゃが");
+    expect(names.at(-1)).toBe("次の一品");
+    expect(screen.getByText("No.021")).toBeTruthy();
+    expect(screen.getAllByText("まだ記録なし")).toHaveLength(20);
+  });
+
+  it("よく作る順が初期の並びで、レベル(また作るの回数)と回数を出し、レベル3で金色", () => {
+    book.logs = [log("builtin:curry"), ...[1, 2, 3].map(() => log("builtin:udon", { ratings: { u1: "again" } }))];
+    render(<Zukan />);
+    expect(cardNames().slice(0, 2)).toEqual(["うどん", "カレーライス"]);
+    const udon = screen.getByRole("link", { name: /うどん/ });
+    expect(udon.textContent).toContain("Lv.3 ★★★・3回");
+    expect(udon.getAttribute("data-gold")).toBe("true");
+    expect(screen.getByRole("link", { name: /カレーライス/ }).textContent).toContain("1回");
+  });
+
+  it("番号順に並べ替えられる", () => {
+    book.logs = [log("builtin:udon")];
+    render(<Zukan />);
+    fireEvent.click(screen.getByRole("button", { name: "番号順" }));
+    expect(cardNames()[0]).toBe("肉じゃが");
+  });
+
+  it("🔍で料理名を探せ、見つからなければその名前でふやせる", () => {
+    render(<Zukan />);
+    fireEvent.click(screen.getByRole("button", { name: "料理名でさがす" }));
+    fireEvent.change(screen.getByLabelText("料理名"), { target: { value: "はんばーぐ" } });
+    expect(cardNames()).toEqual(["ハンバーグ"]);
+    fireEvent.change(screen.getByLabelText("料理名"), { target: { value: "筑前煮" } });
+    expect(screen.getByRole("link", { name: "「筑前煮」をふやす" }).getAttribute("href")).toBe(`/edit?name=${encodeURIComponent("筑前煮")}`);
+  });
+
+  it("隠した料理は出さず、「隠した料理(n)を見る」で出せる", () => {
+    book.recipes = book.recipes.map((r) => (r.name === "うどん" ? { ...r, hidden: true } : r));
+    render(<Zukan />);
+    expect(cardNames()).not.toContain("うどん");
+    fireEvent.click(screen.getByRole("button", { name: "隠した料理(1)を見る" }));
+    expect(cardNames()).toContain("うどん");
+  });
+
+  it("読み込みに失敗したら知らせる", () => {
+    book.error = "レシピの読み込みに失敗しました";
+    render(<Zukan />);
+    expect(screen.getByRole("alert").textContent).toBe("レシピの読み込みに失敗しました");
+  });
+});

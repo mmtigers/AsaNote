@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_PHRASE, PHOTO_BATCH, runDeleteAccount, type DeleteAccountStore } from "./deleteAccountHandler";
 
-function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0) {
+function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount = 0) {
   const calls: string[] = [];
   const removed: string[][] = [];
   const store: DeleteAccountStore = {
@@ -28,6 +28,11 @@ function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0) {
     childAvatarPaths: vi.fn(async (userId: string) => Array.from({ length: avatarCount }, (_, i) => `${userId}/c${i}-a.jpg`)),
     removeChildAvatars: vi.fn(async (paths: string[]) => {
       calls.push("removeChildAvatars");
+      removed.push(paths);
+    }),
+    gohanPhotoPaths: vi.fn(async (userId: string) => Array.from({ length: gohanCount }, (_, i) => `${userId}/r${i}/s.jpg`)),
+    removeGohanPhotos: vi.fn(async (paths: string[]) => {
+      calls.push("removeGohanPhotos");
       removed.push(paths);
     }),
     deleteUser: vi.fn(async (userId: string) => {
@@ -117,6 +122,20 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("顔写真を消せなければ、アカウントは消さない", async () => {
     const { store, calls } = makeStore(0, 0, 1);
     vi.mocked(store.removeChildAvatars).mockRejectedValueOnce(new Error("storage down"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("deleteUser:u1");
+  });
+
+  it("ごはんノートの写真・スクショは、グループの所属を消してレシピを家族へ移した後に、残っている分だけ消す", async () => {
+    const { store, calls, removed } = makeStore(0, 0, 0, 2);
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
+    expect(calls).toEqual(["photoPaths:u1", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "removeGohanPhotos", "deleteUser:u1"]);
+    expect(removed[0]).toEqual(["u1/r0/s.jpg", "u1/r1/s.jpg"]);
+  });
+
+  it("ごはんノートの写真を消せなければ、アカウントは消さない", async () => {
+    const { store, calls } = makeStore(0, 0, 0, 1);
+    vi.mocked(store.removeGohanPhotos).mockRejectedValueOnce(new Error("storage down"));
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
     expect(calls).not.toContain("deleteUser:u1");
   });

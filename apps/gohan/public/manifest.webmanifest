@@ -1,0 +1,15 @@
+{
+  "name": "ごはんノート 〜わが家の味を育てる〜",
+  "short_name": "ごはんノート",
+  "description": "作るたびの「ちょい変え」を残して、わが家の味を育てる、ごはんのノート。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8ea",
+  "theme_color": "#fff8ea",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

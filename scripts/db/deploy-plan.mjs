@@ -1,14 +1,14 @@
 // 本番DBへ適用する schema の「計画」を立てる(#360)。db-deploy-production.yml が呼ぶ。
 // 本番DB(SUPABASE_DB_URL)は、共通表の正(ルートの supabase/schema.sql)と、各アプリの schema.sql が同じ DB を共有する。
-// アプリの schema は共通表を前提にするので、**正 → よるノート → さくひん → ゆめ** の順に適用する。
+// アプリの schema は共通表を前提にするので、**正 → よるノート → さくひん → ゆめ → ごはん** の順に適用する。
 // この順序と「どれを流すか」の判断を、ワークフローの YAML から出して、テストできるようにした。
 //
 // CLI(ワークフローの環境変数で受け取る):
 //   EVENT_NAME   push / workflow_dispatch
-//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume)
+//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume / gohan)
 //   BASE_SHA     push のとき、前回うまく適用できた時点のコミット(無ければ空 → すべて対象)
 //   HEAD_SHA     今のコミット
-//   SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED  リポジトリ変数("true" のときだけ流す)
+//   SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED / GOHAN_DB_DEPLOY_ENABLED  リポジトリ変数("true" のときだけ流す)
 // 出力: GITHUB_OUTPUT に `targets=<空白区切りの id>`、GITHUB_STEP_SUMMARY に計画。
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -20,6 +20,7 @@ export const TARGETS = [
   { id: "yoru", name: "よるノート", file: "apps/yoru/supabase/schema.sql", enableVar: null },
   { id: "sakuhin", name: "かざるノート", file: "apps/sakuhin/supabase/schema.sql", enableVar: "SAKUHIN_DB_DEPLOY_ENABLED" },
   { id: "yume", name: "ゆめノート", file: "apps/yume/supabase/schema.sql", enableVar: "YUME_DB_DEPLOY_ENABLED" },
+  { id: "gohan", name: "ごはんノート", file: "apps/gohan/supabase/schema.sql", enableVar: "GOHAN_DB_DEPLOY_ENABLED" },
 ];
 
 /**
