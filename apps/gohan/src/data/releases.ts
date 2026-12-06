@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.1.1",
+    date: "2026-12-06",
+    title: "「さくひんノート」は「かざるノート」に名前が変わりました",
+    summary: "同じアカウントで使える「さくひんノート」が、「かざるノート 〜我が家の美術館〜」になりました。",
+    details: [
+      "ログインの案内の表記を「かざるノート」にそろえました",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-12-06",
     title: "ごはんノートを始めました",
