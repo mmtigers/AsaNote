@@ -7,7 +7,7 @@ import { APPS, findUnsafeStatements, splitStatements } from "../../../../scripts
 // 3アプリ分の実際の schema.sql と、どのアプリでも同じ「違反/許可」の例をここで確かめる。
 const ROOT = resolve(import.meta.dirname, "../../../../");
 
-type Config = (typeof APPS)[keyof typeof APPS];
+type Config = (typeof APPS)[keyof typeof APPS] & { bucket?: string };
 const apps = Object.entries(APPS) as [string, Config][];
 
 describe("splitStatements", () => {
@@ -61,7 +61,9 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
   it.each(apps.filter(([a]) => a !== app))("ほかのアプリ(%s)の表・バケット・ポリシーは違反", (_other, otherConfig) => {
     const o = otherConfig.prefix;
     expect(findUnsafeStatements(`alter table ${o}_x disable row level security;`, config)).toHaveLength(1);
-    expect(findUnsafeStatements(`insert into storage.buckets (id, name) values ('${otherConfig.bucket}', '${otherConfig.bucket}');`, config)).toHaveLength(1);
+    // 写真を持たないアプリ(いえノート)は bucket が無い。ほかのアプリのバケットとして適当な名前を使う。
+    const otherBucket = otherConfig.bucket ?? `${o}-photos`;
+    expect(findUnsafeStatements(`insert into storage.buckets (id, name) values ('${otherBucket}', '${otherBucket}');`, config)).toHaveLength(1);
     expect(findUnsafeStatements(`create policy "${o} photos are readable" on storage.objects for select using (true);`, config)).toHaveLength(1);
   });
 
@@ -70,7 +72,8 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
     ["自分の表のRLS", `alter table ${prefix}_x enable row level security;`],
     ["自分の表のポリシー", `drop policy if exists "${prefix}_x are readable" on public.${prefix}_x;`],
     ["Storage の写真ポリシー", `create policy "${prefix} photos are deletable" on storage.objects for delete using (true);`],
-    ["写真バケット", `insert into storage.buckets (id, name, public) values ('${bucket}', '${bucket}', false) on conflict do nothing;`],
+    // 写真を持たないアプリ(いえノート)は bucket が無く、バケットの作成は許可しない(下の「ie は storage.buckets を作れない」)。
+    ...(bucket ? [["写真バケット", `insert into storage.buckets (id, name, public) values ('${bucket}', '${bucket}', false) on conflict do nothing;`]] : []),
     ["共通表を参照するポリシー本文", `create policy "${prefix}_x ok" on ${prefix}_x for select using (exists (select 1 from group_members));`],
     ["自分の表の更新の権限の取り消し", `revoke update on ${prefix}_x from anon, authenticated;`],
     ["自分の表の列の権限", `grant update (title, memo) on ${prefix}_x to authenticated;`],
@@ -78,6 +81,10 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
     ["自分の関数の実行権限", `grant execute on function ${prefix}_x(uuid) to authenticated;`],
   ])("許可する: %s", (_name, sql) => {
     expect(findUnsafeStatements(sql, config)).toEqual([]);
+  });
+
+  it.runIf(!bucket)("写真を持たないアプリは、バケットを作れない", () => {
+    expect(findUnsafeStatements(`insert into storage.buckets (id, name, public) values ('${prefix}-photos', '${prefix}-photos', false);`, config)).toHaveLength(1);
   });
 
   const trigger = "trigger" in config ? config.trigger : undefined;
