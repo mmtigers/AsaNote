@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
 };
 
-// スクショの文字を拡大して読むことがあるので、ピンチ拡大は止めない(さくひんノート・おやノートと同じ)。
+// スクショの文字を拡大して読むことがあるので、ピンチ拡大は止めない(かざるノート・おやノートと同じ)。
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

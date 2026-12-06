@@ -39,7 +39,7 @@ export default function GlobalError({
           color: "var(--ge-ink)",
         }}
       >
-        <title>エラーが発生しました | さくひんノート</title>
+        <title>エラーが発生しました | かざるノート</title>
         <style>{`
           :root {
             --ge-bg: #f2f7f0;

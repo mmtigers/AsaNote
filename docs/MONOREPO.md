@@ -20,7 +20,7 @@
 | `ci.yml` | あさノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ 型ずれの検査 |
 | `ci-yoru.yml` | よるノート | 共通ジョブ(`_app-ci.yml`、`check-schema: true`)を呼ぶ(`e2e: true`)+ 型ずれの検査 |
 | `ci-oya.yml` | おやノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査 |
-| `ci-sakuhin.yml` | さくひんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
+| `ci-sakuhin.yml` | かざるノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
 | `ci-yume.yml` | ゆめノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/yume` でも `npm run db:types`) |
 | `ci-gohan.yml` | ごはんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。ゆめノートと同じ形(共有の本番DBに `gohan_*` 表を置く。`apps/gohan/docs/SPEC.md` §6) |
 | `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
@@ -58,22 +58,31 @@
 | あさノート | `asa-note` | `asa-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/asa`) |
 | よるノート | `yoru-note` | `yorunote-mm.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/yoru`) |
 | おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
-| さくひんノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
+| かざるノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
 | かでんノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
 | いえノート | `ie-note` | `ie-note.vercel.app`(`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
 | ごはんノート | `gohan-note` | `gohan-note-seven.vercel.app`(`gohan-note.vercel.app` は別の人が使用中のため、Vercel が `-seven` を付けた。`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
-- 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。さくひんノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
+- 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。かざるノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
 
 - **つなぐリポジトリは、必ず `mmtigers/AsaNote`**(このリポジトリ)にする。2026-10-07 に、アーカイブした旧 `mmtigers/YoruNote` につないだプロジェクトで公開してしまい、#171 以降の版が届かず、`v0.2.0` のまま止まった(実機の更新履歴で発覚)。作ったら、Settings → Git で、つなぎ先のリポジトリを確かめること。
-- 環境変数は `NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_ANON_KEY`・`NEXT_PUBLIC_VAPID_PUBLIC_KEY`(Production と Preview)。さくひんノートは通知を使わないので、最初の2つだけ。
+- 環境変数は `NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_ANON_KEY`・`NEXT_PUBLIC_VAPID_PUBLIC_KEY`(Production と Preview)。かざるノートは通知を使わないので、最初の2つだけ。
   あさノートの `NEXT_PUBLIC_SUPABASE_ANON_KEY` は Sensitive で、Vercel の画面から値を読めない。新しいプロジェクトに入れるときは、Supabase の Project Settings → API Keys(Legacy)の `anon` `public` を使う(`service_role` は使わない)。
 - ログインのメールのリンク用に、Supabase の Authentication → URL Configuration で、**Site URL をあさノートの本番 URL(`https://asa-note.vercel.app`)にし、Redirect URLs によるノートの本番 URL(`https://yorunote-mm.vercel.app/**`)を登録する**(あさノートとよるノートは同じ Supabase プロジェクトで、ログインのメールのリンクの戻り先は、Redirect URLs に無いと Site URL=あさノートへ飛ぶ)。
-- さくひんノートも同じ Supabase プロジェクトでログインする。Redirect URLs にさくひんノートの本番 URL(`https://sakuhin-note.vercel.app/**`)も登録する(`apps/sakuhin/README.md`)。
+- かざるノートも同じ Supabase プロジェクトでログインする。Redirect URLs にかざるノートの本番 URL(`https://sakuhin-note.vercel.app/**`)も登録する(`apps/sakuhin/README.md`)。
 - ごはんノートも同じ Supabase プロジェクトでログインする。Redirect URLs にごはんノートの本番 URL(`https://gohan-note-seven.vercel.app/**`)も登録済み(`apps/gohan/README.md`)。
 - いえノートも同じ Supabase プロジェクトでログインする。Redirect URLs にいえノートの本番 URL(`https://ie-note.vercel.app/**`)も登録済み(`apps/ie/README.md`)。
 - **本番 URL(ドメイン)を変えると、端末に入れた PWA は別のサイト扱いになる**(端末内のデータ・ログイン・通知の登録を引き継げない)。プロジェクト名の変更でドメインが変わりうるので、公開後は変えないこと。
+
+### 関係のない変更ではビルドを飛ばす(Ignored Build Step)
+
+1回の push で、アプリごとの Vercel プロジェクトがそれぞれデプロイを始める。無料枠は1日100デプロイなので、各アプリの `vercel.json` の `ignoreCommand` で、`scripts/vercel-ignore-build.sh` を呼び、そのアプリに関係のない変更ではビルドを飛ばす(2026-12-05。この日は上限に達し、プレビューが止まった)。
+
+- 前回ビルドに成功したコミット(`VERCEL_GIT_PREVIOUS_SHA`)と今のコミットを比べ、`apps/<app>`・`packages`・`scripts`・ルートの `package.json` / `package-lock.json`・`.nvmrc` に変更が無ければ飛ばす。1回の push に複数コミットがあっても、間の変更を取りこぼさない。
+- 前回のコミットが無い・取得できないとき(ブランチの最初のデプロイなど)は、必ずビルドする。迷ったらビルドする。
+- 「ルート外のファイルを含める」が有効であることが前提(スクリプトを `../../scripts/` で読む)。新しいアプリを足したら、その `apps/<app>/vercel.json` も同じ形で足す。
+- Vercel の画面の Settings → Git → Ignored Build Step に別のコマンドが入っていると、画面の値が `vercel.json` より優先されることがある。効かないときは画面の値を空にする。
 
 ### 切り替えの順序
 

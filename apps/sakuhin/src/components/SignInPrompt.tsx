@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// 未ログインのときの案内。さくひんノートは作品をサーバーへ保存するので、使うにはログインが要る。
+// 未ログインのときの案内。かざるノートは作品をサーバーへ保存するので、使うにはログインが要る。
 export function SignInPrompt({ message }: { message: string }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-4">

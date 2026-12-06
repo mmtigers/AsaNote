@@ -336,7 +336,7 @@ describe("付帯情報の取得(#213)", () => {
 });
 
 describe("アプリ ID(#356)", () => {
-  it("さくひんノート・ゆめノートの ID でも、app をそのまま入れて insert する", async () => {
+  it("かざるノート・ゆめノートの ID でも、app をそのまま入れて insert する", async () => {
     for (const app of ["sakuhin", "yume"] as const) {
       insertMock.mockClear();
       resetClientErrorReports();

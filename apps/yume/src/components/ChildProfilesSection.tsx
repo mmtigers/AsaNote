@@ -13,7 +13,7 @@ import { MAX_NAME_LENGTH, saveChildProfile, type ChildProfile, type ChildProfile
 import { todayString } from "@/lib/today";
 
 // 「お子さま」の区画(SPEC §5・§6)。名前・ニックネーム・顔写真・誕生日を、家族の誰でも直せる。
-// 削除は登録した人だけ(RLS)。お子さまは、ほかのノートと共通(同じ children 表)。さくひんノートの同名の部品から、館の名前を除いたもの。
+// 削除は登録した人だけ(RLS)。お子さまは、ほかのノートと共通(同じ children 表)。かざるノートの同名の部品から、館の名前を除いたもの。
 export function ChildProfilesSection({
   profiles,
   currentUserId,

@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 export const TARGETS = [
   { id: "root", name: "共通表の正(あさノート)", file: "supabase/schema.sql", enableVar: null },
   { id: "yoru", name: "よるノート", file: "apps/yoru/supabase/schema.sql", enableVar: null },
-  { id: "sakuhin", name: "さくひんノート", file: "apps/sakuhin/supabase/schema.sql", enableVar: "SAKUHIN_DB_DEPLOY_ENABLED" },
+  { id: "sakuhin", name: "かざるノート", file: "apps/sakuhin/supabase/schema.sql", enableVar: "SAKUHIN_DB_DEPLOY_ENABLED" },
   { id: "yume", name: "ゆめノート", file: "apps/yume/supabase/schema.sql", enableVar: "YUME_DB_DEPLOY_ENABLED" },
   { id: "gohan", name: "ごはんノート", file: "apps/gohan/supabase/schema.sql", enableVar: "GOHAN_DB_DEPLOY_ENABLED" },
   { id: "ie", name: "いえノート", file: "apps/ie/supabase/schema.sql", enableVar: "IE_DB_DEPLOY_ENABLED" },

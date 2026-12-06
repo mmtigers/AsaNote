@@ -6,7 +6,7 @@ export function SignInPrompt({ message }: { message: string }) {
     <section className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-4">
       <p className="text-sm leading-relaxed">{message}</p>
       <p className="text-xs leading-relaxed text-[var(--sub)]">
-        あさノート・よるノート・さくひんノート・ゆめノートと同じアカウントで使えます。家族のグループとお子さまも、そのまま使えます。
+        あさノート・よるノート・かざるノート・ゆめノートと同じアカウントで使えます。家族のグループとお子さまも、そのまま使えます。
       </p>
       <Link
         href="/login"

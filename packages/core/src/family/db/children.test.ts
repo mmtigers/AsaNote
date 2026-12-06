@@ -181,7 +181,7 @@ describe("deleteChild", () => {
     await expect(deleteChild("c1")).rejects.toThrow("rls denied");
   });
 
-  it("さくひんノートに作品があって DB が止めたときは、日本語の案内にして投げる", async () => {
+  it("かざるノートに作品があって DB が止めたときは、日本語の案内にして投げる", async () => {
     fromMock.mockReturnValue(makeQueryBuilder({ data: null, error: { message: "sakuhin_child_has_works", code: "P0001" } }));
     await expect(deleteChild("c1")).rejects.toThrow(CHILD_HAS_SAKUHIN_WORKS_MESSAGE);
   });

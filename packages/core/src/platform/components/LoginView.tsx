@@ -18,7 +18,7 @@ export function LoginView({
   note = DEFAULT_NOTE,
 }: {
   cooldown: OtpCooldown;
-  /** 画面の最後の補足。ログインが必須のアプリ(さくひんノート)は、アプリに合った文言を渡す。 */
+  /** 画面の最後の補足。ログインが必須のアプリ(かざるノート)は、アプリに合った文言を渡す。 */
   note?: string;
 }) {
   const { getRemainingCooldown, rememberSentAt } = otpCooldown;

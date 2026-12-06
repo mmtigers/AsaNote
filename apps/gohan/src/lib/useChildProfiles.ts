@@ -16,7 +16,7 @@ export function useChildProfiles() {
   const [profiles, setProfiles] = useState<ChildProfile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // 読み込みの結果を反映する(setState は Promise の後で行う。読み込みの開始と反映を分けるのは、さくひんノートと同じ)。
+  // 読み込みの結果を反映する(setState は Promise の後で行う。読み込みの開始と反映を分けるのは、かざるノートと同じ)。
   const apply = useCallback((load: Promise<ChildProfile[]>) => {
     return load.then(
       (result) => {

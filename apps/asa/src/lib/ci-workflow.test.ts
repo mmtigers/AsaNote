@@ -239,7 +239,7 @@ describe("バージョンの散在を防ぐ(#206)", () => {
     expect(users[0]?.[1]).toMatch(/version:\s*\d+\.\d+\.\d+/);
   });
 
-  it("あさノート・よるノート・おやノート・さくひんノートの CI は、型ずれの検査を再利用ワークフローから呼ぶ", () => {
+  it("あさノート・よるノート・おやノート・かざるノートの CI は、型ずれの検査を再利用ワークフローから呼ぶ", () => {
     for (const name of ["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml"]) {
       const yaml = readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8");
       expect(yaml, name).toContain("uses: ./.github/workflows/_db-types-check.yml");
@@ -247,7 +247,7 @@ describe("バージョンの散在を防ぐ(#206)", () => {
     }
   });
 
-  it("Playwright の範囲が、あさノート・よるノート・おやノート・さくひんノートでそろっている", () => {
+  it("Playwright の範囲が、あさノート・よるノート・おやノート・かざるノートでそろっている", () => {
     const range = (app: string) =>
       (JSON.parse(readFileSync(`${ROOT}apps/${app}/package.json`, "utf8")) as { devDependencies: Record<string, string> })
         .devDependencies["@playwright/test"];
@@ -266,7 +266,7 @@ describe("カバレッジの job summary(#207)", () => {
     }
   });
 
-  it("vitest の coverage reporter に json-summary がある(あさノート・よるノート・おやノート・さくひんノート・core)", () => {
+  it("vitest の coverage reporter に json-summary がある(あさノート・よるノート・おやノート・かざるノート・core)", () => {
     const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
     for (const dir of ["apps/asa", "apps/yoru", "apps/oya", "apps/sakuhin", "packages/core"]) {
       expect(readFileSync(`${ROOT}${dir}/vitest.config.mts`, "utf8"), dir).toContain('"json-summary"');
@@ -280,7 +280,7 @@ describe("Actions の分数を守るトリガー(#225)", () => {
   const CI_WORKFLOWS = ["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml", "ci-core.yml"];
   const onBlock = (yaml: string) => yaml.slice(yaml.indexOf("\non:"), yaml.indexOf("\nconcurrency:"));
 
-  it("あさノート・よるノート・おやノート・さくひんノート・core の CI は、main への push では走らせない", () => {
+  it("あさノート・よるノート・おやノート・かざるノート・core の CI は、main への push では走らせない", () => {
     for (const name of CI_WORKFLOWS) {
       expect(onBlock(readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8")), name).not.toMatch(/^ {2}push:/m);
     }
@@ -311,7 +311,7 @@ describe("ドラフトの PR では CI を走らせない(#225)", () => {
   const CI_WORKFLOWS = ["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml", "ci-core.yml"];
   const DRAFT_GUARD = "if: ${{ !github.event.pull_request.draft }}";
 
-  it("あさノート・よるノート・おやノート・さくひんノート・core の CI は、すべてのジョブにドラフト除外の if がある", () => {
+  it("あさノート・よるノート・おやノート・かざるノート・core の CI は、すべてのジョブにドラフト除外の if がある", () => {
     for (const name of CI_WORKFLOWS) {
       const yaml = readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8");
       const jobsBlock = yaml.slice(yaml.indexOf("\njobs:"));

@@ -89,14 +89,14 @@ describe("DeleteAccountSection(#290)", () => {
     cleanup();
     render(
       <DeleteAccountSection
-        appName="さくひんノート"
+        appName="かざるノート"
         otherAppName="あさノート・よるノート"
-        summary="さくひんノートの作品(写真を含む)と、あさノート・よるノートの記録"
+        summary="かざるノートの作品(写真を含む)と、あさノート・よるノートの記録"
         clearLocal={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
-    expect(screen.getByText("さくひんノートの作品(写真を含む)と、あさノート・よるノートの記録")).toBeTruthy();
+    expect(screen.getByText("かざるノートの作品(写真を含む)と、あさノート・よるノートの記録")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "書き出し" })).toBeNull();
   });
 });

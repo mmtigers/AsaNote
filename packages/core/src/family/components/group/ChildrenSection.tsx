@@ -77,7 +77,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                       {child.name}
                       {child.nickname && <span className="ml-1.5 text-xs text-[var(--sub)]">({child.nickname})</span>}
                     </span>
-                    {/* 名前・ニックネーム・顔写真の変更は、同じグループのメンバーなら誰でもできる(RLS。さくひんノートの SPEC §11 D10)。 */}
+                    {/* 名前・ニックネーム・顔写真の変更は、同じグループのメンバーなら誰でもできる(RLS。かざるノートの SPEC §11 D10)。 */}
                     <button
                       type="button"
                       onClick={() => admin.startEdit(child)}

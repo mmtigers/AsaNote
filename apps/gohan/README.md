@@ -7,7 +7,7 @@
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)
-- DB・ログインは、あさノート・よるノート・さくひんノート・ゆめノートと同じ Supabase プロジェクトを使う(`gohan_` 表。共通表は変えない)
+- DB・ログインは、あさノート・よるノート・かざるノート・ゆめノートと同じ Supabase プロジェクトを使う(`gohan_` 表。共通表は変えない)
 - DB の定義: [supabase/schema.sql](supabase/schema.sql)(本番へは `db-deploy-production.yml` が適用。権限のテストは [supabase/tests/rls.test.sql](supabase/tests/rls.test.sql))
 
 ## コマンド(このディレクトリで)

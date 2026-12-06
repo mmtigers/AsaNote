@@ -48,7 +48,7 @@ export async function getMyUserSettings(userId: string): Promise<UserSettings> {
 
 /**
  * 自分の設定を保存する。更新できる列は display_name・birth_year だけに絞っている(schema.sql)ので、
- * upsert(user_id も更新対象に含める)は使えない。まず更新し、行が無ければ追加する(さくひんノートの館の名前と同じ)。
+ * upsert(user_id も更新対象に含める)は使えない。まず更新し、行が無ければ追加する(かざるノートの館の名前と同じ)。
  */
 export async function saveMyUserSettings(userId: string, input: UserSettings, currentYear: number): Promise<void> {
   const problem = validateUserSettings(input, currentYear);

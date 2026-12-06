@@ -1,10 +1,10 @@
-<title>さくひんノート モック</title>
+<title>かざるノート モック</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
 <style>
-/* Layout: あさノート・よるノートと同じ骨格(スマホ幅1列・上のヘッダー・下のタブ・丸いカードとピル)。色だけアプリごと(さくひんノートは緑)。 */
+/* Layout: あさノート・よるノートと同じ骨格(スマホ幅1列・上のヘッダー・下のタブ・丸いカードとピル)。色だけアプリごと(かざるノートは緑)。 */
 :root {
   --bg: #f2f7f0;
   --surface: #ffffff;
@@ -302,7 +302,7 @@ main { display: flex; flex-direction: column; gap: 12px; padding: 16px max(16px,
 
 <div class="app">
   <header class="hdr">
-    <div class="hdr-top"><h1>🎨 さくひんノート</h1></div>
+    <div class="hdr-top"><h1>🎨 かざるノート</h1></div>
     <div class="hdr-sub" id="hdrSub"></div>
   </header>
   <main id="app"></main>
@@ -635,7 +635,7 @@ const SAMPLES = [["fish", "landscape"], ["house", "landscape"], ["rainbowCar", "
 let nextId = 100;
 const VERSION = "0.7.0";
 const OFFLINE_NOTICE = "通信できないため、この端末に残っている前回の内容を表示しています。収蔵・編集は、通信できるときに行ってください。";
-const CHILD_HAS_WORKS = "さくひんノートにこのお子さまの作品があるため、削除できません。削除するときは、先にさくひんノートで作品を削除してください";
+const CHILD_HAS_WORKS = "かざるノートにこのお子さまの作品があるため、削除できません。削除するときは、先にかざるノートで作品を削除してください";
 
 function addWork(o) {
   const canvas = o.canvas; const url = canvas.toDataURL("image/jpeg", .86);
@@ -929,7 +929,7 @@ function viewGroup() {
       ${state.showDelete ? `
         <p style="margin:0;color:#dc2626;font-weight:600;font-size:14px">退会すると、次のものがすべて削除され、元に戻せません。</p>
         <ul style="display:block;list-style:disc;padding-left:20px;font-size:12px">
-          <li style="display:list-item;background:none;padding:0">さくひんノートの作品(写真を含む)と、<b>あさノート・よるノートの記録(写真を含む)</b>。同じアカウントなので、すべて消えます</li>
+          <li style="display:list-item;background:none;padding:0">かざるノートの作品(写真を含む)と、<b>あさノート・よるノートの記録(写真を含む)</b>。同じアカウントなので、すべて消えます</li>
           <li style="display:list-item;background:none;padding:0">あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</li>
           <li style="display:list-item;background:none;padding:0">通知の設定と、ログインのためのアカウント</li>
         </ul>

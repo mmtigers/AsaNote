@@ -68,7 +68,7 @@ afterEach(cleanup);
 describe("ホーム(美術館)", () => {
   it("最初の子どもの館を開き、いちばん新しい年度の部屋の作品を並べる", () => {
     render(<Home />);
-    // 「〇〇の美術館」のカードは出さない(タイトルは、ヘッダーの「さくひんノート 〜我が家の美術館〜」)。
+    // 「〇〇の美術館」のカードは出さない(タイトルは、ヘッダーの「かざるノート 〜我が家の美術館〜」)。
     expect(screen.queryByText("はなの美術館")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("〜我が家の美術館〜");
     const rooms = within(screen.getByRole("group", { name: "部屋" }));

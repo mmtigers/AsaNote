@@ -1,4 +1,4 @@
-# さくひんノート 〜おうちの美術館〜
+# かざるノート 〜おうちの美術館〜
 
 子どもが幼稚園・保育園・小学校で作って持ち帰った絵や工作を、写真に撮って「収蔵」し、
 額縁に入れて見返せる、家族向けのスマホアプリ(PWA)。
@@ -33,5 +33,5 @@ npm run check:schema   # schema.sql が sakuhin_* 以外に触れていないか
 ## ログイン
 
 あさノート・よるノートと同じ Supabase のログイン(メールのリンク。`@note/core` の `LoginView`)。
-リンクの戻り先にさくひんノートの URL を使うので、公開するときは Supabase の Authentication → URL Configuration の
-**Redirect URLs に、さくひんノートの本番 URL(`https://sakuhin-note.vercel.app/**`)を足す**(無いと Site URL=あさノートへ戻る。`docs/MONOREPO.md`)。
+リンクの戻り先にかざるノートの URL を使うので、公開するときは Supabase の Authentication → URL Configuration の
+**Redirect URLs に、かざるノートの本番 URL(`https://sakuhin-note.vercel.app/**`)を足す**(無いと Site URL=あさノートへ戻る。`docs/MONOREPO.md`)。

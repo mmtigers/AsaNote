@@ -129,17 +129,17 @@ export async function updateChild(id: string, name: string, profile?: ChildProfi
   return data;
 }
 
-// さくひんノートに作品がある子どもの削除を、DB のトリガーが止めたときのエラー
+// かざるノートに作品がある子どもの削除を、DB のトリガーが止めたときのエラー
 // (apps/sakuhin/supabase/schema.sql の sakuhin_prevent_child_delete_with_works)。
 const SAKUHIN_HAS_WORKS = "sakuhin_child_has_works";
 export const CHILD_HAS_SAKUHIN_WORKS_MESSAGE =
-  "さくひんノートにこのお子さまの作品があるため、削除できません。削除するときは、先にさくひんノートで作品を削除してください";
+  "かざるノートにこのお子さまの作品があるため、削除できません。削除するときは、先にかざるノートで作品を削除してください";
 
 /**
  * 子どもを削除する(#59)。SPEC 4.5 の「子どもを削除しても記録は残る」は、
  * records.child_id が `on delete set null`(supabase/schema.sql)であることで担保される
  * ため、ここでは records に触らない。RLS 上、削除できるのは作成者のみ。
- * さくひんノートに作品がある子どもは削除できない(記念の作品を巻き込んで消さないため)。
+ * かざるノートに作品がある子どもは削除できない(記念の作品を巻き込んで消さないため)。
  */
 export async function deleteChild(id: string): Promise<void> {
   const supabase = sharedDb();
