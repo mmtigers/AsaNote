@@ -164,5 +164,5 @@
 | 6 | ~~画面: 設定(家族・お子さま・自分の情報・アカウント・データ・更新履歴)、写真とスクショ、E2E~~(済) | 主な流れを Playwright で確認 |
 | 7 | ~~共通コード: ほかのノートの一覧、BottomNav の空き枠、退会での写真削除~~(済) | 全アプリの CI が通る |
 | 8 | 本番DBへの適用(`db-deploy-production.yml` の対象に追加済み。リポジトリ変数 `GOHAN_DB_DEPLOY_ENABLED=true` で稼働) | 適用前に安全検査が通る |
-| 9 | オーナーの手作業: Vercel のプロジェクト作成と環境変数、Supabase の Redirect URLs に本番 URL を登録、delete-account の再デプロイ。Preview を実機(iPhone・Android)で開き、スクショの貼り付けと画面を消さない機能を確かめる | 本番 URL でログインできる |
-| 10 | 公開(`docs/MONOREPO.md` の表と `noteApps` に URL を書く) | 本番で使える |
+| 9 | ~~オーナーの手作業: Vercel のプロジェクト作成と環境変数、Supabase の Redirect URLs に本番 URL を登録、delete-account の再デプロイ。Preview を実機(iPhone・Android)で開き、スクショの貼り付けと画面を消さない機能を確かめる | 本番 URL でログインできる~~(Vercel・Redirect URLs・DB 反映・delete-account は済。実機の確認は #399) | 本番 URL でログインできる |
+| 10 | ~~公開(`docs/MONOREPO.md` の表と `noteApps` に URL を書く)~~(済) | 本番で使える |
