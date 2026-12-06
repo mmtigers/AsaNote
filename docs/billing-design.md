@@ -88,7 +88,7 @@ language sql stable security definer set search_path = public as $$ ... $$;
 - あさノートとよるノートは同じユーザー・同じグループを使うので、`my_plan()` の結果は両アプリで同じになる。どちらのアプリからも「プラン」画面で申し込め、払った人のグループの全員が、両方のアプリで有料の機能を使える。
 - 画面は `packages/core` に置く(両アプリで共通)。`packages/core/src/` の変更は**両アプリの更新履歴(`releases.ts`)と version の更新が必要**。
 - 決済(`create-checkout-session`・`create-portal-session`・`stripe-webhook`)は**1か所**(ルート直下の `supabase/functions/`)に置く。よるノートの `apps/yoru/supabase/functions/` には置かない。2か所に置くと、Stripe の通知の宛先が分かれて、`entitlements` の更新が二重になる。
-- 連絡メモ(よるノート)の関数は、同じ `my_plan()` をサーバーで確かめる。**要確認**: 両アプリが同じ本番DBを使っていることは、`db-deploy-yoru.yml` の存在から推測した(ルートの `supabase/` を共有DBの正とする記述もある)が、本番の接続先は確認していない。実装前に確かめる。
+- 連絡メモ(よるノート)の関数は、同じ `my_plan()` をサーバーで確かめる。**要確認**: 両アプリが同じ本番DBを使っていることは、`db-deploy-production.yml` の存在から推測した(ルートの `supabase/` を共有DBの正とする記述もある)が、本番の接続先は確認していない。実装前に確かめる。
 
 ## 5. 既存利用者の扱い(ずっと無料。2026-11-28 に決定)
 

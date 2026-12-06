@@ -1,13 +1,13 @@
 "use client";
 
-import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
-import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { ChildAvatar } from "../../family/components/ChildAvatar";
+import { useChildAvatarUrls } from "../../family/db/childAvatars";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Child } from "@note/core/family/types/group";
-import { WEEKDAYS } from "@note/core/platform/date";
-import { runAction } from "@note/core/family/group/runAction";
-import { fetchLiaisonSettings, saveLiaisonSettings } from "@note/core/childRecord/db/liaisonMemos";
+import type { Child } from "../../family/types/group";
+import { WEEKDAYS } from "../../platform/date";
+import { runAction } from "../../family/group/runAction";
+import { fetchLiaisonSettings, saveLiaisonSettings } from "../db/liaisonMemos";
 import {
   HOUR_OPTIONS,
   MASKED_NAMES_MAX_COUNT,
@@ -17,7 +17,7 @@ import {
   TARGET_CHARS_OPTIONS,
   parseMaskedNames,
   type LiaisonSettings,
-} from "@note/core/childRecord/liaisonMemo";
+} from "../liaisonMemo";
 
 // 「連絡メモ」セクション(docs/liaison-memo.md §3)。療育先などへ毎週送るメモの下書きを、記録から AI で作る設定。
 // 設定は子どもごとに家族で共有する(どちらの親が変えても同じ)。オンにするときに、AI に送る内容を示して同意を取る。

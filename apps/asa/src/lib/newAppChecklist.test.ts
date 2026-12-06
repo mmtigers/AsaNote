@@ -60,6 +60,10 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     expect(yaml, f).toContain('"package-lock.json"');
   });
 
+  it("eslint.config.mjs が、依存の向きの lint(appBoundaries。#365)を入れている", () => {
+    expect(read(`apps/${app}/eslint.config.mjs`), "appBoundaries").toContain("appBoundaries(");
+  });
+
   it("Service Worker の設定(scripts/sw/apps.mjs)にある", () => {
     expect(Object.keys(SW_APPS), "scripts/sw/apps.mjs の SW_APPS").toContain(app);
   });
@@ -89,7 +93,7 @@ describe("docs/NEW_APP.md", () => {
       ".github/workflows/_app-ci.yml",
       ".github/workflows/_db-rls-test.yml",
       ".github/workflows/_db-types-check.yml",
-      ".github/workflows/db-deploy-yume.yml",
+      "scripts/db/apply-schemas.sh",
       "apps/asa/docs/push-notifications-setup.md",
       "tsconfig.base.json",
       "eslint.base.mjs",

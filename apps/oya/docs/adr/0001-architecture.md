@@ -16,7 +16,7 @@
 - 招待コードはグループの誰でも発行でき(`group_invites are insertable by group members`)、役割の区別が無い。
 - 同期(`sync.ts` の pull)は RLS が許す行をすべて端末へ取り込むため、画面で隠しても端末には残る。
 
-また、あさノート・よるノートの本番DBには、2つのワークフロー(`db-deploy.yml` / `db-deploy-yoru.yml`)が `main` への push で
+また、あさノート・よるノートの本番DBには、1本のワークフロー(`db-deploy-production.yml`。正 → よるノート → さくひん → ゆめの順に流す。#360)が `main` への push で
 スキーマを自動適用している。ここへ3つ目のアプリの自動適用を加えると、運用中のあさノートを壊す経路が増える。
 
 ## 決定
@@ -97,7 +97,7 @@ RLS の方針:
 ### 4. 本番DBへの反映(`db-deploy-oya.yml`)
 
 - `main` への push で、`apps/oya/supabase/schema.sql` が変わったときだけ動く(ワークフロー自身のパスはトリガーに含めない。
-  `db-deploy-yoru.yml` と同じ理由)。
+  `db-deploy-production.yml` と同じ理由)。
 - 接続先は新しい Secret **`OYA_SUPABASE_DB_URL`**。既存の `SUPABASE_DB_URL` は**使わない**。
 - リポジトリ変数 `OYA_DB_DEPLOY_ENABLED` が `true` になるまでは、警告と job summary を出して何もしない(Supabase プロジェクトを
   作る前にマージしても失敗にしない。`e2e-supabase.yml` と同じ「実行していないことが見える」方式)。有効にした後に Secret が無ければ失敗させる。

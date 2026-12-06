@@ -15,7 +15,7 @@
 
 一方、共有 DB には次の制約がある。
 
-- `main` へのマージで本番 DB に自動で反映される(`db-deploy*.yml`)。ゆめノートの変更が、運用中のあさノート・よるノート・かざるノートを壊してはならない。
+- `main` へのマージで本番 DB に自動で反映される(`db-deploy-production.yml`)。ゆめノートの変更が、運用中のあさノート・よるノート・かざるノートを壊してはならない。
 - 共通表(`groups` など)の定義の正は、ルートの `supabase/schema.sql`。ここを変えると、全アプリの型の作り直しと版上げが要る。
 - 家族を抜ける・退会するとき、その人が作ったものが、残る家族から見えなくならない仕組みが要る(SPEC §9.2。あさノートの子どもは `transfer_children_on_group_leave` がこれを担っている)。
 
@@ -31,7 +31,7 @@
 - あさ・よる・さくひんと同じ Supabase プロジェクト・同じログイン。専用プロジェクトは作らない。
 - ゆめノートの表は `yume_` で始め、`apps/yume/supabase/schema.sql` に置く。**共通表は、列も権限も変えない**(`children` への列の追加なども、しない)。
   かざるノートは `children` に列を足したが、ゆめノートは既存の列(`name`・`birth_date`)を読むだけで足りる。
-- 本番への適用は `db-deploy-yume.yml`(`db-deploy-sakuhin.yml` と同じ形)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。
+- 本番への適用は `db-deploy-production.yml`(かざるノートと同じ、共通表の後に流す形。#360)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。
   既存の3つのワークフローと**同じ concurrency group**にして、同時に流れないようにする。
 - 適用の前に `scripts/db/check-schema-safety.mjs` を通す。許可リスト方式で、`yume_*` の表・`yume` を含む関数・写真のバケットのポリシー以外の文(未知の文を含む)は、すべて違反にする。
   **唯一の例外**が、`group_members` の上のトリガー(決定 4)。
@@ -120,6 +120,6 @@
 ## 実施の手順(この ADR の合意後)
 
 1. タスク3: `apps/yume` の土台と `ci-yume.yml`(DB には接続しない)。
-2. タスク4: `apps/yume/supabase/schema.sql` と RLS のテスト、`scripts/db/check-schema-safety.mjs`、`db-deploy-yume.yml`(稼働はまだ)。
-3. オーナーの作業(本番へ反映する前): リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` → `db-deploy-yume.yml` を手動実行(初回の適用)。
+2. タスク4: `apps/yume/supabase/schema.sql` と RLS のテスト、`scripts/db/check-schema-safety.mjs`、`db-deploy-production.yml`(稼働はまだ)。
+3. オーナーの作業(本番へ反映する前): リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` → `db-deploy-production.yml` を手動実行(初回の適用)。
 4. タスク12: `delete-account` の拡張の手動デプロイ → Vercel のプロジェクト作成と環境変数 → Supabase の Redirect URLs → `docs/MONOREPO.md` に本番 URL を記録。

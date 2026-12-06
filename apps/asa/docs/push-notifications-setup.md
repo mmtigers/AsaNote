@@ -5,7 +5,7 @@
 アプリを閉じていてもプッシュ通知で知らせる機能。
 
 `supabase/schema.sql`(`push_subscriptions` / `notification_settings` テーブル)は
-`main`へのマージ時に`db-deploy.yml`が自動適用するが、以下は自動化の対象外なので
+`main`へのマージ時に`db-deploy-production.yml`が自動適用するが、以下は自動化の対象外なので
 このドキュメントの手順で手動デプロイすること。
 
 ## 1. VAPID鍵を用意する

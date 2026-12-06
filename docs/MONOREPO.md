@@ -9,7 +9,7 @@
   `package.json` の `exports` で公開するのは、`.ts`(`./*`)、`auth.tsx`、UI 部品(`./components/*` は `.tsx`)。
   `.tsx` を足すときは、`exports` に対応するパターンを足すこと。
 - `supabase/` は**あさノートのものをルート直下のまま**残している(共有DBの共通表の定義の正。
-  `db-deploy.yml` が本番DBへ自動適用するため、パスを変えない)。
+  `db-deploy-production.yml` が本番DBへ自動適用するため、パスを変えない)。
   よるノートの `schema.sql` などは `apps/yoru/supabase/`。統合は別フェーズで検討する。
 - 端末内データ(localStorage / IndexedDB)のキー名は変えていない。
 
@@ -28,13 +28,10 @@
 | `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/platform/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
 | `_db-types-check.yml` | 共通(再利用ワークフロー) | 型ずれの検査(素の Postgres 16 へ `schema.sql` を2回適用し、生成した型とコミット済みの型を比べる)。`ci.yml`・`ci-yoru.yml` が、SQL・型定義のパスを入力として渡して呼ぶ。Supabase CLI の版はここの1か所だけ |
-| `db-deploy.yml` | あさノート → 本番DB | **変更していない**。`supabase/schema.sql` の変更で自動適用 |
+| `db-deploy-production.yml` | 共有の本番DB(あさノート・よるノート・さくひん・ゆめ) | 4つの schema(`supabase/schema.sql`・`apps/{yoru,sakuhin,yume}/supabase/schema.sql`)のうち、**前回うまく適用できた時点から変更があったものだけ**を、**正 → よるノート → さくひん → ゆめ**の順に適用する(#360。旧 `db-deploy*.yml` 4本を1本にした)。手動実行は入力 `targets`(all / 1つ)。さくひん・ゆめはリポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED` / `YUME_DB_DEPLOY_ENABLED` が `true` になるまで流さず、警告を出す。適用前に、アプリの schema が自分の表だけに触れることを全対象で検査(`scripts/db/check-schema-safety.mjs`)し、1つでも違反なら何も流さない。途中で失敗したら後続は流さない。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。計画は `scripts/db/deploy-plan.mjs`、適用は `scripts/db/apply-schemas.sh`(テスト: `apps/asa/src/lib/dbDeploy.test.ts`) |
 | `db-deploy-oya.yml` | おやノート → **おやノート専用の**本番DB | `apps/oya/supabase/schema.sql` の変更で自動適用。Secret は `OYA_SUPABASE_DB_URL`(`SUPABASE_DB_URL` とは別)。リポジトリ変数 `OYA_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。接続先にあさノート・よるノートの表があれば中止する |
-| `db-deploy-sakuhin.yml` | かざるノート → 本番DB(あさノート・よるノートと同じDB) | `apps/sakuhin/supabase/schema.sql` の変更で自動適用。リポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。適用前に `scripts/db/check-schema-safety.mjs`(sakuhin_* 以外に触れないこと)を通す。`db-deploy.yml`・`db-deploy-yoru.yml` と同じ concurrency group |
-| `db-deploy-yume.yml` | ゆめノート → 本番DB(あさノート・よるノートと同じDB) | `apps/yume/supabase/schema.sql` の変更で自動適用。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` まで未稼働(警告のみ)。適用前に `scripts/db/check-schema-safety.mjs`(yume_* 以外に触れないこと。例外は `group_members` の上のトリガー `yume_transfer_items_on_group_leave` 1つ)を通す。`db-deploy.yml`・`db-deploy-yoru.yml`・`db-deploy-sakuhin.yml` と同じ concurrency group |
-| `db-deploy-yoru.yml` | よるノート → 本番DB | `apps/yoru/supabase/schema.sql` の変更で自動適用。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。適用前に `check-schema-safety` を通す |
 
-**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-kaden.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy*.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
+**CI の起動条件(#225。Actions の無料枠・月2,000分を守るため)**: `ci.yml`・`ci-yoru.yml`・`ci-oya.yml`・`ci-sakuhin.yml`・`ci-yume.yml`・`ci-kaden.yml`・`ci-core.yml` は、`main` への push では走らせず、`main` への PR だけで走る。さらに `paths` で、そのアプリ(core は `packages/core`)・共通コード・`supabase/`・`scripts/`・`docs/`・ルートの `*.md` と package・`.nvmrc`・`.github/`・`.claude/`(検証手順 `verify.steps`)に関わる変更だけが対象(他方のアプリだけの変更では走らない)。**ドラフトの PR では走らせない**(全ジョブに `if: !github.event.pull_request.draft`。ready にした時と、その後の push で走る)。マージ後の統合ミスは CI では検出しない。`db-deploy-production.yml` は本番DBへの反映なので、push のまま。Node の版は `.nvmrc`(ルート)の1か所で、全ワークフローの `setup-node` が読む。
 
 `check-release-notes.mjs` はルートの `scripts/` に1つだけ置き、各アプリの CI が `working-directory` をアプリにして実行する(あさノート・よるノートで共通。テストは `apps/asa/src/lib/releaseNotesCheck.test.ts`)。アプリ単位で動く(変更ファイルはアプリ相対、lock の version はルートの
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
@@ -156,6 +153,9 @@
 - 新しいアプリを足すときは、`apps.mjs` に足して `node scripts/sync-sw.mjs` を実行し、そのアプリに `swSync.test.ts` を置く。
 
 ## 共通コード(`packages/core`)の方針
+
+- **core は 3 つの層に分け、依存は `childRecord` → `family` → `platform` の一方向だけ**(#365)。`platform`: 認証・日付・エラー報告・共通 UI など、どのアプリでも使うもの。`family`: 子ども・グループ(家族)。`childRecord`: 子どもの記録(同期・連絡メモなど。あさノート・よるノートだけが使う)。さらに `family/db`・`family/group` は `components`(UI)に依存しない。取り込みは `@note/core/<層>/...`。
+  この向きは `eslint.base.mjs` の `appBoundaries`・`coreBoundaries`(`no-restricted-imports`)が強制し、`apps/asa/src/lib/eslintBoundaries.test.ts` が検出できることを保証する。アプリが他のアプリや core の内部パスに触れること、core が `@/`・`apps/` に依存することも同じ lint で禁止。
 
 - **2つのアプリで同一にしたいものだけ**を移す。先回りの抽象化はしない。アプリ固有のもの(記録フロー・同期・選択肢など)は各アプリに残す。
 - アプリ名・文言・localStorage のキー接頭辞などの違いは、引数や設定で渡して吸収する(共通コードの中でアプリを判別しない)。
