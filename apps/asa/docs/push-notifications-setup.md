@@ -217,7 +217,7 @@ ONにしている人へ通知する。VAPID鍵・シークレット(手順1〜4)
 「共有」→「退会」から呼ぶ `delete-account` は、ほかの関数と同じく**手動でデプロイする**(リポジトリのルートで実行。あさノート・よるノート・かざるノートの画面から使う)。追加の secrets は要らない(`SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` は Supabase が自動で入れる)。
 
 ```bash
-npx supabase functions deploy delete-account --remote=<PROJECT_REF>
+npx supabase functions deploy delete-account --project-ref <PROJECT_REF>
 ```
 
 `<PROJECT_REF>` は、`<>` ごと本番のプロジェクトの ID(`NEXT_PUBLIC_SUPABASE_URL` の `https://<ここ>.supabase.co`。Supabase での名前は `Asa-note`)に置き換える。
