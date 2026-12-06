@@ -1,7 +1,7 @@
 -- 未入力日のリマインドPush通知(#3-2): pg_cronのセットアップ。
 --
 -- schema.sqlと違い、これは main へのマージでは自動適用されない
--- (db-deploy.ymlはschema.sqlのみを対象にしている)。SupabaseのSQL Editorで
+-- (db-deploy-production.ymlはschema.sqlのみを対象にしている)。SupabaseのSQL Editorで
 -- 手動で1回実行すること。手順の全体像は docs/push-notifications-setup.md を参照。
 --
 -- 実行前に、下記3箇所をプロジェクト固有の値へ置き換えること:

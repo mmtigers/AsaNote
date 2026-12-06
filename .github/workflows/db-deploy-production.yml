@@ -1,0 +1,101 @@
+name: Deploy DB schema (production)
+
+# 同じ本番DB(Secret SUPABASE_DB_URL)へ適用するワークフローは、以前は4本(db-deploy / -yoru / -sakuhin / -yume)あり、
+# 同じ concurrency group で直列にはなるが**順序は保証されなかった**(#360)。
+#  - 共通表の正(ルートの supabase/schema.sql)と、アプリの schema を同じマージで変えると、アプリ側が先に走りうる(アプリは共通表が前提)。
+#  - 同じ group で待機できるのは1件だけなので、3本が同時に起動すると、待機中のものが取り消されうる(取り消された分は、再実行まで反映されない)。
+# 1本にまとめ、**正 → よるノート → さくひん → ゆめ** の順に、流す必要のあるものだけを適用する。
+#
+# 何を流すか(scripts/db/deploy-plan.mjs。テストは apps/asa/src/lib/dbDeploy.test.ts):
+#  - push: **前回うまく適用できた時点(この workflow の、成功した push の実行のコミット)** からの変更で決める。
+#    直前のコミットとの差ではなく成功時点からの差にするのは、待機中の実行が取り消されたり、途中で失敗したりしても、
+#    その分の変更が次の実行で必ず拾われるようにするため。成功した実行が無い(初回)ときや差が取れないときは、すべてを対象にする
+#    (schema は何度流しても同じ結果になる書き方なので安全)。
+#  - 手動実行: 入力 targets で、all または1つを選ぶ。
+#  - さくひん・ゆめは、リポジトリ変数 SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED が true になるまで流さない
+#    (公開の準備ができるまで、本番DBに表を作らない)。流さなかったことは ::warning:: と job summary に出る。
+#
+# 流し方(scripts/db/apply-schemas.sh):
+#  - 適用の前に、アプリの schema が自分の表だけに触れることを、対象のすべてについて検査する(1つでも違反なら何も適用しない)。
+#  - 各ファイルは --single-transaction・ON_ERROR_STOP。途中のファイルが失敗したら、後続(共通表に依存するアプリ)は流さない。
+#
+# **自分自身のパスは paths に含めない**: このワークフローを追加・更新するだけで、本番DBへの適用が走らないようにするため
+# (適用したい時は schema.sql を変更するか、手動実行する)。おやノート(別DB)は db-deploy-oya.yml のまま。
+#
+# 列の削除・リネームはこの仕組みでは届かない。その時は SQL Editor から手動で行うこと。
+# service role キーを埋め込む cron-*.sql・*-notify-trigger.sql は対象外(手動で1回実行する。apps/asa/docs/push-notifications-setup.md)。
+# CI の db-types-check とは役割が別(あちらは一時Postgresに適用して型のドリフトを検査するだけで、本番には触れない)。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/schema.sql"
+      - "apps/yoru/supabase/schema.sql"
+      - "apps/sakuhin/supabase/schema.sql"
+      - "apps/yume/supabase/schema.sql"
+  # 反映漏れに気づいたときや、さくひん・ゆめを有効にした直後の初回の適用に、手動で流せるようにしておく。
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "適用する対象(all は 正 → よるノート → さくひん → ゆめ の順)"
+        type: choice
+        default: all
+        options: [all, root, yoru, sakuhin, yume]
+
+# actions: read は、前回成功した実行のコミットを調べるため。
+permissions:
+  contents: read
+  actions: read
+
+# 本番DBへの適用が同時に走らないようにする。途中で打ち切らない。
+# (待機は1件だけなので、取り消された分は、次の実行が「前回の成功時点からの差」で拾う。)
+concurrency:
+  group: db-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  apply-schema:
+    name: Apply schema.sql to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 前回の成功時点との差を取るため、履歴が要る。
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # 前回うまく適用できた時点(この workflow の、成功した push の実行)。無ければ空(→ すべて対象)。
+      - name: Find the last successful deploy
+        id: base
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/${{ github.repository }}/actions/workflows/db-deploy-production.yml/runs?event=push&status=success&branch=main&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          echo "前回の成功: ${sha:-なし}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Plan
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TARGETS: ${{ inputs.targets }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          HEAD_SHA: ${{ github.sha }}
+          SAKUHIN_DB_DEPLOY_ENABLED: ${{ vars.SAKUHIN_DB_DEPLOY_ENABLED }}
+          YUME_DB_DEPLOY_ENABLED: ${{ vars.YUME_DB_DEPLOY_ENABLED }}
+        run: node scripts/db/deploy-plan.mjs
+
+      # SUPABASE_DB_URL は Supabase の「Connect」→ Session pooler の接続文字列。
+      # direct connection ではない点が重要: GitHub Actions のランナーはIPv4のみで、Supabase の direct connection は IPv6 のため接続できない。
+      - name: Apply (root → yoru → sakuhin → yume)
+        if: steps.plan.outputs.targets != ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TARGETS: ${{ steps.plan.outputs.targets }}
+        run: bash scripts/db/apply-schemas.sh $TARGETS

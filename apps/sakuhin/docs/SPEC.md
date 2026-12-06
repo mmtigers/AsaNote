@@ -314,7 +314,7 @@ v0.12 の壁・額縁は、このモックより新しい(§6.1・§6.2 が正)�
 | `children` | `birth_date date`(null 可)の列を足す | 子どもの誕生日(§11 D8)。null 可なので、あさノート・よるノートの既存の行・画面には影響しない |
 | `children` | `nickname text`(null 可・1〜30文字)、`avatar_path text`(null 可)の列を足す | ニックネームと顔写真の置き場所(v0.12.0)。顔写真の実体は Storage の非公開バケット `child-avatars`(`<アップロードした人の id>/<子どもの id>-<ランダム>.jpg`)。見られるのは「その子どもを見られる人」(`children` の RLS を通す)と、自分のフォルダの写真。あさノート・よるノートの子どもの登録・編集画面も、この入力欄を持つ(共通の `@note/core`) |
 
-- 共通の表の定義の正は、ルートの `supabase/schema.sql`。**`main` へのマージで本番 DB に自動で反映される**(`db-deploy.yml`)。
+- 共通の表の定義の正は、ルートの `supabase/schema.sql`。**`main` へのマージで本番 DB に自動で反映される**(`db-deploy-production.yml`)。
 - 変えたら `npm run db:types` で、あさノート・よるノートの型(`database.types.ts`)を作り直す(`_db-types-check.yml` が型のずれを検出する)。
 - 誕生日は共通の情報なので、あさノート・よるノートでも後から使える(例: 年齢の表示)。ただし MVP では、両アプリの画面は変えない。
 - 既存の列の型・制約は変えない。
@@ -344,7 +344,7 @@ v0.12 の壁・額縁は、このモックより新しい(§6.1・§6.2 が正)�
   画面から更新できる列は、作者(子ども)・制作日・タイトル・種類・メモ・額縁・お気に入り・削除日時(`deleted_at`。ゴミ箱)だけ(列の権限)。作者を直すときも、見られる子どもに限る。
 - 退会した人が収蔵した作品は、`created_by` が空になって家族に残る。
 - 権限のテストは `apps/sakuhin/supabase/tests/rls.test.sql`(`npm run test:db`。CI の `ci-sakuhin.yml`)。
-- 本番への適用は `db-deploy-sakuhin.yml`。リポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED=true` を足すまでは何もしない(公開の準備ができてから有効にする)。
+- 本番への適用は `db-deploy-production.yml`。リポジトリ変数 `SAKUHIN_DB_DEPLOY_ENABLED=true` を足すまでは何もしない(公開の準備ができてから有効にする)。
 - 型(`src/lib/db/database.types.ts`)は、スタブ → ルートの `supabase/schema.sql` → この schema.sql を流して作る。**ルートの schema.sql を変えたら、さくひんノートでも `npm run db:types`**(CI の型のずれの検査が検出する)。
 
 ## 10. MVP の対象外

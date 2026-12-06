@@ -36,9 +36,9 @@ DB を使わないアプリ(`kaden` のように端末の localStorage だけ)�
 - [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
       CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
 - [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。
-- [ ] **本番への適用**: `.github/workflows/db-deploy-<name>.yml`(`db-deploy-yume.yml` を複製)。**`main` へのマージで本番 DB に自動適用される**ので、
+- [ ] **本番への適用**: 共有の本番DBへ流すアプリは、`.github/workflows/db-deploy-production.yml` の対象に足す(`scripts/db/deploy-plan.mjs` の `TARGETS`・`scripts/db/apply-schemas.sh` の `ORDER`・workflow の `paths`・手動実行の `options`。順序は共通表の正の後ろ。`dbDeploy.test.ts` が3か所の一致を見る)。**`main` へのマージで本番 DB に自動適用される**ので、
       最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。
-      同じ DB に流すワークフローは同じ `concurrency` group にする。
+      同じ DB に流すものは1本のワークフローにまとめ、順序を保つ(#360)。
 
 ## 5. Vercel・Supabase の設定(オーナーの手作業)
 

@@ -43,7 +43,7 @@ describe(".github/workflows のアクション参照", () => {
   it("ワークフローを検出できている(あさノート・よるノート・共通・core・DB反映)", () => {
     const names = workflows().map(([name]) => name);
     expect(names).toEqual(
-      expect.arrayContaining(["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml", "ci-core.yml", "_app-ci.yml", "db-deploy.yml", "db-deploy-yoru.yml", "db-deploy-sakuhin.yml"]),
+      expect.arrayContaining(["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml", "ci-core.yml", "_app-ci.yml", "db-deploy-production.yml"]),
     );
   });
 
@@ -174,16 +174,9 @@ describe("本番DBへの反映ワークフローの concurrency(#203)", () => {
   const group = (name: string) =>
     readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8").match(/concurrency:\s*\n\s*group:\s*(\S+)/)?.[1];
 
-  it("db-deploy.yml・db-deploy-yoru.yml・db-deploy-sakuhin.yml は同じ concurrency group で直列化されている", () => {
-    expect(group("db-deploy.yml")).toBeTruthy();
-    expect(group("db-deploy-yoru.yml")).toBe(group("db-deploy.yml"));
-    expect(group("db-deploy-sakuhin.yml")).toBe(group("db-deploy.yml"));
-  });
-
-  it("どちらも途中で打ち切らない(cancel-in-progress: false)", () => {
-    for (const name of ["db-deploy.yml", "db-deploy-yoru.yml", "db-deploy-sakuhin.yml"]) {
-      expect(readFileSync(`${WORKFLOWS_DIR}${name}`, "utf8")).toMatch(/cancel-in-progress:\s*false/);
-    }
+  it("db-deploy-production.yml(正・よるノート・さくひん・ゆめを順序付きで流す1本。#360)が、直列の group で動く", () => {
+    expect(group("db-deploy-production.yml")).toBe("db-deploy-production");
+    expect(readFileSync(`${WORKFLOWS_DIR}db-deploy-production.yml`, "utf8")).toMatch(/cancel-in-progress:\s*false/);
   });
 });
 
@@ -419,7 +412,7 @@ describe("DB の検査・テストの共通化(#366)", () => {
     for (const app of ["yoru", "sakuhin", "yume"]) {
       expect(existsSync(`${ROOT}apps/${app}/scripts/check-schema-safety.mjs`), app).toBe(false);
       expect(read(`apps/${app}/package.json`), app).toContain(`node ../../scripts/db/check-schema-safety.mjs ${app}`);
-      expect(read(`.github/workflows/db-deploy-${app}.yml`), app).toContain(`node scripts/db/check-schema-safety.mjs ${app} apps/${app}/supabase/schema.sql`);
+      expect(read("scripts/db/apply-schemas.sh"), app).toContain(`"${app}|apps/${app}/supabase/schema.sql|${app}"`);
     }
     // 共通ジョブで、固有の schema.sql を持つ全アプリを検査する。
     for (const f of ["ci-yoru.yml", "ci-sakuhin.yml", "ci-yume.yml"]) {

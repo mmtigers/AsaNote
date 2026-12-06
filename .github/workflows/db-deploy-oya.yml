@@ -1,10 +1,10 @@
 name: Deploy DB schema (oyanote)
 
 # おやノート専用の Supabase プロジェクトへ、apps/oya/supabase/schema.sql を適用する(ADR 0001 §4)。
-# あさノート・よるノートの db-deploy.yml / db-deploy-yoru.yml とは、接続先(Secret)も DB も別。
+# あさノート・よるノートなど共有DBの db-deploy-production.yml とは、接続先(Secret)も DB も別。
 #
 # **自分自身のパスは paths に含めない**: このワークフローを追加・更新するだけで、本番DBへの適用が
-# 走らないようにするため(適用したい時は schema.sql を変更するか、手動実行する。db-deploy-yoru.yml と同じ)。
+# 走らないようにするため(適用したい時は schema.sql を変更するか、手動実行する。db-deploy-production.yml と同じ)。
 #
 # 有効にするまでは何もしない: おやノートの Supabase プロジェクトを作るまでは、適用先が無い。
 # リポジトリ変数 OYA_DB_DEPLOY_ENABLED = true を足すまでは、理由を ::warning:: と job summary に出して終える
@@ -78,7 +78,7 @@ jobs:
           fi
 
       # OYA_SUPABASE_DB_URL は Supabase の「Connect」→ Session pooler の接続文字列(GitHub Actions のランナーは
-      # IPv4 のみで、direct connection は IPv6 のため接続できない。db-deploy-yoru.yml と同じ)。
+      # IPv4 のみで、direct connection は IPv6 のため接続できない。db-deploy-production.yml と同じ)。
       # ON_ERROR_STOP: 途中で失敗したら後続を流さない。single-transaction: 失敗時は何も適用しない。
       - name: Apply schema.sql
         if: steps.gate.outputs.enabled == 'true'

@@ -215,7 +215,7 @@
 - 退会: ひとりで使っていた人の項目は、退会で連鎖して消える。家族がいれば、退会の前に項目が残るメンバーへ移る。`delete-account` が、退会者が所有する項目の写真(Storage)を消す。**`delete-account` は自動デプロイされない**ので、手動でデプロイする。
   `auth.users` の削除からの連鎖(`group_members` と `yume_items` の両方が消える)では、どちらが先に消えるかに頼れないため、`delete-account` は**先に `group_members` から抜けてから**アカウントを消す(§13 の 12。権限のテストは「抜けてから退会」で確かめている)。
 - 権限のテストは `apps/yume/supabase/tests/rls.test.sql`(`npm run test:db`)。父母・部外者・未ログインなどの組み合わせで、読める行・書ける行を確かめる。
-- 本番への適用は `db-deploy-yume.yml`。`yume_*` と写真のバケット以外に触れないことを、適用の前に検査する(`scripts/db/check-schema-safety.mjs`。唯一の例外は、`group_members` の上のトリガー `yume_transfer_items_on_group_leave`)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` を足すまでは何もしない。
+- 本番への適用は `db-deploy-production.yml`。`yume_*` と写真のバケット以外に触れないことを、適用の前に検査する(`scripts/db/check-schema-safety.mjs`。唯一の例外は、`group_members` の上のトリガー `yume_transfer_items_on_group_leave`)。リポジトリ変数 `YUME_DB_DEPLOY_ENABLED=true` を足すまでは何もしない。
 
 ### 9.3 端末の中(オフライン)
 
@@ -229,7 +229,7 @@
 | もの | 内容 |
 |---|---|
 | `ci-yume.yml` | 共通ジョブ(`_app-ci.yml`)を呼ぶ + ゆめノート固有の E2E・DB の権限のテスト・型ずれの検査。ルートの `supabase/` の変更でも走る |
-| `db-deploy-yume.yml` | `apps/yume/supabase/schema.sql` の変更で本番DBへ自動適用。`db-deploy.yml`・`db-deploy-yoru.yml`・`db-deploy-sakuhin.yml` と同じ concurrency group |
+| `db-deploy-production.yml` | 共通表の正・よるノート・さくひん・ゆめの schema を、変更があったものだけ、この順に本番DBへ自動適用(`apps/yume/supabase/schema.sql` の変更もここ。#360) |
 | 型 | `src/lib/db/database.types.ts` は、スタブ → ルートの `supabase/schema.sql` → この schema.sql を流して作る(`npm run db:types`)。ルートの schema.sql を変えたら、ゆめノートでも作り直す |
 | 検証 | `.claude/verify.steps` に `apps/yume` を足す(CI と同じ順)。CI を変えたらここも更新する |
 
@@ -316,7 +316,7 @@
 | 1 | ~~要件・構成を確定する~~(済、v0.2。この文書と [ADR 0001](adr/0001-architecture.md)) | オーナーが合意する |
 | 2 | ~~見た目のモック~~(済: [mock.html](mock.html)、v0.2) | 一覧と追加画面の見た目が決まる |
 | 3 | ~~`apps/yume` の土台と `ci-yume.yml`(DB には接続しない)。`verify.steps` に足す~~(済) | CI が通り、Preview が表示される |
-| 4 | ~~DB: スキーマと RLS・Storage のポリシー・家族を抜けたときのトリガー・権限テスト・`check-schema-safety`・`db-deploy-yume.yml`(稼働はまだ)~~(済) | 同じ家族だけが読み書きでき、部外者・未ログインは何も見えず、家族を抜けたとき項目が残る家族へ移ることをテストで確認 |
+| 4 | ~~DB: スキーマと RLS・Storage のポリシー・家族を抜けたときのトリガー・権限テスト・`check-schema-safety`・`db-deploy-production.yml`(稼働はまだ)~~(済) | 同じ家族だけが読み書きでき、部外者・未ログインは何も見えず、家族を抜けたとき項目が残る家族へ移ることをテストで確認 |
 | 5 | ~~ログイン・家族・設定(お子さま・呼び名・生まれ年)~~(済) | 招待で参加した家族が、同じ一覧を見られる |
 | 6 | ~~一覧・追加・編集・削除(いつごろ・誰の夢か・メモ)と、入力途中の下書き~~(済) | 時期の区切りの見出しで並び、閉じても入力が残る |
 | 7 | 写真・リンク | 非公開バケット・署名付き URL・5枚/5件の上限 |
