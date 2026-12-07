@@ -7,7 +7,7 @@ import { copyText, Loading, SampleBanner, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { addDays, ds } from "@/lib/dates";
 import { addHoliday, parseState, updateCompany, type KadenState } from "@/lib/state";
-import { resetState, saveState, updateState, useKadenState } from "@/lib/store";
+import { leftoverLocalRecords, resetState, saveState, updateState, useKadenState } from "@/lib/store";
 
 // 設定: うちのこと・家族旅行・データ・うらメニュー(docs/SPEC.md §6・§7)。
 export default function SettingsPage() {
@@ -29,6 +29,8 @@ function Settings({ state }: { state: KadenState }) {
   const [to, setTo] = useState(ds(addDays(t, 2)));
   const [data, setData] = useState<{ mode: "export" | "import"; text: string } | null>(null);
   const [askReset, setAskReset] = useState(false);
+  // 引き継がずに端末に残った v0.1 の記録(docs/SPEC.md §9.5)。最初の描画のときに1回だけ読む。
+  const [leftover] = useState(() => leftoverLocalRecords());
 
   const save = () => {
     const w = Number(wage);
@@ -56,7 +58,7 @@ function Settings({ state }: { state: KadenState }) {
       shell.toast("読み込めませんでした。全部コピーされているか確かめてください");
       return;
     }
-    saveState(s);
+    void saveState(s);
     setData(null);
     shell.toast("読み込みました");
   };
@@ -124,10 +126,30 @@ function Settings({ state }: { state: KadenState }) {
       </section>
 
       <section className="card">
+        <h2>👨‍👩‍👧 家族とアカウント</h2>
+        <div className="stack" style={{ marginTop: 0 }}>
+          <Link className="btn block" href="/settings/family">
+            家族（グループ・招待）
+          </Link>
+          <Link className="btn block" href="/settings/account">
+            アカウント（ログアウト・退会）
+          </Link>
+        </div>
+      </section>
+
+      <section className="card">
         <h2>💾 データ</h2>
         <p className="note" style={{ marginBottom: 10 }}>
-          記録はこのスマホのブラウザにだけ保存されます。機種変更のときは「書き出す」でコピーして、新しいスマホで読み込んでください。
+          記録はサーバーに保存されていて、ログインすればどのスマホでも見られます。「書き出す」で、いまの記録を文字にして手元に残せます。「読み込む」は、書き出した記録で、家族みんなの家を置き換えます。
         </p>
+        {leftover && (
+          <p className="note" style={{ marginBottom: 10 }}>
+            この端末に、引き継がなかった前の記録が残っています（家族の家がすでにあったため）。
+            <button className="btn small" type="button" style={{ marginLeft: 6 }} onClick={() => setData({ mode: "export", text: JSON.stringify(leftover) })}>
+              前の記録を書き出す
+            </button>
+          </p>
+        )}
         <div className="two">
           <button className="btn" type="button" onClick={() => setData({ mode: "export", text: JSON.stringify(state) })}>
             書き出す
@@ -168,7 +190,7 @@ function Settings({ state }: { state: KadenState }) {
           </button>
           {askReset && (
             <div className="confirm">
-              家電・きろく・できごとがすべて消えて、見本の家に戻ります。元に戻せません。
+              家電・きろく・できごとがすべて消えます。家族の画面からも消えます。元に戻せません。
               <div className="two">
                 <button className="btn small" type="button" onClick={() => setAskReset(false)}>
                   やめる
@@ -178,7 +200,7 @@ function Settings({ state }: { state: KadenState }) {
                   type="button"
                   style={{ background: "var(--hot)", borderColor: "var(--hot)", color: "#fff" }}
                   onClick={() => {
-                    resetState();
+                    void resetState();
                     setAskReset(false);
                     shell.toast("消しました");
                   }}

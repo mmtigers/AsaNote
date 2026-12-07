@@ -70,7 +70,14 @@ export interface KadenState {
 }
 
 export type IdGen = () => string;
-export const randomId: IdGen = () => Math.random().toString(36).slice(2, 10);
+// サーバー(kaden_ 表)の ID は UUID。端末で決めて送る(再試行しても同じ行になる)。
+export const randomId: IdGen = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
 
 const DEFAULT_WAGE = 1100;
 

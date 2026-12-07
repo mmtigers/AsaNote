@@ -35,7 +35,9 @@ test("ホーム・更新履歴・404 が表示でき、CSP に弾かれるもの
   // 水和・フォント・manifest・サービスワーカーまで一通り動く。
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBeTruthy();
 
-  await page.getByRole("link", { name: /更新しました|更新履歴/ }).click();
+  // ログインしていないので、ホームはログインの案内。更新履歴は開ける。
+  await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
+  await page.goto("/updates");
   await expect(page.getByRole("heading", { name: "更新履歴" })).toBeVisible();
 
   await page.goto("/no-such-page");

@@ -10,7 +10,7 @@
 // 文(未知の文を含む)はすべて違反として報告する。許可すべき文が増えたらここへ明示的に足すこと。
 // 例外(共通表の上に置くトリガー)はアプリごとに1つだけ、下の APPS に名前と表を明示する。
 //
-//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie)
+//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie | kaden)
 //   新しいアプリは APPS に足す(docs/NEW_APP.md)。
 
 import { readFile } from "node:fs/promises";
@@ -51,6 +51,14 @@ export const APPS = {
     // 家族を抜けたときに項目を残るメンバーへ移すトリガー(apps/ie/docs/SPEC.md §2)。
     trigger: { name: "ie_transfer_items_on_group_leave", table: "group_members" },
     docs: "apps/ie/docs/SPEC.md",
+  },
+  kaden: {
+    label: "かでんノート",
+    prefix: "kaden",
+    // 写真は持たないので bucket は無い(storage.buckets への書き込みは、すべて違反になる)。
+    // 家族を抜けたときに家を残るメンバーへ移すトリガー(apps/kaden/docs/SPEC.md §9.3)。
+    trigger: { name: "kaden_transfer_homes_on_group_leave", table: "group_members" },
+    docs: "apps/kaden/docs/SPEC.md",
   },
 };
 

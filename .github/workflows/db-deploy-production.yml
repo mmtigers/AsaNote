@@ -36,14 +36,15 @@ on:
       - "apps/yume/supabase/schema.sql"
       - "apps/gohan/supabase/schema.sql"
       - "apps/ie/supabase/schema.sql"
+      - "apps/kaden/supabase/schema.sql"
   # 反映漏れに気づいたときや、さくひん・ゆめ・ごはんを有効にした直後の初回の適用に、手動で流せるようにしておく。
   workflow_dispatch:
     inputs:
       targets:
-        description: "適用する対象(all は 正 → よるノート → さくひん → ゆめ → ごはん → いえ の順)"
+        description: "適用する対象(all は 正 → よるノート → さくひん → ゆめ → ごはん → いえ → かでん の順)"
         type: choice
         default: all
-        options: [all, root, yoru, sakuhin, yume, gohan, ie]
+        options: [all, root, yoru, sakuhin, yume, gohan, ie, kaden]
 
 # actions: read は、前回成功した実行のコミットを調べるため。
 permissions:
@@ -93,11 +94,12 @@ jobs:
           YUME_DB_DEPLOY_ENABLED: ${{ vars.YUME_DB_DEPLOY_ENABLED }}
           GOHAN_DB_DEPLOY_ENABLED: ${{ vars.GOHAN_DB_DEPLOY_ENABLED }}
           IE_DB_DEPLOY_ENABLED: ${{ vars.IE_DB_DEPLOY_ENABLED }}
+          KADEN_DB_DEPLOY_ENABLED: ${{ vars.KADEN_DB_DEPLOY_ENABLED }}
         run: node scripts/db/deploy-plan.mjs
 
       # SUPABASE_DB_URL は Supabase の「Connect」→ Session pooler の接続文字列。
       # direct connection ではない点が重要: GitHub Actions のランナーはIPv4のみで、Supabase の direct connection は IPv6 のため接続できない。
-      - name: Apply (root → yoru → sakuhin → yume → gohan → ie)
+      - name: Apply (root → yoru → sakuhin → yume → gohan → ie → kaden)
         if: steps.plan.outputs.targets != ''
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

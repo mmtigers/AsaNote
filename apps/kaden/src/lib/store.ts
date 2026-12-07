@@ -1,82 +1,221 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
-import { createLocalStorageStore } from "@note/core/platform/localStorageStore";
+import { useSyncExternalStore } from "react";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { applyOps, createHome, deleteHome, loadHome } from "./db/home";
+import { parseState, randomId, type KadenState } from "./state";
+import { diffState, prepareForServer } from "./sync";
 import { APP_ID } from "./appConfig";
-import { noon } from "./dates";
-import { parseState, sampleState, type KadenState } from "./state";
 
-// 端末に1つの JSON で保存する(docs/SPEC.md §9.3)。
-// **キーとイベント名は公開後に変えない**(保存済みの記録が読めなくなる。appStorageKeys.test.ts で固定)。
+// 家の状態の置き場所(docs/SPEC.md §9.4)。正はサーバー(kaden_ 表)。画面はここから読み、操作はここを通す。
+// 操作は、まず画面の状態を変え、変わった行だけをサーバーへ送る。送れなかったら、エラーを出してサーバーの状態に読み直す。
+
+// v0.1 が記録を置いていた端末のキー(§9.5)。ログイン後に1回だけ取り込み、送れたら消す。
+// **キーは変えない**(appStorageKeys.test.ts で固定)。
 export const STATE_KEY = `${APP_ID}:state`;
 export const STATE_EVENT = `${APP_ID}:state-changed`;
-/** 1ファイルのプロトタイプ(docs/mock.html の旧版)が使っていたキー。同じ端末で開いたときだけ引き継ぐ。 */
+/** 1ファイルのプロトタイプ(docs/mock.html の旧版)が使っていたキー。 */
 const LEGACY_KEYS = ["kaden-note-v1", "kaden-jinji-v1"];
 
-const store = createLocalStorageStore(STATE_KEY, STATE_EVENT, { crossTab: true });
+export type KadenStatus =
+  | { kind: "loading" }
+  | { kind: "signedOut" }
+  | { kind: "empty" } // ログインしているが、見える家がまだ無い(はじめるを出す)
+  | { kind: "ready" }
+  | { kind: "error"; message: string };
 
-let sampleCache: { day: string; state: KadenState } | null = null;
-
-/** 保存が無い・壊れているときの見本。同じ日のあいだは同じもの(ID が描画のたびに変わらないように)。 */
-function sampleFor(today: Date): KadenState {
-  const day = today.toDateString();
-  if (!sampleCache || sampleCache.day !== day) sampleCache = { day, state: sampleState(today) };
-  return sampleCache.state;
+interface Snapshot {
+  status: KadenStatus;
+  state: KadenState | null;
+  /** 書き込みに失敗したときの知らせ(画面の上に出す)。 */
+  notice: string | null;
 }
 
-function readLegacy(): KadenState | null {
-  for (const key of LEGACY_KEYS) {
+let snap: Snapshot = { status: { kind: "loading" }, state: null, notice: null };
+let homeId: string | null = null;
+let userId: string | null = null;
+const listeners = new Set<() => void>();
+let queue: Promise<void> = Promise.resolve();
+let pending = 0;
+
+function set(next: Partial<Snapshot>) {
+  snap = { ...snap, ...next };
+  for (const l of listeners) l();
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+const SERVER_SNAP: Snapshot = { status: { kind: "loading" }, state: null, notice: null };
+
+function useSnapshot(): Snapshot {
+  return useSyncExternalStore(subscribe, () => snap, () => SERVER_SNAP);
+}
+
+/** 今の家の状態。読み込み中・未ログイン・家が無いときは null(画面は Shell が出し分ける)。 */
+export function useKadenState(): KadenState | null {
+  const s = useSnapshot();
+  return s.status.kind === "ready" ? s.state : null;
+}
+
+export function useKadenStatus(): { status: KadenStatus; notice: string | null } {
+  const s = useSnapshot();
+  return { status: s.status, notice: s.notice };
+}
+
+export function dismissNotice() {
+  set({ notice: null });
+}
+
+// ---- 端末の記録(v0.1)の取り込み ----
+
+function readLocal(): KadenState | null {
+  for (const key of [STATE_KEY, ...LEGACY_KEYS]) {
     try {
       const s = parseState(window.localStorage.getItem(key));
-      if (s) return s;
+      if (s && !s.sample) return s;
     } catch {
-      // 読めない環境では何もしない
+      // 読めない環境では、取り込むものは無いとみなす
     }
   }
   return null;
 }
 
-/** 今の状態。SSR とハイドレーション中は null(画面は読み込み中を出す)。 */
-export function useKadenState(): KadenState | null {
-  const raw = store.use();
-  const hydrated = useHydrated();
-  return useMemo(() => {
-    // 保存が無いときの見本は端末の日付で作るので、ハイドレーションが終わるまでは出さない(サーバーの描画と合わせる)。
-    if (!hydrated) return null;
-    return parseState(raw) ?? readLegacy() ?? sampleFor(noon(new Date()));
-  }, [raw, hydrated]);
-}
-
-const noopSubscribe = () => () => {};
-
-/** サーバーの描画とハイドレーション中は false、その後は true。 */
-function useHydrated(): boolean {
-  return useSyncExternalStore(noopSubscribe, () => true, () => false);
-}
-
-export function currentState(): KadenState {
-  return parseState(store.get()) ?? readLegacy() ?? sampleFor(noon(new Date()));
-}
-
-export function saveState(s: KadenState): void {
-  store.set(JSON.stringify(s));
-}
-
-export function updateState(fn: (s: KadenState) => KadenState): KadenState {
-  const next = fn(currentState());
-  saveState(next);
-  return next;
-}
-
-/** 記録をぜんぶ消して、見本の家に戻す。 */
-export function resetState(): void {
-  for (const key of LEGACY_KEYS) {
+/** この端末に残る v0.1 の記録を消す(取り込めたとき・ログアウト・退会)。 */
+export function clearLocalRecords() {
+  for (const key of [STATE_KEY, ...LEGACY_KEYS]) {
     try {
       window.localStorage.removeItem(key);
     } catch {
-      // 消せない環境では、新しいキーだけ消す
+      // 消せない環境では何もしない
     }
   }
-  sampleCache = null;
-  store.set(null);
+}
+
+/** 書き出し用。取り込まずに残っている端末の記録があれば返す(家族の家がすでにあったとき。§9.5)。 */
+export function leftoverLocalRecords(): KadenState | null {
+  return readLocal();
+}
+
+const newId = () => randomId();
+
+// ---- 読み込み ----
+
+let loadSeq = 0;
+
+/** ログインの状態が変わったとき(Shell から)。null は未ログイン。 */
+export async function setUser(id: string | null): Promise<void> {
+  if (id === userId && snap.status.kind !== "loading" && snap.status.kind !== "error") return;
+  userId = id;
+  homeId = null;
+  if (!id) {
+    set({ status: { kind: "signedOut" }, state: null });
+    return;
+  }
+  await reload({ migrate: true });
+}
+
+/** サーバーの状態に読み直す。migrate なら、家が無いときに端末の記録を取り込む。 */
+export async function reload({ migrate = false } = {}): Promise<void> {
+  if (!userId) return;
+  const seq = ++loadSeq;
+  try {
+    let loaded = await loadHome();
+    if (!loaded && migrate) {
+      const local = readLocal();
+      if (local) {
+        const prepared = prepareForServer(local, newId);
+        const id = newId();
+        await createHome(prepared, id);
+        clearLocalRecords();
+        loaded = await loadHome();
+      }
+    }
+    if (seq !== loadSeq) return;
+    homeId = loaded?.homeId ?? null;
+    set(loaded ? { status: { kind: "ready" }, state: loaded.state } : { status: { kind: "empty" }, state: null });
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    console.error(e);
+    reportHandledError("kaden/load", e);
+    set({ status: { kind: "error", message: describeErrorForUser(e, "読み込みに失敗しました") } });
+  }
+}
+
+/** 画面に戻ったとき(家族の変更を拾う)。送りかけの変更があるときは、送り終えてから。 */
+export function refreshIfIdle() {
+  if (pending === 0 && snap.status.kind === "ready") void reload();
+}
+
+// ---- 書き込み ----
+
+function enqueue(task: () => Promise<void>, fallback: string) {
+  pending++;
+  queue = queue
+    .then(task)
+    .catch(async (e) => {
+      console.error(e);
+      reportHandledError("kaden/write", e);
+      set({ notice: describeErrorForUser(e, fallback) });
+      await reload();
+    })
+    .finally(() => {
+      pending--;
+    });
+  return queue;
+}
+
+/** 現在の状態(ready のときだけ)。 */
+export function currentState(): KadenState {
+  if (!snap.state) throw new Error("家の読み込みが終わっていません");
+  return snap.state;
+}
+
+/** 操作: すぐ画面に出し、変わった行をサーバーへ送る。 */
+export function updateState(fn: (s: KadenState) => KadenState): KadenState {
+  const prev = currentState();
+  const next = fn(prev);
+  const id = homeId;
+  set({ state: next });
+  if (id) {
+    const ops = diffState(id, prev, next);
+    if (ops.length) void enqueue(() => applyOps(id, ops), "保存に失敗しました");
+  }
+  return next;
+}
+
+/** はじめる・読み込み: 新しい家として送る(今の家があれば置き換える)。 */
+export function saveState(s: KadenState): Promise<void> {
+  const prepared = prepareForServer(s, newId);
+  const oldId = homeId;
+  const id = newId();
+  homeId = id;
+  set({ status: { kind: "ready" }, state: prepared });
+  return enqueue(async () => {
+    if (oldId) await deleteHome(oldId);
+    await createHome(prepared, id);
+    await reload();
+  }, "保存に失敗しました");
+}
+
+/** 記録をぜんぶ消す: 家を消して、はじめるに戻す。 */
+export function resetState(): Promise<void> {
+  const oldId = homeId;
+  homeId = null;
+  set({ status: { kind: "empty" }, state: null });
+  return enqueue(async () => {
+    if (oldId) await deleteHome(oldId);
+  }, "消せませんでした");
+}
+
+/** テスト用: 状態を初期に戻す。 */
+export function resetStoreForTest() {
+  snap = { status: { kind: "loading" }, state: null, notice: null };
+  homeId = null;
+  userId = null;
+  pending = 0;
+  queue = Promise.resolve();
 }
