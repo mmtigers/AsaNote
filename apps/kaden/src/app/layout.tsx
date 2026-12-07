@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { Shell } from "@/components/Shell";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
   themeColor: "#fffaeb",
 };
 
-// ログインは無い(最初は端末の中だけに保存する。docs/SPEC.md §9.3)。
+// ログインはほかのノートと同じ Supabase(@note/core/platform/auth)。家はサーバーに保存する(docs/SPEC.md §9.3)。
 // 下のタブ(@note/core の BottomNav)がはみ出す分は、本文の下の余白(pb-28)で空ける。
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -35,7 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
         <div className="flex-1 pb-28">
-          <Shell>{children}</Shell>
+          <AuthProvider>
+            <Shell>{children}</Shell>
+          </AuthProvider>
         </div>
       </body>
     </html>

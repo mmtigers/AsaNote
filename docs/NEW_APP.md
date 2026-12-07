@@ -1,7 +1,7 @@
 # 新しいアプリを足すときのチェックリスト(#366)
 
 `apps/<name>/` を足すときの配線をまとめる。**各項目は、できるだけテストが漏れを止める**(`apps/asa/src/lib/newAppChecklist.test.ts`。
-これが赤くなったら、下の該当項目が抜けている)。迷ったら、いちばん近い既存アプリ(DB なし: `kaden`、共有DB: `yume` / `sakuhin`、専用DB: `oya`)を複製して直す。
+これが赤くなったら、下の該当項目が抜けている)。迷ったら、いちばん近い既存アプリ(共有DB: `ie` / `kaden` / `yume` / `sakuhin`、専用DB: `oya`)を複製して直す。
 
 ## 1. アプリの骨組み(`apps/<name>/`)
 
@@ -28,7 +28,7 @@
 
 ## 4. DB(使うアプリだけ)
 
-DB を使わないアプリ(`kaden` のように端末の localStorage だけ)は、この節を飛ばす。
+DB を使わないアプリ(端末の localStorage だけ)は、この節を飛ばす。
 
 - [ ] **共通表**(`groups` / `group_members` / `group_invites` / `children` など)は、ルートの `supabase/schema.sql` が正。**アプリの `schema.sql` から共通表を変更しない**(安全検査が止める)。
 - [ ] アプリ固有の表・関数は `<prefix>_*` で `apps/<name>/supabase/schema.sql` に置く。何度流しても同じ結果になる(冪等)ように書く。

@@ -1,12 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BottomNav, type BottomNavItem } from "@note/core/platform/components/BottomNav";
 import { dayLabel, noon } from "@/lib/dates";
-import { useKadenState } from "@/lib/store";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { dismissNotice, refreshIfIdle, reload, setUser, useKadenState, useKadenStatus, type KadenStatus } from "@/lib/store";
 import type { KadenState } from "@/lib/state";
 import { ShellContext, type ShellApi } from "./shellContext";
 import { CompanySheet, EmpSheet, HireSheet, StartSheet } from "./sheets";
+import { KadenAvatar } from "./KadenAvatar";
+import { Loading } from "./parts";
 
 // 下のタブ(あさノート・よるノートと同じ5項目・真ん中が丸い主ボタン)。
 const NAV_ITEMS: readonly BottomNavItem[] = [
@@ -14,7 +19,7 @@ const NAV_ITEMS: readonly BottomNavItem[] = [
   { href: "/thanks", label: "ありがとう", icon: "🧾" },
   { href: "/record", label: "きろくする", icon: "📝", primary: true },
   { href: "/care", label: "お手入れ", icon: "🧽" },
-  { href: "/settings", label: "設定", icon: "⚙️" },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ];
 
 type SheetState =
@@ -26,8 +31,32 @@ type SheetState =
 
 const CONFETTI_COLORS = ["#F2B21B", "#FF8A9A", "#7CC4FF", "#8FDCCF", "#C3B4F5", "#FFB096"];
 
+// 家を見せる画面。ここだけ、家が読めるまで案内(ログイン・はじめる)を出す。
+// ほかの画面(ログイン・更新履歴・設定の家族とアカウント・見つからないページ)は、いつでも開ける。
+// 家族とアカウントは、家が無くても開ける(家族のグループに先に入れるように。SPEC §9.5)。ログインの要否は、その画面が出し分ける。
+const HOME_PATHS = ["/", "/thanks", "/record", "/care", "/settings"];
+
 export function Shell({ children }: { children: ReactNode }) {
   const state = useKadenState();
+  const { status, notice } = useKadenStatus();
+  const { session, loading: authLoading } = useAuth();
+  const pathname = usePathname() ?? "/";
+  const signedInId = session?.user.id ?? null;
+
+  // ログインの状態が決まったら、家を読む(未ログインなら、ログインの案内を出す)。
+  useEffect(() => {
+    if (authLoading) return;
+    void setUser(signedInId);
+  }, [authLoading, signedInId]);
+
+  // アプリに戻ったとき、家族の変更を拾う(SPEC §9.4)。
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshIfIdle();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,13 +102,92 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={api}>
       <Header state={state} onHire={api.openHire} />
-      {children}
-      {state && sheet && <SheetHost state={state} sheet={sheet} />}
+      {notice && (
+        <div className="view" style={{ paddingBottom: 0 }}>
+          <p role="alert" className="notice">
+            {notice}
+            <button type="button" className="pillbtn" onClick={dismissNotice}>
+              閉じる
+            </button>
+          </p>
+        </div>
+      )}
+      {!HOME_PATHS.includes(pathname) || (status.kind === "ready" && state) ? (
+        children
+      ) : (
+        <Gate status={status} onStart={api.openStart} />
+      )}
+      {sheet && (state || sheet.kind === "start") && <SheetHost state={state} sheet={sheet} />}
       <div className="toast" role="status" hidden={!toastText}>
         {toastText}
       </div>
       <BottomNav items={NAV_ITEMS} hasDraft={false} onHomeReselect={() => window.scrollTo(0, 0)} />
     </ShellContext.Provider>
+  );
+}
+
+/** 家を見せられないときの画面(読み込み中・未ログイン・家が無い・読めない)。 */
+function Gate({ status, onStart }: { status: KadenStatus; onStart: () => void }) {
+  if (status.kind === "loading" || status.kind === "ready") return <Loading />;
+  if (status.kind === "error") {
+    return (
+      <main className="view">
+        <section className="card">
+          <h2>読み込めませんでした</h2>
+          <p className="note" style={{ marginBottom: 12 }}>
+            {status.message}
+          </p>
+          <button className="btn primary block" type="button" onClick={() => void reload({ migrate: true })}>
+            もう一度読み込む
+          </button>
+        </section>
+      </main>
+    );
+  }
+  if (status.kind === "signedOut") {
+    return (
+      <main className="view">
+        <section className="card enter">
+          <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
+            {(["fridge", "aircon", "washer", "rice"] as const).map((k) => (
+              <KadenAvatar key={k} kind={k} mood="happy" size={46} className="bob" />
+            ))}
+          </div>
+          <p style={{ margin: "10px 0 6px", textAlign: "center", fontWeight: 700 }}>ログインして、うちの家電の毎日をのぞこう</p>
+          <p className="note" style={{ marginBottom: 12 }}>
+            かでんノートは、家族で同じ家電の記録を見られるように、記録をサーバーに保存します。あさノート・よるノートなど、ほかのノートと同じアカウントで使えます。
+          </p>
+          <Link className="btn primary block" href="/login">
+            ログインする
+          </Link>
+          <p className="note" style={{ marginTop: 10 }}>
+            この端末にこれまでの記録があれば、ログインしたときに引き継ぎます。
+          </p>
+        </section>
+      </main>
+    );
+  }
+  return (
+    <main className="view">
+      <section className="card enter">
+        <h2>🏠 うちの家をつくる</h2>
+        <p className="note" style={{ marginBottom: 12 }}>
+          苗字・家族の人数・うちにいる家電を選ぶと、はじまります。
+        </p>
+        <button className="btn primary block" type="button" onClick={onStart}>
+          はじめる
+        </button>
+      </section>
+      <section className="card">
+        <h2>👨‍👩‍👧 家族がもう使っているとき</h2>
+        <p className="note" style={{ marginBottom: 12 }}>
+          先に家族のグループに入ると、家族と同じ家を見られます。招待コードは、家族の「設定 › 家族」で作れます。
+        </p>
+        <Link className="btn block" href="/settings/family">
+          家族のグループに入る
+        </Link>
+      </section>
+    </main>
   );
 }
 
@@ -91,9 +199,11 @@ function Header({ state, onHire }: { state: KadenState | null; onHire: () => voi
           <h1>
             🔌 かでんノート<small>〜うちの家電の毎日〜</small>
           </h1>
-          <button className="pillbtn" type="button" onClick={onHire}>
-            ＋ 家電をふやす
-          </button>
+          {state && (
+            <button className="pillbtn" type="button" onClick={onHire}>
+              ＋ 家電をふやす
+            </button>
+          )}
         </div>
         {/* 日付は端末の時刻で決まるので、読み込みが終わってから出す(サーバーの描画とずれないように)。 */}
         <p className="daylabel">{state ? `${dayLabel(noon(new Date()))}のようす` : " "}</p>
@@ -102,14 +212,14 @@ function Header({ state, onHire }: { state: KadenState | null; onHire: () => voi
   );
 }
 
-function SheetHost({ state, sheet }: { state: KadenState; sheet: NonNullable<SheetState> }) {
+function SheetHost({ state, sheet }: { state: KadenState | null; sheet: NonNullable<SheetState> }) {
+  if (sheet.kind === "start") return <StartSheet />;
+  if (!state) return null;
   switch (sheet.kind) {
     case "emp":
       return <EmpSheet state={state} id={sheet.id} fresh={sheet.fresh} />;
     case "hire":
       return <HireSheet />;
-    case "start":
-      return <StartSheet />;
     case "company":
       return <CompanySheet state={state} />;
   }

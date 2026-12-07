@@ -1,8 +1,7 @@
 name: CI (kadennote)
 
 # かでんノート(apps/kaden)の CI。共通のジョブ(依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査)は
-# _app-ci.yml にあり、ここにはかでんノート固有のものは置かない(E2E は共通ジョブの `e2e: true`)。
-# DB の権限のテスト・型ずれの検査は、DB(kaden_* 表)を作るとき(docs/SPEC.md §13 の 4)に、さくひんノートと同じ形で足す。
+# _app-ci.yml にあり(E2E は `e2e: true`、schema の安全検査は `check-schema: true`)、ここにはかでんノート固有の DB の権限のテストと型ずれの検査を置く。
 
 on:
   # main への push では走らせない(マージ前の PR の CI で済ませる。#225)。
@@ -38,5 +37,25 @@ jobs:
     uses: ./.github/workflows/_app-ci.yml
     with:
       app: apps/kaden
+      check-schema: true
       e2e: true
+
+  # DB の権限(RLS・列の権限・トリガー)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364)。
+  db-test:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-rls-test.yml
+    with:
+      app: apps/kaden
+
+  db-types-check:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-types-check.yml
+    with:
+      # 素のPostgresへ、auth・storage のスタブ → 共通表の正 → schema.sql(2回)の順に適用する(scripts/gen-db-types.sh と同じ順)。
+      sql-files: supabase/ci/supabase-stub.sql supabase/schema.sql apps/kaden/supabase/schema.sql apps/kaden/supabase/schema.sql
+      types-file: apps/kaden/src/lib/db/database.types.ts
+      app: apps/kaden
+      schema-file: apps/kaden/supabase/schema.sql
 

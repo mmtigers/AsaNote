@@ -23,7 +23,7 @@
 | `ci-sakuhin.yml` | かざるノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
 | `ci-yume.yml` | ゆめノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/yume` でも `npm run db:types`) |
 | `ci-gohan.yml` | ごはんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。ゆめノートと同じ形(共有の本番DBに `gohan_*` 表を置く。`apps/gohan/docs/SPEC.md` §6) |
-| `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)。DB は使わない(記録は端末の localStorage。家族で共有する段階で `kaden_*` 表を足す。`apps/kaden/docs/SPEC.md` §13) |
+| `ci-kaden.yml` | かでんノート | 共通ジョブ(`_app-ci.yml`、`check-schema: true`・`e2e: true`)を呼ぶ + DB の権限(RLS)のテスト・型ずれの検査(`kaden_*` 表。`apps/kaden/docs/SPEC.md` §9.3) |
 | `ci-ie.yml` | いえノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。ごはんノートと同じ形(共有の本番DBに `ie_*` 表を置く。`apps/ie/docs/SPEC.md` §8) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査、E2E(`e2e: true` のとき。ビルドを1回にするため同じジョブで動かす。#364)。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行。**必須のステータスチェック(ruleset `protect-main`)は、このジョブの名前 `lint-build-test / lint-build-test` なので、E2E も必須になる**(以前は別ジョブで、必須ではなかった) |
 | `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume・gohan・ie が呼ぶ(#364) |
