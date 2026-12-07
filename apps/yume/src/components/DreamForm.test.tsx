@@ -320,4 +320,30 @@ describe("DreamForm(写真・リンク)", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/item?id=d1"));
     expect(media.save).not.toHaveBeenCalled();
   });
+
+  it("直す: 叶ったときの写真は出さず、外さず、合わせて5枚までにする", async () => {
+    mocks.update.mockResolvedValue(undefined);
+    const photo = (id: string, forFulfilled: boolean) => ({ id, itemId: "d1", path: `u1/d1/${id}.jpg`, width: 10, height: 10, forFulfilled });
+    render(
+      <DreamForm
+        mode="edit"
+        dreamId="d1"
+        initial={{ ...EMPTY, title: "ハワイ" }}
+        initialMedia={{ photos: [photo("p1", false), photo("f1", true), photo("f2", true)], links: [], urls: new Map() }}
+        me="u1"
+        people={[]}
+        currentYear={2026}
+      />,
+    );
+    expect(screen.getByText("1/3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "写真2を外す" })).toBeNull();
+    expect(screen.getByText(/叶ったときの写真\(2枚\)と合わせて5枚まで/)).toBeTruthy();
+    pick("a.jpg", "b.jpg", "c.jpg");
+    expect(await screen.findByAltText("写真3")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("叶ったときの写真と合わせて5枚まで");
+    fireEvent.click(screen.getByRole("button", { name: "写真1を外す" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+    expect(media.save.mock.calls[0]![2].removePhotos).toEqual([photo("p1", false)]);
+  });
 });

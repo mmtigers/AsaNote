@@ -4,7 +4,7 @@ const media = vi.hoisted(() => ({ addLink: vi.fn(), addPhoto: vi.fn(), deleteLin
 vi.mock("@/lib/db/media", () => media);
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
-import { diffLinks, hasMediaChanges, mediaFailureMessage, saveDreamMedia } from "./saveDreamMedia";
+import { detailHref, diffLinks, hasMediaChanges, mediaFailureMessage, saveDreamMedia } from "./saveDreamMedia";
 
 const image = { blob: new Blob(["x"]), width: 10, height: 10 };
 
@@ -49,7 +49,7 @@ describe("saveDreamMedia", () => {
     });
     expect(result).toEqual({ photoFailed: 0, linkFailed: 0 });
     expect(order).toEqual(["deletePhoto", "deleteLink", "addLink", "addPhoto"]);
-    expect(media.addPhoto).toHaveBeenCalledWith("u1", "d1", image);
+    expect(media.addPhoto).toHaveBeenCalledWith("u1", "d1", image, false);
   });
 
   it("一部が失敗しても残りは続け、失敗した数を返す", async () => {
@@ -66,6 +66,13 @@ describe("saveDreamMedia", () => {
   });
 });
 
+describe("saveDreamMedia(叶った画面)", () => {
+  it("感想の写真として足す", async () => {
+    await saveDreamMedia("u1", "d1", { removePhotos: [], addPhotos: [image], photosForFulfilled: true, removeLinkIds: [], addLinks: [] });
+    expect(media.addPhoto).toHaveBeenCalledWith("u1", "d1", image, true);
+  });
+});
+
 describe("hasMediaChanges・mediaFailureMessage", () => {
   it("変化の有無", () => {
     expect(hasMediaChanges({ removePhotos: [], addPhotos: [], removeLinkIds: [], addLinks: [] })).toBe(false);
@@ -78,5 +85,15 @@ describe("hasMediaChanges・mediaFailureMessage", () => {
       "ゆめは保存しましたが、写真2枚を保存できませんでした。「直す」から、もう一度足してください。",
     );
     expect(mediaFailureMessage({ photoFailed: 1, linkFailed: 1 })).toContain("写真1枚とリンク1件");
+    expect(mediaFailureMessage({ photoFailed: 1, linkFailed: 0 }, "fulfill")).toBe(
+      "叶ったことは保存しましたが、写真1枚を保存できませんでした。「感想を直す」から、もう一度足してください。",
+    );
+  });
+
+  it("詳細の URL。失敗した数と、叶った画面からかを付ける", () => {
+    expect(detailHref("d1", null)).toBe("/item?id=d1");
+    expect(detailHref("d1", { photoFailed: 0, linkFailed: 0 }, "fulfill")).toBe("/item?id=d1");
+    expect(detailHref("d1", { photoFailed: 2, linkFailed: 1 })).toBe("/item?id=d1&photoFailed=2&linkFailed=1");
+    expect(detailHref("d1", { photoFailed: 1, linkFailed: 0 }, "fulfill")).toBe("/item?id=d1&photoFailed=1&from=fulfill");
   });
 });

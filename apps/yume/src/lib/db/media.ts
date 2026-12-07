@@ -83,8 +83,9 @@ export function photoPath(userId: string, itemId: string, photoId: string): stri
 /**
  * 写真を足す。写真を先に送ってから行を作る(行があるのに写真が無い、を作らない)。
  * 行を作れなかったら、送った写真を消しておく(自分のフォルダの、どの行も使っていない写真は消せる)。
+ * forFulfilled は、叶ったときの感想の写真(§7.1)。
  */
-export async function addPhoto(userId: string, itemId: string, image: ResizedImage): Promise<void> {
+export async function addPhoto(userId: string, itemId: string, image: ResizedImage, forFulfilled = false): Promise<void> {
   const supabase = getSupabaseClient();
   const id = crypto.randomUUID();
   const path = photoPath(userId, itemId, id);
@@ -94,7 +95,15 @@ export async function addPhoto(userId: string, itemId: string, image: ResizedIma
   if (uploadError) throw uploadError;
   const { error } = await supabase
     .from("yume_item_photos")
-    .insert({ id, item_id: itemId, created_by: userId, image_path: path, width: image.width, height: image.height });
+    .insert({
+      id,
+      item_id: itemId,
+      created_by: userId,
+      image_path: path,
+      width: image.width,
+      height: image.height,
+      for_fulfilled: forFulfilled,
+    });
   if (!error) return;
   await supabase.storage
     .from(PHOTO_BUCKET)
@@ -121,6 +130,27 @@ export async function removeAllPhotoFiles(itemId: string): Promise<void> {
   if (paths.length === 0) return;
   const { error: removeError } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
   if (removeError) throw removeError;
+}
+
+/**
+ * 叶ったときの感想の写真を、実体も行も全部消す(「まだ叶っていない」に戻すとき。§11 Y39)。
+ * 実体を先に消す(行が残っている間は、家族の誰でも実体を消せる)。
+ */
+export async function removeFulfilledPhotos(itemId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from("yume_item_photos").select("image_path").eq("item_id", itemId).eq("for_fulfilled", true);
+  if (error) throw error;
+  const paths = (data ?? []).map((r) => r.image_path);
+  if (paths.length === 0) return;
+  const { error: removeError } = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
+  if (removeError) throw removeError;
+  const { error: deleteError } = await supabase.from("yume_item_photos").delete().eq("item_id", itemId).eq("for_fulfilled", true);
+  if (deleteError) throw deleteError;
+}
+
+/** ゆめの写真と、叶ったときの感想の写真に分ける(どちらも足した順のまま)。 */
+export function splitPhotos<T extends Pick<DreamPhoto, "forFulfilled">>(photos: readonly T[]): { dream: T[]; fulfilled: T[] } {
+  return { dream: photos.filter((p) => !p.forFulfilled), fulfilled: photos.filter((p) => p.forFulfilled) };
 }
 
 export interface LinkInput {

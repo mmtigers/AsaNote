@@ -7,9 +7,9 @@ import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextare
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { BalloonBall, balloonHex } from "@/components/Balloon";
 import { LinkFields } from "@/components/LinkFields";
-import { PhotoField, type PhotoThumb } from "@/components/PhotoField";
+import { PhotoField } from "@/components/PhotoField";
 import { createDream, updateDream, validateDreamInput, type DreamInput } from "@/lib/db/dreams";
-import { MAX_LINKS, MAX_PHOTOS, validateLink, type DreamLink, type DreamPhoto } from "@/lib/db/media";
+import { MAX_LINKS, MAX_PHOTOS, splitPhotos, validateLink, type DreamLink, type DreamPhoto } from "@/lib/db/media";
 import { NEW_DREAM_DRAFT, clearDreamDraft, loadDreamDraft, saveDreamDraft } from "@/lib/dreamDraft";
 import {
   BALLOON_COLORS,
@@ -28,10 +28,10 @@ import {
   type WhenKind,
 } from "@/lib/dreams";
 import { EMOJI_LIST, firstGrapheme, suggestEmojis } from "@/lib/emoji";
-import { ImageResizeError, resizeToJpeg, type ResizedImage } from "@/lib/image/resize";
-import { diffLinks, hasMediaChanges, isBlankLink, saveDreamMedia, type LinkDraft, type MediaResult } from "@/lib/saveDreamMedia";
+import { detailHref, diffLinks, hasMediaChanges, isBlankLink, saveDreamMedia, type LinkDraft, type MediaResult } from "@/lib/saveDreamMedia";
+import { usePhotoDraft } from "@/lib/usePhotoDraft";
 
-/** 直す画面を開いたときの、保存済みの写真とリンク。 */
+/** 直す画面を開いたときの、保存済みの写真とリンク。叶ったときの感想の写真も含む(この画面では扱わず、枚数だけ数える)。 */
 export interface InitialMedia {
   photos: DreamPhoto[];
   links: DreamLink[];
@@ -41,23 +41,8 @@ export interface InitialMedia {
 
 const NO_MEDIA: InitialMedia = { photos: [], links: [], urls: new Map() };
 
-interface NewPhoto {
-  key: string;
-  image: ResizedImage;
-  /** 端末の中の表示用 URL(URL.createObjectURL)。 */
-  preview: string;
-}
-
 function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
   return links.map((l) => ({ id: l.id, url: l.url, title: l.title ?? "" }));
-}
-
-/** 保存したあとに開く詳細の URL。写真・リンクの一部を保存できなかったときは、その数を付ける(§11 Y37)。 */
-export function detailHref(id: string, result: MediaResult | null): string {
-  const params = new URLSearchParams({ id });
-  if (result && result.photoFailed > 0) params.set("photoFailed", String(result.photoFailed));
-  if (result && result.linkFailed > 0) params.set("linkFailed", String(result.linkFailed));
-  return `/item?${params.toString()}`;
 }
 
 /** 「🎈 空へ放つ」のあと、風船が飛んでいく時間(globals.css の yume-flyaway と同じ)。 */
@@ -143,17 +128,21 @@ export function DreamForm({
   const [moreEmojis, setMoreEmojis] = useState(false);
   const [freeEmoji, setFreeEmoji] = useState("");
   const [links, setLinks] = useState<LinkDraft[]>(() => restored?.links ?? toLinkDrafts(initialMedia.links));
-  const [keptPhotos, setKeptPhotos] = useState<DreamPhoto[]>(initialMedia.photos);
-  const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
-  const [preparing, setPreparing] = useState(false);
+  // 叶ったときの感想の写真は、叶った画面で扱う。ここでは枚数だけ数え、合わせて5枚になるようにする(§11 Y44)。
+  const [{ dream: dreamPhotos, fulfilled: fulfilledPhotos }] = useState(() => splitPhotos(initialMedia.photos));
+  const photoMax = Math.max(0, MAX_PHOTOS - fulfilledPhotos.length);
+  const photos = usePhotoDraft(
+    dreamPhotos,
+    initialMedia.urls,
+    photoMax,
+    fulfilledPhotos.length > 0 ? `写真は、叶ったときの写真と合わせて${MAX_PHOTOS}枚までです。` : undefined,
+  );
   const [savingMedia, setSavingMedia] = useState(false);
   const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const previews = useRef<string[]>([]);
 
   useEffect(
     () => () => {
       if (flyTimer.current) clearTimeout(flyTimer.current);
-      for (const url of previews.current) URL.revokeObjectURL(url);
     },
     [],
   );
@@ -164,12 +153,6 @@ export function DreamForm({
     saveDreamDraft(me, draftKey, { form, links, newId: mode === "new" ? newId : undefined, savedAt: new Date().toISOString() });
   }, [dirty, saving, flying, form, links, me, draftKey, mode, newId]);
 
-  const photoCount = keptPhotos.length + newPhotos.length;
-  const thumbs: PhotoThumb[] = [
-    ...keptPhotos.map((p) => ({ key: p.id, url: initialMedia.urls.get(p.path) })),
-    ...newPhotos.map((p) => ({ key: p.key, url: p.preview })),
-  ];
-
   function changeLinks(next: LinkDraft[]) {
     setLinks(next);
     setDirty(true);
@@ -178,40 +161,8 @@ export function DreamForm({
 
   async function addPhotos(files: File[]) {
     setError(null);
-    const room = MAX_PHOTOS - photoCount;
-    const accepted = files.slice(0, Math.max(0, room));
-    const problems: string[] = [];
-    if (files.length > accepted.length) problems.push(`写真は${MAX_PHOTOS}枚までです。`);
-    setPreparing(true);
-    const added: NewPhoto[] = [];
-    for (const file of accepted) {
-      try {
-        const image = await resizeToJpeg(file);
-        const preview = URL.createObjectURL(image.blob);
-        previews.current.push(preview);
-        added.push({ key: crypto.randomUUID(), image, preview });
-      } catch (e) {
-        if (!(e instanceof ImageResizeError)) {
-          console.error(e);
-          reportHandledError("form/yume-photo-resize", e);
-        }
-        const message =
-          e instanceof ImageResizeError && e.reason === "too-large" ? "大きすぎる写真がありました。" : "読み込めない写真がありました。";
-        if (!problems.includes(message)) problems.push(message);
-      }
-    }
-    setNewPhotos((prev) => [...prev, ...added]);
-    setPreparing(false);
-    if (problems.length > 0) setError(problems.join(""));
-  }
-
-  function removePhoto(key: string) {
-    setKeptPhotos((prev) => prev.filter((p) => p.id !== key));
-    setNewPhotos((prev) => {
-      const target = prev.find((p) => p.key === key);
-      if (target) URL.revokeObjectURL(target.preview);
-      return prev.filter((p) => p.key !== key);
-    });
+    const problem = await photos.add(files);
+    if (problem) setError(problem);
   }
 
   function update(patch: Partial<DreamInput>) {
@@ -230,8 +181,7 @@ export function DreamForm({
     clearDreamDraft(me, draftKey);
     setForm(initial);
     setLinks(toLinkDrafts(initialMedia.links));
-    setKeptPhotos(initialMedia.photos);
-    setNewPhotos([]);
+    photos.reset();
     setDirty(false);
     setShowRestored(false);
     setError(null);
@@ -297,8 +247,8 @@ export function DreamForm({
     const itemId = mode === "new" ? newId : (dreamId ?? "");
     const { removeIds, add } = diffLinks(initialMedia.links, links);
     const changes = {
-      removePhotos: initialMedia.photos.filter((p) => !keptPhotos.some((k) => k.id === p.id)),
-      addPhotos: newPhotos.map((p) => p.image),
+      removePhotos: photos.removed,
+      addPhotos: photos.addedImages,
       removeLinkIds: removeIds,
       addLinks: add,
     };
@@ -318,7 +268,7 @@ export function DreamForm({
     flyTimer.current = setTimeout(() => router.replace(next), FLY_AWAY_MS);
   }
 
-  const busy = saving || flying || preparing;
+  const busy = saving || flying || photos.preparing;
   const target = targetYearOf(form.when, people);
 
   return (
@@ -540,8 +490,20 @@ export function DreamForm({
         />
       </Field>
 
-      <Field label="写真" note={`${photoCount}/${MAX_PHOTOS}`}>
-        <PhotoField photos={thumbs} max={MAX_PHOTOS} preparing={preparing} disabled={saving || flying} onAdd={(files) => void addPhotos(files)} onRemove={removePhoto} />
+      <Field label="写真" note={`${photos.count}/${photoMax}`}>
+        <PhotoField
+          photos={photos.thumbs}
+          max={photoMax}
+          preparing={photos.preparing}
+          disabled={saving || flying}
+          onAdd={(files) => void addPhotos(files)}
+          onRemove={photos.remove}
+        />
+        {fulfilledPhotos.length > 0 && (
+          <p className="text-xs text-[var(--sub)]">
+            叶ったときの写真({fulfilledPhotos.length}枚)と合わせて{MAX_PHOTOS}枚までです。叶ったときの写真は「感想を直す」で直せます。
+          </p>
+        )}
         <p className="text-xs text-[var(--sub)]">写真は、入力の途中の内容としては残りません。</p>
       </Field>
 

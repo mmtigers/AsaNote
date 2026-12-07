@@ -245,6 +245,82 @@ h3 {
   }
 }
 
+/* 叶った演出(SPEC §6.3。mock.html の「叶った演出」)。風船が「叶った雲」へ上がり、紙吹雪が降る。 */
+.yume-goal {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--calm) 30%, var(--bg)), color-mix(in srgb, var(--accent) 16%, var(--bg)));
+}
+.yume-goal-cloud {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  width: 220px;
+  height: 64px;
+  transform: translateX(-50%);
+}
+.yume-goal-balloon {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  margin-left: -21px;
+  animation: yume-rise 1.5s cubic-bezier(0.3, 0.8, 0.4, 1) forwards;
+}
+.yume-goal-msg {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+  left: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0;
+  animation: yume-fadein 0.6s 1.4s forwards;
+}
+.yume-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.yume-confetti i {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: yume-fall 1.9s ease-in forwards;
+}
+@keyframes yume-rise {
+  to {
+    transform: translateY(-190px);
+  }
+}
+@keyframes yume-fadein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes yume-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(440px) rotate(540deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.001ms !important;
@@ -255,5 +331,17 @@ h3 {
   .yume-bl.is-tied,
   .yume-inflate.is-flying .yume-bl {
     animation: none !important;
+  }
+  /* 叶った演出は、動かさずに「雲に届いたあと」の姿を出し、紙吹雪は出さない(SPEC §6.3)。 */
+  .yume-goal-balloon {
+    animation: none !important;
+    transform: translateY(-190px);
+  }
+  .yume-goal-msg {
+    animation: none !important;
+    opacity: 1;
+  }
+  .yume-confetti {
+    display: none;
   }
 }

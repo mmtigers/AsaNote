@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { getDreamMedia, getPhotoUrls, type DreamMedia } from "@/lib/db/media";
@@ -13,6 +13,7 @@ export interface LoadedMedia extends DreamMedia {
 /**
  * そのゆめの写真・リンクと、写真の表示用 URL。読み込み中は media が null。
  * 写真の URL を取れなくても、写真の行とリンクは出す。itemId が空なら読まない。
+ * reload で読み直す(読み直している間も、前の内容を出したままにする)。
  */
 export function useDreamMedia(itemId: string) {
   const [state, setState] = useState<{ itemId: string; media: LoadedMedia | null; error: string | null }>({
@@ -20,6 +21,8 @@ export function useDreamMedia(itemId: string) {
     media: null,
     error: null,
   });
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (!itemId) return;
@@ -49,8 +52,8 @@ export function useDreamMedia(itemId: string) {
     return () => {
       active = false;
     };
-  }, [itemId]);
+  }, [itemId, version]);
 
   const current = state.itemId === itemId;
-  return { media: current ? state.media : null, error: current ? state.error : null };
+  return { media: current ? state.media : null, error: current ? state.error : null, reload };
 }

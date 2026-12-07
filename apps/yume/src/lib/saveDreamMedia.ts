@@ -40,6 +40,8 @@ export function diffLinks(original: readonly DreamLink[], drafts: readonly LinkD
 export interface MediaChanges {
   removePhotos: Pick<DreamPhoto, "id" | "path">[];
   addPhotos: ResizedImage[];
+  /** 足す写真が、叶ったときの感想の写真か(叶った画面。§7.1)。 */
+  photosForFulfilled?: boolean;
   removeLinkIds: string[];
   addLinks: LinkInput[];
 }
@@ -82,16 +84,29 @@ export async function saveDreamMedia(userId: string, itemId: string, changes: Me
     if (!(await attempt("save/yume-link-add", () => addLink(itemId, link)))) linkFailed++;
   }
   for (const image of changes.addPhotos) {
-    if (!(await attempt("save/yume-photo-add", () => addPhoto(userId, itemId, image)))) photoFailed++;
+    if (!(await attempt("save/yume-photo-add", () => addPhoto(userId, itemId, image, changes.photosForFulfilled ?? false)))) photoFailed++;
   }
   return { photoFailed, linkFailed };
 }
 
+/** どの画面で保存したか。直す場所の案内が変わる。 */
+export type MediaSavedFrom = "dream" | "fulfill";
+
 /** 一部が失敗したときに、詳細の画面に出す文(Y37)。どちらも 0 なら null。 */
-export function mediaFailureMessage(result: MediaResult): string | null {
+export function mediaFailureMessage(result: MediaResult, from: MediaSavedFrom = "dream"): string | null {
   const parts: string[] = [];
   if (result.photoFailed > 0) parts.push(`写真${result.photoFailed}枚`);
   if (result.linkFailed > 0) parts.push(`リンク${result.linkFailed}件`);
   if (parts.length === 0) return null;
+  if (from === "fulfill") return `叶ったことは保存しましたが、${parts.join("と")}を保存できませんでした。「感想を直す」から、もう一度足してください。`;
   return `ゆめは保存しましたが、${parts.join("と")}を保存できませんでした。「直す」から、もう一度足してください。`;
+}
+
+/** 保存したあとに開く詳細の URL。写真・リンクの一部を保存できなかったときは、その数を付ける(§11 Y37)。 */
+export function detailHref(id: string, result: MediaResult | null, from: MediaSavedFrom = "dream"): string {
+  const params = new URLSearchParams({ id });
+  if (result && result.photoFailed > 0) params.set("photoFailed", String(result.photoFailed));
+  if (result && result.linkFailed > 0) params.set("linkFailed", String(result.linkFailed));
+  if (from === "fulfill" && result && result.photoFailed + result.linkFailed > 0) params.set("from", "fulfill");
+  return `/item?${params.toString()}`;
 }

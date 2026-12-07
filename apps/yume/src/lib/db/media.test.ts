@@ -13,7 +13,19 @@ vi.mock("@note/core/platform/supabase/client", () => ({
   }),
 }));
 
-import { addLink, addPhoto, deletePhoto, getDreamMedia, getPhotoUrls, linkLabel, photoPath, removeAllPhotoFiles, validateLink } from "./media";
+import {
+  addLink,
+  addPhoto,
+  deletePhoto,
+  getDreamMedia,
+  getPhotoUrls,
+  linkLabel,
+  photoPath,
+  removeAllPhotoFiles,
+  removeFulfilledPhotos,
+  splitPhotos,
+  validateLink,
+} from "./media";
 
 const image = { blob: new Blob(["x"], { type: "image/jpeg" }), width: 1600, height: 1200 };
 
@@ -74,8 +86,24 @@ describe("addPhoto", () => {
     expect(blob).toBe(image.blob);
     expect(options).toEqual({ contentType: "image/jpeg", upsert: false });
     const row = (insert.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(row).toEqual({ id: expect.any(String), item_id: "d1", created_by: "u1", image_path: path, width: 1600, height: 1200 });
+    expect(row).toEqual({
+      id: expect.any(String),
+      item_id: "d1",
+      created_by: "u1",
+      image_path: path,
+      width: 1600,
+      height: 1200,
+      for_fulfilled: false,
+    });
     expect(path).toBe(photoPath("u1", "d1", row.id as string));
+  });
+
+  it("感想の写真は for_fulfilled を付ける", async () => {
+    mocks.upload.mockResolvedValue({ error: null });
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mocks.from.mockReturnValue({ insert });
+    await addPhoto("u1", "d1", image, true);
+    expect(insert.mock.calls[0]![0]).toMatchObject({ for_fulfilled: true });
   });
 
   it("行を作れなかったら、送った写真を消して投げる", async () => {
@@ -122,6 +150,55 @@ describe("removeAllPhotoFiles", () => {
     mocks.from.mockReturnValue({ select: () => ({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) }) });
     await removeAllPhotoFiles("d1");
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("removeFulfilledPhotos", () => {
+  it("感想の写真だけを、実体を先に消してから行を消す", async () => {
+    const order: string[] = [];
+    const selectEq2 = vi.fn().mockResolvedValue({ data: [{ image_path: "a.jpg" }], error: null });
+    const selectEq1 = vi.fn(() => ({ eq: selectEq2 }));
+    const deleteEq2 = vi.fn(async () => {
+      order.push("delete");
+      return { error: null };
+    });
+    const deleteEq1 = vi.fn(() => ({ eq: deleteEq2 }));
+    mocks.from.mockReturnValue({ select: () => ({ eq: selectEq1 }), delete: () => ({ eq: deleteEq1 }) });
+    mocks.remove.mockImplementation(async () => {
+      order.push("remove");
+      return { error: null };
+    });
+    await removeFulfilledPhotos("d1");
+    expect(selectEq1).toHaveBeenCalledWith("item_id", "d1");
+    expect(selectEq2).toHaveBeenCalledWith("for_fulfilled", true);
+    expect(deleteEq2).toHaveBeenCalledWith("for_fulfilled", true);
+    expect(mocks.remove).toHaveBeenCalledWith(["a.jpg"]);
+    expect(order).toEqual(["remove", "delete"]);
+  });
+
+  it("実体を消せなければ、行は残して投げる。写真が無ければ何もしない", async () => {
+    const deleteFn = vi.fn();
+    mocks.from.mockReturnValue({
+      select: () => ({ eq: () => ({ eq: vi.fn().mockResolvedValue({ data: [{ image_path: "a.jpg" }], error: null }) }) }),
+      delete: deleteFn,
+    });
+    mocks.remove.mockResolvedValue({ error: new Error("boom") });
+    await expect(removeFulfilledPhotos("d1")).rejects.toThrow("boom");
+    expect(deleteFn).not.toHaveBeenCalled();
+
+    mocks.remove.mockClear();
+    mocks.from.mockReturnValue({ select: () => ({ eq: () => ({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) }) }) });
+    await removeFulfilledPhotos("d1");
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("splitPhotos", () => {
+  it("ゆめの写真と感想の写真に分ける(順はそのまま)", () => {
+    const a = { id: "a", forFulfilled: false };
+    const b = { id: "b", forFulfilled: true };
+    const c = { id: "c", forFulfilled: false };
+    expect(splitPhotos([a, b, c])).toEqual({ dream: [a, c], fulfilled: [b] });
   });
 });
 
