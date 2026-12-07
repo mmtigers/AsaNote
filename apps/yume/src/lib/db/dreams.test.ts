@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
+const media = vi.hoisted(() => ({ removeAllPhotoFiles: vi.fn() }));
+vi.mock("@/lib/db/media", () => media);
 
 import { UNDECIDED, type DreamWhen } from "@/lib/dreams";
 import { createDream, deleteDream, listDreams, normalizeWhen, toDream, updateDream, validateDreamInput, type DreamInput } from "./dreams";
@@ -156,10 +158,27 @@ describe("updateDream", () => {
 });
 
 describe("deleteDream", () => {
-  it("消す", async () => {
-    const eq = vi.fn().mockResolvedValue({ error: null });
+  it("写真の実体を先に消してから、ゆめを消す", async () => {
+    const order: string[] = [];
+    media.removeAllPhotoFiles.mockReset().mockImplementation(async () => {
+      order.push("photos");
+    });
+    const eq = vi.fn(async () => {
+      order.push("item");
+      return { error: null };
+    });
     mocks.from.mockReturnValue({ delete: () => ({ eq }) });
     await deleteDream("d1");
+    expect(media.removeAllPhotoFiles).toHaveBeenCalledWith("d1");
     expect(eq).toHaveBeenCalledWith("id", "d1");
+    expect(order).toEqual(["photos", "item"]);
+  });
+
+  it("写真を消せなければ、ゆめは消さない", async () => {
+    media.removeAllPhotoFiles.mockReset().mockRejectedValue(new Error("通信できません"));
+    const eq = vi.fn();
+    mocks.from.mockReturnValue({ delete: () => ({ eq }) });
+    await expect(deleteDream("d1")).rejects.toThrow("通信できません");
+    expect(eq).not.toHaveBeenCalled();
   });
 });

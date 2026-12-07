@@ -34,6 +34,7 @@ function renderDetail() {
       people={[{ kind: "user", id: "u-mama", name: "ママ", birthYear: 1983, currentAge: 43 }]}
       names={new Map([["u-mama", "ママ"]])}
       me="u-papa"
+      media={{ photos: [], links: [], urls: new Map() }}
     />,
   );
 }
@@ -78,5 +79,59 @@ describe("DreamDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
     expect((await screen.findByRole("alert")).textContent).toContain("通信できません");
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("写真を並べ、押すと画面いっぱいに拡大する。前後へ移れ、閉じられる", () => {
+    const photo = (id: string) => ({ id, itemId: "d1", path: `u/d1/${id}.jpg`, width: 10, height: 10, forFulfilled: false });
+    render(
+      <DreamDetail
+        dream={dream}
+        people={[]}
+        names={new Map()}
+        me="u-papa"
+        media={{
+          photos: [photo("p1"), photo("p2")],
+          links: [
+            { id: "l1", url: "https://example.com/a", title: "公式サイト" },
+            { id: "l2", url: "https://example.com/b", title: null },
+          ],
+          urls: new Map([
+            ["u/d1/p1.jpg", "https://s/p1"],
+            ["u/d1/p2.jpg", "https://s/p2"],
+          ]),
+        }}
+      />,
+    );
+    const official = screen.getByRole("link", { name: "公式サイト" });
+    expect(official.getAttribute("href")).toBe("https://example.com/a");
+    expect(official.getAttribute("target")).toBe("_blank");
+    expect(official.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByRole("link", { name: "https://example.com/b" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "写真1を大きく見る" }));
+    const viewer = screen.getByRole("dialog", { name: "写真 1/2" });
+    expect(viewer.querySelector("img")!.getAttribute("src")).toBe("https://s/p1");
+    expect(screen.queryByRole("button", { name: "前の写真" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "次の写真" }));
+    expect(screen.getByRole("dialog", { name: "写真 2/2" }).querySelector("img")!.getAttribute("src")).toBe("https://s/p2");
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    expect(screen.getByRole("dialog", { name: "写真 1/2" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("保存のあとに知らせることがあれば出す", () => {
+    render(
+      <DreamDetail
+        dream={dream}
+        people={[]}
+        names={new Map()}
+        me="u-papa"
+        media={null}
+        notice="ゆめは保存しましたが、写真2枚を保存できませんでした。"
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toContain("写真2枚");
+    expect(screen.getByLabelText("写真とリンクを読み込んでいます")).toBeTruthy();
   });
 });

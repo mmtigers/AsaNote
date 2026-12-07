@@ -2,6 +2,7 @@
 
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { MemberSettings } from "@/lib/agePeople";
+import { removeAllPhotoFiles } from "@/lib/db/media";
 import {
   MAX_EMOJI_LENGTH,
   MAX_MEMO_LENGTH,
@@ -168,8 +169,12 @@ export async function updateDream(id: string, input: DreamInput): Promise<void> 
   if ((data ?? []).length === 0) throw new Error("このゆめは見つかりませんでした。削除されたか、見られなくなった可能性があります。");
 }
 
-/** ゆめを消す(家族の誰でもできる)。写真・リンク・コメントも一緒に消える(DB の連鎖)。 */
+/**
+ * ゆめを消す(家族の誰でもできる)。写真の実体を先に消してから、ゆめを消す(SPEC §8)。
+ * 写真・リンク・コメントの行は、ゆめと一緒に消える(DB の連鎖)。
+ */
 export async function deleteDream(id: string): Promise<void> {
+  await removeAllPhotoFiles(id);
   const { error } = await getSupabaseClient().from("yume_items").delete().eq("id", id);
   if (error) throw error;
 }
