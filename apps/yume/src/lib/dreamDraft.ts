@@ -2,10 +2,11 @@
 
 import { APP_ID } from "@/lib/appConfig";
 import type { DreamInput } from "@/lib/db/dreams";
+import type { LinkDraft } from "@/lib/saveDreamMedia";
 
 // 足す・直す画面の、入力途中の内容を、この端末に残す(docs/SPEC.md §9.3)。
 // 画面を閉じても、通信できずに保存に失敗しても、次に開いたときに続きから書けるようにする。
-// 利用者・ゆめごとに分けて残す(足す画面は "new")。文字だけなので localStorage に置く。
+// 利用者・ゆめごとに分けて残す(足す画面は "new")。文字とリンクだけなので localStorage に置く(写真は残さない。§11 Y33)。
 // 共有端末で次の人に見せないよう、ログアウト・退会で全部消す(clearThisDevice)。
 // **公開後はキーの形を変えないこと**(appStorageKeys.test.ts で固定している)。
 
@@ -15,6 +16,8 @@ export const NEW_DREAM_DRAFT = "new";
 
 export interface DreamDraft {
   form: DreamInput;
+  /** リンク(文字なので残す)。写真は残さない(§11 Y33)。 */
+  links?: LinkDraft[];
   /** 足す画面で、端末で決めたゆめの id(再試行しても二重に足されないように、下書きと一緒に残す)。 */
   newId?: string;
   savedAt: string;
