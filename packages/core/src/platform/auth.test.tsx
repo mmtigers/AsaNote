@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
+  setSession: vi.fn(),
   onAuthStateChange: vi.fn(),
   unsubscribe: vi.fn(),
   getSupabaseClient: vi.fn(),
@@ -23,7 +24,7 @@ function Probe() {
 beforeEach(() => {
   authListener = undefined;
   mocks.getSupabaseClient.mockReturnValue({
-    auth: { getSession: mocks.getSession, onAuthStateChange: mocks.onAuthStateChange },
+    auth: { getSession: mocks.getSession, setSession: mocks.setSession, onAuthStateChange: mocks.onAuthStateChange },
   });
   mocks.onAuthStateChange.mockImplementation((listener: AuthListener) => {
     authListener = listener;
@@ -34,6 +35,57 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+
+describe("AuthProvider(ほかのノートからの引き継ぎ)", () => {
+  const hash = `#handoff=${btoa(JSON.stringify({ a: "acc", r: "ref" }))}`;
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("未ログインで引き継ぎ付きなら、setSession でログインし、URL の # を消す", async () => {
+    window.history.replaceState(null, "", `/${hash}`);
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    mocks.setSession.mockResolvedValue({ data: { session: { user: {} } }, error: null });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
+    expect(mocks.setSession).toHaveBeenCalledWith({ access_token: "acc", refresh_token: "ref" });
+    expect(window.location.hash).toBe("");
+  });
+
+  it("既にログイン済みなら上書きしない(# は消す)", async () => {
+    window.history.replaceState(null, "", `/${hash}`);
+    mocks.getSession.mockResolvedValue({ data: { session: { user: {} } } });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
+    expect(mocks.setSession).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("setSession が失敗したら未ログインのまま", async () => {
+    window.history.replaceState(null, "", `/${hash}`);
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    mocks.setSession.mockResolvedValue({ data: { session: null }, error: new Error("bad") });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-out"));
+  });
 });
 
 describe("AuthProvider", () => {
