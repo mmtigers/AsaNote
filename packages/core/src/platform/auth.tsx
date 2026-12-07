@@ -2,6 +2,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { clearHandoffFromUrl, parseHandoff } from "./sessionHandoff";
 import { getSupabaseClient } from "./supabase/client";
 
 interface AuthState {
@@ -47,8 +48,18 @@ export function AuthProvider({ children, onSessionRestored, onSignedIn, onSessio
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
+      // 「ほかのノート」から引き継ぎ付きで開かれたとき。# のトークンは先に読んで、すぐ URL から消す。
+      const handoff = parseHandoff(window.location.hash);
+      clearHandoffFromUrl();
+
+      let { data } = await supabase.auth.getSession();
       if (cancelled) return;
+      if (handoff && !data.session) {
+        // 既にこのノートでログイン済みなら、そのまま使う(別アカウントで上書きしない)。
+        const result = await supabase.auth.setSession(handoff);
+        if (cancelled) return;
+        if (!result.error) data = { session: result.data.session };
+      }
       setSession(data.session);
       setLoading(false);
       // 既にログイン済みの状態でアプリを開いた場合(=起動時)、この端末のIndexedDBが空
