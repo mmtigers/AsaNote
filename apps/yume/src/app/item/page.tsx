@@ -8,13 +8,22 @@ import { BackHeader } from "@/components/BackHeader";
 import { DreamDetail } from "@/components/DreamDetail";
 import { DreamNotFound } from "@/components/DreamNotFound";
 import { SignInPrompt } from "@/components/SignInPrompt";
+import { mediaFailureMessage } from "@/lib/saveDreamMedia";
 import { useDreamBoard } from "@/lib/useDreamBoard";
+import { useDreamMedia } from "@/lib/useDreamMedia";
 
 // ゆめの詳細(/item?id=<ゆめの id>。docs/SPEC.md §6)。見られるかどうかはサーバー(RLS)が決める。
 function ItemPageContent() {
-  const id = useSearchParams().get("id") ?? "";
-  const { loading, signedIn, me, dreams, people, names, error } = useDreamBoard();
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  const { loading, signedIn, me, dreams, people, names, error, reload } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
+  const { media, error: mediaError, reload: reloadMedia } = useDreamMedia(dream ? id : "");
+  // 保存のあとに開いたとき、写真・リンクの一部を保存できなかったら、その数が付いてくる(§11 Y37)。
+  const notice = mediaFailureMessage(
+    { photoFailed: Number(params.get("photoFailed")) || 0, linkFailed: Number(params.get("linkFailed")) || 0 },
+    params.get("from") === "fulfill" ? "fulfill" : "dream",
+  );
 
   return (
     <>
@@ -39,7 +48,20 @@ function ItemPageContent() {
       ) : !dream ? (
         <DreamNotFound error={error} />
       ) : (
-        <DreamDetail key={dream.id} dream={dream} people={people} names={names} me={me} />
+        <DreamDetail
+          key={dream.id}
+          dream={dream}
+          people={people}
+          names={names}
+          me={me}
+          media={media}
+          mediaError={mediaError}
+          notice={notice}
+          onChanged={async () => {
+            await reload();
+            reloadMedia();
+          }}
+        />
       )}
     </>
   );

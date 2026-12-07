@@ -1,34 +1,110 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { Balloon } from "@/components/Balloon";
-import { deleteDream } from "@/lib/db/dreams";
-import { clearDreamDraft } from "@/lib/dreamDraft";
-import { colorOf, emojiOf, labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
+import { PhotoViewer } from "@/components/PhotoViewer";
+import { deleteDream, unfulfillDream } from "@/lib/db/dreams";
+import { linkLabel, splitPhotos, type DreamPhoto } from "@/lib/db/media";
+import { clearDreamDraft, clearFulfillDraft } from "@/lib/dreamDraft";
+import { colorOf, emojiOf, fulfilledText, labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
+import type { LoadedMedia } from "@/lib/useDreamMedia";
+
+/** 写真を3列で並べる。押すと、その写真から拡大する(§11 Y35)。 */
+function PhotoGrid({
+  photos,
+  urls,
+  label,
+  onOpen,
+}: {
+  photos: readonly DreamPhoto[];
+  urls: readonly (string | undefined)[];
+  label: string;
+  onOpen: (index: number) => void;
+}) {
+  return (
+    <ul className="grid grid-cols-3 gap-2" aria-label={label}>
+      {photos.map((photo, index) => (
+        <li key={photo.id}>
+          <button
+            type="button"
+            onClick={() => onOpen(index)}
+            aria-label={`${label}${index + 1}を大きく見る`}
+            className="block aspect-square w-full overflow-hidden rounded-xl bg-[var(--surface-2)]"
+          >
+            {urls[index] && (
+              // 署名付き URL なので、next/image の最適化は使わない。
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={urls[index]} alt="" className="size-full object-cover" />
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
- * ゆめの詳細(docs/SPEC.md §6)。上にその風船、下に中身。削除は家族の誰でもできる(確認つき)。
- * 写真・リンク(§13 の 7)、叶った(8)、コメント(9)は、これから足す。
+ * ゆめの詳細(docs/SPEC.md §6)。上にその風船、下に中身・写真・リンク。削除は家族の誰でもできる(確認つき)。
+ * 写真を押すと画面いっぱいに拡大する(§11 Y35)。リンクは別のタブで開く(§8)。
+ * まだ叶っていなければ「🎉 叶った!」から叶った画面へ。叶っていれば、タイトルの下に「叶った」の枠
+ * (叶った日・感想・感想の写真)を出し、「感想を直す」「まだ叶っていないに戻す」ができる(§7.1。§11 Y39・Y40・Y43)。
+ * コメント(§13 の 9)は、これから足す。
  */
 export function DreamDetail({
   dream,
   people,
   names,
   me,
+  media,
+  mediaError = null,
+  notice = null,
+  onChanged,
 }: {
   dream: Dream;
   people: readonly AgePerson[];
   names: ReadonlyMap<string, string>;
   me: string;
+  /** 写真とリンク。読み込み中は null。 */
+  media: LoadedMedia | null;
+  mediaError?: string | null;
+  /** 保存のあとに知らせること(写真・リンクの一部を保存できなかったとき。§11 Y37)。 */
+  notice?: string | null;
+  /** 「まだ叶っていない」に戻したあと、ゆめと写真を読み直す。 */
+  onChanged?: () => void | Promise<void>;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unfulfilling, setUnfulfilling] = useState<"confirm" | "saving" | null>(null);
+  const [viewing, setViewing] = useState<{ group: "dream" | "fulfilled"; index: number } | null>(null);
+  const { dream: photos, fulfilled: fulfilledPhotos } = splitPhotos(media?.photos ?? []);
+  const photoUrls = photos.map((p) => media?.urls.get(p.path));
+  const fulfilledUrls = fulfilledPhotos.map((p) => media?.urls.get(p.path));
+  const viewerUrls = viewing?.group === "fulfilled" ? fulfilledUrls : photoUrls;
+  const isFulfilled = dream.fulfilledOn !== null;
+
+  async function unfulfill() {
+    setUnfulfilling("saving");
+    setError(null);
+    try {
+      await unfulfillDream(dream.id);
+    } catch (e) {
+      console.error(e);
+      reportHandledError("save/yume-unfulfill", e);
+      setError(describeErrorForUser(e, "戻せませんでした。もう一度お試しください。"));
+      setUnfulfilling(null);
+      return;
+    }
+    clearFulfillDraft(me, dream.id);
+    await onChanged?.();
+    setUnfulfilling(null);
+  }
 
   async function remove() {
     setConfirming(false);
@@ -44,6 +120,7 @@ export function DreamDetail({
       return;
     }
     clearDreamDraft(me, dream.id);
+    clearFulfillDraft(me, dream.id);
     router.replace("/");
   }
 
@@ -51,6 +128,11 @@ export function DreamDetail({
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+      {notice && (
+        <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber)]">
+          {notice}
+        </p>
+      )}
       <article className="flex flex-col gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 pb-4">
         <div className="relative -mx-4 h-28 overflow-hidden rounded-t-2xl bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent)_26%,var(--bg)),var(--surface))]">
           <div className="yume-cloud" style={{ left: "16%", top: 22, width: 54, height: 14 }} />
@@ -59,6 +141,25 @@ export function DreamDetail({
           </span>
         </div>
         <h2 className="text-xl leading-snug font-bold break-words">{dream.title}</h2>
+        {isFulfilled && dream.fulfilledOn && (
+          <section aria-label="叶った" className="flex flex-col gap-2 rounded-xl bg-[var(--calm-soft)] px-3.5 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[15px] font-bold">🎉 {fulfilledText(dream.fulfilledOn)}</p>
+              <Link href={`/fulfill?id=${dream.id}`} className="flex-none p-0.5 text-[13px] text-[var(--sub)] underline">
+                感想を直す
+              </Link>
+            </div>
+            {dream.fulfilledNote && <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{dream.fulfilledNote}</p>}
+            {fulfilledPhotos.length > 0 && (
+              <PhotoGrid
+                photos={fulfilledPhotos}
+                urls={fulfilledUrls}
+                label="叶ったときの写真"
+                onOpen={(index) => setViewing({ group: "fulfilled", index })}
+              />
+            )}
+          </section>
+        )}
         <dl className="grid grid-cols-[5.5em_1fr] gap-x-2 gap-y-1.5 text-sm">
           <dt className="text-[13px] font-bold text-[var(--sub)]">いつごろ</dt>
           <dd>{whenText(dream.when, people)}</dd>
@@ -72,8 +173,39 @@ export function DreamDetail({
               <dd className="break-words whitespace-pre-wrap">{dream.memo}</dd>
             </>
           )}
+          {media && media.links.length > 0 && (
+            <>
+              <dt className="text-[13px] font-bold text-[var(--sub)]">リンク</dt>
+              <dd>
+                <ul className="flex flex-col gap-1">
+                  {media.links.map((link) => (
+                    <li key={link.id}>
+                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline">
+                        {linkLabel(link)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          )}
         </dl>
+        {media === null ? (
+          <div className="h-16 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-label="写真とリンクを読み込んでいます" />
+        ) : (
+          photos.length > 0 && <PhotoGrid photos={photos} urls={photoUrls} label="写真" onOpen={(index) => setViewing({ group: "dream", index })} />
+        )}
+        {mediaError && <p className="text-xs text-[var(--holiday)]">{mediaError}</p>}
       </article>
+
+      {!isFulfilled && (
+        <Link
+          href={`/fulfill?id=${dream.id}`}
+          className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
+        >
+          🎉 叶った!
+        </Link>
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
@@ -81,14 +213,39 @@ export function DreamDetail({
         </p>
       )}
 
+      {isFulfilled && (
+        <button
+          type="button"
+          onClick={() => setUnfulfilling("confirm")}
+          disabled={unfulfilling === "saving" || deleting}
+          className="self-center p-2 text-[13px] text-[var(--sub)] underline disabled:opacity-60"
+        >
+          {unfulfilling === "saving" ? "戻しています…" : "まだ叶っていないに戻す"}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        disabled={deleting}
+        disabled={deleting || unfulfilling === "saving"}
         className="self-center p-2 text-[13px] text-[var(--holiday)] underline disabled:opacity-60"
       >
         {deleting ? "削除しています…" : "このゆめを削除する"}
       </button>
+      {viewing !== null && viewing.index < viewerUrls.length && (
+        <PhotoViewer
+          urls={viewerUrls}
+          index={viewing.index}
+          onIndexChange={(index) => setViewing({ group: viewing.group, index })}
+          onClose={() => setViewing(null)}
+        />
+      )}
+      <ConfirmDialog
+        open={unfulfilling === "confirm"}
+        message={`「${dream.title}」を、まだ叶っていないに戻しますか?叶った日と感想${fulfilledPhotos.length > 0 ? "、叶ったときの写真" : ""}が消え、元に戻せません。`}
+        confirmLabel="戻す"
+        onConfirm={() => void unfulfill()}
+        onCancel={() => setUnfulfilling(null)}
+      />
       <ConfirmDialog
         open={confirming}
         message={`「${dream.title}」を削除しますか?家族の一覧からも消え、元に戻せません。`}

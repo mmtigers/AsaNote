@@ -8,6 +8,8 @@ export const MAX_TITLE_LENGTH = 100;
 export const MAX_MEMO_LENGTH = 2000;
 export const MAX_TRIGGER_LENGTH = 50;
 export const MAX_EMOJI_LENGTH = 16;
+/** 叶ったときの感想(§7.1)。 */
+export const MAX_FULFILLED_NOTE_LENGTH = 500;
 /** 「年」の選択肢は、今年からこの年数先まで(SPEC §11 の実装時の既定)。 */
 export const YEAR_RANGE = 60;
 /** 「年齢」の選択肢の、いちばん上(SPEC §11 の実装時の既定)。 */
@@ -392,4 +394,10 @@ export function ageOptions(person: Pick<AgePerson, "currentAge"> | undefined, cu
   for (let a = from; a <= MAX_TARGET_AGE; a++) ages.push(a);
   if (current !== null && !ages.includes(current)) ages.push(current);
   return ages.sort((a, b) => a - b);
+}
+
+/** 叶った日("YYYY-MM-DD")を「2026年8月10日に叶った」の形にする。 */
+export function fulfilledText(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${y}年${m}月${d}日に叶った`;
 }

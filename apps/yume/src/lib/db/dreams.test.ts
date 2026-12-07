@@ -2,9 +2,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
+const media = vi.hoisted(() => ({ removeAllPhotoFiles: vi.fn(), removeFulfilledPhotos: vi.fn() }));
+vi.mock("@/lib/db/media", () => media);
 
 import { UNDECIDED, type DreamWhen } from "@/lib/dreams";
-import { createDream, deleteDream, listDreams, normalizeWhen, toDream, updateDream, validateDreamInput, type DreamInput } from "./dreams";
+import {
+  createDream,
+  deleteDream,
+  fulfillDream,
+  listDreams,
+  normalizeWhen,
+  toDream,
+  unfulfillDream,
+  updateDream,
+  validateDreamInput,
+  validateFulfillInput,
+  type DreamInput,
+} from "./dreams";
 
 beforeEach(() => {
   mocks.from.mockReset();
@@ -156,10 +170,93 @@ describe("updateDream", () => {
 });
 
 describe("deleteDream", () => {
-  it("消す", async () => {
-    const eq = vi.fn().mockResolvedValue({ error: null });
+  it("写真の実体を先に消してから、ゆめを消す", async () => {
+    const order: string[] = [];
+    media.removeAllPhotoFiles.mockReset().mockImplementation(async () => {
+      order.push("photos");
+    });
+    const eq = vi.fn(async () => {
+      order.push("item");
+      return { error: null };
+    });
     mocks.from.mockReturnValue({ delete: () => ({ eq }) });
     await deleteDream("d1");
+    expect(media.removeAllPhotoFiles).toHaveBeenCalledWith("d1");
     expect(eq).toHaveBeenCalledWith("id", "d1");
+    expect(order).toEqual(["photos", "item"]);
+  });
+
+  it("写真を消せなければ、ゆめは消さない", async () => {
+    media.removeAllPhotoFiles.mockReset().mockRejectedValue(new Error("通信できません"));
+    const eq = vi.fn();
+    mocks.from.mockReturnValue({ delete: () => ({ eq }) });
+    await expect(deleteDream("d1")).rejects.toThrow("通信できません");
+    expect(eq).not.toHaveBeenCalled();
+  });
+});
+
+describe("validateFulfillInput", () => {
+  const today = "2026-12-07";
+
+  it("叶った日は今日まで。過去は制限なし", () => {
+    expect(validateFulfillInput({ on: "2026-12-07", note: "" }, today)).toBeNull();
+    expect(validateFulfillInput({ on: "1990-04-01", note: "" }, today)).toBeNull();
+    expect(validateFulfillInput({ on: "2026-12-08", note: "" }, today)).toBe("叶った日は、今日までの日を選んでください");
+    expect(validateFulfillInput({ on: "", note: "" }, today)).toBe("叶った日を選んでください");
+    expect(validateFulfillInput({ on: "2026-02-30", note: "" }, today)).toBe("叶った日が正しくありません");
+    expect(validateFulfillInput({ on: "2026/12/01", note: "" }, today)).toBe("叶った日が正しくありません");
+  });
+
+  it("感想は500文字まで", () => {
+    expect(validateFulfillInput({ on: today, note: "あ".repeat(500) }, today)).toBeNull();
+    expect(validateFulfillInput({ on: today, note: "あ".repeat(501) }, today)).toContain("500文字以内");
+  });
+});
+
+describe("fulfillDream", () => {
+  it("叶った日と感想を保存する。空の感想は null", async () => {
+    const select = vi.fn().mockResolvedValue({ data: [{ id: "d1" }], error: null });
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    mocks.from.mockReturnValue({ update });
+    await fulfillDream("d1", { on: "2026-08-10", note: " 最高だった " }, "2026-12-07");
+    expect(update).toHaveBeenCalledWith({ fulfilled_on: "2026-08-10", fulfilled_note: "最高だった" });
+    expect(eq).toHaveBeenCalledWith("id", "d1");
+    await fulfillDream("d1", { on: "2026-08-10", note: "  " }, "2026-12-07");
+    expect(update).toHaveBeenLastCalledWith({ fulfilled_on: "2026-08-10", fulfilled_note: null });
+  });
+
+  it("入力が正しくなければ送らない。消されたゆめなら知らせる", async () => {
+    await expect(fulfillDream("d1", { on: "2027-01-01", note: "" }, "2026-12-07")).rejects.toThrow("今日まで");
+    expect(mocks.from).not.toHaveBeenCalled();
+    mocks.from.mockReturnValue({ update: () => ({ eq: () => ({ select: vi.fn().mockResolvedValue({ data: [], error: null }) }) }) });
+    await expect(fulfillDream("d1", { on: "2026-12-01", note: "" }, "2026-12-07")).rejects.toThrow("見つかりませんでした");
+  });
+});
+
+describe("unfulfillDream", () => {
+  it("感想の写真を先に消してから、叶った日と感想を消す", async () => {
+    const order: string[] = [];
+    media.removeFulfilledPhotos.mockReset().mockImplementation(async () => {
+      order.push("photos");
+    });
+    const select = vi.fn(async () => {
+      order.push("item");
+      return { data: [{ id: "d1" }], error: null };
+    });
+    const update = vi.fn(() => ({ eq: () => ({ select }) }));
+    mocks.from.mockReturnValue({ update });
+    await unfulfillDream("d1");
+    expect(media.removeFulfilledPhotos).toHaveBeenCalledWith("d1");
+    expect(update).toHaveBeenCalledWith({ fulfilled_on: null, fulfilled_note: null });
+    expect(order).toEqual(["photos", "item"]);
+  });
+
+  it("写真を消せなければ、叶ったままにする", async () => {
+    media.removeFulfilledPhotos.mockReset().mockRejectedValue(new Error("通信できません"));
+    const update = vi.fn();
+    mocks.from.mockReturnValue({ update });
+    await expect(unfulfillDream("d1")).rejects.toThrow("通信できません");
+    expect(update).not.toHaveBeenCalled();
   });
 });

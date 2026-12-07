@@ -6,7 +6,10 @@ import { reportHandledError } from "@note/core/platform/clientErrors";
 import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { BalloonBall, balloonHex } from "@/components/Balloon";
+import { LinkFields } from "@/components/LinkFields";
+import { PhotoField } from "@/components/PhotoField";
 import { createDream, updateDream, validateDreamInput, type DreamInput } from "@/lib/db/dreams";
+import { MAX_LINKS, MAX_PHOTOS, splitPhotos, validateLink, type DreamLink, type DreamPhoto } from "@/lib/db/media";
 import { NEW_DREAM_DRAFT, clearDreamDraft, loadDreamDraft, saveDreamDraft } from "@/lib/dreamDraft";
 import {
   BALLOON_COLORS,
@@ -25,6 +28,22 @@ import {
   type WhenKind,
 } from "@/lib/dreams";
 import { EMOJI_LIST, firstGrapheme, suggestEmojis } from "@/lib/emoji";
+import { detailHref, diffLinks, hasMediaChanges, isBlankLink, saveDreamMedia, type LinkDraft, type MediaResult } from "@/lib/saveDreamMedia";
+import { usePhotoDraft } from "@/lib/usePhotoDraft";
+
+/** 直す画面を開いたときの、保存済みの写真とリンク。叶ったときの感想の写真も含む(この画面では扱わず、枚数だけ数える)。 */
+export interface InitialMedia {
+  photos: DreamPhoto[];
+  links: DreamLink[];
+  /** 写真の表示用 URL(写真のパス → 署名付き URL)。 */
+  urls: ReadonlyMap<string, string>;
+}
+
+const NO_MEDIA: InitialMedia = { photos: [], links: [], urls: new Map() };
+
+function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
+  return links.map((l) => ({ id: l.id, url: l.url, title: l.title ?? "" }));
+}
 
 /** 「🎈 空へ放つ」のあと、風船が飛んでいく時間(globals.css の yume-flyaway と同じ)。 */
 export const FLY_AWAY_MS = 1300;
@@ -81,6 +100,7 @@ export function DreamForm({
   mode,
   dreamId,
   initial,
+  initialMedia = NO_MEDIA,
   me,
   people,
   currentYear,
@@ -89,6 +109,8 @@ export function DreamForm({
   /** 直すときの、ゆめの id。 */
   dreamId?: string;
   initial: DreamInput;
+  /** 直すときの、保存済みの写真とリンク。 */
+  initialMedia?: InitialMedia;
   me: string;
   people: readonly AgePerson[];
   currentYear: number;
@@ -105,17 +127,43 @@ export function DreamForm({
   const [error, setError] = useState<string | null>(null);
   const [moreEmojis, setMoreEmojis] = useState(false);
   const [freeEmoji, setFreeEmoji] = useState("");
+  const [links, setLinks] = useState<LinkDraft[]>(() => restored?.links ?? toLinkDrafts(initialMedia.links));
+  // 叶ったときの感想の写真は、叶った画面で扱う。ここでは枚数だけ数え、合わせて5枚になるようにする(§11 Y44)。
+  const [{ dream: dreamPhotos, fulfilled: fulfilledPhotos }] = useState(() => splitPhotos(initialMedia.photos));
+  const photoMax = Math.max(0, MAX_PHOTOS - fulfilledPhotos.length);
+  const photos = usePhotoDraft(
+    dreamPhotos,
+    initialMedia.urls,
+    photoMax,
+    fulfilledPhotos.length > 0 ? `写真は、叶ったときの写真と合わせて${MAX_PHOTOS}枚までです。` : undefined,
+  );
+  const [savingMedia, setSavingMedia] = useState(false);
   const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => {
-    if (flyTimer.current) clearTimeout(flyTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (flyTimer.current) clearTimeout(flyTimer.current);
+    },
+    [],
+  );
 
-  // 書き換えたら、端末に残す(画面を閉じても、保存に失敗しても、続きから書けるように)。
+  // 書き換えたら、端末に残す(画面を閉じても、保存に失敗しても、続きから書けるように)。写真は残さない(Y33)。
   useEffect(() => {
     if (!dirty || saving || flying) return;
-    saveDreamDraft(me, draftKey, { form, newId: mode === "new" ? newId : undefined, savedAt: new Date().toISOString() });
-  }, [dirty, saving, flying, form, me, draftKey, mode, newId]);
+    saveDreamDraft(me, draftKey, { form, links, newId: mode === "new" ? newId : undefined, savedAt: new Date().toISOString() });
+  }, [dirty, saving, flying, form, links, me, draftKey, mode, newId]);
+
+  function changeLinks(next: LinkDraft[]) {
+    setLinks(next);
+    setDirty(true);
+    setError(null);
+  }
+
+  async function addPhotos(files: File[]) {
+    setError(null);
+    const problem = await photos.add(files);
+    if (problem) setError(problem);
+  }
 
   function update(patch: Partial<DreamInput>) {
     setForm((prev) => ({ ...prev, ...patch }));
@@ -132,6 +180,8 @@ export function DreamForm({
   function startOver() {
     clearDreamDraft(me, draftKey);
     setForm(initial);
+    setLinks(toLinkDrafts(initialMedia.links));
+    photos.reset();
     setDirty(false);
     setShowRestored(false);
     setError(null);
@@ -170,7 +220,12 @@ export function DreamForm({
 
   async function save() {
     const input: DreamInput = { ...form, emoji: form.emoji ?? suggestions[0] ?? null };
-    const problem = validateDreamInput(input);
+    const filled = links.filter((l) => !isBlankLink(l));
+    const problem =
+      validateDreamInput(input) ??
+      (filled.length > MAX_LINKS ? `リンクは${MAX_LINKS}件までです` : null) ??
+      filled.map((l) => validateLink(l)).find((p) => p !== null) ??
+      null;
     if (problem) {
       setError(problem);
       return;
@@ -188,20 +243,32 @@ export function DreamForm({
       setSaving(false);
       return;
     }
-    clearDreamDraft(me, draftKey);
-    if (mode === "edit") {
-      router.replace(`/item?id=${dreamId}`);
-      return;
+    // ゆめの文字は保存できた。写真・リンクの変化をまとめて反映し、一部が失敗しても先へ進んで知らせる(Y37)。
+    const itemId = mode === "new" ? newId : (dreamId ?? "");
+    const { removeIds, add } = diffLinks(initialMedia.links, links);
+    const changes = {
+      removePhotos: photos.removed,
+      addPhotos: photos.addedImages,
+      removeLinkIds: removeIds,
+      addLinks: add,
+    };
+    let result: MediaResult | null = null;
+    if (hasMediaChanges(changes)) {
+      setSavingMedia(true);
+      result = await saveDreamMedia(me, itemId, changes);
     }
-    if (prefersReducedMotion()) {
-      router.replace("/");
+    clearDreamDraft(me, draftKey);
+    const failed = result !== null && result.photoFailed + result.linkFailed > 0;
+    const next = mode === "edit" || failed ? detailHref(itemId, result) : "/";
+    if (mode === "edit" || prefersReducedMotion()) {
+      router.replace(next);
       return;
     }
     setFlying(true);
-    flyTimer.current = setTimeout(() => router.replace("/"), FLY_AWAY_MS);
+    flyTimer.current = setTimeout(() => router.replace(next), FLY_AWAY_MS);
   }
 
-  const busy = saving || flying;
+  const busy = saving || flying || photos.preparing;
   const target = targetYearOf(form.when, people);
 
   return (
@@ -423,6 +490,27 @@ export function DreamForm({
         />
       </Field>
 
+      <Field label="写真" note={`${photos.count}/${photoMax}`}>
+        <PhotoField
+          photos={photos.thumbs}
+          max={photoMax}
+          preparing={photos.preparing}
+          disabled={saving || flying}
+          onAdd={(files) => void addPhotos(files)}
+          onRemove={photos.remove}
+        />
+        {fulfilledPhotos.length > 0 && (
+          <p className="text-xs text-[var(--sub)]">
+            叶ったときの写真({fulfilledPhotos.length}枚)と合わせて{MAX_PHOTOS}枚までです。叶ったときの写真は「感想を直す」で直せます。
+          </p>
+        )}
+        <p className="text-xs text-[var(--sub)]">写真は、入力の途中の内容としては残りません。</p>
+      </Field>
+
+      <Field label="リンク" note={`${links.length}/${MAX_LINKS}`}>
+        <LinkFields links={links} max={MAX_LINKS} disabled={saving || flying} onChange={changeLinks} />
+      </Field>
+
       {error && (
         <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
           {error}
@@ -435,7 +523,15 @@ export function DreamForm({
         disabled={busy || !form.title.trim()}
         className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
       >
-        {mode === "new" ? (saving ? "保存しています…" : flying ? "空へ放ちました" : "🎈 空へ放つ") : saving ? "保存しています…" : "保存"}
+        {savingMedia && saving
+          ? "写真とリンクを保存しています…"
+          : saving
+            ? "保存しています…"
+            : mode === "new"
+              ? flying
+                ? "空へ放ちました"
+                : "🎈 空へ放つ"
+              : "保存"}
       </button>
     </main>
   );

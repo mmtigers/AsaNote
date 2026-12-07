@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_ID } from "./appConfig";
-import { saveDreamDraft } from "./dreamDraft";
+import { saveDreamDraft, saveFulfillDraft } from "./dreamDraft";
 import { UNDECIDED } from "./dreams";
 import { markVersionSeen } from "./releaseSeen";
 
@@ -30,5 +30,10 @@ describe("localStorage のキーとイベント名(変更禁止)", () => {
     saveDreamDraft("u1", "d1", { form, savedAt: "2026-12-05T00:00:00Z" });
     expect(window.localStorage.getItem("yume-note:draft:u1:new")).not.toBeNull();
     expect(window.localStorage.getItem("yume-note:draft:u1:d1")).not.toBeNull();
+  });
+
+  it("叶った画面の下書き: 利用者・ゆめごとのキー", () => {
+    saveFulfillDraft("u1", "d1", { on: "2026-12-07", note: "", savedAt: "2026-12-07T00:00:00Z" });
+    expect(window.localStorage.getItem("yume-note:draft:u1:fulfill:d1")).not.toBeNull();
   });
 });

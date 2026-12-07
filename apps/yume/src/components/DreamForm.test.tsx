@@ -9,11 +9,21 @@ vi.mock("@/lib/db/dreams", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, push: vi.fn(), back: vi.fn() }) }));
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
+const media = vi.hoisted(() => ({ save: vi.fn(), resize: vi.fn() }));
+vi.mock("@/lib/saveDreamMedia", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/saveDreamMedia")>()),
+  saveDreamMedia: media.save,
+}));
+vi.mock("@/lib/image/resize", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/image/resize")>()),
+  resizeToJpeg: media.resize,
+}));
 
 import { DreamForm, FLY_AWAY_MS, inflateScale } from "./DreamForm";
 import type { DreamInput } from "@/lib/db/dreams";
 import { loadDreamDraft } from "@/lib/dreamDraft";
 import { UNDECIDED, type AgePerson } from "@/lib/dreams";
+import { ImageResizeError } from "@/lib/image/resize";
 
 const EMPTY: DreamInput = { title: "", memo: "", label: "family", when: UNDECIDED, color: null, emoji: null };
 const momo: AgePerson = { kind: "child", id: "c1", name: "もも", birthYear: 2020, currentAge: 6 };
@@ -28,6 +38,10 @@ function title() {
 }
 
 beforeEach(() => {
+  media.save.mockReset().mockResolvedValue({ photoFailed: 0, linkFailed: 0 });
+  media.resize.mockReset().mockImplementation(async (file: File) => ({ blob: file, width: 1600, height: 1200 }));
+  URL.createObjectURL = vi.fn((blob: Blob) => `blob:${(blob as File).name}`);
+  URL.revokeObjectURL = vi.fn();
   mocks.create.mockReset();
   mocks.update.mockReset();
   mocks.replace.mockReset();
@@ -173,5 +187,163 @@ describe("DreamForm(直す)", () => {
     expect(mocks.update).toHaveBeenCalledWith("d1", { ...initial, title: "ハワイに家族旅行" });
     expect(screen.queryByText("空へ放ちました!")).toBeNull();
     expect(loadDreamDraft("u1", "d1")).toBeNull();
+  });
+});
+
+describe("DreamForm(写真・リンク)", () => {
+  function pick(...names: string[]) {
+    const files = names.map((n) => new File(["x"], n, { type: "image/jpeg" }));
+    fireEvent.change(screen.getByTestId("photo-input"), { target: { files } });
+  }
+
+  it("写真を選ぶと小さくして並べ、5枚で ＋ を隠す。下書きには残さない", async () => {
+    renderNew();
+    fireEvent.change(title(), { target: { value: "ハワイ" } });
+    pick("a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg", "f.jpg");
+    expect(await screen.findByAltText("写真5")).toBeTruthy();
+    expect(screen.queryByAltText("写真6")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("写真は5枚までです。");
+    expect(screen.queryByRole("button", { name: "写真を足す" })).toBeNull();
+    expect(media.resize).toHaveBeenCalledTimes(5);
+    expect(screen.getByText("5/5")).toBeTruthy();
+    expect(JSON.stringify(loadDreamDraft("u1", "new"))).not.toContain("blob:");
+
+    fireEvent.click(screen.getByRole("button", { name: "写真2を外す" }));
+    expect(screen.queryByAltText("写真5")).toBeNull();
+    expect(screen.getByRole("button", { name: "写真を足す" })).toBeTruthy();
+  });
+
+  it("読み込めない写真は知らせる", async () => {
+    media.resize.mockRejectedValue(new ImageResizeError("unreadable"));
+    renderNew();
+    pick("a.heic");
+    expect((await screen.findByRole("alert")).textContent).toBe("読み込めない写真がありました。");
+  });
+
+  it("「🎈 空へ放つ」で、ゆめを保存してから写真とリンクを保存する。リンクは下書きに残る", async () => {
+    vi.useFakeTimers();
+    mocks.create.mockResolvedValue(undefined);
+    renderNew();
+    fireEvent.change(title(), { target: { value: "ハワイ" } });
+    fireEvent.click(screen.getByRole("button", { name: "＋ リンクを足す" }));
+    fireEvent.change(screen.getByLabelText("リンク1の URL"), { target: { value: "https://example.com" } });
+    fireEvent.change(screen.getByLabelText("リンク1のタイトル"), { target: { value: "公式" } });
+    expect(loadDreamDraft("u1", "new")?.links?.[0]).toEqual(expect.objectContaining({ url: "https://example.com", title: "公式" }));
+    await act(async () => {
+      pick("a.jpg");
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
+    });
+    const id = mocks.create.mock.calls[0]![0];
+    expect(media.save).toHaveBeenCalledWith("u1", id, {
+      removePhotos: [],
+      addPhotos: [expect.objectContaining({ width: 1600 })],
+      removeLinkIds: [],
+      addLinks: [{ url: "https://example.com", title: "公式" }],
+    });
+    act(() => {
+      vi.advanceTimersByTime(FLY_AWAY_MS);
+    });
+    expect(mocks.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("写真の一部が送れなかったら、風船は飛ばしてから、その数を付けて詳細へ", async () => {
+    vi.useFakeTimers();
+    mocks.create.mockResolvedValue(undefined);
+    media.save.mockResolvedValue({ photoFailed: 2, linkFailed: 0 });
+    renderNew();
+    fireEvent.change(title(), { target: { value: "ハワイ" } });
+    await act(async () => {
+      pick("a.jpg", "b.jpg");
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
+    });
+    expect(screen.getByText("空へ放ちました!")).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(FLY_AWAY_MS);
+    });
+    const id = mocks.create.mock.calls[0]![0];
+    expect(mocks.replace).toHaveBeenCalledWith(`/item?id=${id}&photoFailed=2`);
+  });
+
+  it("正しくない URL は保存しない", async () => {
+    renderNew();
+    fireEvent.change(title(), { target: { value: "ハワイ" } });
+    fireEvent.click(screen.getByRole("button", { name: "＋ リンクを足す" }));
+    fireEvent.change(screen.getByLabelText("リンク1の URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("https://");
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("直す: 保存済みの写真・リンクを出し、外したもの・変えたものを「保存」でまとめて反映する", async () => {
+    mocks.update.mockResolvedValue(undefined);
+    const photos = [
+      { id: "p1", itemId: "d1", path: "u1/d1/p1.jpg", width: 10, height: 10, forFulfilled: false },
+      { id: "p2", itemId: "d1", path: "u1/d1/p2.jpg", width: 10, height: 10, forFulfilled: false },
+    ];
+    render(
+      <DreamForm
+        mode="edit"
+        dreamId="d1"
+        initial={{ ...EMPTY, title: "ハワイ" }}
+        initialMedia={{
+          photos,
+          links: [{ id: "l1", url: "https://a.example", title: null }],
+          urls: new Map([["u1/d1/p1.jpg", "https://s/p1"]]),
+        }}
+        me="u1"
+        people={[]}
+        currentYear={2026}
+      />,
+    );
+    expect(screen.getByAltText("写真1").getAttribute("src")).toBe("https://s/p1");
+    expect((screen.getByLabelText("リンク1の URL") as HTMLInputElement).value).toBe("https://a.example");
+    fireEvent.click(screen.getByRole("button", { name: "写真1を外す" }));
+    fireEvent.change(screen.getByLabelText("リンク1のタイトル"), { target: { value: "A" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/item?id=d1"));
+    expect(media.save).toHaveBeenCalledWith("u1", "d1", {
+      removePhotos: [photos[0]],
+      addPhotos: [],
+      removeLinkIds: ["l1"],
+      addLinks: [{ url: "https://a.example", title: "A" }],
+    });
+  });
+
+  it("直す: 写真・リンクを変えなければ、写真とリンクは送らない", async () => {
+    mocks.update.mockResolvedValue(undefined);
+    render(<DreamForm mode="edit" dreamId="d1" initial={{ ...EMPTY, title: "ハワイ" }} me="u1" people={[]} currentYear={2026} />);
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/item?id=d1"));
+    expect(media.save).not.toHaveBeenCalled();
+  });
+
+  it("直す: 叶ったときの写真は出さず、外さず、合わせて5枚までにする", async () => {
+    mocks.update.mockResolvedValue(undefined);
+    const photo = (id: string, forFulfilled: boolean) => ({ id, itemId: "d1", path: `u1/d1/${id}.jpg`, width: 10, height: 10, forFulfilled });
+    render(
+      <DreamForm
+        mode="edit"
+        dreamId="d1"
+        initial={{ ...EMPTY, title: "ハワイ" }}
+        initialMedia={{ photos: [photo("p1", false), photo("f1", true), photo("f2", true)], links: [], urls: new Map() }}
+        me="u1"
+        people={[]}
+        currentYear={2026}
+      />,
+    );
+    expect(screen.getByText("1/3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "写真2を外す" })).toBeNull();
+    expect(screen.getByText(/叶ったときの写真\(2枚\)と合わせて5枚まで/)).toBeTruthy();
+    pick("a.jpg", "b.jpg", "c.jpg");
+    expect(await screen.findByAltText("写真3")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("叶ったときの写真と合わせて5枚まで");
+    fireEvent.click(screen.getByRole("button", { name: "写真1を外す" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+    expect(media.save.mock.calls[0]![2].removePhotos).toEqual([photo("p1", false)]);
   });
 });

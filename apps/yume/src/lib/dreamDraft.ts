@@ -2,10 +2,11 @@
 
 import { APP_ID } from "@/lib/appConfig";
 import type { DreamInput } from "@/lib/db/dreams";
+import type { LinkDraft } from "@/lib/saveDreamMedia";
 
 // 足す・直す画面の、入力途中の内容を、この端末に残す(docs/SPEC.md §9.3)。
 // 画面を閉じても、通信できずに保存に失敗しても、次に開いたときに続きから書けるようにする。
-// 利用者・ゆめごとに分けて残す(足す画面は "new")。文字だけなので localStorage に置く。
+// 利用者・ゆめごとに分けて残す(足す画面は "new"、叶った画面は "fulfill:<ゆめの id>")。文字とリンクだけなので localStorage に置く(写真は残さない。§11 Y33)。
 // 共有端末で次の人に見せないよう、ログアウト・退会で全部消す(clearThisDevice)。
 // **公開後はキーの形を変えないこと**(appStorageKeys.test.ts で固定している)。
 
@@ -15,6 +16,8 @@ export const NEW_DREAM_DRAFT = "new";
 
 export interface DreamDraft {
   form: DreamInput;
+  /** リンク(文字なので残す)。写真は残さない(§11 Y33)。 */
+  links?: LinkDraft[];
   /** 足す画面で、端末で決めたゆめの id(再試行しても二重に足されないように、下書きと一緒に残す)。 */
   newId?: string;
   savedAt: string;
@@ -56,6 +59,48 @@ export function loadDreamDraft(userId: string, dreamId: string): DreamDraft | nu
 export function clearDreamDraft(userId: string, dreamId: string): void {
   try {
     window.localStorage.removeItem(keyOf(userId, dreamId));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/** 叶った画面の、入力途中の内容(叶った日と感想の文字だけ。写真は残さない。§11 Y42)。 */
+export interface FulfillDraft {
+  on: string;
+  note: string;
+  savedAt: string;
+}
+
+/** 叶った画面の下書きのキー。ゆめの下書きと同じ接頭辞にして、ログアウト・退会で一緒に消えるようにする。 */
+function fulfillKeyOf(userId: string, dreamId: string): string {
+  return `${PREFIX}${userId}:fulfill:${dreamId}`;
+}
+
+export function saveFulfillDraft(userId: string, dreamId: string, draft: FulfillDraft): void {
+  try {
+    window.localStorage.setItem(fulfillKeyOf(userId, dreamId), JSON.stringify(draft));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+export function loadFulfillDraft(userId: string, dreamId: string): FulfillDraft | null {
+  try {
+    const raw = window.localStorage.getItem(fulfillKeyOf(userId, dreamId));
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const { on, note, savedAt } = parsed as Record<string, unknown>;
+    if (typeof on !== "string" || typeof note !== "string") return null;
+    return { on, note, savedAt: typeof savedAt === "string" ? savedAt : "" };
+  } catch {
+    return null;
+  }
+}
+
+export function clearFulfillDraft(userId: string, dreamId: string): void {
+  try {
+    window.localStorage.removeItem(fulfillKeyOf(userId, dreamId));
   } catch (e) {
     console.error(e);
   }
