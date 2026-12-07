@@ -60,7 +60,7 @@
 | おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
 | かざるノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
 | ゆめノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
-| かでんノート | 未作成 | 未定(公開時にオーナーと決める) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
+| かでんノート | `kaden-note` | `kaden-note.vercel.app`(`apps/kaden/docs/SPEC.md` §11 K8) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
 | いえノート | `ie-note` | `ie-note.vercel.app`(`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
 | ごはんノート | `gohan-note` | `gohan-note-seven.vercel.app`(`gohan-note.vercel.app` は別の人が使用中のため、Vercel が `-seven` を付けた。`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
