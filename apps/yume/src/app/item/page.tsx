@@ -16,14 +16,14 @@ import { useDreamMedia } from "@/lib/useDreamMedia";
 function ItemPageContent() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const { loading, signedIn, me, dreams, people, names, error } = useDreamBoard();
+  const { loading, signedIn, me, dreams, people, names, error, reload } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
-  const { media, error: mediaError } = useDreamMedia(dream ? id : "");
+  const { media, error: mediaError, reload: reloadMedia } = useDreamMedia(dream ? id : "");
   // 保存のあとに開いたとき、写真・リンクの一部を保存できなかったら、その数が付いてくる(§11 Y37)。
-  const notice = mediaFailureMessage({
-    photoFailed: Number(params.get("photoFailed")) || 0,
-    linkFailed: Number(params.get("linkFailed")) || 0,
-  });
+  const notice = mediaFailureMessage(
+    { photoFailed: Number(params.get("photoFailed")) || 0, linkFailed: Number(params.get("linkFailed")) || 0 },
+    params.get("from") === "fulfill" ? "fulfill" : "dream",
+  );
 
   return (
     <>
@@ -48,7 +48,20 @@ function ItemPageContent() {
       ) : !dream ? (
         <DreamNotFound error={error} />
       ) : (
-        <DreamDetail key={dream.id} dream={dream} people={people} names={names} me={me} media={media} mediaError={mediaError} notice={notice} />
+        <DreamDetail
+          key={dream.id}
+          dream={dream}
+          people={people}
+          names={names}
+          me={me}
+          media={media}
+          mediaError={mediaError}
+          notice={notice}
+          onChanged={async () => {
+            await reload();
+            reloadMedia();
+          }}
+        />
       )}
     </>
   );

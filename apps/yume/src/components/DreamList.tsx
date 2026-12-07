@@ -3,6 +3,7 @@ import { BalloonBall } from "@/components/Balloon";
 import {
   colorOf,
   emojiOf,
+  fulfilledText,
   labelText,
   sectionRange,
   sectionTitle,
@@ -34,11 +35,6 @@ function DreamRow({ dream, people, names }: { dream: Dream; people: readonly Age
       </Link>
     </li>
   );
-}
-
-function formatFulfilledOn(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  return `${y}年${m}月${d}日に叶った`;
 }
 
 /**
@@ -101,7 +97,7 @@ export function DreamList({
                     {dream.title}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sub)]">
-                    {dream.fulfilledOn && <span>{formatFulfilledOn(dream.fulfilledOn)}</span>}
+                    {dream.fulfilledOn && <span>{fulfilledText(dream.fulfilledOn)}</span>}
                     <LabelTag dream={dream} names={names} />
                   </span>
                   {dream.fulfilledNote && <span className="mt-1.5 block text-[13px] whitespace-pre-wrap">{dream.fulfilledNote}</span>}
