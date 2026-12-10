@@ -11,6 +11,18 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.10.0",
+    date: "2026-12-10",
+    title: "ゆめを、ファイルに書き出せるようになりました",
+    summary: "設定の「データの書き出し」から、見られるゆめを CSV か Markdown で書き出せます。",
+    details: [
+      "設定の「データの書き出し」で形式(CSV・Markdown)を選んで押すと、この端末にファイルがダウンロードされます(サーバーには送りません)",
+      "タイトル・いつごろ・誰の夢・メモ・リンク・コメント・叶った日・感想が入ります(写真は入りません)",
+      "叶ったゆめも含め、追加した順に並びます",
+      "ファイル名は「yume-note-日付」です。CSV は Excel で開いても文字化けしません",
+    ],
+  },
+  {
     version: "0.9.0",
     date: "2026-12-10",
     title: "ゆめに、家族でコメントを書けるようになりました",
