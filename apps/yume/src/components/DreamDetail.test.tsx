@@ -13,6 +13,8 @@ vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn()
 import { DreamDetail } from "./DreamDetail";
 import { loadCommentDraft, loadDreamDraft, loadFulfillDraft, saveCommentDraft, saveDreamDraft, saveFulfillDraft } from "@/lib/dreamDraft";
 import { UNDECIDED, type Dream } from "@/lib/dreams";
+import { setOffline } from "@/lib/offlineState";
+import { act } from "@testing-library/react";
 
 const dream: Dream = {
   id: "d1",
@@ -224,5 +226,29 @@ describe("DreamDetail(叶ったゆめ)", () => {
     const remove = screen.getByRole("button", { name: "このゆめを削除する" });
     expect(fulfill.compareDocumentPosition(comments) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(comments.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("DreamDetail(通信できないとき。SPEC §11 Y59)", () => {
+  afterEach(() => setOffline(false));
+
+  it("「叶った!」と削除は押せず、理由を出す。帯は banner で出せる", () => {
+    render(
+      <DreamDetail
+        dream={dream}
+        people={[]}
+        names={new Map()}
+        me="u-papa"
+        media={{ photos: [], links: [], urls: new Map() }}
+        banner={<p>帯</p>}
+      />,
+    );
+    expect(screen.getByText("帯")).toBeTruthy();
+    expect(screen.queryByText("通信できないため、いまは使えません")).toBeNull();
+    act(() => setOffline(true));
+    expect(screen.queryByRole("link", { name: /叶った/ })).toBeNull();
+    expect((screen.getByRole("button", { name: /叶った/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "このゆめを削除する" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("通信できないため、いまは使えません")).toBeTruthy();
   });
 });

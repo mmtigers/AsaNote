@@ -8,6 +8,7 @@ import { BackHeader } from "@/components/BackHeader";
 import { CommentSection } from "@/components/CommentSection";
 import { DreamDetail } from "@/components/DreamDetail";
 import { DreamNotFound } from "@/components/DreamNotFound";
+import { OfflineBand } from "@/components/OfflineBand";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { mediaFailureMessage } from "@/lib/saveDreamMedia";
 import { useDreamBoard } from "@/lib/useDreamBoard";
@@ -18,7 +19,7 @@ import { useDreamMedia } from "@/lib/useDreamMedia";
 function ItemPageContent() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const { loading, signedIn, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
+  const { loading, signedIn, offline, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
   const { media, error: mediaError, reload: reloadMedia } = useDreamMedia(dream ? id : "");
   const { loaded: comments, error: commentsError, reload: reloadComments } = useDreamComments(dream ? id : "");
@@ -33,7 +34,7 @@ function ItemPageContent() {
       <BackHeader
         title={dream?.title ?? "ゆめ"}
         action={
-          dream && (
+          dream && !offline && (
             <Link href={`/edit?id=${dream.id}`} className="flex-none p-1 text-[13px] text-[var(--sub)] underline">
               直す
             </Link>
@@ -60,6 +61,7 @@ function ItemPageContent() {
           media={media}
           mediaError={mediaError}
           notice={notice}
+          banner={<OfflineBand onRetry={() => void reload()} />}
           onChanged={async () => {
             await reload();
             reloadMedia();

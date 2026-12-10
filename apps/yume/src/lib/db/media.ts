@@ -63,6 +63,23 @@ export async function getDreamMedia(itemId: string): Promise<DreamMedia> {
   };
 }
 
+/** 見られるゆめの写真の行(足した順)。通信できないときの控えに使う(§9.3)。 */
+export async function listAllPhotos(): Promise<DreamPhoto[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("yume_item_photos")
+    .select("id, item_id, image_path, width, height, for_fulfilled")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    itemId: r.item_id,
+    path: r.image_path,
+    width: r.width,
+    height: r.height,
+    forFulfilled: r.for_fulfilled,
+  }));
+}
+
 /** 写真の表示用 URL(署名付き)。読めなかった写真は含まない。 */
 export async function getPhotoUrls(paths: string[]): Promise<Map<string, string>> {
   if (paths.length === 0) return new Map();

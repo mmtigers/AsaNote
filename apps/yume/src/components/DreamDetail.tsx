@@ -12,6 +12,7 @@ import { deleteDream, unfulfillDream } from "@/lib/db/dreams";
 import { linkLabel, splitPhotos, type DreamPhoto } from "@/lib/db/media";
 import { clearCommentDraft, clearDreamDraft, clearFulfillDraft } from "@/lib/dreamDraft";
 import { colorOf, emojiOf, fulfilledText, labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
+import { OFFLINE_UNAVAILABLE, useOffline } from "@/lib/offlineState";
 import type { LoadedMedia } from "@/lib/useDreamMedia";
 
 /** 写真を3列で並べる。押すと、その写真から拡大する(§11 Y35)。 */
@@ -63,6 +64,7 @@ export function DreamDetail({
   media,
   mediaError = null,
   notice = null,
+  banner = null,
   onChanged,
   comments,
 }: {
@@ -75,12 +77,15 @@ export function DreamDetail({
   mediaError?: string | null;
   /** 保存のあとに知らせること(写真・リンクの一部を保存できなかったとき。§11 Y37)。 */
   notice?: string | null;
+  /** 画面の上に出す帯(通信できないときの「前に読めた内容を出しています」。§11 Y56)。 */
+  banner?: ReactNode;
   /** 「まだ叶っていない」に戻したあと、ゆめと写真を読み直す。 */
   onChanged?: () => void | Promise<void>;
   /** コメント欄(CommentSection)。 */
   comments?: ReactNode;
 }) {
   const router = useRouter();
+  const offline = useOffline();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +137,7 @@ export function DreamDetail({
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+      {banner}
       {notice && (
         <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber)]">
           {notice}
@@ -149,9 +155,11 @@ export function DreamDetail({
           <section aria-label="叶った" className="flex flex-col gap-2 rounded-xl bg-[var(--calm-soft)] px-3.5 py-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-[15px] font-bold">🎉 {fulfilledText(dream.fulfilledOn)}</p>
-              <Link href={`/fulfill?id=${dream.id}`} className="flex-none p-0.5 text-[13px] text-[var(--sub)] underline">
-                感想を直す
-              </Link>
+              {!offline && (
+                <Link href={`/fulfill?id=${dream.id}`} className="flex-none p-0.5 text-[13px] text-[var(--sub)] underline">
+                  感想を直す
+                </Link>
+              )}
             </div>
             {dream.fulfilledNote && <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{dream.fulfilledNote}</p>}
             {fulfilledPhotos.length > 0 && (
@@ -202,14 +210,25 @@ export function DreamDetail({
         {mediaError && <p className="text-xs text-[var(--holiday)]">{mediaError}</p>}
       </article>
 
-      {!isFulfilled && (
-        <Link
-          href={`/fulfill?id=${dream.id}`}
-          className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
-        >
-          🎉 叶った!
-        </Link>
-      )}
+      {!isFulfilled &&
+        (offline ? (
+          <button
+            type="button"
+            disabled
+            title={OFFLINE_UNAVAILABLE}
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] opacity-50"
+          >
+            🎉 叶った!
+          </button>
+        ) : (
+          <Link
+            href={`/fulfill?id=${dream.id}`}
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
+          >
+            🎉 叶った!
+          </Link>
+        ))}
+      {offline && <p className="text-center text-xs text-[var(--sub)]">{OFFLINE_UNAVAILABLE}</p>}
 
       {comments}
 
@@ -223,7 +242,7 @@ export function DreamDetail({
         <button
           type="button"
           onClick={() => setUnfulfilling("confirm")}
-          disabled={unfulfilling === "saving" || deleting}
+          disabled={offline || unfulfilling === "saving" || deleting}
           className="self-center p-2 text-[13px] text-[var(--sub)] underline disabled:opacity-60"
         >
           {unfulfilling === "saving" ? "戻しています…" : "まだ叶っていないに戻す"}
@@ -232,7 +251,7 @@ export function DreamDetail({
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        disabled={deleting || unfulfilling === "saving"}
+        disabled={offline || deleting || unfulfilling === "saving"}
         className="self-center p-2 text-[13px] text-[var(--holiday)] underline disabled:opacity-60"
       >
         {deleting ? "削除しています…" : "このゆめを削除する"}

@@ -6,6 +6,7 @@ import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
 import { DreamSky } from "@/components/DreamSky";
+import { OfflineBand } from "@/components/OfflineBand";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
 import { FILTERS, filterDreams, fulfilledDreams, groupDreams, planSky, type DreamFilter } from "@/lib/dreams";
@@ -16,7 +17,7 @@ import { useDreamBoard } from "@/lib/useDreamBoard";
 // いちばん上の「誰の夢か」の絞り込みは、空とリストの両方に効く。
 export default function Home() {
   const lastSeenVersion = useLastSeenVersion();
-  const { loading, signedIn, me, dreams, people, names, currentYear, error } = useDreamBoard();
+  const { loading, signedIn, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
   const [filter, setFilter] = useState<DreamFilter>("all");
   const [fulfilledOpen, setFulfilledOpen] = useState(false);
 
@@ -53,6 +54,7 @@ export default function Home() {
       </AppHeader>
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
+        <OfflineBand onRetry={() => void reload()} />
         {error && (
           <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
             {error}

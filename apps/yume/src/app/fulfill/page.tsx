@@ -6,6 +6,7 @@ import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamNotFound } from "@/components/DreamNotFound";
 import { FulfillForm } from "@/components/FulfillForm";
+import { OfflineUnavailable } from "@/components/OfflineBand";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useDreamBoard } from "@/lib/useDreamBoard";
 import { useDreamMedia } from "@/lib/useDreamMedia";
@@ -14,7 +15,7 @@ import { useDreamMedia } from "@/lib/useDreamMedia";
 // 写真はゆめの写真と合わせて5枚までなので、保存済みの写真を読んでから入力を出す。
 function FulfillPageContent() {
   const id = useSearchParams().get("id") ?? "";
-  const { loading, signedIn, me, dreams, today, error } = useDreamBoard();
+  const { loading, signedIn, offline, me, dreams, today, error } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
   const { media, error: mediaError } = useDreamMedia(dream ? id : "");
   const fulfilledCount = dreams.filter((d) => d.fulfilledOn && d.id !== id).length;
@@ -31,6 +32,8 @@ function FulfillPageContent() {
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
           <SignInPrompt message="叶ったことにするには、ログインしてください。" />
         </main>
+      ) : offline ? (
+        <OfflineUnavailable backHref={id ? `/item?id=${id}` : "/"} />
       ) : !dream ? (
         <DreamNotFound error={error} />
       ) : mediaError || !media ? (
