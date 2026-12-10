@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { DreamDetail } from "./DreamDetail";
-import { loadDreamDraft, loadFulfillDraft, saveDreamDraft, saveFulfillDraft } from "@/lib/dreamDraft";
+import { loadCommentDraft, loadDreamDraft, loadFulfillDraft, saveCommentDraft, saveDreamDraft, saveFulfillDraft } from "@/lib/dreamDraft";
 import { UNDECIDED, type Dream } from "@/lib/dreams";
 
 const dream: Dream = {
@@ -62,6 +62,7 @@ describe("DreamDetail", () => {
   it("確認してから削除し、一覧へ戻る。そのゆめの下書きも消す", async () => {
     mocks.remove.mockResolvedValue(undefined);
     saveDreamDraft("u-papa", "d1", { form: { ...dream, when: dream.when }, savedAt: "" });
+    saveCommentDraft("u-papa", "d1", "書きかけのコメント");
     renderDetail();
     fireEvent.click(screen.getByRole("button", { name: "このゆめを削除する" }));
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
@@ -72,6 +73,7 @@ describe("DreamDetail", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
     expect(mocks.remove).toHaveBeenCalledWith("d1");
     expect(loadDreamDraft("u-papa", "d1")).toBeNull();
+    expect(loadCommentDraft("u-papa", "d1")).toBe("");
   });
 
   it("削除に失敗したら知らせ、画面に残る", async () => {
@@ -204,5 +206,23 @@ describe("DreamDetail(叶ったゆめ)", () => {
     fireEvent.click(screen.getByRole("button", { name: "戻す" }));
     expect((await screen.findByRole("alert")).textContent).toContain("通信できません");
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("コメント欄は、「叶った!」の下・削除の上に出す", () => {
+    render(
+      <DreamDetail
+        dream={dream}
+        people={[]}
+        names={new Map()}
+        me="u-papa"
+        media={{ photos: [], links: [], urls: new Map() }}
+        comments={<section aria-label="コメント">コメント欄</section>}
+      />,
+    );
+    const fulfill = screen.getByRole("link", { name: "🎉 叶った!" });
+    const comments = screen.getByRole("region", { name: "コメント" });
+    const remove = screen.getByRole("button", { name: "このゆめを削除する" });
+    expect(fulfill.compareDocumentPosition(comments) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(comments.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

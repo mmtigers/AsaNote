@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { describeErrorForUser } from "@note/core/platform/errors";
@@ -10,7 +10,7 @@ import { Balloon } from "@/components/Balloon";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { deleteDream, unfulfillDream } from "@/lib/db/dreams";
 import { linkLabel, splitPhotos, type DreamPhoto } from "@/lib/db/media";
-import { clearDreamDraft, clearFulfillDraft } from "@/lib/dreamDraft";
+import { clearCommentDraft, clearDreamDraft, clearFulfillDraft } from "@/lib/dreamDraft";
 import { colorOf, emojiOf, fulfilledText, labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
 import type { LoadedMedia } from "@/lib/useDreamMedia";
 
@@ -53,7 +53,7 @@ function PhotoGrid({
  * 写真を押すと画面いっぱいに拡大する(§11 Y35)。リンクは別のタブで開く(§8)。
  * まだ叶っていなければ「🎉 叶った!」から叶った画面へ。叶っていれば、タイトルの下に「叶った」の枠
  * (叶った日・感想・感想の写真)を出し、「感想を直す」「まだ叶っていないに戻す」ができる(§7.1。§11 Y39・Y40・Y43)。
- * コメント(§13 の 9)は、これから足す。
+ * コメント欄(§7.2。CommentSection)は、comments として受け取り、「叶った!」の下・削除の上に置く。
  */
 export function DreamDetail({
   dream,
@@ -64,6 +64,7 @@ export function DreamDetail({
   mediaError = null,
   notice = null,
   onChanged,
+  comments,
 }: {
   dream: Dream;
   people: readonly AgePerson[];
@@ -76,6 +77,8 @@ export function DreamDetail({
   notice?: string | null;
   /** 「まだ叶っていない」に戻したあと、ゆめと写真を読み直す。 */
   onChanged?: () => void | Promise<void>;
+  /** コメント欄(CommentSection)。 */
+  comments?: ReactNode;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -121,6 +124,7 @@ export function DreamDetail({
     }
     clearDreamDraft(me, dream.id);
     clearFulfillDraft(me, dream.id);
+    clearCommentDraft(me, dream.id);
     router.replace("/");
   }
 
@@ -206,6 +210,8 @@ export function DreamDetail({
           🎉 叶った!
         </Link>
       )}
+
+      {comments}
 
       {error && (
         <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">

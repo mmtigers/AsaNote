@@ -6,7 +6,7 @@ import type { LinkDraft } from "@/lib/saveDreamMedia";
 
 // 足す・直す画面の、入力途中の内容を、この端末に残す(docs/SPEC.md §9.3)。
 // 画面を閉じても、通信できずに保存に失敗しても、次に開いたときに続きから書けるようにする。
-// 利用者・ゆめごとに分けて残す(足す画面は "new"、叶った画面は "fulfill:<ゆめの id>")。文字とリンクだけなので localStorage に置く(写真は残さない。§11 Y33)。
+// 利用者・ゆめごとに分けて残す(足す画面は "new"、叶った画面は "fulfill:<ゆめの id>"、コメントは "comment:<ゆめの id>")。文字とリンクだけなので localStorage に置く(写真は残さない。§11 Y33)。
 // 共有端末で次の人に見せないよう、ログアウト・退会で全部消す(clearThisDevice)。
 // **公開後はキーの形を変えないこと**(appStorageKeys.test.ts で固定している)。
 
@@ -104,6 +104,33 @@ export function clearFulfillDraft(userId: string, dreamId: string): void {
   } catch (e) {
     console.error(e);
   }
+}
+
+/** コメントの書きかけのキー。ゆめの下書きと同じ接頭辞にして、ログアウト・退会で一緒に消えるようにする。 */
+function commentKeyOf(userId: string, dreamId: string): string {
+  return `${PREFIX}${userId}:comment:${dreamId}`;
+}
+
+/** 送る前のコメントの書きかけ(文字だけ。§11 Y49)。空なら残さない。 */
+export function saveCommentDraft(userId: string, dreamId: string, text: string): void {
+  try {
+    if (text.length === 0) window.localStorage.removeItem(commentKeyOf(userId, dreamId));
+    else window.localStorage.setItem(commentKeyOf(userId, dreamId), text);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+export function loadCommentDraft(userId: string, dreamId: string): string {
+  try {
+    return window.localStorage.getItem(commentKeyOf(userId, dreamId)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function clearCommentDraft(userId: string, dreamId: string): void {
+  saveCommentDraft(userId, dreamId, "");
 }
 
 /** この端末に残る下書きを、誰のものでも全部消す(ログアウト・退会)。 */

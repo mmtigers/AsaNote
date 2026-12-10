@@ -5,20 +5,23 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
+import { CommentSection } from "@/components/CommentSection";
 import { DreamDetail } from "@/components/DreamDetail";
 import { DreamNotFound } from "@/components/DreamNotFound";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { mediaFailureMessage } from "@/lib/saveDreamMedia";
 import { useDreamBoard } from "@/lib/useDreamBoard";
+import { useDreamComments } from "@/lib/useDreamComments";
 import { useDreamMedia } from "@/lib/useDreamMedia";
 
 // ゆめの詳細(/item?id=<ゆめの id>。docs/SPEC.md §6)。見られるかどうかはサーバー(RLS)が決める。
 function ItemPageContent() {
   const params = useSearchParams();
   const id = params.get("id") ?? "";
-  const { loading, signedIn, me, dreams, people, names, error, reload } = useDreamBoard();
+  const { loading, signedIn, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
   const { media, error: mediaError, reload: reloadMedia } = useDreamMedia(dream ? id : "");
+  const { loaded: comments, error: commentsError, reload: reloadComments } = useDreamComments(dream ? id : "");
   // 保存のあとに開いたとき、写真・リンクの一部を保存できなかったら、その数が付いてくる(§11 Y37)。
   const notice = mediaFailureMessage(
     { photoFailed: Number(params.get("photoFailed")) || 0, linkFailed: Number(params.get("linkFailed")) || 0 },
@@ -61,6 +64,17 @@ function ItemPageContent() {
             await reload();
             reloadMedia();
           }}
+          comments={
+            <CommentSection
+              itemId={dream.id}
+              me={me}
+              names={names}
+              currentYear={currentYear}
+              loaded={comments}
+              error={commentsError}
+              reload={reloadComments}
+            />
+          }
         />
       )}
     </>
