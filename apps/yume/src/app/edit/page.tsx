@@ -6,6 +6,7 @@ import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamForm } from "@/components/DreamForm";
 import { DreamNotFound } from "@/components/DreamNotFound";
+import { OfflineUnavailable } from "@/components/OfflineBand";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { useDreamBoard } from "@/lib/useDreamBoard";
 import { useDreamMedia } from "@/lib/useDreamMedia";
@@ -14,7 +15,7 @@ import { useDreamMedia } from "@/lib/useDreamMedia";
 // 写真・リンクの変化も「保存」でまとめて反映する(§11 Y34)。
 function EditPageContent() {
   const id = useSearchParams().get("id") ?? "";
-  const { loading, signedIn, me, dreams, people, currentYear, error } = useDreamBoard();
+  const { loading, signedIn, offline, me, dreams, people, currentYear, error } = useDreamBoard();
   const dream = dreams.find((d) => d.id === id);
   // 保存済みの写真・リンクを読んでから入力を出す(読めないまま保存すると、写真の数などを正しく扱えないため)。
   const { media, error: mediaError } = useDreamMedia(dream ? id : "");
@@ -31,6 +32,8 @@ function EditPageContent() {
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
           <SignInPrompt message="ゆめを直すには、ログインしてください。" />
         </main>
+      ) : offline ? (
+        <OfflineUnavailable backHref={id ? `/item?id=${id}` : "/"} />
       ) : !dream ? (
         <DreamNotFound error={error} />
       ) : mediaError || !media ? (

@@ -19,6 +19,7 @@ import {
   deletePhoto,
   getDreamMedia,
   getPhotoUrls,
+  listAllPhotos,
   linkLabel,
   photoPath,
   removeAllPhotoFiles,
@@ -223,5 +224,23 @@ describe("リンク", () => {
   it("表示はタイトルがあればタイトル、無ければ URL", () => {
     expect(linkLabel({ url: "https://e.com", title: "公式サイト" })).toBe("公式サイト");
     expect(linkLabel({ url: "https://e.com", title: null })).toBe("https://e.com");
+  });
+});
+
+describe("listAllPhotos", () => {
+  it("見られる写真の行を、足した順に読む", async () => {
+    const order = vi.fn().mockResolvedValue({
+      data: [{ id: "p1", item_id: "d1", image_path: "u1/d1/p1.jpg", width: 10, height: 20, for_fulfilled: true }],
+      error: null,
+    });
+    mocks.from.mockReturnValue({ select: () => ({ order }) });
+    expect(await listAllPhotos()).toEqual([{ id: "p1", itemId: "d1", path: "u1/d1/p1.jpg", width: 10, height: 20, forFulfilled: true }]);
+    expect(mocks.from).toHaveBeenCalledWith("yume_item_photos");
+    expect(order).toHaveBeenCalledWith("created_at", { ascending: true });
+  });
+
+  it("読めなければ投げる", async () => {
+    mocks.from.mockReturnValue({ select: () => ({ order: vi.fn().mockResolvedValue({ data: null, error: new Error("boom") }) }) });
+    await expect(listAllPhotos()).rejects.toThrow("boom");
   });
 });

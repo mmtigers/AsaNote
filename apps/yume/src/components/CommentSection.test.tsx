@@ -13,6 +13,7 @@ vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn()
 import { CommentSection } from "./CommentSection";
 import type { DreamComment } from "@/lib/db/comments";
 import { loadCommentDraft, saveCommentDraft } from "@/lib/dreamDraft";
+import { setOffline } from "@/lib/offlineState";
 import type { LoadedComments } from "@/lib/useDreamComments";
 
 const ME = "u-papa";
@@ -220,5 +221,20 @@ describe("CommentSection(直す・消す)", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "消す" }).at(-1)!);
     expect((await screen.findByRole("alert")).textContent).toContain("通信できません");
     expect(mocks.reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("CommentSection(通信できないとき。SPEC §11 Y59)", () => {
+  afterEach(() => setOffline(false));
+
+  it("送る・直す・消すを押せなくして、理由を出す。コメントは読める", () => {
+    setOffline(true);
+    renderSection();
+    expect(screen.getByText("ホテルはミラコスタがいいな〜")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "コメント" }), { target: { value: "書きかけ" } });
+    expect((screen.getByRole("button", { name: "送る" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "自分のコメントを直す" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "自分のコメントを消す" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("通信できないため、いまは使えません")).toBeTruthy();
   });
 });

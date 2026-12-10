@@ -28,8 +28,8 @@ export function fitWithin(width: number, height: number, maxEdge: number = MAX_E
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
-/** 画像ファイルを、送る用の JPEG にする。 */
-export async function resizeToJpeg(file: Blob): Promise<ResizedImage> {
+/** 画像ファイルを、送る用の JPEG にする。maxEdge を渡すと、その長さに収める(サムネイル用)。 */
+export async function resizeToJpeg(file: Blob, maxEdge: number = MAX_EDGE): Promise<ResizedImage> {
   if (file.size > MAX_INPUT_BYTES) throw new ImageResizeError("too-large");
   let bitmap: ImageBitmap;
   try {
@@ -38,7 +38,7 @@ export async function resizeToJpeg(file: Blob): Promise<ResizedImage> {
     throw new ImageResizeError("unreadable");
   }
   try {
-    const { width, height } = fitWithin(bitmap.width, bitmap.height);
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, maxEdge);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;

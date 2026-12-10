@@ -3,6 +3,7 @@
 import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { DreamForm } from "@/components/DreamForm";
+import { OfflineUnavailable } from "@/components/OfflineBand";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import type { DreamInput } from "@/lib/db/dreams";
 import { UNDECIDED } from "@/lib/dreams";
@@ -12,7 +13,7 @@ const EMPTY_DREAM: DreamInput = { title: "", memo: "", label: "family", when: UN
 
 // ゆめを足す画面(下のタブの「足す」。docs/SPEC.md §6)。足すのに必要なのはタイトルだけ。
 export default function AddPage() {
-  const { loading, signedIn, me, people, currentYear } = useDreamBoard();
+  const { loading, signedIn, offline, me, people, currentYear } = useDreamBoard();
   return (
     <>
       <BackHeader title="ゆめを足す" />
@@ -25,6 +26,8 @@ export default function AddPage() {
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
           <SignInPrompt message="ゆめを足すには、ログインしてください。" />
         </main>
+      ) : offline ? (
+        <OfflineUnavailable backHref="/" />
       ) : (
         <DreamForm mode="new" initial={EMPTY_DREAM} me={me} people={people} currentYear={currentYear} />
       )}

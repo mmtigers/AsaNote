@@ -17,6 +17,7 @@ import {
   type DreamComment,
 } from "@/lib/db/comments";
 import { clearCommentDraft, loadCommentDraft, saveCommentDraft } from "@/lib/dreamDraft";
+import { OFFLINE_UNAVAILABLE, useOffline } from "@/lib/offlineState";
 import type { LoadedComments } from "@/lib/useDreamComments";
 
 const FIELD = "w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed";
@@ -46,6 +47,7 @@ export function CommentSection({
   error: string | null;
   reload: () => Promise<void>;
 }) {
+  const offline = useOffline();
   const [text, setText] = useState(() => loadCommentDraft(me, itemId));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +164,7 @@ export function CommentSection({
                             type="button"
                             className={SMALL_BUTTON}
                             aria-label="自分のコメントを直す"
-                            disabled={savingEdit}
+                            disabled={savingEdit || offline}
                             onClick={() => {
                               setEditing({ id: c.id, text: c.body });
                               setEditError(null);
@@ -174,6 +176,7 @@ export function CommentSection({
                             type="button"
                             className={`${SMALL_BUTTON} text-[var(--holiday)]`}
                             aria-label="自分のコメントを消す"
+                            disabled={offline}
                             onClick={() => setRemoving(c)}
                           >
                             消す
@@ -252,12 +255,13 @@ export function CommentSection({
         <button
           type="button"
           onClick={() => void send()}
-          disabled={sending || !text.trim()}
+          disabled={offline || sending || !text.trim()}
           className="h-[42px] flex-none rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {sending ? "送っています…" : "送る"}
         </button>
       </div>
+      {offline && <p className="text-xs text-[var(--sub)]">{OFFLINE_UNAVAILABLE}</p>}
       {error && (
         <p role="alert" className="text-xs text-[var(--holiday)]">
           {error}
