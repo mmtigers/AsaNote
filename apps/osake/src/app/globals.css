@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はほかのノートと同じにして、値だけ変える。
+   お酒ノートは「夜のバーカウンター」(docs/SPEC.md §7): 暗い木のカウンターに琥珀の明かりの線、アクセントはボルドー。絵は描かず、色と質感だけで表す。 */
+:root {
+  --bg: #f4ede4;
+  --surface: #fffaf3;
+  --surface-2: #efe3d3;
+  --ink: #2b1d1a;
+  --sub: #6b574e;
+  --line: #e5d7c8;
+  --accent: #7a2048;
+  --accent-ink: #ffffff;
+  --accent-soft: #f1dfe6;
+  --amber: #c9882b;
+  --amber-soft: #f6e6cc;
+  --calm: #c9882b;
+  --calm-soft: #f6e6cc;
+  --holiday: #7a2048;
+  --holiday-soft: #f1dfe6;
+  --mint: #7a2048;
+  --shadow: rgba(43, 29, 26, 0.18);
+  /* 木のカウンターと、琥珀の明かり。 */
+  --plank1: #3b2618;
+  --plank2: #2f1e13;
+  --plank-ink: #f6e3c6;
+  --glow: #f0b75a;
+  --map: #fffdf8;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15100d;
+    --surface: #211813;
+    --surface-2: #2b2019;
+    --ink: #f3e6d6;
+    --sub: #c7b3a2;
+    --line: #3a2a20;
+    --accent: #d0638c;
+    --accent-ink: #15100d;
+    --accent-soft: #3a1d2a;
+    --amber: #e3a548;
+    --amber-soft: #3a2b17;
+    --calm: #e3a548;
+    --calm-soft: #3a2b17;
+    --holiday: #d0638c;
+    --holiday-soft: #3a1d2a;
+    --mint: #d0638c;
+    --shadow: rgba(0, 0, 0, 0.4);
+    --plank1: #2a1a10;
+    --plank2: #20140c;
+    --plank-ink: #f6e3c6;
+    --glow: #f0b75a;
+    --map: #1c1511;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+.hand {
+  font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+}
+
+/* ===== バーカウンター(上のヘッダーと下のタブ) ===== */
+.plank,
+nav[aria-label="メインメニュー"] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.2)),
+    repeating-linear-gradient(0deg, var(--plank1) 0 5px, var(--plank2) 5px 6px, var(--plank1) 6px 13px, var(--plank2) 13px 15px);
+  color: var(--plank-ink);
+}
+.plank {
+  border-bottom: 2px solid var(--glow);
+}
+nav[aria-label="メインメニュー"] {
+  border-top: 2px solid var(--glow);
+  backdrop-filter: none;
+}
+nav[aria-label="メインメニュー"] a {
+  color: var(--plank-ink);
+}
+/* 選ばれたタブは、暗い板の上の明るい面。真ん中の丸いボタンは、ボルドーに琥珀の縁。 */
+nav[aria-label="メインメニュー"] a[aria-current="page"]:not(:has([data-testid="bottom-nav-primary"])) {
+  background: rgba(255, 255, 255, 0.12);
+}
+nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
+  color: var(--accent-ink);
+  border: 3px solid var(--glow);
+  --tw-ring-color: var(--glow);
+}

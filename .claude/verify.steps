@@ -45,3 +45,9 @@ ie-typegen | apps/ie | npx next typegen
 ie-typecheck | apps/ie | npx tsc --noEmit
 ie-test | apps/ie | npm run test:coverage
 ie-build | apps/ie | npm run build
+osake-lint | apps/osake | npm run lint
+osake-schema | apps/osake | npm run check:schema
+osake-typegen | apps/osake | npx next typegen
+osake-typecheck | apps/osake | npx tsc --noEmit
+osake-test | apps/osake | npm run test:coverage
+osake-build | apps/osake | npm run build

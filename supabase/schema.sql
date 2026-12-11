@@ -1266,7 +1266,7 @@ alter table client_errors add constraint client_errors_context_check
 -- not valid: 既存の行は検査せず、これから入る行だけ検査する(再適用しても同じ結果になるよう、作り直す)。
 alter table client_errors drop constraint if exists client_errors_app_check;
 alter table client_errors add constraint client_errors_app_check
-  check (app in ('asa', 'yoru', 'sakuhin', 'yume', 'gohan', 'ie')) not valid;
+  check (app in ('asa', 'yoru', 'sakuhin', 'yume', 'gohan', 'ie', 'osake')) not valid;
 alter table client_errors drop constraint if exists client_errors_source_check;
 alter table client_errors add constraint client_errors_source_check
   check (source in ('error-boundary', 'window-error', 'unhandled-rejection', 'sync-failure', 'local-db', 'handled-error'));

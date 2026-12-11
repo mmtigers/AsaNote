@@ -1,0 +1,20 @@
+"use client";
+
+import { BottomNav } from "@note/core/platform/components/BottomNav";
+
+// 下のタブ(docs/SPEC.md §5)。時間軸で並べ、左が過去、右が未来(ノートシリーズ共通)。
+// これまで(過去)/ 好み(ホーム)/ きろくする(真ん中の丸いボタン)/ 検討中(未来)/ 設定(時間軸の外)。
+// 表示は core の BottomNav。バーカウンターの見た目は globals.css。
+const items = [
+  { href: "/log", label: "これまで", icon: "📖", matchPrefix: true },
+  { href: "/", label: "好み", icon: "🗺️" },
+  { href: "/record", label: "きろくする", icon: "🍷", primary: true },
+  { href: "/think", label: "検討中", icon: "🤔", matchPrefix: true },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+] as const;
+
+function noop() {}
+
+export function AppBottomNav() {
+  return <BottomNav items={items} hasDraft={false} onHomeReselect={noop} />;
+}

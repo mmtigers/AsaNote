@@ -68,6 +68,15 @@ export const SW_APPS = {
     ],
     push: false,
   },
+  osake: {
+    cacheName: "osake-note-shell-v1",
+    header: [
+      "お酒ノートの Service Worker。あさノート・よるノート・おやノートと同じ方式(アプリの画面の殻だけをキャッシュする)。",
+      "お酒・記録・写真は Supabase(他オリジン)から取得し、ここではキャッシュしない(圏外での閲覧は最初の版では作らない)。プッシュ通知は対象外。",
+      "キャッシュ名を上げると旧キャッシュを一掃する。",
+    ],
+    push: false,
+  },
   kaden: {
     cacheName: "kaden-note-shell-v1",
     header: [
