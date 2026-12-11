@@ -19,13 +19,16 @@ interface Props {
   // 消えるものの一覧の最初の項目。既定は「{appName}の記録と、{otherAppName}の記録(写真を含む)」。
   // 記録ではなく作品を持つアプリ(かざるノート)が、自分に合った書き方で渡す。
   summary?: ReactNode;
+  // 消えるものの一覧の2番目の項目(既定は「あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります」)。
+  // コメントが家族に残るアプリ(ゆめノート)が、実際の扱いに合わせて渡す。
+  details?: ReactNode;
   // 退会の前に行う、この端末の準備(Push 購読の解除など。サーバーの行は退会で消えるので、失敗しても続ける)。
   prepare?: () => Promise<void>;
   // 退会できたあとに、この端末のデータを消す(ログアウトと同じ手順)。
   clearLocal: () => Promise<void>;
 }
 
-export function DeleteAccountSection({ appName, otherAppName, exportHref, summary, prepare, clearLocal }: Props) {
+export function DeleteAccountSection({ appName, otherAppName, exportHref, summary, details, prepare, clearLocal }: Props) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -108,7 +111,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
                 </>
               )}
             </li>
-            <li>あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</li>
+            <li>{details ?? <>あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</>}</li>
             <li>通知の設定と、ログインのためのアカウント</li>
           </ul>
           <p className="text-xs text-[var(--sub)]">

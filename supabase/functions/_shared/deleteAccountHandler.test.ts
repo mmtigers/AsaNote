@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_PHRASE, PHOTO_BATCH, runDeleteAccount, type DeleteAccountStore } from "./deleteAccountHandler";
 
-function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount = 0) {
+function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount = 0, yumeCount = 0) {
   const calls: string[] = [];
   const removed: string[][] = [];
   const store: DeleteAccountStore = {
@@ -33,6 +33,11 @@ function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount
     gohanPhotoPaths: vi.fn(async (userId: string) => Array.from({ length: gohanCount }, (_, i) => `${userId}/r${i}/s.jpg`)),
     removeGohanPhotos: vi.fn(async (paths: string[]) => {
       calls.push("removeGohanPhotos");
+      removed.push(paths);
+    }),
+    yumePhotoPaths: vi.fn(async (userId: string) => Array.from({ length: yumeCount }, (_, i) => `${userId}/d1/p${i}.jpg`)),
+    removeYumePhotos: vi.fn(async (paths: string[]) => {
+      calls.push("removeYumePhotos");
       removed.push(paths);
     }),
     deleteUser: vi.fn(async (userId: string) => {
@@ -136,6 +141,26 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("ごはんノートの写真を消せなければ、アカウントは消さない", async () => {
     const { store, calls } = makeStore(0, 0, 0, 1);
     vi.mocked(store.removeGohanPhotos).mockRejectedValueOnce(new Error("storage down"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("deleteUser:u1");
+  });
+
+  it("ゆめノートの写真は、グループの所属を消してゆめを家族へ引き継いだ後に、残っている分だけ消す", async () => {
+    const { store, calls, removed } = makeStore(0, 0, 0, 0, 2);
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
+    expect(calls).toEqual(["photoPaths:u1", "leaveGroup:u1", "sakuhinPhotoPaths:u1", "removeYumePhotos", "deleteUser:u1"]);
+    expect(removed[0]).toEqual(["u1/d1/p0.jpg", "u1/d1/p1.jpg"]);
+  });
+
+  it("ゆめノートの写真が多ければ、分けて消す", async () => {
+    const { store, removed } = makeStore(0, 0, 0, 0, PHOTO_BATCH + 1);
+    await runDeleteAccount(store, "u1", CONFIRM_PHRASE);
+    expect(removed.map((r) => r.length)).toEqual([PHOTO_BATCH, 1]);
+  });
+
+  it("ゆめノートの写真を消せなければ、アカウントは消さない", async () => {
+    const { store, calls } = makeStore(0, 0, 0, 0, 1);
+    vi.mocked(store.removeYumePhotos).mockRejectedValueOnce(new Error("storage down"));
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
     expect(calls).not.toContain("deleteUser:u1");
   });

@@ -15,6 +15,8 @@ const PHOTO_BUCKET = "evening-photos";
 const SAKUHIN_BUCKET = "sakuhin-works";
 // ごはんノートのスクショ・記録の写真(apps/gohan/supabase/schema.sql)。
 const GOHAN_BUCKET = "gohan-photos";
+// ゆめノートのゆめの写真(apps/yume/supabase/schema.sql)。
+const YUME_BUCKET = "yume-photos";
 // 子どもの顔写真(supabase/schema.sql)。
 const AVATAR_BUCKET = "child-avatars";
 // かざるノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
@@ -127,6 +129,22 @@ Deno.serve(async (request) => {
     },
     removeGohanPhotos: async (paths) => {
       const { error } = await db.storage.from(GOHAN_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    yumePhotoPaths: async (id) => {
+      // ゆめの所有は leaveGroup の後に確定する(家族へ引き継がれたゆめは、ここで外れる)。誰が足した写真かは問わない(感想の写真も含む)。
+      const { data, error } = await db
+        .from("yume_item_photos")
+        .select("image_path, yume_items!inner(created_by)")
+        .eq("yume_items.created_by", id);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((row) => String(row.image_path)).filter(Boolean);
+    },
+    removeYumePhotos: async (paths) => {
+      const { error } = await db.storage.from(YUME_BUCKET).remove(paths);
       if (error) throw error;
     },
     deleteUser: async (id) => {

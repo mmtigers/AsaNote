@@ -15,7 +15,10 @@
 //   4. ごはんノートの写真・スクショの実体(Storage の gohan-photos)。消すのは、引き継ぎの後もまだ退会者が所有している
 //      レシピ(=次のアカウントの削除で連鎖して消えるレシピ)のスクショと記録の写真だけ。家族へ移ったレシピのものは残す
 //      (apps/gohan/docs/SPEC.md §2)。
-//   5. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
+//   5. ゆめノートの写真の実体(Storage の yume-photos)。消すのは、引き継ぎの後もまだ退会者が所有しているゆめ(=次のアカウントの
+//      削除で連鎖して消えるゆめ)の写真だけ。誰が足した写真かは問わない。家族へ引き継がれたゆめの写真は、家族に残す
+//      (apps/yume/docs/SPEC.md §9.2)。
+//   6. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
 //      外部キーの on delete cascade で消える。グループ・招待コードの作成者などは null になる(#289)。
 // 途中で失敗したら、その先は行わずにエラーを返す(もう一度押せば、続きからやり直せる。消したものは戻らない)。
 
@@ -37,6 +40,9 @@ export interface DeleteAccountStore {
   // ごはんノート: 退会者がまだ所有しているレシピのスクショ・記録の写真(Storage の gohan-photos)。表がまだ無い DB では空にする。
   gohanPhotoPaths(userId: string): Promise<string[]>;
   removeGohanPhotos(paths: string[]): Promise<void>;
+  // ゆめノート: 退会者がまだ所有しているゆめの写真(Storage の yume-photos)。感想の写真も含む。表がまだ無い DB では空にする。
+  yumePhotoPaths(userId: string): Promise<string[]>;
+  removeYumePhotos(paths: string[]): Promise<void>;
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -74,6 +80,11 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     const gohanPaths = await store.gohanPhotoPaths(userId);
     for (let i = 0; i < gohanPaths.length; i += PHOTO_BATCH) {
       await store.removeGohanPhotos(gohanPaths.slice(i, i + PHOTO_BATCH));
+    }
+    step = "yume-photos";
+    const yumePaths = await store.yumePhotoPaths(userId);
+    for (let i = 0; i < yumePaths.length; i += PHOTO_BATCH) {
+      await store.removeYumePhotos(yumePaths.slice(i, i + PHOTO_BATCH));
     }
     step = "user";
     await store.deleteUser(userId);
