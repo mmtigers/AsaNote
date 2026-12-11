@@ -37,6 +37,19 @@ describe("DeleteAccountSection(#290)", () => {
     expect(screen.getByRole("link", { name: "書き出し" }).getAttribute("href")).toBe("/export");
   });
 
+  it("details を渡すと、コメントの扱いの項目を差し替える(既定の文は出さない)", () => {
+    render(<DeleteAccountSection appName="ゆめノート" otherAppName="あさノート" details={<>コメントは家族の画面に残ります</>} clearLocal={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    expect(screen.getByText("コメントは家族の画面に残ります")).toBeTruthy();
+    expect(screen.queryByText(/パートナーの画面からも見えなくなります/)).toBeNull();
+  });
+
+  it("details を渡さなければ、これまでどおりの文を出す", () => {
+    renderSection();
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    expect(screen.getByText(/パートナーの画面からも見えなくなります/)).toBeTruthy();
+  });
+
   it("確認の文言を入力するまで、退会のボタンは押せない", () => {
     renderSection();
     openAndType("退会");
