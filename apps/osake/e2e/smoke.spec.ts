@@ -66,7 +66,8 @@ test("未ログインでは、好みからログインへ進め、下のタブ�
 
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
   await nav.getByRole("link", { name: /これまで/ }).click();
-  await expect(page.getByRole("heading", { name: "これまで" })).toBeVisible();
+  await expect(page).toHaveURL(/\/log$/);
+  await expect(page.getByText("これまでの記録を見るには、ログインしてください。")).toBeVisible();
 
   await nav.getByRole("link", { name: /検討中/ }).click();
   await expect(page.getByRole("heading", { name: "検討中" })).toBeVisible();
