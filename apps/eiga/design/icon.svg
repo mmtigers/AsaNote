@@ -1,11 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#9e1f37"/>
   <g fill="#7f1529"><rect x="48" width="14" height="512"/><rect x="132" width="14" height="512"/><rect x="216" width="14" height="512"/><rect x="300" width="14" height="512"/><rect x="384" width="14" height="512"/><rect x="468" width="14" height="512"/></g>
-  <rect y="372" width="512" height="8" fill="#d9a441"/>
-  <!-- チケット(安全領域の内側に収める) -->
-  <path d="M120 170h272v52a26 26 0 0 0 0 52v52H120v-52a26 26 0 0 0 0-52z" fill="#fff6e6"/>
-  <path d="M312 178v164" stroke="#9e1f37" stroke-width="6" stroke-dasharray="14 12" fill="none"/>
-  <rect x="160" y="214" width="110" height="14" rx="3" fill="#9e1f37"/>
-  <rect x="160" y="248" width="80" height="10" rx="3" fill="#9e1f37" fill-opacity=".45"/>
-  <rect x="160" y="278" width="96" height="10" rx="3" fill="#9e1f37" fill-opacity=".45"/>
+  <rect y="392" width="512" height="8" fill="#d9a441"/>
+  <!-- カチンコ(安全領域の内側に収める) -->
+  <rect x="124" y="226" width="264" height="136" rx="10" fill="#fff6e6"/>
+  <rect x="124" y="226" width="264" height="30" fill="#2b1a1f"/>
+  <g transform="rotate(-14 124 214)">
+    <rect x="124" y="170" width="264" height="44" rx="8" fill="#2b1a1f"/>
+    <g fill="#fff6e6"><path d="M158 170h32l-26 44h-32z"/><path d="M230 170h32l-26 44h-32z"/><path d="M302 170h32l-26 44h-32z"/></g>
+  </g>
+  <rect x="152" y="286" width="120" height="12" rx="3" fill="#9e1f37"/>
+  <rect x="152" y="316" width="90" height="10" rx="3" fill="#9e1f37" fill-opacity=".45"/>
 </svg>

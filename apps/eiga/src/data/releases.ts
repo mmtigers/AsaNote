@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.2.1",
+    date: "2026-12-12",
+    title: "呼び方をそろえ、アイコンをカチンコにしました",
+    summary: "観た記録の「誰と」を、観たいタブと同じ「自分で/夫婦で/家族で」にしました。",
+    details: [
+      "「ひとりで」を「自分で」、「家族みんなで」を「家族で」に変えました",
+      "アプリのアイコンをカチンコの絵にしました",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-12-12",
     title: "映画を登録して、観た記録とランキングを作れます",

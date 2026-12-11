@@ -16,7 +16,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
 export type Place = "theater" | "home";
 export type With = "alone" | "couple" | "family";
 
-export const WITH_LABELS: Record<With, string> = { alone: "ひとりで", couple: "夫婦で", family: "家族みんなで" };
+export const WITH_LABELS: Record<With, string> = { alone: "自分で", couple: "夫婦で", family: "家族で" };
 export const PLACE_LABELS: Record<Place, string> = { theater: "映画館", home: "家" };
 
 export interface Child {
