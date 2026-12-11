@@ -8,6 +8,7 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { RecordForm } from "@/components/RecordForm";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { setFlash } from "@/lib/flash";
+import { takePrefillDrink } from "@/lib/prefill";
 import { newDraft, type RecordDraft } from "@/lib/record";
 import { useOsake } from "@/lib/useOsake";
 
@@ -18,7 +19,14 @@ export default function RecordPage() {
   const osake = useOsake();
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const [saving, setSaving] = useState(false);
-  const current = draft ?? newDraft(osake.today);
+  // 「もう一度飲んだ」から来たら、そのお酒を選んだ状態で始める(一度だけ受け取る)。
+  const [prefillId] = useState(() => takePrefillDrink());
+  const prefilled = prefillId ? osake.drinks.find((d) => d.id === prefillId) : undefined;
+  const current =
+    draft ??
+    (prefilled
+      ? { ...newDraft(osake.today, prefilled.kind), drinkId: prefilled.id, name: prefilled.name, wineColor: prefilled.wineColor, origin: prefilled.origin }
+      : newDraft(osake.today));
 
   const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
 

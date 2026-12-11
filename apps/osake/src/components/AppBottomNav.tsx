@@ -18,6 +18,7 @@ function noop() {}
 
 export function AppBottomNav() {
   // 記録のシートは、下のバーに「もどる」「保存する」を置くので、タブは隠す(SPEC §5)。
-  if (usePathname().startsWith("/record")) return null;
+  const pathname = usePathname();
+  if (pathname.startsWith("/record") || pathname.startsWith("/drink/")) return null;
   return <BottomNav items={items} hasDraft={false} onHomeReselect={noop} />;
 }
