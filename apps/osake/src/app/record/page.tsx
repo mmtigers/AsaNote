@@ -1,5 +1,67 @@
-import { ComingSoon } from "@/components/ComingSoon";
+"use client";
 
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { AppHeader } from "@/components/AppHeader";
+import { ErrorNote } from "@/components/ErrorNote";
+import { RecordForm } from "@/components/RecordForm";
+import { SignInPrompt } from "@/components/SignInPrompt";
+import { setFlash } from "@/lib/flash";
+import { newDraft, type RecordDraft } from "@/lib/record";
+import { useOsake } from "@/lib/useOsake";
+
+// 記録のシート(docs/SPEC.md §4・§5)。下に固定したバーに 左「← もどる」・右「保存する」。
+// 保存すると「記録しました」と知らせて、開いていた画面に戻る(「好み」の種類は、記録したお酒の種類に切り替える)。
 export default function RecordPage() {
-  return <ComingSoon title="きろくする" note="飲んだお酒を残す入力が、ここに出ます。" />;
+  const router = useRouter();
+  const osake = useOsake();
+  const [draft, setDraft] = useState<RecordDraft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const current = draft ?? newDraft(osake.today);
+
+  const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    const saved = await osake.record(current);
+    setSaving(false);
+    if (!saved) return;
+    setFlash("記録しました", saved.kind);
+    back();
+  };
+
+  return (
+    <>
+      <AppHeader />
+      <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-4">
+        {osake.loading ? (
+          <Skeleton className="h-60 w-full rounded-2xl" />
+        ) : !osake.signedIn ? (
+          <SignInPrompt message="記録するには、ログインしてください。" />
+        ) : (
+          <>
+            <ErrorNote message={osake.error} />
+            <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={setDraft} />
+          </>
+        )}
+      </main>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] px-4 pt-2 pb-[max(env(safe-area-inset-bottom),8px)]">
+        <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
+          <button type="button" onClick={back} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">
+            ← もどる
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving || !osake.signedIn}
+            className="h-[52px] rounded-[12px] bg-[var(--accent)] text-[15px] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+          >
+            {saving ? "保存中…" : "保存する"}
+          </button>
+        </div>
+      </div>
+    </>
+  );
 }

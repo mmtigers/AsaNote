@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { BottomNav } from "@note/core/platform/components/BottomNav";
 
 // 下のタブ(docs/SPEC.md §5)。時間軸で並べ、左が過去、右が未来(ノートシリーズ共通)。
@@ -16,5 +17,7 @@ const items = [
 function noop() {}
 
 export function AppBottomNav() {
+  // 記録のシートは、下のバーに「もどる」「保存する」を置くので、タブは隠す(SPEC §5)。
+  if (usePathname().startsWith("/record")) return null;
   return <BottomNav items={items} hasDraft={false} onHomeReselect={noop} />;
 }
