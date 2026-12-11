@@ -70,7 +70,8 @@ test("未ログインでは、好みからログインへ進め、下のタブ�
   await expect(page.getByText("これまでの記録を見るには、ログインしてください。")).toBeVisible();
 
   await nav.getByRole("link", { name: /検討中/ }).click();
-  await expect(page.getByRole("heading", { name: "検討中" })).toBeVisible();
+  await expect(page).toHaveURL(/\/think$/);
+  await expect(page.getByText("検討中を見るには、ログインしてください。")).toBeVisible();
 
   await nav.getByRole("link", { name: /設定/ }).click();
   await expect(page.getByRole("heading", { name: "設定" })).toBeVisible();
