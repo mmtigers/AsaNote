@@ -65,11 +65,15 @@ test("未ログインでは、好みからログインへ進め、下のタブ�
   await expect(page.getByLabel("メールアドレス")).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
-  await nav.getByRole("link", { name: /これまで/ }).click();
-  await expect(page.getByRole("heading", { name: "これまで" })).toBeVisible();
-
-  await nav.getByRole("link", { name: /検討中/ }).click();
-  await expect(page.getByRole("heading", { name: "検討中" })).toBeVisible();
+  // 未ログインの画面は見出しを持たないタブがあるので、移れたかは URL で確かめる。
+  for (const [tab, path] of [
+    [/ランキング/, "/rank"],
+    [/観た$/, "/watched"],
+    [/観たい/, "/wants"],
+  ] as const) {
+    await nav.getByRole("link", { name: tab }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  }
 
   await nav.getByRole("link", { name: /設定/ }).click();
   await expect(page.getByRole("heading", { name: "設定" })).toBeVisible();
@@ -79,8 +83,8 @@ test("未ログインでは、好みからログインへ進め、下のタブ�
     await page.goBack();
   }
 
-  // 「好み」のタブでホームへ戻る。
-  await nav.getByRole("link", { name: /好み/ }).click();
+  // 「きょう」のタブでホームへ戻る。
+  await nav.getByRole("link", { name: /きょう/ }).click();
   await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
 
   expect(await violations()).toEqual([]);
