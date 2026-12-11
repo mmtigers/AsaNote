@@ -1,0 +1,222 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChoiceRow } from "@/components/ChoiceRow";
+import {
+  AXIS,
+  BODY,
+  CUPS_LABEL,
+  KINDS,
+  KIND_ICON,
+  KIND_LABEL,
+  RATING_LABEL,
+  SCENES,
+  SCENE_LABEL,
+  STEPS,
+  WINE_COLORS,
+  WINE_COLOR_LABEL,
+  type Cups,
+  type Kind,
+  type Rating,
+  type Scene,
+  type Step,
+  type WineColor,
+} from "@/lib/kinds";
+import { originText } from "@/lib/origins";
+import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, type RecordDraft } from "@/lib/record";
+import type { Drink } from "@/lib/types";
+
+// 記録の入力(SPEC §4)。名前を入れると、登録済みのお酒が候補に出る。選ぶとそのお酒に記録を足す。
+export function RecordForm({
+  drinks,
+  inGroup,
+  today,
+  draft,
+  onChange,
+}: {
+  drinks: readonly Drink[];
+  inGroup: boolean;
+  today: string;
+  draft: RecordDraft;
+  onChange: (draft: RecordDraft) => void;
+}) {
+  const [typed, setTyped] = useState(draft.name);
+  const picked = draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) ?? null : null;
+  const set = (patch: Partial<RecordDraft>) => onChange({ ...draft, ...patch });
+  const candidates = useMemo(() => (picked ? [] : nameCandidates(drinks, typed, draft.kind)), [drinks, typed, draft.kind, picked]);
+  const kind = draft.kind;
+  const axis = AXIS[kind];
+
+  const pickDrink = (d: Drink) => {
+    setTyped(d.name);
+    set({ drinkId: d.id, kind: d.kind, name: d.name, wineColor: d.wineColor, origin: d.origin });
+  };
+  const unpick = () => set({ drinkId: null });
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-2">
+        <label htmlFor="drink-name" className="text-sm font-bold">お酒の名前</label>
+        {picked ? (
+          <div className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5">
+            <span aria-hidden>{KIND_ICON[picked.kind]}</span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">{picked.name}</p>
+              <p className="truncate text-[13px] text-[var(--sub)]">
+                {KIND_LABEL[picked.kind]}
+                {originText(picked.origin) && `・${originText(picked.origin)}`}・記録を足します
+              </p>
+            </div>
+            <button type="button" onClick={unpick} className="rounded-[10px] border border-[var(--line)] px-3 py-1.5 text-[13px]">
+              変える
+            </button>
+          </div>
+        ) : (
+          <>
+            <input
+              id="drink-name"
+              value={typed}
+              maxLength={MAX_NAME_LENGTH}
+              onChange={(e) => {
+                setTyped(e.target.value);
+                set({ name: e.target.value });
+              }}
+              placeholder="ラベルの名前をだいたいで"
+              autoComplete="off"
+              className="rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base"
+            />
+            {candidates.length > 0 && (
+              <ul className="overflow-hidden rounded-[12px] border border-[var(--line)] bg-[var(--surface)]" aria-label="登録済みのお酒">
+                {candidates.map((d) => (
+                  <li key={d.id}>
+                    <button type="button" onClick={() => pickDrink(d)} className="flex w-full items-center gap-2 border-b border-[var(--line)] px-3 py-2.5 text-left last:border-b-0">
+                      <span aria-hidden>{KIND_ICON[d.kind]}</span>
+                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      <span className="flex-none text-[13px] text-[var(--sub)]">{KIND_LABEL[d.kind]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {typed.trim() && candidates.length > 0 && (
+              <p className="text-[13px] text-[var(--sub)]">候補にないときは、そのまま下へ進むと「{typed.trim()}」を新しく登録します。</p>
+            )}
+          </>
+        )}
+      </section>
+
+      {!picked && (
+        <>
+          <section className="flex flex-col gap-2">
+            <p className="text-sm font-bold">種類</p>
+            <ChoiceRow<Kind>
+              label="種類"
+              value={kind}
+              columns={4}
+              options={KINDS.map((k) => ({ value: k, label: <><span aria-hidden>{KIND_ICON[k]}</span><span>{KIND_LABEL[k]}</span></> }))}
+              onChange={(k) => set({ kind: k, wineColor: k === "wine" ? draft.wineColor : null, origin: originFor(k, draft.origin) })}
+            />
+          </section>
+          {kind === "wine" && (
+            <section className="flex flex-col gap-2">
+              <p className="text-sm font-bold">ワインの色 <span className="text-xs font-normal text-[var(--sub)]">任意</span></p>
+              <ChoiceRow<WineColor>
+                label="ワインの色"
+                value={draft.wineColor}
+                options={WINE_COLORS.map((c) => ({ value: c, label: WINE_COLOR_LABEL[c] }))}
+                onChange={(c) => set({ wineColor: draft.wineColor === c ? null : c })}
+              />
+            </section>
+          )}
+        </>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <label htmlFor="tasted-on" className="text-sm font-bold">飲んだ日</label>
+        <input
+          id="tasted-on"
+          type="date"
+          value={draft.tastedOn}
+          max={today}
+          onChange={(e) => set({ tastedOn: e.target.value })}
+          className="rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base"
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="text-sm font-bold">どうだった?</p>
+        <ChoiceRow<Rating>
+          label="どうだった?"
+          value={draft.rating}
+          options={([1, 2, 3] as const).map((r) => ({ value: r, label: RATING_LABEL[r] }))}
+          onChange={(r) => set({ rating: r })}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="text-sm font-bold">{BODY.question}</p>
+        <ChoiceRow<Step>
+          label={BODY.question}
+          value={draft.body}
+          grow
+          options={STEPS.map((s) => ({ value: s, label: BODY.steps[s - 1] }))}
+          onChange={(s) => set({ body: s })}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="text-sm font-bold">{axis.question}</p>
+        <ChoiceRow<Step>
+          label={axis.question}
+          value={draft.axis}
+          grow
+          options={STEPS.map((s) => ({ value: s, label: axis.steps[s - 1] }))}
+          onChange={(s) => set({ axis: s })}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="text-sm font-bold">どれくらい飲んだ?</p>
+        <ChoiceRow<Cups>
+          label="どれくらい飲んだ?"
+          value={draft.cups}
+          options={([1, 2, 3] as const).map((c) => ({ value: c, label: CUPS_LABEL[c] }))}
+          onChange={(c) => set({ cups: c })}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <p className="text-sm font-bold">どこで</p>
+        <ChoiceRow<Scene>
+          label="どこで"
+          value={draft.scene}
+          columns={2}
+          options={SCENES.map((s) => ({ value: s, label: SCENE_LABEL[s] }))}
+          onChange={(s) => set({ scene: s })}
+        />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <label htmlFor="memo" className="text-sm font-bold">ひとこと <span className="text-xs font-normal text-[var(--sub)]">任意</span></label>
+        <textarea
+          id="memo"
+          value={draft.memo}
+          maxLength={MAX_MEMO_LENGTH}
+          onChange={(e) => set({ memo: e.target.value })}
+          rows={3}
+          className="rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base"
+        />
+      </section>
+
+      {inGroup && !picked && (
+        <label className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3">
+          <span>
+            <span className="block text-sm font-bold">家族にも見せる</span>
+            <span className="block text-[13px] text-[var(--sub)]">見せたお酒には、家族も自分の評価を残せます</span>
+          </span>
+          <input type="checkbox" checked={draft.shared} onChange={(e) => set({ shared: e.target.checked })} className="h-6 w-6 accent-[var(--accent)]" />
+        </label>
+      )}
+    </div>
+  );
+}

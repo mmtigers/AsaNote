@@ -465,6 +465,101 @@ export type Database = {
         }
         Relationships: []
       }
+      osake_drinks: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          name: string
+          origin_country: string | null
+          origin_pref: string | null
+          origin_region: string | null
+          shared: boolean
+          updated_at: string
+          wine_color: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind: string
+          name: string
+          origin_country?: string | null
+          origin_pref?: string | null
+          origin_region?: string | null
+          shared?: boolean
+          updated_at?: string
+          wine_color?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          name?: string
+          origin_country?: string | null
+          origin_pref?: string | null
+          origin_region?: string | null
+          shared?: boolean
+          updated_at?: string
+          wine_color?: string | null
+        }
+        Relationships: []
+      }
+      osake_tastings: {
+        Row: {
+          axis: number
+          body: number
+          created_at: string
+          created_by: string
+          cups: number
+          drink_id: string
+          id: string
+          memo: string | null
+          photo_path: string | null
+          rating: number
+          scene: string
+          tasted_on: string
+        }
+        Insert: {
+          axis: number
+          body: number
+          created_at?: string
+          created_by?: string
+          cups?: number
+          drink_id: string
+          id?: string
+          memo?: string | null
+          photo_path?: string | null
+          rating: number
+          scene?: string
+          tasted_on?: string
+        }
+        Update: {
+          axis?: number
+          body?: number
+          created_at?: string
+          created_by?: string
+          cups?: number
+          drink_id?: string
+          id?: string
+          memo?: string | null
+          photo_path?: string | null
+          rating?: number
+          scene?: string
+          tasted_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "osake_tastings_drink_id_fkey"
+            columns: ["drink_id"]
+            isOneToOne: false
+            referencedRelation: "osake_drinks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       osake_user_settings: {
         Row: {
           created_at: string
@@ -767,7 +862,9 @@ export type Database = {
         }[]
       }
       is_fellow_group_member: { Args: { p_group_id: string }; Returns: boolean }
+      osake_can_see_drink: { Args: { p_drink: string }; Returns: boolean }
       osake_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
+      osake_storage_path_in_use: { Args: { p_name: string }; Returns: boolean }
       redeem_group_invite: { Args: { p_code: string }; Returns: string }
       uuid_generate_v1: { Args: never; Returns: string }
       uuid_generate_v1mc: { Args: never; Returns: string }

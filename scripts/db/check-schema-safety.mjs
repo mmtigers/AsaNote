@@ -63,7 +63,7 @@ export const APPS = {
   osake: {
     label: "お酒ノート",
     prefix: "osake",
-    // 写真(ラベル)は、実装タスク #3 で Storage のバケットを足すときに bucket を入れる(いまは持たない)。
+    bucket: "osake-labels",
     // 共通表の上に置くトリガーも、いまは無い。
     docs: "apps/osake/docs/SPEC.md",
   },

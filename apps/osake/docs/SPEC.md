@@ -252,7 +252,7 @@ Supabase(ほかのノートと同じプロジェクト)に `osake_` で始まる
 | 表 | 主な列 | 内容 |
 |---|---|---|
 | `osake_drinks` | id / created_by / kind(sake・wine・beer・spirits)/ name / wine_color(red・white・rose・sparkling か空)/ origin_country(ISO 3166 の数字コード か空)/ origin_pref(01〜47 か空。日本のときだけ)/ origin_region(産地の候補の名前 か空)/ shared / created_at | お酒 |
-| `osake_tastings` | id / drink_id / created_by / tasted_on / rating(1〜3)/ body(1〜5)/ axis(1〜5)/ cups(1〜3)/ scene(home・out・trip・gift)/ memo / photo_path / created_at | 記録 |
+| `osake_tastings` | id / drink_id / created_by / tasted_on / rating(1 また飲みたい・2 ふつう・3 もういい)/ body(1〜5)/ axis(1〜5)/ cups(1〜3)/ scene(home・out・trip・gift)/ memo / photo_path / created_at | 記録 |
 
 - お酒が見えるのは「`created_by` が自分」または「`shared` が真で、`created_by` が同じ家族グループ」のとき。判定は `osake_can_see_drink()` の1か所に集め、家族の判定は既存の `can_see_owner` の考え方(えいがノートと同じ)を使う。
 - `osake_tastings` は、親のお酒が見えるかどうかで読める。足せるのも、親のお酒が見えるとき。**直す・消すは `created_by` 本人だけ**(えいがノートと違い、評価は人ごとのため)。
