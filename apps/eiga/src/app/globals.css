@@ -1,0 +1,110 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はほかのノートと同じにして、値だけ変える。
+   えいがノートは「うちの映画館」(docs/SPEC.md §7): 深紅の幕と金の縁、アクセントは映画館の赤いシート。絵は描かず、色と質感だけで表す。 */
+:root {
+  --bg: #f7f1e8;
+  --surface: #fffaf2;
+  --surface-2: #f1e6d6;
+  --ink: #2e2220;
+  --sub: #86706a;
+  --line: #e8dccb;
+  --accent: #b0243f;
+  --accent-ink: #ffffff;
+  --accent-soft: #f6e0e2;
+  --amber: #c8792a;
+  --amber-soft: #f8ead6;
+  --calm: #c8792a;
+  --calm-soft: #f8ead6;
+  --holiday: #b0243f;
+  --holiday-soft: #f6e0e2;
+  --mint: #b0243f;
+  --shadow: rgba(46, 34, 32, 0.18);
+  /* 深紅の幕(縦のひだ)と、金の縁。 */
+  --plank1: #9e1f37;
+  --plank2: #7f1529;
+  --plank-ink: #fff3e6;
+  --glow: #d9a441;
+  --map: #fffdf8;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17110f;
+    --surface: #241a18;
+    --surface-2: #2c2220;
+    --ink: #f3e9df;
+    --sub: #b39f95;
+    --line: #3a2b27;
+    --accent: #e2566f;
+    --accent-ink: #17110f;
+    --accent-soft: #3d1e24;
+    --amber: #e6a04a;
+    --amber-soft: #3a2c1a;
+    --calm: #e6a04a;
+    --calm-soft: #3a2c1a;
+    --holiday: #e2566f;
+    --holiday-soft: #3d1e24;
+    --mint: #e2566f;
+    --shadow: rgba(0, 0, 0, 0.4);
+    --plank1: #5c1422;
+    --plank2: #470e19;
+    --plank-ink: #f7e6d8;
+    --glow: #d9a441;
+    --map: #1c1511;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+.hand {
+  font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+}
+
+/* ===== 深紅の幕(上のヘッダーと下のタブ) ===== */
+.plank,
+nav[aria-label="メインメニュー"] {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.15)),
+    repeating-linear-gradient(90deg, var(--plank1) 0 10px, var(--plank2) 10px 13px, var(--plank1) 13px 22px, var(--plank2) 22px 24px);
+  color: var(--plank-ink);
+}
+.plank {
+  border-bottom: 3px solid var(--glow);
+}
+nav[aria-label="メインメニュー"] {
+  border-top: 3px solid var(--glow);
+  backdrop-filter: none;
+}
+nav[aria-label="メインメニュー"] a {
+  color: var(--plank-ink);
+}
+/* 選ばれたタブは、暗い板の上の明るい面。真ん中の丸いボタンは、赤に金の縁。 */
+nav[aria-label="メインメニュー"] a[aria-current="page"]:not(:has([data-testid="bottom-nav-primary"])) {
+  background: rgba(255, 255, 255, 0.12);
+}
+nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
+  color: var(--accent-ink);
+  border: 3px solid var(--glow);
+  --tw-ring-color: var(--glow);
+}

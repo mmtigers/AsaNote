@@ -51,3 +51,9 @@ osake-typegen | apps/osake | npx next typegen
 osake-typecheck | apps/osake | npx tsc --noEmit
 osake-test | apps/osake | npm run test:coverage
 osake-build | apps/osake | npm run build
+eiga-lint | apps/eiga | npm run lint
+eiga-schema | apps/eiga | npm run check:schema
+eiga-typegen | apps/eiga | npx next typegen
+eiga-typecheck | apps/eiga | npx tsc --noEmit
+eiga-test | apps/eiga | npm run test:coverage
+eiga-build | apps/eiga | npm run build

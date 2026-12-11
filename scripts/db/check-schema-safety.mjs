@@ -10,7 +10,7 @@
 // 文(未知の文を含む)はすべて違反として報告する。許可すべき文が増えたらここへ明示的に足すこと。
 // 例外(共通表の上に置くトリガー)はアプリごとに1つだけ、下の APPS に名前と表を明示する。
 //
-//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie | kaden | osake)
+//   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie | kaden | osake | eiga)
 //   新しいアプリは APPS に足す(docs/NEW_APP.md)。
 
 import { readFile } from "node:fs/promises";
@@ -66,6 +66,12 @@ export const APPS = {
     // 写真(ラベル)は、実装タスク #3 で Storage のバケットを足すときに bucket を入れる(いまは持たない)。
     // 共通表の上に置くトリガーも、いまは無い。
     docs: "apps/osake/docs/SPEC.md",
+  },
+  eiga: {
+    label: "えいがノート",
+    prefix: "eiga",
+    // 写真は持たないので bucket は無い。共通表の上に置くトリガーも無い。
+    docs: "apps/eiga/docs/SPEC.md",
   },
 };
 
