@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { exportText } from "@/lib/exportData";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { MAP_SOURCE } from "@/lib/maps";
 import { useOsake } from "@/lib/useOsake";
 
 // 設定 › データ。飲んだお酒と記録を JSON で書き出す(コピーまたはファイル)。
@@ -54,6 +55,7 @@ export default function DataSettingsPage() {
           </p>
         )}
       </section>
+      <p className="text-xs leading-relaxed text-[var(--sub)]">地図の出典: {MAP_SOURCE}</p>
     </SettingsPage>
   );
 }

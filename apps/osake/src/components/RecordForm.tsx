@@ -22,6 +22,7 @@ import {
   type Step,
   type WineColor,
 } from "@/lib/kinds";
+import { OriginPicker } from "@/components/OriginPicker";
 import { originText } from "@/lib/origins";
 import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, type RecordDraft } from "@/lib/record";
 import type { Drink } from "@/lib/types";
@@ -132,6 +133,7 @@ export function RecordForm({
               />
             </section>
           )}
+          <OriginPicker kind={kind} origin={draft.origin} onChange={(origin) => set({ origin })} />
         </>
       )}
 
