@@ -33,12 +33,16 @@ export function RecordForm({
   today,
   draft,
   onChange,
+  photo,
+  onPhoto,
 }: {
   drinks: readonly Drink[];
   inGroup: boolean;
   today: string;
   draft: RecordDraft;
   onChange: (draft: RecordDraft) => void;
+  photo: File | null;
+  onPhoto: (file: File | null) => void;
 }) {
   const [typed, setTyped] = useState(draft.name);
   const picked = draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) ?? null : null;
@@ -196,6 +200,15 @@ export function RecordForm({
         />
       </section>
 
+      <section className="flex flex-col gap-2">
+        <label htmlFor="label-photo" className="text-sm font-bold">ラベルの写真 <span className="text-xs font-normal text-[var(--sub)]">任意</span></label>
+        <input id="label-photo" type="file" accept="image/*" onChange={(e) => onPhoto(e.target.files?.[0] ?? null)} className="text-sm" />
+        {photo && (
+          <p className="text-xs text-[var(--sub)]">
+            {photo.name} <button type="button" onClick={() => onPhoto(null)} className="underline">とりやめる</button>
+          </p>
+        )}
+      </section>
       <section className="flex flex-col gap-2">
         <label htmlFor="memo" className="text-sm font-bold">ひとこと <span className="text-xs font-normal text-[var(--sub)]">任意</span></label>
         <textarea

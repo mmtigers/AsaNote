@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.4.0",
+    date: "2026-12-12",
+    title: "ラベルの写真と、データの書き出し",
+    summary: "記録にラベルの写真を付けられるようになりました。設定からデータも書き出せます。",
+    details: [
+      "記録の入力に、ラベルの写真(任意)を足しました。端末で小さくしてから送ります",
+      "お酒を開くと、記録の写真が見られます",
+      "設定の「データ」で、自分のお酒と記録を書き出せます(写真は含みません)",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-12-12",
     title: "これまで・お酒の詳細を見られるようになりました",

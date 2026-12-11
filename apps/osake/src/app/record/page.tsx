@@ -19,6 +19,7 @@ export default function RecordPage() {
   const osake = useOsake();
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<File | null>(null);
   // 「もう一度飲んだ」から来たら、そのお酒を選んだ状態で始める(一度だけ受け取る)。
   const [prefillId] = useState(() => takePrefillDrink());
   const prefilled = prefillId ? osake.drinks.find((d) => d.id === prefillId) : undefined;
@@ -33,7 +34,7 @@ export default function RecordPage() {
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    const saved = await osake.record(current);
+    const saved = await osake.record(current, photo);
     setSaving(false);
     if (!saved) return;
     setFlash("記録しました", saved.kind);
@@ -51,7 +52,7 @@ export default function RecordPage() {
         ) : (
           <>
             <ErrorNote message={osake.error} />
-            <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={setDraft} />
+            <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={setDraft} photo={photo} onPhoto={setPhoto} />
           </>
         )}
       </main>

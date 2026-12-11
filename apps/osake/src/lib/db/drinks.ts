@@ -1,6 +1,7 @@
 "use client";
 
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
 import type { Cups, Kind, Rating, Scene, Step, WineColor } from "@/lib/kinds";
 import type { Drink, Origin, Tasting } from "@/lib/types";
 
@@ -135,6 +136,9 @@ export async function createDrink(input: NewDrink): Promise<Drink> {
 }
 
 export interface NewTasting {
+  /** 写真をつけるときは、先に決めた記録の id(写真の置き場所に使う) */
+  id?: string;
+  photoPath?: string | null;
   drinkId: string;
   tastedOn: string;
   rating: Rating;
@@ -149,6 +153,8 @@ export async function createTasting(input: NewTasting): Promise<Tasting> {
   const { data, error } = await getSupabaseClient()
     .from("osake_tastings")
     .insert({
+      ...(input.id ? { id: input.id } : {}),
+      photo_path: input.photoPath ?? null,
       drink_id: input.drinkId,
       tasted_on: input.tastedOn,
       rating: input.rating,
@@ -180,4 +186,28 @@ export async function deleteDrink(drinkId: string): Promise<void> {
 export async function deleteTasting(tastingId: string): Promise<void> {
   const { error } = await getSupabaseClient().from("osake_tastings").delete().eq("id", tastingId);
   if (error) throw error;
+}
+
+// ---- 写真(非公開のバケット osake-labels) ----
+
+/** 写真を置く(JPEG に変換済みのもの)。 */
+export async function uploadPhoto(path: string, jpeg: Blob): Promise<void> {
+  const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).upload(path, jpeg, { contentType: "image/jpeg", upsert: false });
+  if (error) throw error;
+}
+
+/** 写真を消す。失敗しても呼んだ側は続ける(記録の削除を止めない)。 */
+export async function removePhotos(paths: readonly string[]): Promise<void> {
+  if (paths.length === 0) return;
+  await getSupabaseClient().storage.from(PHOTO_BUCKET).remove([...paths]).catch(() => undefined);
+}
+
+/** 表示用の URL(期限つき)。読めなかった写真は含まない。 */
+export async function signedPhotoUrls(paths: readonly string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  if (paths.length === 0) return urls;
+  const { data, error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).createSignedUrls([...paths], SIGNED_URL_TTL_SECONDS);
+  if (error) throw error;
+  for (const item of data) if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+  return urls;
 }
