@@ -150,11 +150,153 @@ select osake_t.eq('ひとりの人も、グループが違えば見えない', o
 select osake_t.raises('未ログインは、判定の関数を呼べない', $$select osake_can_see_owner('11111111-1111-1111-1111-111111111111')$$, 'permission denied');
 
 -- =====================================================================
--- 3. 退会
+-- 3. お酒(osake_drinks)
+-- =====================================================================
+-- A: ママだけのお酒 / B: ママが家族にも見せるお酒 / C: ママの別のお酒(退会のときの確認用)
+:as_mom
+select osake_t.eq('ママは、自分だけのお酒を登録できる', osake_t.count($$insert into osake_drinks (id, kind, name, origin_country, origin_pref) values ('aaaaaaaa-0000-0000-0000-0000000000a1', 'sake', '港町', '392', '28') returning 1$$), 1::bigint);
+select osake_t.eq('ママは、家族にも見せるお酒を登録できる', osake_t.count($$insert into osake_drinks (id, kind, name, wine_color, origin_country, shared) values ('bbbbbbbb-0000-0000-0000-0000000000b1', 'wine', '丘の赤', 'red', '250', true) returning 1$$), 1::bigint);
+select osake_t.eq('スコットランド(sct)も産地の国にできる', osake_t.count($$insert into osake_drinks (id, kind, name, origin_country, origin_region) values ('cccccccc-0000-0000-0000-0000000000c1', 'spirits', '島の一杯', 'sct', 'アイラ') returning 1$$), 1::bigint);
+select osake_t.eq('登録者は、既定で自分になる', (select created_by from osake_drinks where id = 'aaaaaaaa-0000-0000-0000-0000000000a1'), '11111111-1111-1111-1111-111111111111'::uuid);
+select osake_t.eq('共有の既定は「自分だけ」', (select shared from osake_drinks where id = 'aaaaaaaa-0000-0000-0000-0000000000a1'), false);
+select osake_t.raises('ほかの人の名前でお酒は登録できない', $$insert into osake_drinks (created_by, kind, name) values ('22222222-2222-2222-2222-222222222222', 'beer', 'x')$$, 'row-level security');
+select osake_t.raises('種類は4つだけ', $$insert into osake_drinks (kind, name) values ('juice', 'x')$$, 'osake_drinks_kind_check');
+select osake_t.raises('名前は空にできない', $$insert into osake_drinks (kind, name) values ('beer', '  ')$$, 'osake_drinks_name_check');
+select osake_t.raises('名前は80文字まで', $$insert into osake_drinks (kind, name) values ('beer', repeat('あ', 81))$$, 'osake_drinks_name_check');
+select osake_t.raises('ワインの色は、ワイン以外には付けられない', $$insert into osake_drinks (kind, name, wine_color) values ('beer', 'x', 'red')$$, 'osake_drinks_wine_color_only_wine');
+select osake_t.raises('都道府県は、日本以外には付けられない', $$insert into osake_drinks (kind, name, origin_country, origin_pref) values ('wine', 'x', '250', '13')$$, 'osake_drinks_pref_only_japan');
+select osake_t.raises('都道府県は01〜47だけ', $$insert into osake_drinks (kind, name, origin_country, origin_pref) values ('sake', 'x', '392', '48')$$, 'osake_drinks_origin_pref_check');
+select osake_t.raises('国の形が違うものは入れられない', $$insert into osake_drinks (kind, name, origin_country) values ('sake', 'x', 'JP')$$, 'osake_drinks_origin_country_check');
+
+:as_dad
+select osake_t.eq('パパには、家族に見せているBだけが見える', (select array_agg(id::text order by id) from osake_drinks), array['bbbbbbbb-0000-0000-0000-0000000000b1']);
+:as_gma
+select osake_t.eq('おばあちゃんにも、Bだけが見える', osake_t.count('select * from osake_drinks'), 1::bigint);
+:as_outsider
+select osake_t.eq('別の家族の人には、ママのお酒は見えない(共有していても)', osake_t.count('select * from osake_drinks'), 0::bigint);
+:as_solo
+select osake_t.eq('グループに属さない人にも、見えない', osake_t.count('select * from osake_drinks'), 0::bigint);
+:as_anon
+select osake_t.denied('未ログインは、お酒を読めない', 'select 1 from osake_drinks');
+select osake_t.denied('未ログインは、お酒を登録できない', $$insert into osake_drinks (kind, name) values ('beer', 'x') returning 1$$);
+
+-- 共有されたお酒でも、家族は直せない・共有を切り替えられない・消せない。
+:as_dad
+select osake_t.denied('パパは、ママのお酒の名前を直せない', $$update osake_drinks set name = 'x' where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$);
+select osake_t.denied('パパは、ママのお酒の共有を切り替えられない', $$update osake_drinks set shared = false where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$);
+select osake_t.denied('パパは、ママのお酒を消せない', $$delete from osake_drinks where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$);
+
+-- 共有の切り替えは、登録した本人だけ。切り替えると、家族から見えなくなる(戻すと見える)。
+:as_mom
+select osake_t.eq('ママは、共有を「自分だけ」に戻せる', osake_t.count($$update osake_drinks set shared = false where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+:as_dad
+select osake_t.eq('共有をやめると、パパからは見えなくなる', osake_t.count('select * from osake_drinks'), 0::bigint);
+:as_mom
+select osake_t.eq('ママは、また家族にも見せられる', osake_t.count($$update osake_drinks set shared = true where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+select osake_t.eq('ママは、名前を直せる', osake_t.count($$update osake_drinks set name = '丘の赤 2022' where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+select osake_t.raises('登録した人は書き換えられない', $$update osake_drinks set created_by = '22222222-2222-2222-2222-222222222222'$$, 'permission denied');
+select osake_t.raises('作った日は書き換えられない', $$update osake_drinks set created_at = now()$$, 'permission denied');
+
+:as_dad
+select osake_t.eq('パパも、自分のお酒を登録できる', osake_t.count($$insert into osake_drinks (id, kind, name) values ('dddddddd-0000-0000-0000-0000000000d1', 'beer', '黒い泡') returning 1$$), 1::bigint);
+:as_mom
+select osake_t.eq('パパが登録した自分だけのお酒は、ママに見えない', osake_t.count($$select * from osake_drinks where id = 'dddddddd-0000-0000-0000-0000000000d1'$$), 0::bigint);
+
+-- =====================================================================
+-- 4. 記録(osake_tastings)
+-- =====================================================================
+-- パパが、ママの共有したBに、自分の記録を足す。ママの自分だけのAには足せない。
+:as_dad
+select osake_t.eq('パパは、共有されたお酒に自分の記録を足せる', osake_t.count($$insert into osake_tastings (id, drink_id, tasted_on, rating, body, axis) values ('dd000000-0000-0000-0000-0000000000e1', 'bbbbbbbb-0000-0000-0000-0000000000b1', '2026-12-01', 3, 2, 4) returning 1$$), 1::bigint);
+select osake_t.raises('パパは、ママだけのお酒には記録を足せない', $$insert into osake_tastings (drink_id, rating, body, axis) values ('aaaaaaaa-0000-0000-0000-0000000000a1', 1, 3, 3)$$, 'row-level security');
+select osake_t.raises('ほかの人の名前で記録は足せない', $$insert into osake_tastings (drink_id, created_by, rating, body, axis) values ('bbbbbbbb-0000-0000-0000-0000000000b1', '11111111-1111-1111-1111-111111111111', 1, 3, 3)$$, 'row-level security');
+select osake_t.eq('パパは、自分のお酒にも記録を足せる', osake_t.count($$insert into osake_tastings (drink_id, rating, body, axis, cups, scene, memo) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 4, 5, 2, 'out', '苦い') returning 1$$), 1::bigint);
+select osake_t.eq('記録の既定は「1杯・家」', (select cups::text || scene from osake_tastings where id = 'dd000000-0000-0000-0000-0000000000e1'), '1home');
+select osake_t.raises('どうだった?は1〜3', $$insert into osake_tastings (drink_id, rating, body, axis) values ('dddddddd-0000-0000-0000-0000000000d1', 4, 3, 3)$$, 'osake_tastings_rating_check');
+select osake_t.raises('飲みごたえは1〜5', $$insert into osake_tastings (drink_id, rating, body, axis) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 6, 3)$$, 'osake_tastings_body_check');
+select osake_t.raises('味は1〜5', $$insert into osake_tastings (drink_id, rating, body, axis) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 3, 0)$$, 'osake_tastings_axis_check');
+select osake_t.raises('杯数は1〜3', $$insert into osake_tastings (drink_id, rating, body, axis, cups) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 3, 3, 4)$$, 'osake_tastings_cups_check');
+select osake_t.raises('どこでは4つだけ', $$insert into osake_tastings (drink_id, rating, body, axis, scene) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 3, 3, 'bar')$$, 'osake_tastings_scene_check');
+select osake_t.raises('ひとことは500文字まで', $$insert into osake_tastings (drink_id, rating, body, axis, memo) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 3, 3, repeat('あ', 501))$$, 'osake_tastings_memo_check');
+select osake_t.raises('写真のパスは、自分のフォルダ/お酒/記録.jpg でなければならない', $$insert into osake_tastings (drink_id, rating, body, axis, photo_path) values ('dddddddd-0000-0000-0000-0000000000d1', 1, 3, 3, 'x/y.jpg')$$, 'osake_tastings_photo_owner_check');
+
+-- ママも、同じお酒Bに自分の記録を足す。評価は人ごと(平均も上書きもしない)。
+:as_mom
+select osake_t.eq('ママは、自分のお酒に記録を足せる', osake_t.count($$insert into osake_tastings (id, drink_id, tasted_on, rating, body, axis) values ('11000000-0000-0000-0000-0000000000e2', 'bbbbbbbb-0000-0000-0000-0000000000b1', '2026-12-02', 1, 4, 3) returning 1$$), 1::bigint);
+select osake_t.eq('ママには、Bの記録が2つ(自分とパパ)見える', osake_t.count($$select * from osake_tastings where drink_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'$$), 2::bigint);
+select osake_t.eq('パパの評価はそのまま(3)', (select rating::int from osake_tastings where id = 'dd000000-0000-0000-0000-0000000000e1'), 3);
+select osake_t.denied('ママは、パパの記録を直せない', $$update osake_tastings set rating = 1 where id = 'dd000000-0000-0000-0000-0000000000e1' returning 1$$);
+select osake_t.denied('ママは、パパの記録を消せない', $$delete from osake_tastings where id = 'dd000000-0000-0000-0000-0000000000e1' returning 1$$);
+select osake_t.eq('ママは、自分の記録を直せる', osake_t.count($$update osake_tastings set memo = 'よく冷やして' where id = '11000000-0000-0000-0000-0000000000e2' returning 1$$), 1::bigint);
+select osake_t.raises('記録を、別のお酒へ付け替えられない', $$update osake_tastings set drink_id = 'aaaaaaaa-0000-0000-0000-0000000000a1' where id = '11000000-0000-0000-0000-0000000000e2'$$, 'permission denied');
+select osake_t.raises('記録した人は書き換えられない', $$update osake_tastings set created_by = '22222222-2222-2222-2222-222222222222' where id = '11000000-0000-0000-0000-0000000000e2'$$, 'permission denied');
+select osake_t.eq('ママには、パパの自分だけのお酒の記録は見えない', osake_t.count($$select * from osake_tastings where drink_id = 'dddddddd-0000-0000-0000-0000000000d1'$$), 0::bigint);
+
+:as_dad
+select osake_t.eq('パパには、Bの記録が2つ(自分とママ)見える', osake_t.count($$select * from osake_tastings where drink_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'$$), 2::bigint);
+select osake_t.eq('パパは、自分の記録を直せる', osake_t.count($$update osake_tastings set rating = 2 where id = 'dd000000-0000-0000-0000-0000000000e1' returning 1$$), 1::bigint);
+:as_gma
+select osake_t.eq('おばあちゃんにも、Bの記録が見える', osake_t.count('select * from osake_tastings'), 2::bigint);
+:as_outsider
+select osake_t.eq('別の家族の人には、記録が見えない', osake_t.count('select * from osake_tastings'), 0::bigint);
+select osake_t.raises('別の家族の人は、共有されたお酒にも記録を足せない', $$insert into osake_tastings (drink_id, rating, body, axis) values ('bbbbbbbb-0000-0000-0000-0000000000b1', 1, 3, 3)$$, 'row-level security');
+:as_solo
+select osake_t.eq('グループに属さない人にも、記録は見えない', osake_t.count('select * from osake_tastings'), 0::bigint);
+:as_anon
+select osake_t.denied('未ログインは、記録を読めない', 'select 1 from osake_tastings');
+
+-- 共有をやめると、そのお酒の記録は家族から見えなくなる(足した家族の記録も)。
+:as_mom
+select osake_t.eq('(共有をやめる)', osake_t.count($$update osake_drinks set shared = false where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+:as_dad
+select osake_t.eq('共有をやめると、パパにはBの記録が見えなくなる', osake_t.count($$select * from osake_tastings where drink_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'$$), 0::bigint);
+select osake_t.raises('共有をやめたお酒には、記録を足せない', $$insert into osake_tastings (drink_id, rating, body, axis) values ('bbbbbbbb-0000-0000-0000-0000000000b1', 1, 3, 3)$$, 'row-level security');
+:as_mom
+select osake_t.eq('(また共有する)', osake_t.count($$update osake_drinks set shared = true where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+
+-- =====================================================================
+-- 5. ラベルの写真(Storage: osake-labels)
+-- =====================================================================
+:as_postgres
+select osake_t.eq('写真のバケットは非公開', (select public from storage.buckets where id = 'osake-labels'), false);
+
+:as_mom
+select osake_t.eq('ママは、自分のフォルダへ写真を送れる', osake_t.count($$insert into storage.objects (bucket_id, name) values
+  ('osake-labels', '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-0000000000b1/11000000-0000-0000-0000-0000000000e3.jpg'),
+  ('osake-labels', '11111111-1111-1111-1111-111111111111/unused.jpg') returning 1$$), 2::bigint);
+select osake_t.raises('ほかの人のフォルダへは送れない', $$insert into storage.objects (bucket_id, name) values ('osake-labels', '22222222-2222-2222-2222-222222222222/x.jpg')$$, 'row-level security');
+select osake_t.eq('ママは、写真つきの記録を足せる', osake_t.count($$insert into osake_tastings (id, drink_id, rating, body, axis, photo_path) values ('11000000-0000-0000-0000-0000000000e3', 'bbbbbbbb-0000-0000-0000-0000000000b1', 2, 3, 3, '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-0000000000b1/11000000-0000-0000-0000-0000000000e3.jpg') returning 1$$), 1::bigint);
+select osake_t.eq('ママには、自分の写真が2つ(使用中と後始末待ち)見える', osake_t.count($$select * from storage.objects where bucket_id = 'osake-labels'$$), 2::bigint);
+
+:as_dad
+select osake_t.eq('パパには、記録が見える写真だけが見える(使われていない写真は見えない)', osake_t.count($$select * from storage.objects where bucket_id = 'osake-labels'$$), 1::bigint);
+select osake_t.raises('パパは、ママのフォルダへは送れない', $$insert into storage.objects (bucket_id, name) values ('osake-labels', '11111111-1111-1111-1111-111111111111/dad.jpg')$$, 'row-level security');
+select osake_t.denied('パパは、ママの写真を消せない', $$delete from storage.objects where name like '11111111-%' returning 1$$);
+:as_outsider
+select osake_t.eq('別の家族の人には、写真は見えない', osake_t.count($$select * from storage.objects where bucket_id = 'osake-labels'$$), 0::bigint);
+:as_anon
+select osake_t.eq('未ログインでは、写真は見えない', osake_t.count($$select * from storage.objects where bucket_id = 'osake-labels'$$), 0::bigint);
+
+:as_mom
+select osake_t.eq('ママは、使われていない自分の写真を消せる', osake_t.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg' returning 1$$), 1::bigint);
+
+-- =====================================================================
+-- 6. お酒を消す
+-- =====================================================================
+select osake_t.eq('ママは、自分のお酒を消せる(Cは記録なし)', osake_t.count($$delete from osake_drinks where id = 'cccccccc-0000-0000-0000-0000000000c1' returning 1$$), 1::bigint);
+select osake_t.eq('お酒を消すと、そのお酒の記録も(パパの分も)消える', osake_t.count($$delete from osake_drinks where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
+:as_postgres
+select osake_t.eq('Bの記録は残っていない', (select count(*) from osake_tastings where drink_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'), 0::bigint);
+
+-- =====================================================================
+-- 7. 退会
 -- =====================================================================
 :as_postgres
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 select osake_t.eq('退会した人の呼び名は消える', (select count(*) from osake_user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select osake_t.eq('退会した人のお酒は消える', (select count(*) from osake_drinks where created_by = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select osake_t.eq('退会した人の記録は消える', (select count(*) from osake_tastings where created_by = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select osake_t.eq('ほかの人のお酒と記録は残る', (select count(*) from osake_drinks) * 10 + (select count(*) from osake_tastings), 11::bigint);
 
 \o
 \echo 'osake RLS tests: all passed'
