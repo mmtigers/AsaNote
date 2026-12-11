@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>えいがノート(モック)</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Yomogi&display=swap");
+:root{/* 文字の大きさ: xs 12 / s 13 / m 15(本文) / l 17 / xl 20 / 2xl 26 */--fs-xs:12px;--fs-s:13px;--fs-m:15px;--fs-l:17px;--fs-xl:20px;--fs-2xl:26px;--tap:44px;--bg:#f7f1e8;--card:#fffaf2;--ink:#2e2220;--sub:#86706a;--line:#e8dccb;--accent:#b0243f;--accent-weak:#f6e0e2;--warn:#c8792a;--warn-weak:#f8ead6;--ticket:#fff6e6;--curtain1:#9e1f37;--curtain2:#7f1529;--curtain-ink:#fff3e6;--hand:'Yomogi','Zen Maru Gothic',sans-serif;--r:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#17110f;--card:#241a18;--ink:#f3e9df;--sub:#b39f95;--line:#3a2b27;--accent:#e2566f;--accent-weak:#3d1e24;--warn:#e6a04a;--warn-weak:#3a2c1a;--ticket:#2c2220;--curtain1:#5c1422;--curtain2:#470e19;--curtain-ink:#f7e6d8}}
+*{box-sizing:border-box}
+input[type=checkbox]{accent-color:var(--accent)}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-m)/1.7 "Zen Maru Gothic","Hiragino Sans",sans-serif}
+#app{max-width:448px;margin:0 auto;min-height:100vh;padding:72px 14px 100px}
+.curtain{background:linear-gradient(180deg,#ffffff1a,#00000026),repeating-linear-gradient(90deg,var(--curtain1) 0 10px,var(--curtain2) 10px 13px,var(--curtain1) 13px 22px,var(--curtain2) 22px 24px);color:var(--curtain-ink)}
+header{position:fixed;top:0;left:0;right:0;z-index:5;border-bottom:3px solid #d9a441}
+header div{max-width:448px;margin:0 auto;padding:10px 14px}
+header b{font-family:var(--hand);font-size:19px}header small{opacity:.85;margin-left:6px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;border-top:3px solid #d9a441;padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:448px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-around;padding:6px 4px}
+nav a{flex:1;text-align:center;font-size:11px;white-space:nowrap;color:var(--curtain-ink);opacity:.8;padding:4px 0;cursor:pointer}
+nav a.on{opacity:1;font-weight:700}nav a.on:not(.main){background:#ffffff26;border-radius:14px}
+nav a i{display:block;font-style:normal;font-size:20px}
+nav a.main i{width:54px;height:54px;display:flex;align-items:center;justify-content:center;margin:-24px auto 2px;border-radius:50%;background:var(--card);border:3px solid #d9a441;font-size:26px;box-shadow:0 3px 8px #0005}
+.hand{font-family:var(--hand)}
+.sub{color:var(--sub);font-size:var(--fs-s)}
+.lead{font-family:var(--hand);font-size:var(--fs-2xl);line-height:1.35;margin:6px 2px 10px}
+.sec{font-family:var(--hand);font-size:var(--fs-xl);color:var(--sub);margin:24px 2px 6px;border-bottom:1px dashed var(--line);padding-bottom:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;min-height:var(--tap);border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}.row .grow{flex:1;min-width:0}
+.row .t{font-weight:700;font-size:var(--fs-l);line-height:1.45}
+.tag{display:inline-block;font-size:var(--fs-xs);padding:0 7px;border-radius:4px;background:var(--accent-weak);color:var(--accent);margin:4px 4px 0 0;line-height:21px}
+.tag.g{background:var(--line);color:var(--sub)}.tag.w{background:var(--warn-weak);color:var(--warn)}
+button{font:inherit;border:0;border-radius:10px;padding:8px 16px;min-height:var(--tap);background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+button.plain{background:none;color:var(--sub);padding:4px 10px}
+button.sm{padding:4px 14px;font-size:var(--fs-s);min-height:36px}
+button.mv{width:var(--tap);padding:0;font-size:var(--fs-m)}
+button.big{width:100%;height:52px;padding:0 12px;font-size:var(--fs-l);font-weight:700;margin-top:10px}
+.acts{display:flex;gap:8px;margin:6px 0 4px}.acts button{flex:1;height:var(--tap);padding:0 10px;font-weight:700}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 8px}
+label{font-size:var(--fs-s);color:var(--sub);display:block;margin-top:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+/* 絞り込みの行: 左に項目名、右にチップを横スクロールで1行 */
+.frow{display:flex;align-items:center;gap:8px;margin:0 -14px 0 0}.frow>span{flex:none;width:4em;font-size:var(--fs-s);color:var(--sub)}
+.frow .chips{flex-wrap:nowrap;overflow-x:auto;margin:3px 0;padding-right:14px;scrollbar-width:none}.frow .chips::-webkit-scrollbar{display:none}
+.filters{margin:0 0 6px}
+.chip{flex:none;white-space:nowrap;padding:6px 13px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.5;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sheet{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end}
+.sheet>div{background:var(--card);width:100%;max-width:448px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px 28px;max-height:90vh;overflow:auto}
+.page{position:fixed;inset:0;background:var(--bg);z-index:15;overflow:auto}
+.page>div{max-width:448px;margin:0 auto;padding:16px 16px 110px}
+.pbar{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 12px #0001}
+.pbar>div{max-width:448px;margin:0 auto;display:flex;gap:10px}
+.pbar button{height:52px;font-size:var(--fs-l);font-weight:700}
+.pbar .bk{flex:1;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.pbar .go{flex:1.4}
+.page h3{font-family:var(--hand);font-size:var(--fs-2xl);line-height:1.35;margin:8px 0 10px}
+.sheet h3{font-family:var(--hand);font-size:var(--fs-xl);line-height:1.4;margin:0 0 8px}
+details summary{color:var(--accent);cursor:pointer;margin:8px 0;font-size:var(--fs-s);min-height:32px;display:flex;align-items:center;list-style:none}
+details summary::-webkit-details-marker{display:none}details summary::before{content:'▸';margin-right:6px}details[open] summary::before{content:'▾'}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:var(--tap);margin:6px 0}
+.switch input{width:auto;margin:0;transform:scale(1.3)}
+.tk{--cut:78px;display:flex;margin:10px 0;border-radius:10px;cursor:pointer;box-shadow:0 1px 3px #0002;
+ background:radial-gradient(circle at calc(100% - var(--cut)) 0,var(--bg) 8px,transparent 9px),radial-gradient(circle at calc(100% - var(--cut)) 100%,var(--bg) 8px,transparent 9px),var(--ticket)}
+.tk .m{flex:1;min-width:0;padding:10px 12px}
+.tk .m b{font-family:var(--hand);font-size:var(--fs-xl);display:block;line-height:1.3}
+.tk .s{width:var(--cut);border-left:2px dashed var(--line);text-align:center;padding:10px 4px;display:flex;flex-direction:column;justify-content:center}
+.tk .s small{font-size:11px;color:var(--sub);letter-spacing:.1em}
+.tk .s b{font-variant-numeric:tabular-nums;letter-spacing:.04em;font-family:var(--hand);font-size:var(--fs-xl);color:var(--accent);line-height:1.1}
+.tk .s span{font-size:11px;color:var(--sub)}
+.big-tk{display:block;text-align:center;padding:22px 14px;background:var(--ticket);border-radius:14px;border:2px dashed var(--accent);margin:10px 0}
+.big-tk small{letter-spacing:.12em;color:var(--accent);font-size:var(--fs-xs)}
+.big-tk b{display:block;font-family:var(--hand);font-size:28px;line-height:1.3;margin:8px 0}
+.rk{flex:none;width:34px;text-align:center;font-family:var(--hand);font-size:var(--fs-xl);color:var(--sub);font-variant-numeric:tabular-nums}.rk.top{font-size:var(--fs-2xl);color:var(--accent)}
+.row.r1,.row.r2,.row.r3{margin:0 -14px;padding-left:14px;padding-right:14px}
+.row.r1{background:#fbefcc}.row.r2{background:#eceef2}.row.r3{background:#f5e2d3}
+.row.r1:first-child{margin-top:-6px;border-radius:var(--r) var(--r) 0 0}
+@media(prefers-color-scheme:dark){.row.r1{background:#3b3016}.row.r2{background:#2e3137}.row.r3{background:#3b281a}}
+.count{font-family:var(--hand);font-size:44px;line-height:1;color:var(--accent)}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0;padding:0;list-style:none}
+.menu li{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.menu .ic{font-size:30px;line-height:1}.menu b{margin-top:12px;font-size:var(--fs-m)}.menu small{color:var(--sub);font-size:var(--fs-xs)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:var(--fs-s);opacity:0;pointer-events:none;transition:opacity .25s;z-index:30;white-space:nowrap}
+#toast.on{opacity:1}
+.demo{text-align:center;color:var(--sub);font-size:var(--fs-xs);margin-top:22px}
+.empty{color:var(--sub);font-size:var(--fs-s);padding:12px 0}
+</style>
+</head>
+<body>
+<header class="curtain"><div><b>🎬 えいがノート</b><small>〜観たい映画と、観た映画〜</small></div></header>
+<div id="app"></div>
+<nav class="curtain"><div id="nav"></div></nav>
+<div id="page"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+const NOW=new Date(),Y=NOW.getFullYear();
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const TODAY=iso(NOW);
+const add=n=>{const d=new Date(NOW);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const md=d=>{const[,m,dd]=d.split('-');return `${+m}月${+dd}日`};
+const dot=d=>d.replace(/-/g,'.');
+const $=s=>document.querySelector(s);
+const esc=t=>(t==null?'':String(t)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const S={q:'',me:'まさひろ',inGroup:true,movies:[],watches:[],tab:'today',sub:null,rank:[],T:{with:'me',genre:'all'},year:Y,rf:{year:'all',genre:'all',place:'all',with:'all'}};
+// ジャンル(1本にいくつでも。なくてもOK)
+const GENRES=['アクション','コメディ','ドラマ','恋愛','SF・ファンタジー','ミステリー・サスペンス','ホラー','アニメ','ドキュメンタリー'];
+let nid=100;
+// 子どもに見せる時期(順番に意味がある)
+const STAGE=[['any','いつでも'],['elem','小学校'],['jhs','中学校'],['hs','高校'],['univ','大学'],['adult','社会人']];
+const STAGE_L=Object.fromEntries(STAGE);
+const SI=k=>STAGE.findIndex(x=>x[0]===k);
+// 学年の決まりは、かざるノートの age.ts と同じ(その年度の4月1日時点の満年齢)
+const fyOf=d=>{const[y,m]=d.split('-').map(Number);return m>=4?y:y-1};
+const ageAt=(b,d)=>{const[by,bm,bd]=b.split('-').map(Number),[ty,tm,td]=d.split('-').map(Number);let mo=(ty-by)*12+(tm-bm);if(td<bd)mo--;return mo<0?null:Math.floor(mo/12)};
+const schoolAge=k=>k.born?ageAt(k.born,fyOf(TODAY)+'-04-01'):null;
+const nowStage=k=>{const a=schoolAge(k);if(a==null||a<=5)return 'any';if(a<=11)return 'elem';if(a<=14)return 'jhs';if(a<=17)return 'hs';if(a<=21)return 'univ';return 'adult'};
+const gradeLabel=k=>{const a=schoolAge(k);if(a==null)return '';if(a<=2)return a+'歳児';if(a<=5)return ['年少','年中','年長'][a-3];if(a<=11)return '小学'+(a-5)+'年生';if(a<=14)return '中学'+(a-11)+'年生';if(a<=17)return '高校'+(a-14)+'年生';if(a<=21)return '大学生';return '社会人'};
+// 子ども(設定の「家族」で登録。now = いまの時期)
+S.kids=[{id:'t',name:'智矢',born:'2020-03-01'},{id:'s',name:'涼花',born:'2023-06-01'}]; // 誕生日は見本
+const K=id=>S.kids.find(k=>k.id===id);
+const shared=m=>m.fam||Object.keys(m.kids).length>0; // オススメが1つでもあれば家族に見える
+const kidOk=(m,k)=>m.kids[k.id]!=null&&SI(m.kids[k.id])<=SI(nowStage(k));
+
+// ---- 見本データ(題名は架空) ----
+const mv=(title,o)=>{const m={id:nid++,title,status:'want',release:null,fam:false,kids:{},genres:[],memo:'',by:'まさひろ',...o};S.movies.push(m);return m};
+mv('雪の日の探偵',{genres:['ミステリー・サスペンス'],release:add(-12),kids:{t:'jhs'}});
+mv('ロボットと夏休み',{genres:['アニメ','SF・ファンタジー'],release:add(5),fam:true,kids:{t:'any',s:'any'},by:'はるな'});
+mv('くじらの郵便屋さん',{genres:['アニメ'],release:add(40),fam:true,kids:{s:'any'}});
+mv('星を数える人',{genres:['ドラマ'],memo:'同僚のおすすめ',kids:{t:'hs'}});
+mv('トマト戦争',{genres:['コメディ'],fam:true,kids:{t:'elem',s:'elem'}});
+mv('最後の終電',{genres:['ミステリー・サスペンス'],});
+mv('海辺の図書館',{genres:['ドラマ'],fam:true,kids:{t:'any',s:'any'}});
+mv('真夜中の将棋会館',{genres:['ミステリー・サスペンス'],});
+const wt=(m,o)=>S.watches.push({id:nid++,movie:m.id,date:TODAY,place:'home',venue:'',with:'alone',rating:null,kids:null,memo:'',...o});
+wt(mv('雨の日のバス停',{genres:['恋愛','ドラマ'],fam:true}),{date:(Y-1)+'-11-20',with:'couple',rating:2});
+wt(mv('ねこの町内会',{genres:['アニメ','コメディ'],fam:true,kids:{t:'any',s:'any'}}),{date:add(-70),place:'theater',venue:'駅前の映画館',with:'family',rating:3,kids:2,memo:'下の子は途中でおやつ休憩'});
+wt(mv('紙ひこうきの朝',{genres:['ドラマ'],kids:{t:'hs'}}),{date:add(-30),place:'theater',venue:'駅前の映画館',rating:3,memo:'ラストの10分がよかった'});
+wt(mv('深夜のエレベーター',{genres:['ホラー'],}),{date:add(-9),rating:2,memo:'前半が長い'});
+wt(mv('ひみつの台所',{genres:['アニメ','コメディ'],fam:true,kids:{t:'any',s:'any'}}),{date:add(-6),with:'family',rating:3,kids:3,memo:'2人とも最後まで夢中'});
+
+// 見本のランキング(よかった順)
+S.rank=['ひみつの台所','紙ひこうきの朝','ねこの町内会','雨の日のバス停'].map(t=>S.movies.find(m=>m.title===t).id);
+// ---- 計算 ----
+const M=id=>S.movies.find(m=>m.id===id);
+const watched=id=>S.watches.some(w=>w.movie===id);
+const open=()=>S.movies.filter(m=>!watched(m.id));
+const wants=()=>open().filter(m=>m.status==='want');
+const showing=()=>wants().filter(m=>m.release&&m.release<=TODAY&&diff(m.release,TODAY)<=60).sort((a,b)=>a.release.localeCompare(b.release));
+const soon=()=>wants().filter(m=>m.release&&m.release>TODAY&&diff(TODAY,m.release)<=30).sort((a,b)=>a.release.localeCompare(b.release));
+// 観たいの「誰と」: 自分で=観たいすべて / 夫婦で=家族にオススメの映画 / 家族で=子ども全員にオススメで、いまの時期に合う映画
+const byWith=()=>{const w=S.T.with;
+ if(w==='me')return wants();
+ if(w==='couple')return wants().filter(m=>m.fam);
+ const ks=S.kids;
+ return wants().filter(m=>ks.every(k=>kidOk(m,k)));};
+const tonight=()=>{const g=S.T.genre;return byWith().filter(m=>g==='all'||(m.genres||[]).includes(g))};
+const numbered=()=>[...S.watches].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map((w,i)=>({...w,no:i+1}));
+const WITH={alone:'ひとりで',couple:'夫婦で',family:'家族みんなで'};
+const RATE={3:'😆 よかった',2:'🙂 ふつう',1:'😐 いまいち'};
+const KIDS={3:'夢中',2:'ふつう',1:'あきた'};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)}
+function sheet(h){$('#sheet').innerHTML=`<div class="sheet" onclick="if(event.target===this)closeSheet()"><div>${h}</div></div>`}
+function closeSheet(){$('#sheet').innerHTML='';if(R&&R.fresh){S.movies=S.movies.filter(m=>m.id!==R.movie);R=null}}
+// 全画面のページ。もどるは親指の届く下のバー(左)に置き、主な操作(保存など)を右に並べる。
+// 端末の「戻る」(Androidの戻る・iPhoneのスワイプ)でも閉じられるよう、履歴を1つ積む(よるノートと同じ考え方)。
+let pageOpen=false;
+function page(h,go){
+ $('#page').innerHTML=`<div class="page"><div>${h}</div></div><div class="pbar"><div><button class="bk" onclick="closePage()">← もどる</button>${go?`<button class="go" onclick="${go.on}">${go.label}</button>`:''}</div></div>`;
+ $('#page .page').scrollTop=0;
+ if(!pageOpen){pageOpen=true;try{history.pushState({eigaPage:1},'')}catch(e){}}
+}
+function closePage(){if(!pageOpen)return;pageOpen=false;$('#page').innerHTML='';try{if(history.state&&history.state.eigaPage)history.back()}catch(e){}}
+addEventListener('popstate',()=>{if(pageOpen){pageOpen=false;$('#page').innerHTML='';closeSheet()}});
+const chips=(opts,cur,fn)=>`<div class="chips">${opts.map(([v,l])=>`<span class="chip ${cur===v?'on':''}" onclick="${fn}(${JSON.stringify(v).replace(/"/g,"'")})">${l}</span>`).join('')}</div>`;
+const frow=(label,opts,cur,fn)=>`<div class="frow"><span>${label}</span>${chips(opts,cur,fn)}</div>`;
+const gTags=m=>(m.genres||[]).map(g=>`<span class="tag g">${g}</span>`).join('');
+const recTags=m=>{
+ const by={};S.kids.filter(k=>m.kids[k.id]!=null).forEach(k=>(by[m.kids[k.id]]=by[m.kids[k.id]]||[]).push(esc(k.name)));
+ return (S.inGroup&&m.fam?'<span class="tag">👪 家族にオススメ</span>':'')+STAGE.filter(([st])=>by[st]).map(([st,l])=>`<span class="tag">🧒 ${by[st].join('・')}に${st==='any'?'いつでも':' '+l+'から'}</span>`).join('');
+};
+
+// 公開日から見た状態: now=公開中(60日以内) / soon=もうすぐ公開(30日以内)
+const relState=m=>!m.release?null:m.release<=TODAY?(diff(m.release,TODAY)<=60?'now':null):(diff(TODAY,m.release)<=30?'soon':null);
+function tags(m){
+ const t=[];
+ if(m.release){const st=relState(m);t.push(st==='now'?`<span class="tag w">🎬 公開中 ${diff(m.release,TODAY)+1}日目</span>`:st==='soon'?`<span class="tag w">🎬 ${md(m.release)}公開 あと${diff(TODAY,m.release)}日</span>`:`<span class="tag g">${md(m.release)}公開</span>`)}
+ t.push(gTags(m));
+ t.push(recTags(m));
+ return t.join('');
+}
+
+// ---- 映画の画面(観たい) ----
+let E=null;
+function editMovie(id,status){
+ const m=id?M(id):{id:null,title:'',status:status||'want',release:'',fam:false,kids:{},genres:[],memo:'',by:S.me};
+ E={...m,kids:{...m.kids},genres:[...(m.genres||[])]};drawEdit();
+}
+function drawEdit(){
+ const m=E,isNew=!m.id,mine=m.by===S.me;
+ // 家族の映画は見るだけ(直す・消すは登録した本人だけ)。観た記録は誰でも残せる
+ if(!mine){page(`<h3>${esc(m.title)}</h3><div>${tags(m)}</div>
+  ${m.memo?`<p style="margin:10px 0">${esc(m.memo)}</p>`:''}
+  <div class="sub" style="margin-top:10px">${esc(m.by)}さんの映画(直せるのは${esc(m.by)}さんだけ)</div>`,
+  {label:'🎫 観た',on:`recordWatch(${m.id})`});return}
+ page(`<h3>${isNew?'観たい映画を足す':esc(m.title)}</h3>
+ <label>題名</label><input value="${esc(m.title)}" oninput="E.title=this.value" placeholder="例 星を数える人">
+ <label>ジャンル(いくつでも)</label><div class="chips">${GENRES.map(g=>`<span class="chip ${m.genres.includes(g)?'on':''}" onclick="togG('${g}')">${g}</span>`).join('')}</div>
+ <details ${isNew&&!m.release&&!m.memo?'':'open'} ontoggle="E.open=this.open"><summary>くわしく(公開日・メモ)</summary>
+ <label>公開日(映画館で観たいとき)</label><input type="date" value="${m.release||''}" onchange="E.release=this.value||null">
+ <label>メモ</label><input value="${esc(m.memo)}" oninput="E.memo=this.value" placeholder="誰のおすすめか、など">
+ </details>
+ <div class="sec">オススメ</div>${recBlock(m,mine)}
+ ${isNew?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+  <button class="ghost" onclick="saveMovie(true);recordWatch(${m.id})">🎫 観た</button>
+  <button class="plain" onclick="if(confirm('この映画を消しますか?観た記録も消えます'))delMovie(${m.id})">映画を消す</button></div>`}`,{label:isNew?'観たいに足す':'保存する',on:'saveMovie()'});
+ if(E.open)$('#page details').open=true;
+}
+function recBlock(m,mine){
+ let h='';
+ if(S.inGroup)h+=`<div class="switch"><span>👪 家族にもオススメ</span><input type="checkbox" ${m.fam?'checked':''} onchange="E.fam=this.checked;drawEdit()"></div>`;
+ for(const k of S.kids){const on=m.kids[k.id]!=null;
+  h+=`<div class="switch"><span>🧒 ${esc(k.name)}にもオススメ</span><input type="checkbox" ${on?'checked':''} onchange="togKid('${k.id}',this.checked)"></div>`;
+  if(on)h+=`<div style="margin:0 0 10px 12px"><label>いつ観るのがいい?</label>${chips(STAGE,m.kids[k.id],`(v=>setKid('${k.id}',v))`)}</div>`;}
+ if(S.inGroup)h+='<div class="sub" style="margin-top:6px">オススメすると家族にも見えます</div>';
+ return h;
+}
+function togG(g){E.genres=E.genres.includes(g)?E.genres.filter(x=>x!==g):[...E.genres,g];drawEdit()}
+function togKid(id,on){if(on)E.kids[id]='any';else delete E.kids[id];drawEdit()}
+function setKid(id,v){E.kids[id]=v;drawEdit()}
+function saveMovie(silent){
+ if(!E.title.trim()){toast('題名がまだです');return}
+ if(E.id)Object.assign(M(E.id),E);else{E.id=nid++;S.movies.push({...E});if(!silent)toast('足しました')}
+ if(!silent){closePage();render()}
+}
+function delMovie(id){S.movies=S.movies.filter(m=>m.id!==id);S.watches=S.watches.filter(w=>w.movie!==id);S.rank=S.rank.filter(x=>x!==id);closeSheet();closePage();render()}
+
+// ---- 観た記録のシート ----
+let R=null;
+function recordWatch(movieId){
+ const m=M(movieId);
+ R={movie:movieId,date:TODAY,place:m.release&&diff(m.release,TODAY)<=60&&m.release<=TODAY?'theater':'home',venue:'',with:{me:'alone',couple:'couple',family:'family'}[S.T.with],rating:null,kids:null,memo:''};
+ drawRecord();
+}
+function drawRecord(){
+ const m=M(R.movie);
+ sheet(`<div class="sub">観た記録</div><h3>🎫 ${esc(m.title)}</h3>
+ <label>観た日</label><input type="date" value="${R.date}" onchange="R.date=this.value">
+ <label>どこで</label>${chips([['theater','映画館'],['home','家']],R.place,'rp')}
+ ${R.place==='theater'?`<input value="${esc(R.venue)}" oninput="R.venue=this.value" placeholder="映画館の名前(なくてもOK)">`:''}
+ <label>一緒に観た</label>${chips(Object.entries(WITH),R.with,'rw')}
+ <label>どうだった?</label>${chips(Object.entries(RATE).map(([k,v])=>[+k,v]).reverse(),R.rating,'rr')}
+ ${R.with==='family'?`<label>子どもの反応</label>${chips(Object.entries(KIDS).map(([k,v])=>[+k,v]).reverse(),R.kids,'rk')}`:''}
+ <label>ひとこと</label><textarea rows="2" oninput="R.memo=this.value">${esc(R.memo)}</textarea>
+ <button class="big" onclick="saveWatch()">記録する</button>
+ <div style="text-align:center"><button class="plain" onclick="closeSheet()">やめる</button></div>`);
+}
+function rp(v){R.place=v;if(v!=='theater')R.venue='';drawRecord()}function rw(v){R.with=v;if(v!=='family')R.kids=null;drawRecord()}
+function rr(v){R.rating=R.rating===v?null:v;drawRecord()}function rk(v){R.kids=R.kids===v?null:v;drawRecord()}
+function saveWatch(){
+ const m=M(R.movie);
+ const {fresh,...rec}=R;R.fresh=false;
+ S.watches.push({id:nid++,...rec});
+ const askRank=!S.rank.includes(m.id);
+ m.status='want';
+ S.q='';closeSheet();closePage();S.year=+R.date.slice(0,4);render();toast('記録しました');
+ if(askRank)startRank(m.id);
+}
+
+// ---- ランキング(2択で順位を決める) ----
+let Q=null;
+function startRank(id){
+ const list=S.rank.filter(x=>x!==id);
+ if(!list.length){S.rank=[id];closePage();render();toast('1位に入りました');return}
+ Q={id,list,lo:0,hi:list.length};drawRank();
+}
+function drawRank(){
+ if(Q.lo>=Q.hi){S.rank=[...Q.list.slice(0,Q.lo),Q.id,...Q.list.slice(Q.lo)];const n=Q.lo+1;Q=null;closeSheet();closePage();render();toast(n+'位に入りました');return}
+ const mid=Math.floor((Q.lo+Q.hi)/2),a=M(Q.id),b=M(Q.list[mid]);
+ const left=Math.ceil(Math.log2(Q.hi-Q.lo+1));
+ sheet(`<h3>どっちがよかった?</h3><div class="sub">あと${left}問くらい</div>
+ <div class="big-tk" style="cursor:pointer" onclick="Q.hi=${mid};drawRank()"><b>${esc(a.title)}</b><small>今回観た映画</small></div>
+ <div style="text-align:center" class="sub">または</div>
+ <div class="big-tk" style="cursor:pointer" onclick="Q.lo=${mid}+1;drawRank()"><b>${esc(b.title)}</b><small>いま${mid+1}位</small></div>
+ <div style="text-align:center"><button class="plain" onclick="Q=null;closeSheet()">あとで</button></div>`);
+}
+function moveRank(id,d){const i=S.rank.indexOf(id),j=i+d;if(j<0||j>=S.rank.length)return;[S.rank[i],S.rank[j]]=[S.rank[j],S.rank[i]];render()}
+function unrank(id){S.rank=S.rank.filter(x=>x!==id);closePage();render();toast('ランキングから外しました')}
+
+// ---- おまかせ ----
+let lastPick=null;
+function omakase(){
+ const c=tonight();if(!c.length){toast('候補がありません');return}
+ const pool=c.length>1?c.filter(m=>m.id!==lastPick):c;
+ const m=pool[Math.floor(Math.random()*pool.length)];lastPick=m.id;
+ sheet(`<div class="big-tk"><small>今日の1本</small><b>${esc(m.title)}</b><div>${tags(m)}</div>${m.memo?`<div class="sub" style="margin-top:6px">${esc(m.memo)}</div>`:''}</div>
+ <button class="big" onclick="recordWatch(${m.id})">🎫 これを観た</button>
+ <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="ghost" onclick="omakase()">🎲 引き直す</button><button class="plain" onclick="closeSheet()">とじる</button></div>`);
+}
+
+// ---- 観た記録を開く ----
+function openWatch(id){
+ const w=numbered().find(x=>x.id===id),m=M(w.movie);
+ page(`<div class="tk" style="cursor:default">${ticketInner(w,m)}</div>
+ <div class="sub">${WITH[w.with]}${w.kids?'・子ども: '+KIDS[w.kids]:''}</div>
+ ${gTags(m)+recTags(m)?`<div style="margin-top:4px">${gTags(m)+recTags(m)}</div>`:''}
+ ${w.memo?`<p style="margin:8px 0">${esc(w.memo)}</p>`:''}
+ ${m.by===S.me?`<button class="ghost sm" style="margin-top:10px" onclick="editMovie(${m.id})">ジャンル・オススメを直す</button>`:''}
+ <div class="sec">ランキング</div><div class="sub">🏆 ${S.rank.includes(m.id)?`いま ${S.rank.indexOf(m.id)+1}位`:'まだ順位なし'}</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+ ${S.rank.includes(m.id)?`<button class="plain" onclick="unrank(${m.id})">ランキングから外す</button>`:`<button class="ghost" onclick="startRank(${m.id})">🏆 順位をつける</button>`}
+ <button class="plain" onclick="if(confirm('この記録を消しますか?')){S.watches=S.watches.filter(x=>x.id!==${w.id});if(!S.watches.some(x=>x.movie===${m.id}))S.rank=S.rank.filter(x=>x!==${m.id});closePage();render()}">記録を消す</button>
+ </div>`,{label:'🎫 もう一度観た',on:`recordWatch(${m.id})`});
+}
+const ticketInner=(w,m)=>`<div class="m"><div class="sub">${dot(w.date)}${w.venue?'・'+esc(w.venue):''}</div><b>${esc(m.title)}</b><div class="sub">${w.rating?RATE[w.rating]:''}${w.memo?(w.rating?'・':'')+esc(w.memo):''}</div></div><div class="s"><small>No.</small><b>${String(w.no).padStart(4,'0')}</b><span>${w.place==='theater'?'映画館':'家'}</span></div>`;
+
+// ---- 今日なに観た? ----
+function pickList(){
+ const q=(S.q||'').trim();
+ const sh=new Set(showing().map(m=>m.id));
+ const hit=m=>!q||m.title.includes(q);
+ // 1) 観たいリストの映画(公開中が先、ほかは新しい順)
+ const wl=wants().filter(hit).sort((a,b)=>(sh.has(b.id)-sh.has(a.id))||b.id-a.id);
+ // 2) 題名を入れたときだけ、観たいリスト以外の映画(前に観た映画など)も出す。最後に観た日が新しい順
+ const last=id=>S.watches.filter(w=>w.movie===id).map(w=>w.date).sort().pop()||'';
+ const others=q?S.movies.filter(m=>watched(m.id)&&hit(m)).sort((a,b)=>last(b.id).localeCompare(last(a.id))):[];
+ const row=(m,sub)=>`<div class="row" onclick="recordWatch(${m.id})"><div class="grow"><div class="t">${esc(m.title)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="sm">観た</button></div>`;
+ const rows=wl.map(m=>row(m,'🎟 観たいリスト'+(sh.has(m.id)?'・公開中':'')+(m.by!==S.me?`・${esc(m.by)}さんの映画`:'')) ).join('')
+  +others.map(m=>row(m,`${dot(last(m.id))}に観た`+(m.by!==S.me?`・${esc(m.by)}さんの映画`:''))).join('');
+ // 同じ題名の映画がどこにも無ければ「新しく残す」。打ちかけで押し間違えないよう最後に置く
+ const exact=S.movies.find(m=>m.title===q);
+ const newRow=q&&!exact?`<div class="row" onclick="quickWatch()"><div class="grow"><div class="t">「${esc(q)}」</div><div class="sub">はじめての映画として記録</div></div><button class="sm">観た</button></div>`:'';
+ return `<div class="card">${rows+newRow||'<div class="empty">観たい映画はまだありません</div>'}</div>`;
+}
+function quickWatch(){
+ const t=(S.q||'').trim();if(!t){toast('題名がまだです');return}
+ const m={id:nid++,title:t,status:'want',release:null,fam:false,kids:{},genres:[],memo:'',by:S.me};S.movies.push(m);
+ recordWatch(m.id);R.fresh=true;
+}
+// ---- 画面 ----
+function setWith(v){S.T.with=v;render()}
+function setTG(v){S.T.genre=v;render()}
+const listRows=(list,btn)=>`<div class="card">${list.map(m=>`<div class="row" onclick="editMovie(${m.id})"><div class="grow"><div class="t">${esc(m.title)}</div><div>${tags(m)}</div>${m.memo?`<div class="sub">${esc(m.memo)}</div>`:''}</div>${btn?btn(m):'<span class="sub">›</span>'}</div>`).join('')||`<div class="empty">${wants().length?'この条件に合う映画はありません':'まだありません'}</div>`}</div>`;
+const VIEWS={
+ // きょう: 一番の操作(題名を入れる)を上に置き、今日の記録はその下
+ today(){
+  const todays=numbered().filter(w=>w.date===TODAY).sort((a,b)=>b.id-a.id);
+  // 今日の記録(あれば)を上に。その下に、一番の操作の「題名を入れる」
+  return `<div class="lead">今日、なに観た?</div>
+  ${todays.map(w=>`<div class="tk" onclick="openWatch(${w.id})">${ticketInner(w,M(w.movie))}</div>`).join('')}
+  ${todays.length?'<div class="sec">ほかにも?</div>':''}
+  <input placeholder="🔍 題名でさがす" value="${esc(S.q||'')}" oninput="S.q=this.value;$('#pick').innerHTML=pickList()">
+  <div id="pick">${pickList()}</div>`;
+ },
+ rank(){return rankView()},
+ wants(){
+  // 映画館で観られる映画(公開中→もうすぐ公開)を先に、ほかは新しい順
+  const ord=m=>({now:0,soon:1})[relState(m)]??2;
+  const c=tonight().sort((a,b)=>ord(a)-ord(b)||b.id-a.id);
+  const used=GENRES.filter(g=>wants().some(m=>(m.genres||[]).includes(g)));
+  const kidNote=S.T.with==='me'?'':`<div class="sub" style="margin:2px 2px 4px">${S.T.with==='couple'?'家族にオススメの映画だけ':'子どもみんなにオススメで、いまの年齢に合う映画だけ'}</div>`;
+  return `<div class="filters">
+  ${frow('誰と',[['me','自分で'],['couple','夫婦で'],['family','家族で']],S.T.with,'setWith')}
+  ${used.length?frow('ジャンル',[['all','すべて'],...used.map(g=>[g,g])],S.T.genre,'setTG'):''}
+  </div>${kidNote}
+  <div class="acts"><button class="ghost" onclick="omakase()">🎲 おまかせ</button><button onclick="editMovie(null,'want')">＋ 足す</button></div>
+  ${listRows(c)}`;
+ },
+ watched(){
+  const all=numbered();
+  const years=[...new Set([...all.map(w=>+w.date.slice(0,4)),Y])].sort((a,b)=>b-a);
+  const list=all.filter(w=>+w.date.slice(0,4)===S.year).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const th=list.filter(w=>w.place==='theater').length;
+  return `<div class="filters">${frow('いつ',years.map(y=>[y,y+'年']),S.year,"(v=>{S.year=v;render()})")}</div>
+  <div style="margin:10px 2px"><span class="count">${list.length}</span><span class="hand" style="font-size:var(--fs-xl)"> 本</span> <span class="sub">映画館 ${th}本・家 ${list.length-th}本</span></div>
+  ${list.map(w=>`<div class="tk" onclick="openWatch(${w.id})">${ticketInner(w,M(w.movie))}</div>`).join('')||'<div class="empty">この年の記録はありません</div>'}`;
+ },
+ settings(){
+  return `<ul class="menu">${MENU.map(m=>`<li onclick="openSet('${m[0]}')"><span class="ic">${m[1]}</span><b>${m[2]}</b><small>${m[3]}</small></li>`).join('')}</ul>`;
+ }
+};
+// 設定の各画面も、ほかの全画面と同じく下のバーの「← もどる」で閉じる
+function openSet(sub){S.sub=sub;page(SET[sub]())}
+const SET={
+ family:()=>sHead('家族','家族グループに入ると、「家族にもオススメ」「子どもにもオススメ」にした映画が家族にも見えます。オススメしていない映画は、自分だけに見えます。')+
+  `<div class="panel">${S.inGroup?`<div class="sub">メンバー: まさひろ、はるな(2人)</div><button style="margin-top:8px" onclick="alert('招待コードを出します(モック)')">招待コードを出す</button>`:'<button onclick="alert(\'グループを作る(モック)\')">家族グループを作る</button> <button class="ghost" onclick="alert(\'招待コードで参加(モック)\')">招待で参加</button>'}</div>
+  <div class="switch" style="margin-top:16px"><span>モック: 家族グループに入っている</span><input type="checkbox" ${S.inGroup?'checked':''} onchange="S.inGroup=this.checked;openSet('family');render()"></div>`,
+ kids:()=>sHead('お子さま','名前・誕生日の変更は家族の誰でもできます。お子さまは、ほかのノート(あさ・よる・さくひん・ゆめ・ごはん)と共通です。誕生日から学年を出し、「誰と」で観られる映画を決めます。')+
+  S.kids.map(k=>`<div class="card" style="padding:10px 14px"><b>🧒 ${esc(k.name)}</b><label>誕生日<span class="sub">(任意。ほかのノートでも使います)</span></label><input type="date" value="${k.born||''}" onchange="K('${k.id}').born=this.value||null;openSet('kids');render()"><div class="sub">${k.born?'いま '+gradeLabel(k):'誕生日がないと、「いつでも」の映画だけが候補になります'}</div></div>`).join('')+
+  `<button class="ghost" onclick="alert('お子さまを足す(モック)')">＋ お子さまを足す</button><div class="sub" style="margin-top:8px">見本の誕生日です</div>`,
+ me:()=>sHead('自分の情報')+`<div class="panel"><label style="margin:0">呼び名</label><input value="${esc(S.me)}" disabled></div>`,
+ account:()=>sHead('アカウント')+`<div class="panel"><button onclick="alert('ログアウト(モック)')">ログアウト</button></div><div class="panel"><b>退会する</b><div class="sub" style="margin:4px 0 8px">同じアカウントのため、ほかのノートの記録も消えます。</div><button class="ghost" onclick="alert('退会の確認(モック)')">退会する</button></div>`,
+ apps:()=>sHead('ほかのノート','シリーズのほかのアプリ')+`<div class="card">${[['🌅','あさノート','朝の準備とお出かけ'],['🌙','よるノート','夜のふりかえり'],['👪','おやノート','親のこと'],['🖼️','さくひんノート','我が家の美術館'],['🌈','ゆめノート','いつかやりたいこと'],['🔌','かでんノート','うちの家電の毎日'],['🍚','ごはんノート','わが家の味を育てる'],['🏠','いえノート','毎年の段取り帳']].map(a=>`<div class="row" style="cursor:default"><span style="font-size:24px">${a[0]}</span><div class="grow">${a[1]}<div class="sub">${a[2]}</div></div></div>`).join('')}</div>`,
+ data:()=>sHead('データ','観たい映画と観た記録・ランキングを書き出します。')+`<div class="panel"><button onclick="alert('コピーしました(モック)')">コピーする</button> <button class="ghost" onclick="alert('保存しました(モック)')">ファイルに保存</button></div>`,
+ updates:()=>sHead('更新履歴','これまでの更新')+`<div class="card"><div class="row" style="cursor:default"><div class="grow">v0.1.0<div class="sub">えいがノートをはじめました</div></div></div></div>`
+};
+const sHead=(t,d)=>`<h3>${t}</h3>${d?`<div class="sub" style="margin-bottom:8px">${d}</div>`:''}`;
+// ランキング: 順位は全期間で1本。絞り込みは、その順のまま条件に合う映画だけを出す
+function setRF(k,v){S.rf[k]=v;render()}
+function clearRF(){S.rf={year:'all',genre:'all',place:'all',with:'all'};render()}
+function rankView(){
+ const all=numbered(),f=S.rf;
+ const years=[...new Set([...all.map(w=>+w.date.slice(0,4)),Y])].sort((a,b)=>b-a);
+ const used=GENRES.filter(g=>all.some(w=>(M(w.movie).genres||[]).includes(g)));
+ const hit=id=>{const m=M(id);
+  if(f.genre!=='all'&&!(m.genres||[]).includes(f.genre))return false;
+  return all.some(w=>w.movie===id&&(f.year==='all'||+w.date.slice(0,4)===f.year)&&(f.place==='all'||w.place===f.place)&&(f.with==='all'||w.with===f.with));};
+ const ranked=S.rank.filter(hit);
+ const un=[...new Set(all.map(w=>w.movie))].filter(id=>!S.rank.includes(id)&&hit(id));
+ const plain=f.year==='all'&&f.genre==='all'&&f.place==='all'&&f.with==='all';
+ const cond=[f.year==='all'?'':f.year+'年',f.genre==='all'?'':f.genre,f.place==='all'?'':(f.place==='theater'?'映画館':'家'),f.with==='all'?'':WITH[f.with]].filter(Boolean).join('・');
+ return `<div class="filters">
+ ${frow('いつ',[['all','すべて'],...years.map(y=>[y,y+'年'])],f.year,"(v=>setRF('year',v))")}
+ ${frow('ジャンル',[['all','すべて'],...used.map(g=>[g,g])],f.genre,"(v=>setRF('genre',v))")}
+ ${frow('どこで',[['all','すべて'],['theater','映画館'],['home','家']],f.place,"(v=>setRF('place',v))")}
+ ${frow('誰と',[['all','すべて'],...Object.entries(WITH)],f.with,"(v=>setRF('with',v))")}
+ </div>
+ ${plain?'':`<div class="sub" style="margin:4px 2px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>${esc(cond)}</span><button class="plain sm" onclick="clearRF()">すべてに戻す</button></div>`}
+ ${ranked.length?`<div class="card">${ranked.map((id,i)=>{const m=M(id);return `<div class="row${i<3?' r'+(i+1):''}" style="cursor:default"><span class="rk${i<3?' top':''}">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><div class="grow"><div class="t hand" style="font-size:var(--fs-xl)">${esc(m.title)}</div><div>${gTags(m)}</div></div>${plain?`<button class="plain mv" aria-label="上へ" onclick="moveRank(${id},-1)">▲</button><button class="plain mv" aria-label="下へ" onclick="moveRank(${id},1)">▼</button>`:''}</div>`}).join('')}</div>`:'<div class="empty">この条件のランキングはありません</div>'}
+ ${un.length?`<div class="sec">まだ順位なし</div><div class="card">${un.map(id=>`<div class="row" style="cursor:default"><div class="grow"><div class="t">${esc(M(id).title)}</div></div><button class="sm ghost" onclick="startRank(${id})">🏆 順位をつける</button></div>`).join('')}</div>`:''}`;
+}
+const MENU=[['family','👨‍👩‍👧','家族','グループ・共有'],['kids','🧒','お子さま','名前・誕生日'],['me','🙂','自分の情報','呼び名'],['account','👤','アカウント','ログアウト・退会'],['apps','📚','ほかのノート','シリーズのほかのアプリ'],['data','💾','データ','書き出し'],['updates','🆕','更新履歴','これまでの更新']];
+// 左が過去・右が未来(シリーズ共通)。設定はいちばん右
+const TABS=[['rank','🏆','ランキング'],['watched','🎫','観た'],['today','🎬','きょう'],['wants','🎟','観たい'],['settings','⚙️','設定']];
+function render(){
+ $('#app').innerHTML=VIEWS[S.tab]()+'<div class="demo">見本表示(モック・題名は架空)</div>';
+ $('#nav').innerHTML=TABS.map(([k,i,l])=>`<a data-tab="${k}" class="${S.tab===k?'on':''} ${k==='today'?'main':''}" onclick="S.tab='${k}';closePage();render();scrollTo(0,0)"><i>${i}</i>${l}</a>`).join('');
+}
+render();
+</script>
+</body>
+</html>
