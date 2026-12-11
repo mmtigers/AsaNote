@@ -4,6 +4,9 @@ import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWor
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { Overlays } from "@/components/Overlays";
+import { UiProvider } from "@/lib/UiProvider";
+import { EigaProvider } from "@/lib/EigaProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -40,8 +43,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegister />
         <ClientErrorReporter app="eiga" appVersion={releases[0]?.version} />
         <AuthProvider>
-          <div className="flex-1 pb-28">{children}</div>
-          <AppBottomNav />
+          <EigaProvider>
+            <UiProvider>
+              <div className="flex-1 pb-28">{children}</div>
+              <Overlays />
+              <AppBottomNav />
+            </UiProvider>
+          </EigaProvider>
         </AuthProvider>
       </body>
     </html>

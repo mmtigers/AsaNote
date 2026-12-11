@@ -1,33 +1,63 @@
 "use client";
 
-import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
-import { AppHeader } from "@/components/AppHeader";
-import { SignInPrompt } from "@/components/SignInPrompt";
-import { releases } from "@/data/releases";
-import { useAuth } from "@/lib/auth/AuthProvider";
-import { useLastSeenVersion } from "@/lib/releaseSeen";
+import { useState } from "react";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { MovieRow } from "@/components/MovieRow";
+import { Screen } from "@/components/Screen";
+import { createMovie } from "@/lib/db/store";
+import { useEiga } from "@/lib/EigaProvider";
+import { canCreateFromQuery, pickRows } from "@/lib/movies";
+import { useUi } from "@/lib/UiProvider";
 
-// きょう(ホーム。docs/SPEC.md §5)。いまは空の画面だけ。「今日、なに観た?」は、実装タスク #5 で足す。
+// きょう(ホーム。docs/SPEC.md §5.1)。「今日、なに観た?」で、観たい・観た映画から選んで記録する。
 export default function Home() {
-  const lastSeenVersion = useLastSeenVersion();
-  const { session, loading } = useAuth();
+  const { data, children: kids, inGroup, today, reload, setError } = useEiga();
+  const { open } = useUi();
+  const [q, setQ] = useState("");
+  const rows = pickRows(data.movies, data.watches, q, today);
+
+  async function createFresh() {
+    try {
+      const id = await createMovie({ title: q.trim(), genres: [], releaseOn: null, recommendFamily: false, kidRecommends: {}, memo: "" });
+      await reload();
+      open({ kind: "record", movieId: id, fresh: true });
+      setQ("");
+    } catch (e) {
+      console.error(e);
+      reportHandledError("save/eiga-fresh-movie", e);
+      setError(describeErrorForUser(e, "保存に失敗しました"));
+    }
+  }
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-        <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        {loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
-        ) : !session ? (
-          <SignInPrompt message="えいがノートは、観たい映画をためて、観たら記録に残すアプリです。家族と共有できるよう、使うにはログインしてください。" />
-        ) : (
-          <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-5 text-sm leading-relaxed text-[var(--sub)]">
-            今日、なに観た? ここから記録できるようになります(準備中)。
-          </p>
-        )}
-      </main>
-    </>
+    <Screen notice>
+      <h2 className="hand text-[26px]">今日、なに観た?</h2>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="題名を入れる(観たい・観た映画から探します)"
+        className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]"
+      />
+      {canCreateFromQuery(data.movies, q) && (
+        <button type="button" onClick={() => void createFresh()} className="rounded-[10px] bg-[var(--accent)] px-4 py-3 text-left font-bold text-[var(--accent-ink)]">
+          「{q.trim()}」をはじめての映画として記録
+        </button>
+      )}
+      <div>
+        {rows.length === 0 && !q.trim() && <p className="py-4 text-sm text-[var(--sub)]">観たい映画がまだありません。「観たい」タブから足せます。</p>}
+        {rows.map((r) => (
+          <MovieRow
+            key={r.movie.id}
+            movie={r.movie}
+            kids={kids}
+            inGroup={inGroup}
+            today={today}
+            note={r.kind === "watched" ? ` 観た(${r.lastWatched?.replace(/-/g, ".")})` : undefined}
+            onClick={() => open({ kind: "record", movieId: r.movie.id })}
+          />
+        ))}
+      </div>
+    </Screen>
   );
 }

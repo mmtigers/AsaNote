@@ -1,0 +1,144 @@
+"use client";
+
+import { useState } from "react";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { Chip, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
+import { RecBlock, recTags } from "@/components/RecBlock";
+import { Tag } from "@/components/ui";
+import { createMovie, deleteMovie, updateMovie, validateMovie, type MovieInput } from "@/lib/db/store";
+import { useEiga } from "@/lib/EigaProvider";
+import { GENRES } from "@/lib/genres";
+import { useUi } from "@/lib/UiProvider";
+
+// 映画の画面(全画面。docs/SPEC.md §5)。自分の映画は直せる、家族の映画は見るだけ(直す・消すは登録した本人だけ)。
+export function MovieEditor({ movieId, initialTitle }: { movieId: string | null; initialTitle?: string }) {
+  const { data, children: kids, inGroup, userId, reload } = useEiga();
+  const { open, close } = useUi();
+  const movie = movieId ? data.movies.find((m) => m.id === movieId) : null;
+  const mine = !movie || movie.createdBy === userId;
+  const [form, setForm] = useState<MovieInput>(() => ({
+    title: movie?.title ?? initialTitle ?? "",
+    genres: movie?.genres ?? [],
+    releaseOn: movie?.releaseOn ?? null,
+    recommendFamily: movie?.recommendFamily ?? false,
+    kidRecommends: movie?.kidRecommends ?? {},
+    memo: movie?.memo ?? "",
+  }));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      reportHandledError("save/eiga-movie", e);
+      setProblem(describeErrorForUser(e, "保存に失敗しました"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (movieId && !movie) {
+    return (
+      <FullPage onClose={close}>
+        <p className="py-6 text-[var(--sub)]">この映画は見つかりません(消されたか、家族から見えなくなりました)。</p>
+      </FullPage>
+    );
+  }
+
+  if (movie && !mine) {
+    return (
+      <FullPage onClose={close} action={{ label: "🎫 観た", onClick: () => open({ kind: "record", movieId: movie.id }) }}>
+        <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie.title}</h3>
+        <div>
+          {movie.genres.map((g) => (
+            <Tag key={g} tone="gray">
+              {g}
+            </Tag>
+          ))}
+          {recTags(movie, kids, inGroup).map((t) => (
+            <Tag key={t}>{t}</Tag>
+          ))}
+        </div>
+        {movie.memo && <p className="my-2.5">{movie.memo}</p>}
+        <p className="mt-2.5 text-[13px] text-[var(--sub)]">家族の映画です(直せるのは登録した本人だけ)</p>
+      </FullPage>
+    );
+  }
+
+  const save = () =>
+    run(async () => {
+      const p = validateMovie(form);
+      if (p) return setProblem(p);
+      if (movie) await updateMovie(movie.id, form, movie.kidRecommends);
+      else await createMovie(form);
+      await reload();
+      close();
+    });
+
+  const watch = () =>
+    run(async () => {
+      const p = validateMovie(form);
+      if (p || !movie) return setProblem(p);
+      await updateMovie(movie.id, form, movie.kidRecommends);
+      await reload();
+      open({ kind: "record", movieId: movie.id });
+    });
+
+  const remove = () => {
+    if (!movie || !window.confirm("この映画を消しますか?観た記録も消えます")) return;
+    void run(async () => {
+      await deleteMovie(movie.id);
+      await reload();
+      close();
+    });
+  };
+
+  return (
+    <FullPage onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
+      <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
+      {problem && (
+        <p role="alert" className="mb-2 rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          {problem}
+        </p>
+      )}
+      <label className="mt-1.5 block text-[13px] text-[var(--sub)]">題名</label>
+      <input
+        value={form.title}
+        onChange={(e) => setForm({ ...form, title: e.target.value })}
+        placeholder="例 星を数える人"
+        className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]"
+      />
+      <label className="mt-1.5 block text-[13px] text-[var(--sub)]">ジャンル(いくつでも)</label>
+      <div className="mb-2.5 mt-1 flex flex-wrap gap-1.5">
+        {GENRES.map((g) => (
+          <Chip key={g} on={form.genres.includes(g)} onClick={() => setForm({ ...form, genres: form.genres.includes(g) ? form.genres.filter((x) => x !== g) : [...form.genres, g] })}>
+            {g}
+          </Chip>
+        ))}
+      </div>
+      <details open={!!movie && (!!movie.releaseOn || !!movie.memo)} className="my-2">
+        <summary className="flex min-h-8 cursor-pointer items-center text-[13px] text-[var(--accent)]">くわしく(公開日・メモ)</summary>
+        <label className="mt-1.5 block text-[13px] text-[var(--sub)]">公開日(映画館で観たいとき)</label>
+        <input type="date" value={form.releaseOn ?? ""} onChange={(e) => setForm({ ...form, releaseOn: e.target.value || null })} className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
+        <label className="mt-1.5 block text-[13px] text-[var(--sub)]">メモ</label>
+        <input value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} placeholder="誰のおすすめか、など" className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
+      </details>
+      <div className="mb-1.5 mt-6 border-b border-dashed border-[var(--line)] pb-0.5">
+        <span className="hand text-[20px] text-[var(--sub)]">オススメ</span>
+      </div>
+      <RecBlock kids={kids} inGroup={inGroup} family={form.recommendFamily} kidRecs={form.kidRecommends} onFamily={(v) => setForm({ ...form, recommendFamily: v })} onKids={(v) => setForm({ ...form, kidRecommends: v })} />
+      {movie && (
+        <div className="mt-[18px] flex flex-wrap gap-2">
+          <PrimaryButton ghost disabled={busy} onClick={() => void watch()}>
+            🎫 観た
+          </PrimaryButton>
+          <PlainButton onClick={remove}>映画を消す</PlainButton>
+        </div>
+      )}
+    </FullPage>
+  );
+}
