@@ -114,6 +114,178 @@ export type Database = {
         }
         Relationships: []
       }
+      eiga_kid_recommends: {
+        Row: {
+          child_id: string
+          movie_id: string
+          stage: string
+        }
+        Insert: {
+          child_id: string
+          movie_id: string
+          stage?: string
+        }
+        Update: {
+          child_id?: string
+          movie_id?: string
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eiga_kid_recommends_child_id_fkey"
+            columns: ["child_id"]
+            isOneToOne: false
+            referencedRelation: "children"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eiga_kid_recommends_movie_id_fkey"
+            columns: ["movie_id"]
+            isOneToOne: false
+            referencedRelation: "eiga_movies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eiga_movies: {
+        Row: {
+          created_at: string
+          created_by: string
+          genres: string[]
+          id: string
+          memo: string
+          recommend_family: boolean
+          release_on: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          genres?: string[]
+          id?: string
+          memo?: string
+          recommend_family?: boolean
+          release_on?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          genres?: string[]
+          id?: string
+          memo?: string
+          recommend_family?: boolean
+          release_on?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      eiga_rankings: {
+        Row: {
+          movie_id: string
+          rank_key: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          movie_id: string
+          rank_key: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          movie_id?: string
+          rank_key?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eiga_rankings_movie_id_fkey"
+            columns: ["movie_id"]
+            isOneToOne: false
+            referencedRelation: "eiga_movies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eiga_user_settings: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      eiga_watches: {
+        Row: {
+          comment: string
+          created_at: string
+          created_by: string
+          id: string
+          kids_reaction: number | null
+          movie_id: string
+          place: string
+          rating: number | null
+          updated_at: string
+          venue: string
+          watched_on: string
+          with_whom: string
+        }
+        Insert: {
+          comment?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kids_reaction?: number | null
+          movie_id: string
+          place: string
+          rating?: number | null
+          updated_at?: string
+          venue?: string
+          watched_on: string
+          with_whom: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kids_reaction?: number | null
+          movie_id?: string
+          place?: string
+          rating?: number | null
+          updated_at?: string
+          venue?: string
+          watched_on?: string
+          with_whom?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eiga_watches_movie_id_fkey"
+            columns: ["movie_id"]
+            isOneToOne: false
+            referencedRelation: "eiga_movies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_invites: {
         Row: {
           code: string
@@ -465,27 +637,6 @@ export type Database = {
         }
         Relationships: []
       }
-      eiga_user_settings: {
-        Row: {
-          created_at: string
-          display_name: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          display_name?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Update: {
-          created_at?: string
-          display_name?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       push_subscriptions: {
         Row: {
           auth_key: string
@@ -758,6 +909,9 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      eiga_can_see_movie: { Args: { p_movie: string }; Returns: boolean }
+      eiga_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
+      eiga_is_movie_owner: { Args: { p_movie: string }; Returns: boolean }
       get_group_members: {
         Args: never
         Returns: {
@@ -767,7 +921,6 @@ export type Database = {
         }[]
       }
       is_fellow_group_member: { Args: { p_group_id: string }; Returns: boolean }
-      eiga_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
       redeem_group_invite: { Args: { p_code: string }; Returns: string }
       uuid_generate_v1: { Args: never; Returns: string }
       uuid_generate_v1mc: { Args: never; Returns: string }

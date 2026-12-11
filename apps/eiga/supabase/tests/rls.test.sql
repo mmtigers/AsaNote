@@ -1,4 +1,4 @@
--- えいがノートの権限(RLS・列の権限・Storage・トリガー)のテスト。素の Postgres で実行する
+-- えいがノートの権限(RLS・列の権限・関数)のテスト。素の Postgres で実行する
 -- (scripts/test-db.sh、CI の ci-eiga.yml)。かざるノートの supabase/tests/rls.test.sql と同じ書き方。
 --
 -- 前提: ルートの supabase/ci/supabase-stub.sql → ルートの supabase/schema.sql(共通表の正)→ supabase/schema.sql を適用済みの DB。
@@ -150,11 +150,114 @@ select eiga_t.eq('ひとりの人も、グループが違えば見えない', ei
 select eiga_t.raises('未ログインは、判定の関数を呼べない', $$select eiga_can_see_owner('11111111-1111-1111-1111-111111111111')$$, 'permission denied');
 
 -- =====================================================================
--- 3. 退会
+-- 3. 映画・子どもへのオススメ(家族に見えるのは、オススメした映画だけ)
+-- =====================================================================
+:as_postgres
+insert into children (id, created_by, name, birth_date) values
+  ('dddddddd-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '智矢', '2020-03-01');
+
+:as_mom
+select eiga_t.eq('ママは映画を登録できる(既定は自分だけ)', eiga_t.count($$insert into eiga_movies (id, title, genres) values ('aaaaaaaa-0000-0000-0000-000000000001', 'ひとりで観たい映画', '{ミステリー・サスペンス}') returning 1$$), 1::bigint);
+select eiga_t.eq('家族にオススメの映画', eiga_t.count($$insert into eiga_movies (id, title, recommend_family) values ('aaaaaaaa-0000-0000-0000-000000000002', '家族にオススメ', true) returning 1$$), 1::bigint);
+select eiga_t.eq('子どもだけにオススメの映画', eiga_t.count($$insert into eiga_movies (id, title) values ('aaaaaaaa-0000-0000-0000-000000000003', '智矢にオススメ') returning 1$$), 1::bigint);
+select eiga_t.eq('子どもへのオススメを付けられる', eiga_t.count($$insert into eiga_kid_recommends (movie_id, child_id, stage) values ('aaaaaaaa-0000-0000-0000-000000000003', 'dddddddd-0000-0000-0000-000000000001', 'elem') returning 1$$), 1::bigint);
+select eiga_t.raises('ジャンルは決まった9つだけ', $$insert into eiga_movies (title, genres) values ('x', '{カンフー}')$$, 'genres_check');
+select eiga_t.raises('時期は決まった6つだけ', $$update eiga_kid_recommends set stage = 'baby'$$, 'stage_check');
+select eiga_t.raises('ほかの人の名前で登録できない', $$insert into eiga_movies (created_by, title) values ('22222222-2222-2222-2222-222222222222', 'x')$$, 'row-level security');
+select eiga_t.eq('自分には3本とも見える', eiga_t.count('select * from eiga_movies'), 3::bigint);
+
+:as_dad
+select eiga_t.eq('パパには、オススメした2本だけ見える', eiga_t.count('select * from eiga_movies'), 2::bigint);
+select eiga_t.eq('自分だけの映画は見えない', eiga_t.count($$select * from eiga_movies where title = 'ひとりで観たい映画'$$), 0::bigint);
+select eiga_t.eq('見える映画かの判定(オススメあり)', eiga_can_see_movie('aaaaaaaa-0000-0000-0000-000000000002'), true);
+select eiga_t.eq('見える映画かの判定(自分だけ)', eiga_can_see_movie('aaaaaaaa-0000-0000-0000-000000000001'), false);
+select eiga_t.eq('子どものオススメも読める', eiga_t.count('select * from eiga_kid_recommends'), 1::bigint);
+select eiga_t.denied('家族の映画は直せない', $$update eiga_movies set title = 'x' returning 1$$);
+select eiga_t.denied('家族の映画は消せない', $$delete from eiga_movies returning 1$$);
+select eiga_t.raises('家族の映画のオススメは付けられない', $$insert into eiga_kid_recommends (movie_id, child_id) values ('aaaaaaaa-0000-0000-0000-000000000002', 'dddddddd-0000-0000-0000-000000000001')$$, 'row-level security');
+select eiga_t.denied('家族の映画のオススメは外せない', $$delete from eiga_kid_recommends returning 1$$);
+
+:as_outsider
+select eiga_t.eq('別の家族には1本も見えない', eiga_t.count('select * from eiga_movies'), 0::bigint);
+select eiga_t.eq('別の家族には子どものオススメも見えない', eiga_t.count('select * from eiga_kid_recommends'), 0::bigint);
+:as_solo
+select eiga_t.eq('グループなしの人にも見えない', eiga_t.count('select * from eiga_movies'), 0::bigint);
+:as_anon
+select eiga_t.denied('未ログインは映画を読めない', 'select 1 from eiga_movies');
+select eiga_t.raises('未ログインは見える映画の判定を呼べない', $$select eiga_can_see_movie('aaaaaaaa-0000-0000-0000-000000000002')$$, 'permission denied');
+
+:as_mom
+select eiga_t.eq('オススメを外すと、家族に見えなくなる', eiga_t.count($$update eiga_movies set recommend_family = false where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+:as_dad
+select eiga_t.eq('(切り替え後)パパには子どものオススメの1本だけ', eiga_t.count('select * from eiga_movies'), 1::bigint);
+:as_mom
+select eiga_t.raises('登録した人は変えられない', $$update eiga_movies set created_by = '22222222-2222-2222-2222-222222222222'$$, 'permission denied');
+select eiga_t.eq('もう一度オススメにする', eiga_t.count($$update eiga_movies set recommend_family = true where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+
+-- =====================================================================
+-- 4. 観た記録(自分の記録は自分だけ。家族の映画にも足せる)
+-- =====================================================================
+:as_mom
+select eiga_t.eq('ママは自分の映画に記録を足せる', eiga_t.count($$insert into eiga_watches (id, movie_id, watched_on, place, venue, with_whom, rating) values ('bbbbbbbb-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '2026-12-01', 'theater', '駅前の映画館', 'alone', 3) returning 1$$), 1::bigint);
+select eiga_t.raises('家で観たときは映画館の名前を持てない', $$insert into eiga_watches (movie_id, watched_on, place, venue, with_whom) values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-02', 'home', 'x', 'alone')$$, 'eiga_watches_check');
+select eiga_t.raises('評価は1〜3', $$insert into eiga_watches (movie_id, watched_on, place, with_whom, rating) values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-02', 'home', 'alone', 4)$$, 'rating_check');
+:as_dad
+select eiga_t.eq('パパは、家族にオススメの映画に記録を足せる', eiga_t.count($$insert into eiga_watches (id, movie_id, watched_on, place, with_whom, kids_reaction) values ('bbbbbbbb-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000002', '2026-12-03', 'home', 'family', 3) returning 1$$), 1::bigint);
+select eiga_t.raises('見えない映画(自分だけ)には記録を足せない', $$insert into eiga_watches (movie_id, watched_on, place, with_whom) values ('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-03', 'home', 'alone')$$, 'row-level security');
+select eiga_t.raises('ほかの人の名前で記録できない', $$insert into eiga_watches (created_by, movie_id, watched_on, place, with_whom) values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000002', '2026-12-03', 'home', 'alone')$$, 'row-level security');
+select eiga_t.eq('パパには、自分の記録だけ見える(ママの記録は見えない)', eiga_t.count('select * from eiga_watches'), 1::bigint);
+select eiga_t.denied('ママの記録は直せない', $$update eiga_watches set comment = 'x' where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
+select eiga_t.denied('ママの記録は消せない', $$delete from eiga_watches where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
+select eiga_t.eq('自分の記録は直せる', eiga_t.count($$update eiga_watches set comment = 'おもしろかった' where id = 'bbbbbbbb-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+select eiga_t.raises('記録の映画は付け替えられない', $$update eiga_watches set movie_id = 'aaaaaaaa-0000-0000-0000-000000000003'$$, 'permission denied');
+:as_mom
+select eiga_t.eq('ママにも、パパの記録は見えない', eiga_t.count($$select * from eiga_watches where created_by = '22222222-2222-2222-2222-222222222222'$$), 0::bigint);
+:as_outsider
+select eiga_t.eq('別の家族に記録は見えない', eiga_t.count('select * from eiga_watches'), 0::bigint);
+select eiga_t.raises('別の家族は記録を足せない', $$insert into eiga_watches (movie_id, watched_on, place, with_whom) values ('aaaaaaaa-0000-0000-0000-000000000002', '2026-12-03', 'home', 'alone')$$, 'row-level security');
+:as_anon
+select eiga_t.denied('未ログインは記録を読めない', 'select 1 from eiga_watches');
+
+-- =====================================================================
+-- 5. ランキング(自分だけ)
+-- =====================================================================
+:as_dad
+select eiga_t.eq('パパは、見える映画をランキングに入れられる', eiga_t.count($$insert into eiga_rankings (movie_id, rank_key) values ('aaaaaaaa-0000-0000-0000-000000000002', 1) returning 1$$), 1::bigint);
+select eiga_t.raises('見えない映画は入れられない', $$insert into eiga_rankings (movie_id, rank_key) values ('aaaaaaaa-0000-0000-0000-000000000001', 2)$$, 'row-level security');
+select eiga_t.raises('ほかの人の名前では入れられない', $$insert into eiga_rankings (user_id, movie_id, rank_key) values ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000003', 2)$$, 'row-level security');
+select eiga_t.raises('同じ映画は1回だけ', $$insert into eiga_rankings (movie_id, rank_key) values ('aaaaaaaa-0000-0000-0000-000000000002', 5)$$, 'duplicate key');
+select eiga_t.eq('並べ替えられる', eiga_t.count($$update eiga_rankings set rank_key = 0.5 returning 1$$), 1::bigint);
+select eiga_t.raises('映画の付け替えはできない', $$update eiga_rankings set movie_id = 'aaaaaaaa-0000-0000-0000-000000000003'$$, 'permission denied');
+:as_mom
+select eiga_t.eq('ママに、パパの順位は見えない', eiga_t.count('select * from eiga_rankings'), 0::bigint);
+select eiga_t.denied('パパの順位は消せない', $$delete from eiga_rankings returning 1$$);
+select eiga_t.eq('ママは自分の映画をランキングに入れられる', eiga_t.count($$insert into eiga_rankings (movie_id, rank_key) values ('aaaaaaaa-0000-0000-0000-000000000001', 1) returning 1$$), 1::bigint);
+:as_outsider
+select eiga_t.eq('別の家族に順位は見えない', eiga_t.count('select * from eiga_rankings'), 0::bigint);
+:as_anon
+select eiga_t.denied('未ログインは順位を読めない', 'select 1 from eiga_rankings');
+
+-- =====================================================================
+-- 6. 映画を消す・退会
+-- =====================================================================
+:as_mom
+select eiga_t.eq('ママが映画を消すと、記録・順位・オススメも一緒に消える', eiga_t.count($$delete from eiga_movies where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+:as_dad
+select eiga_t.eq('パパの記録も消える', eiga_t.count($$select * from eiga_watches where movie_id = 'aaaaaaaa-0000-0000-0000-000000000002'$$), 0::bigint);
+select eiga_t.eq('パパの順位も消える', eiga_t.count('select * from eiga_rankings'), 0::bigint);
+:as_postgres
+insert into eiga_movies (id, created_by, title) values ('aaaaaaaa-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', '子ども削除の確認');
+insert into eiga_kid_recommends (movie_id, child_id) values ('aaaaaaaa-0000-0000-0000-000000000009', 'dddddddd-0000-0000-0000-000000000001');
+delete from children where id = 'dddddddd-0000-0000-0000-000000000001';
+select eiga_t.eq('子どもを消すと、その子へのオススメも消える', (select count(*) from eiga_kid_recommends where child_id = 'dddddddd-0000-0000-0000-000000000001'), 0::bigint);
+
+-- =====================================================================
+-- 7. 退会
 -- =====================================================================
 :as_postgres
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 select eiga_t.eq('退会した人の呼び名は消える', (select count(*) from eiga_user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select eiga_t.eq('退会した人の映画・記録・順位も消える', (select count(*) from eiga_movies where created_by = '11111111-1111-1111-1111-111111111111') + (select count(*) from eiga_watches where created_by = '11111111-1111-1111-1111-111111111111') + (select count(*) from eiga_rankings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 
 \o
 \echo 'eiga RLS tests: all passed'
