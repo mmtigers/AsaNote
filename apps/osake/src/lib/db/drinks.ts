@@ -163,3 +163,21 @@ export async function createTasting(input: NewTasting): Promise<Tasting> {
   if (error) throw error;
   return toTasting(data as unknown as TastingRow);
 }
+
+/** 家族への共有の切り替え(自分のお酒だけ。RLS が守る)。 */
+export async function setDrinkShared(drinkId: string, shared: boolean): Promise<void> {
+  const { error } = await getSupabaseClient().from("osake_drinks").update({ shared }).eq("id", drinkId);
+  if (error) throw error;
+}
+
+/** お酒を消す(記録も一緒に消える)。 */
+export async function deleteDrink(drinkId: string): Promise<void> {
+  const { error } = await getSupabaseClient().from("osake_drinks").delete().eq("id", drinkId);
+  if (error) throw error;
+}
+
+/** 記録を1件消す。 */
+export async function deleteTasting(tastingId: string): Promise<void> {
+  const { error } = await getSupabaseClient().from("osake_tastings").delete().eq("id", tastingId);
+  if (error) throw error;
+}

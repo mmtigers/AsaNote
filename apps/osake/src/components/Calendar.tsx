@@ -1,0 +1,68 @@
+"use client";
+
+import { monthGrid, shiftMonth, type MonthStats } from "@/lib/stats";
+
+const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+// 量(1杯・2〜3杯・たくさん)を、マスの塗りの濃さで表す。
+const FILL: Record<number, string> = { 1: "color-mix(in srgb, var(--accent) 25%, transparent)", 2: "color-mix(in srgb, var(--accent) 55%, transparent)", 3: "var(--accent)" };
+
+/** 飲んだ日のカレンダー(SPEC §5.3)。色の付いた日だけタップできる。 */
+export function Calendar({
+  month,
+  stats,
+  selectedDay,
+  marked,
+  canGoForward,
+  onMonth,
+  onDay,
+}: {
+  month: string;
+  stats: MonthStats;
+  selectedDay: string | null;
+  marked: string | null;
+  canGoForward: boolean;
+  onMonth: (ym: string) => void;
+  onDay: (date: string | null) => void;
+}) {
+  const grid = monthGrid(month);
+  const [y, m] = month.split("-");
+  return (
+    <section aria-label="飲んだ日" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <button type="button" aria-label="前の月" onClick={() => onMonth(shiftMonth(month, -1))} className="h-9 w-9 rounded-full text-lg text-[var(--sub)]">‹</button>
+        <p className="text-sm font-bold">{y}年{Number(m)}月</p>
+        <button type="button" aria-label="次の月" disabled={!canGoForward} onClick={() => onMonth(shiftMonth(month, 1))} className="h-9 w-9 rounded-full text-lg text-[var(--sub)] disabled:opacity-30">›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[var(--sub)]">
+        {WEEK.map((w) => (
+          <span key={w}>{w}</span>
+        ))}
+        {Array.from({ length: grid.blanks }, (_, i) => (
+          <span key={`b${i}`} />
+        ))}
+        {grid.dates.map((date) => {
+          const cups = stats.days.get(date);
+          const day = Number(date.slice(8));
+          const ring = date === selectedDay || date === marked ? "outline outline-2 outline-[var(--ink)]" : "";
+          if (!cups) return <span key={date} className="flex h-8 items-center justify-center text-[12px] text-[var(--sub)]">{day}</span>;
+          return (
+            <button
+              key={date}
+              type="button"
+              aria-label={`${Number(m)}月${day}日`}
+              aria-pressed={date === selectedDay}
+              onClick={() => onDay(date === selectedDay ? null : date)}
+              className={`flex h-8 items-center justify-center rounded-md text-[12px] font-medium ${ring}`}
+              style={{ background: FILL[cups] }}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-[var(--sub)]">
+        {stats.dayCount}日 · 約{Number.isInteger(stats.cupsApprox) ? stats.cupsApprox : stats.cupsApprox.toFixed(1)}杯
+      </p>
+    </section>
+  );
+}

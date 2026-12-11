@@ -7,7 +7,7 @@ import { describeErrorForUser } from "@note/core/platform/errors";
 import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
 import type { GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { createDrink, createTasting, listDisplayNames, listDrinks, listTastings } from "@/lib/db/drinks";
+import { createDrink, createTasting, deleteDrink, deleteTasting, listDisplayNames, listDrinks, listTastings, setDrinkShared } from "@/lib/db/drinks";
 import type { Kind } from "@/lib/kinds";
 import { findSameDrink, validateDraft, type RecordDraft } from "@/lib/record";
 import type { Drink, Tasting } from "@/lib/types";
@@ -129,6 +129,56 @@ export function useOsake() {
     [loaded, today, reload],
   );
 
+  /** 家族への共有を切り替える。 */
+  const toggleShared = useCallback(
+    async (drinkId: string, shared: boolean): Promise<boolean> => {
+      try {
+        await setDrinkShared(drinkId, shared);
+        setLoaded((prev) => (prev ? { ...prev, drinks: prev.drinks.map((d) => (d.id === drinkId ? { ...d, shared } : d)) } : prev));
+        setError(null);
+        return true;
+      } catch (e) {
+        console.error(e);
+        reportHandledError("osake/share", e);
+        setError(describeErrorForUser(e, "共有の切り替えに失敗しました"));
+        return false;
+      }
+    },
+    [],
+  );
+
+  /** お酒を消す(記録も消える)。 */
+  const removeDrink = useCallback(async (drinkId: string): Promise<boolean> => {
+    try {
+      await deleteDrink(drinkId);
+      setLoaded((prev) =>
+        prev ? { ...prev, drinks: prev.drinks.filter((d) => d.id !== drinkId), tastings: prev.tastings.filter((t) => t.drinkId !== drinkId) } : prev,
+      );
+      setError(null);
+      return true;
+    } catch (e) {
+      console.error(e);
+      reportHandledError("osake/delete-drink", e);
+      setError(describeErrorForUser(e, "消すのに失敗しました"));
+      return false;
+    }
+  }, []);
+
+  /** 記録を1件消す。 */
+  const removeTasting = useCallback(async (tastingId: string): Promise<boolean> => {
+    try {
+      await deleteTasting(tastingId);
+      setLoaded((prev) => (prev ? { ...prev, tastings: prev.tastings.filter((t) => t.id !== tastingId) } : prev));
+      setError(null);
+      return true;
+    } catch (e) {
+      console.error(e);
+      reportHandledError("osake/delete-tasting", e);
+      setError(describeErrorForUser(e, "消すのに失敗しました"));
+      return false;
+    }
+  }, []);
+
   return {
     me,
     today,
@@ -142,6 +192,9 @@ export function useOsake() {
     setError,
     reload,
     record,
+    toggleShared,
+    removeDrink,
+    removeTasting,
   };
 }
 
