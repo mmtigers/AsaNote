@@ -1,0 +1,49 @@
+import type { Metadata, Viewport } from "next";
+import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
+import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
+import { AppBottomNav } from "@/components/AppBottomNav";
+import { releases } from "@/data/releases";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "お酒ノート 〜わたしの好きな一杯〜",
+  description: "飲んだお酒を1杯ずつ残して、自分の好みが見えてくるノート。",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "お酒ノート",
+  },
+};
+
+// スクショの文字を拡大して読むことがあるので、ピンチ拡大は止めない(さくひんノート・おやノートと同じ)。
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#3b2618",
+};
+
+// ログインはほかのノートと同じ Supabase(@note/core/platform/auth)。下のタブは core の BottomNav(docs/SPEC.md §5)。
+// 想定外のエラーと、画面で受け止めたエラーは client_errors へ送る(app="osake")。
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ja" className="h-full antialiased">
+      <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+        <ServiceWorkerRegister />
+        <ClientErrorReporter app="osake" appVersion={releases[0]?.version} />
+        <AuthProvider>
+          <div className="flex-1 pb-28">{children}</div>
+          <AppBottomNav />
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

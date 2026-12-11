@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#3b2618"/>
+  <rect y="372" width="512" height="140" fill="#2f1e13"/>
+  <rect y="368" width="512" height="8" fill="#f0b75a"/>
+  <!-- ワイングラス(安全領域の内側に収める) -->
+  <path d="M176 120h160c0 94-24 150-80 150s-80-56-80-150z" fill="#f6e3c6" fill-opacity=".18" stroke="#f6e3c6" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M184 168h144c-2 62-22 102-72 102s-70-40-72-102z" fill="#9a2a5c"/>
+  <rect x="249" y="270" width="14" height="82" fill="#f6e3c6"/>
+  <rect x="204" y="346" width="104" height="14" rx="7" fill="#f6e3c6"/>
+</svg>

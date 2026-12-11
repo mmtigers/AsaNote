@@ -16,11 +16,12 @@ const YUME = "apps/yume/supabase/schema.sql";
 const GOHAN = "apps/gohan/supabase/schema.sql";
 const IE = "apps/ie/supabase/schema.sql";
 const KADEN = "apps/kaden/supabase/schema.sql";
-const ENABLED = { SAKUHIN_DB_DEPLOY_ENABLED: "true", YUME_DB_DEPLOY_ENABLED: "true", GOHAN_DB_DEPLOY_ENABLED: "true", IE_DB_DEPLOY_ENABLED: "true", KADEN_DB_DEPLOY_ENABLED: "true" };
+const OSAKE = "apps/osake/supabase/schema.sql";
+const ENABLED = { SAKUHIN_DB_DEPLOY_ENABLED: "true", YUME_DB_DEPLOY_ENABLED: "true", GOHAN_DB_DEPLOY_ENABLED: "true", IE_DB_DEPLOY_ENABLED: "true", KADEN_DB_DEPLOY_ENABLED: "true", OSAKE_DB_DEPLOY_ENABLED: "true" };
 
 describe("planDeploy(何を流すか)", () => {
   it("適用の順は 正 → よるノート → さくひん → ゆめ → ごはん", () => {
-    expect(TARGETS.map((t) => t.id)).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden"]);
+    expect(TARGETS.map((t) => t.id)).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden", "osake"]);
   });
 
   it("3つの schema を同時に変えても、変更の並びに関わらず 正 → アプリ の順になる", () => {
@@ -36,7 +37,7 @@ describe("planDeploy(何を流すか)", () => {
   });
 
   it("差が分からない(null)ときは、すべてを対象にする(schema は何度流しても同じ結果)", () => {
-    expect(planDeploy({ event: "push", changedFiles: null, env: ENABLED }).apply).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden"]);
+    expect(planDeploy({ event: "push", changedFiles: null, env: ENABLED }).apply).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden", "osake"]);
   });
 
   it("さくひん・ゆめは、リポジトリ変数が true になるまで流さず、流さなかった理由を返す", () => {
@@ -48,7 +49,7 @@ describe("planDeploy(何を流すか)", () => {
   });
 
   it("手動実行は、all なら全部(順序どおり)、1つ指定ならその1つ。未稼働のアプリは手動でも流さない", () => {
-    expect(planDeploy({ event: "workflow_dispatch", requested: "all", changedFiles: null, env: ENABLED }).apply).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden"]);
+    expect(planDeploy({ event: "workflow_dispatch", requested: "all", changedFiles: null, env: ENABLED }).apply).toEqual(["root", "yoru", "sakuhin", "yume", "gohan", "ie", "kaden", "osake"]);
     expect(planDeploy({ event: "workflow_dispatch", requested: "yoru", changedFiles: null, env: {} }).apply).toEqual(["yoru"]);
     expect(planDeploy({ event: "workflow_dispatch", requested: "yume", changedFiles: null, env: {} }).apply).toEqual([]);
     expect(planDeploy({ event: "workflow_dispatch", requested: "yume", changedFiles: null, env: ENABLED }).apply).toEqual(["yume"]);
@@ -123,9 +124,9 @@ describe("apply-schemas.sh(どう流すか)", () => {
   const psqlFiles = (calls: string[]) => calls.filter((c) => c.startsWith("psql")).map((c) => c.split("--file ")[1]);
 
   it("引数の順に依らず、正 → よるノート → さくひん → ゆめ → ごはん の順に、各ファイルを single-transaction・ON_ERROR_STOP で流す", () => {
-    const { status, calls } = setup()(["kaden", "ie", "gohan", "yume", "yoru", "root", "sakuhin"]);
+    const { status, calls } = setup()(["osake", "kaden", "ie", "gohan", "yume", "yoru", "root", "sakuhin"]);
     expect(status).toBe(0);
-    expect(psqlFiles(calls)).toEqual([ROOT_FILE, YORU, SAKUHIN, YUME, GOHAN, IE, KADEN]);
+    expect(psqlFiles(calls)).toEqual([ROOT_FILE, YORU, SAKUHIN, YUME, GOHAN, IE, KADEN, OSAKE]);
     for (const c of calls.filter((x) => x.startsWith("psql"))) expect(c).toContain("--set ON_ERROR_STOP=1 --single-transaction");
   });
 
@@ -188,7 +189,7 @@ describe("db-deploy-production.yml", () => {
 
   it("途中で打ち切らない直列の group で、手動実行では対象を選べる", () => {
     expect(yml).toMatch(/concurrency:\s*\n\s*group:\s*db-deploy-production\s*\n\s*cancel-in-progress:\s*false/);
-    expect(yml).toMatch(/options:\s*\[all, root, yoru, sakuhin, yume, gohan, ie, kaden\]/);
+    expect(yml).toMatch(/options:\s*\[all, root, yoru, sakuhin, yume, gohan, ie, kaden, osake\]/);
   });
 
   it("push では、前回の成功した push の実行を基準にする(取り消し・失敗した分を取りこぼさない)", () => {
