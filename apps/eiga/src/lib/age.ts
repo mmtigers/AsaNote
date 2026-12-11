@@ -50,3 +50,10 @@ export function gradeLabel(birthDate: string | null, today: string): string {
   if (a <= 21) return "大学生";
   return "社会人";
 }
+
+/** 「5歳」。誕生日が無い・ある日が誕生日より前なら空文字(設定の「お子さま」の表示用)。 */
+export function formatAge(birthDate: string | null | undefined, date: string): string {
+  if (!birthDate) return "";
+  const age = ageAt(birthDate, date);
+  return age == null ? "" : `${age}歳`;
+}
