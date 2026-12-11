@@ -114,6 +114,27 @@ export type Database = {
         }
         Relationships: []
       }
+      eiga_user_settings: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       group_invites: {
         Row: {
           code: string
@@ -465,27 +486,6 @@ export type Database = {
         }
         Relationships: []
       }
-      eiga_user_settings: {
-        Row: {
-          created_at: string
-          display_name: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          display_name?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Update: {
-          created_at?: string
-          display_name?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       push_subscriptions: {
         Row: {
           auth_key: string
@@ -758,6 +758,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      eiga_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
       get_group_members: {
         Args: never
         Returns: {
@@ -767,7 +768,6 @@ export type Database = {
         }[]
       }
       is_fellow_group_member: { Args: { p_group_id: string }; Returns: boolean }
-      eiga_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
       redeem_group_invite: { Args: { p_code: string }; Returns: string }
       uuid_generate_v1: { Args: never; Returns: string }
       uuid_generate_v1mc: { Args: never; Returns: string }
