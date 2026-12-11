@@ -246,12 +246,12 @@ Supabase(ほかのノートと同じプロジェクト)に `eiga_` で始まる�
 |---|---|---|
 | `eiga_movies` | id / created_by / title / genres(text[]。§3 の9つのどれか。check 制約で縛る)/ release_on / recommend_family / memo / created_at | 映画 |
 | `eiga_kid_recommends` | movie_id / child_id(共通の `children.id`)/ stage(any・elem・jhs・hs・univ・adult)。主キーは (movie_id, child_id) | 子どもへのオススメと「いつ観るのがいい?」 |
-| `eiga_rankings` | user_id / movie_id / position(または並び替えやすい小数の rank_key)/ updated_at。主キーは (user_id, movie_id) | 自分だけのランキング |
+| `eiga_rankings` | user_id / movie_id / rank_key(小数。小さいほど上位)/ updated_at。主キーは (user_id, movie_id) | 自分だけのランキング |
 | `eiga_watches` | id / movie_id / watched_on / place(theater・home)/ venue(映画館の名前。home のときは空)/ with_whom(alone・couple・family)/ rating(1〜3 か空)/ kids_reaction(1〜3 か空)/ comment / created_by / created_at | 観た記録 |
 
 - 映画が見えるのは「`created_by` が自分」または「家族に見える(`recommend_family` が真、または `eiga_kid_recommends` に行がある)で、`created_by` が同じ家族グループ」のとき。判定は `eiga_can_see_movie()` の1か所に集め、家族の判定は既存の `can_see_owner` の考え方(いえノート・かでんノートと同じ)を使う。
 - `eiga_rankings` は本人だけが読み書きできる(`user_id = auth.uid()`)。入れられるのは、自分に見えている映画だけ。
-- `eiga_watches` は、親の映画が見えるかどうかで決める(`exists (select 1 from eiga_movies …)`)。
+- `eiga_watches` は、**書いた人だけが読める・直せる・消せる**(家族の記録・感想は見えない。ランキングと同じく人ごと)。足せるのは、親の映画が自分に見えているときだけ(`eiga_can_see_movie()`)。
 - `eiga_movies` の更新・削除と、`eiga_kid_recommends` の書き換えは、映画の `created_by` 本人だけ(RLS)。家族は見る(select)だけ。
 - 画面から直せる列は、列の権限で絞る(`created_by` などを書き換えさせない)。
 - 本番への適用は `db-deploy-production.yml`(… → かでん → えいが の順)。リポジトリ変数 `EIGA_DB_DEPLOY_ENABLED=true` を足すまでは本番に流れない。
