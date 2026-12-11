@@ -4,14 +4,18 @@ import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { exportText } from "@/lib/exportData";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { useOsake } from "@/lib/useOsake";
 
 // 設定 › データ。飲んだお酒と記録を JSON で書き出す(コピーまたはファイル)。
 export default function DataSettingsPage() {
   const { session, loading } = useAuth();
+  const osake = useOsake();
   const [status, setStatus] = useState<string | null>(null);
 
   function text() {
-    return exportText();
+    // 自分が付けたお酒と記録だけを書き出す(家族のものは含めない)。
+    const mine = osake.drinks.filter((d) => d.createdBy === osake.me);
+    return exportText(mine, osake.tastings.filter((t) => t.createdBy === osake.me));
   }
 
   async function copy() {

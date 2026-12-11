@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { toDateInputValue } from "@note/core/platform/date";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
 import type { GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { createDrink, createTasting, deleteDrink, deleteTasting, listDisplayNames, listDrinks, listTastings, setDrinkShared } from "@/lib/db/drinks";
+import { createDrink, createTasting, deleteDrink, deleteTasting, listDisplayNames, listDrinks, listTastings, removePhotos, setDrinkShared, uploadPhoto } from "@/lib/db/drinks";
+import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";
 import type { Kind } from "@/lib/kinds";
+import { tastingPhotoPath } from "@/lib/photoPath";
 import { findSameDrink, validateDraft, type RecordDraft } from "@/lib/record";
 import type { Drink, Tasting } from "@/lib/types";
 
@@ -31,6 +33,10 @@ export function useOsake() {
   const me = session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef<Loaded | null>(null);
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
   const [today] = useState(() => toDateInputValue(new Date()));
 
   const fetchAll = useCallback(async (): Promise<Loaded> => {
@@ -77,7 +83,7 @@ export function useOsake() {
    * 成功したら、記録したお酒を返す。失敗したら null(エラーは error に入る)。
    */
   const record = useCallback(
-    async (draft: RecordDraft): Promise<Drink | null> => {
+    async (draft: RecordDraft, photo: Blob | null = null): Promise<Drink | null> => {
       const problem = validateDraft(draft, today);
       if (problem) {
         setError(problem);
@@ -96,7 +102,25 @@ export function useOsake() {
             shared: draft.shared,
           });
         }
-        const tasting = await createTasting({
+        // 写真は、先に端末で縮小して置き、記録の行を作る。行が作れなければ、置いた写真を消す。
+        const tastingId = crypto.randomUUID();
+        let photoPath: string | null = null;
+        if (photo && me) {
+          let jpeg: Blob;
+          try {
+            jpeg = await resizeToJpeg(photo);
+          } catch (e) {
+            setError(e instanceof ImageResizeError && e.reason === "too-large" ? "写真が大きすぎます" : "写真を読み込めませんでした");
+            return null;
+          }
+          photoPath = tastingPhotoPath(me, drink.id, tastingId);
+          await uploadPhoto(photoPath, jpeg);
+        }
+        let tasting;
+        try {
+          tasting = await createTasting({
+          id: tastingId,
+          photoPath,
           drinkId: drink.id,
           tastedOn: draft.tastedOn,
           rating: draft.rating!,
@@ -105,7 +129,11 @@ export function useOsake() {
           cups: draft.cups,
           scene: draft.scene,
           memo: draft.memo,
-        });
+          });
+        } catch (e) {
+          if (photoPath) await removePhotos([photoPath]);
+          throw e;
+        }
         const saved = drink;
         setLoaded((prev) =>
           prev
@@ -126,7 +154,7 @@ export function useOsake() {
         return null;
       }
     },
-    [loaded, today, reload],
+    [loaded, today, reload, me],
   );
 
   /** 家族への共有を切り替える。 */
@@ -150,6 +178,8 @@ export function useOsake() {
   /** お酒を消す(記録も消える)。 */
   const removeDrink = useCallback(async (drinkId: string): Promise<boolean> => {
     try {
+      const paths = (loadedRef.current?.tastings ?? []).filter((t) => t.drinkId === drinkId && t.createdBy === me && t.photoPath).map((t) => t.photoPath!);
+      await removePhotos(paths);
       await deleteDrink(drinkId);
       setLoaded((prev) =>
         prev ? { ...prev, drinks: prev.drinks.filter((d) => d.id !== drinkId), tastings: prev.tastings.filter((t) => t.drinkId !== drinkId) } : prev,
@@ -162,11 +192,13 @@ export function useOsake() {
       setError(describeErrorForUser(e, "消すのに失敗しました"));
       return false;
     }
-  }, []);
+  }, [me]);
 
   /** 記録を1件消す。 */
   const removeTasting = useCallback(async (tastingId: string): Promise<boolean> => {
     try {
+      const path = loadedRef.current?.tastings.find((t) => t.id === tastingId)?.photoPath;
+      if (path) await removePhotos([path]);
       await deleteTasting(tastingId);
       setLoaded((prev) => (prev ? { ...prev, tastings: prev.tastings.filter((t) => t.id !== tastingId) } : prev));
       setError(null);

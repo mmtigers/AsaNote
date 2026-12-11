@@ -1,12 +1,14 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { Skeleton } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { CUPS_LABEL, KIND_ICON, KIND_LABEL, RATING_LABEL, SCENE_LABEL, WINE_COLOR_LABEL, tasteText } from "@/lib/kinds";
+import { signedPhotoUrls } from "@/lib/db/drinks";
 import { flag, originText } from "@/lib/origins";
 import { setPrefillDrink } from "@/lib/prefill";
 import { useOsake } from "@/lib/useOsake";
@@ -24,6 +26,24 @@ export default function DrinkPage() {
   const tastings = osake.tastings
     .filter((t) => t.drinkId === id)
     .sort((a, b) => b.tastedOn.localeCompare(a.tastedOn) || b.createdAt.localeCompare(a.createdAt));
+  const photoKey = useMemo(() => tastings.map((t) => t.photoPath).filter((p): p is string => !!p).sort().join("\n"), [tastings]);
+  const [urls, setUrls] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!photoKey) return;
+    let cancelled = false;
+    signedPhotoUrls(photoKey.split("\n")).then(
+      (map) => {
+        if (!cancelled) setUrls(map);
+      },
+      (e: unknown) => {
+        console.error(e);
+        reportHandledError("osake/photo-urls", e);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [photoKey]);
   const nameOf = (userId: string) => osake.people.find((p) => p.id === userId)?.name ?? "家族";
 
   const again = () => {
@@ -80,6 +100,10 @@ export default function DrinkPage() {
                     <p className="text-xs text-[var(--sub)]">
                       {tasteText(drink.kind, t.axis, t.body)} · {CUPS_LABEL[t.cups]} · {SCENE_LABEL[t.scene]}
                     </p>
+                    {t.photoPath && urls.get(t.photoPath) && (
+                      // eslint-disable-next-line @next/next/no-img-element -- 期限つきの署名付き URL(next/image の最適化の対象外)
+                      <img src={urls.get(t.photoPath)} alt="ラベルの写真" className="mt-2 max-h-56 rounded-lg" />
+                    )}
                     {t.memo && <p className="mt-1 text-sm whitespace-pre-wrap">{t.memo}</p>}
                     {t.createdBy === osake.me && (
                       <button type="button" onClick={() => void osake.removeTasting(t.id)} className="mt-1 text-xs text-[var(--sub)] underline">この記録を消す</button>
