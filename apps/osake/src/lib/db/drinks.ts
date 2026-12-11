@@ -1,0 +1,165 @@
+"use client";
+
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import type { Cups, Kind, Rating, Scene, Step, WineColor } from "@/lib/kinds";
+import type { Drink, Origin, Tasting } from "@/lib/types";
+
+// お酒と記録の読み書き(docs/SPEC.md §4・§8)。見られる・直せる範囲はサーバー(RLS)が決める。
+
+export interface DrinkRow {
+  id: string;
+  created_by: string;
+  kind: string;
+  name: string;
+  wine_color: string | null;
+  origin_country: string | null;
+  origin_pref: string | null;
+  origin_region: string | null;
+  shared: boolean;
+  created_at: string;
+}
+
+export interface TastingRow {
+  id: string;
+  drink_id: string;
+  created_by: string;
+  tasted_on: string;
+  rating: number;
+  body: number;
+  axis: number;
+  cups: number;
+  scene: string;
+  memo: string | null;
+  photo_path: string | null;
+  created_at: string;
+}
+
+const DRINK_COLUMNS = "id, created_by, kind, name, wine_color, origin_country, origin_pref, origin_region, shared, created_at";
+const TASTING_COLUMNS = "id, drink_id, created_by, tasted_on, rating, body, axis, cups, scene, memo, photo_path, created_at";
+
+export function toDrink(row: DrinkRow): Drink {
+  return {
+    id: row.id,
+    kind: row.kind as Kind,
+    name: row.name,
+    wineColor: row.wine_color as WineColor | null,
+    origin: { country: row.origin_country, pref: row.origin_pref, region: row.origin_region },
+    shared: row.shared,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  };
+}
+
+export function toTasting(row: TastingRow): Tasting {
+  return {
+    id: row.id,
+    drinkId: row.drink_id,
+    createdBy: row.created_by,
+    tastedOn: row.tasted_on,
+    rating: row.rating as Rating,
+    body: row.body as Step,
+    axis: row.axis as Step,
+    cups: row.cups as Cups,
+    scene: row.scene as Scene,
+    memo: row.memo,
+    photoPath: row.photo_path,
+    createdAt: row.created_at,
+  };
+}
+
+// Supabase は1回に返す行数に上限(既定 1000)があるので、ページに分けて全部読む。
+const PAGE = 1000;
+
+async function readAll<T>(table: "osake_drinks" | "osake_tastings", columns: string, order: string): Promise<T[]> {
+  const supabase = getSupabaseClient();
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(columns)
+      .order(order, { ascending: false })
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
+/** 見える(自分の、または家族が共有した)お酒。 */
+export async function listDrinks(): Promise<Drink[]> {
+  return (await readAll<DrinkRow>("osake_drinks", DRINK_COLUMNS, "created_at")).map(toDrink);
+}
+
+/** 見えるお酒についての、見える記録(自分と家族の分)。 */
+export async function listTastings(): Promise<Tasting[]> {
+  return (await readAll<TastingRow>("osake_tastings", TASTING_COLUMNS, "tasted_on")).map(toTasting);
+}
+
+/** 家族の呼び名(osake_user_settings は同じ家族のメンバーに読める)。 */
+export async function listDisplayNames(): Promise<Map<string, string>> {
+  const { data, error } = await getSupabaseClient().from("osake_user_settings").select("user_id, display_name");
+  if (error) throw error;
+  const names = new Map<string, string>();
+  for (const row of (data ?? []) as { user_id: string; display_name: string | null }[]) {
+    if (row.display_name) names.set(row.user_id, row.display_name);
+  }
+  return names;
+}
+
+export interface NewDrink {
+  kind: Kind;
+  name: string;
+  wineColor: WineColor | null;
+  origin: Origin;
+  shared: boolean;
+}
+
+export async function createDrink(input: NewDrink): Promise<Drink> {
+  const { data, error } = await getSupabaseClient()
+    .from("osake_drinks")
+    .insert({
+      kind: input.kind,
+      name: input.name.trim(),
+      wine_color: input.kind === "wine" ? input.wineColor : null,
+      origin_country: input.origin.country,
+      origin_pref: input.origin.pref,
+      origin_region: input.origin.region,
+      shared: input.shared,
+    })
+    .select(DRINK_COLUMNS)
+    .single();
+  if (error) throw error;
+  return toDrink(data as unknown as DrinkRow);
+}
+
+export interface NewTasting {
+  drinkId: string;
+  tastedOn: string;
+  rating: Rating;
+  body: Step;
+  axis: Step;
+  cups: Cups;
+  scene: Scene;
+  memo: string;
+}
+
+export async function createTasting(input: NewTasting): Promise<Tasting> {
+  const { data, error } = await getSupabaseClient()
+    .from("osake_tastings")
+    .insert({
+      drink_id: input.drinkId,
+      tasted_on: input.tastedOn,
+      rating: input.rating,
+      body: input.body,
+      axis: input.axis,
+      cups: input.cups,
+      scene: input.scene,
+      memo: input.memo.trim() || null,
+    })
+    .select(TASTING_COLUMNS)
+    .single();
+  if (error) throw error;
+  return toTasting(data as unknown as TastingRow);
+}
