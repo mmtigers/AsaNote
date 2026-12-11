@@ -6,15 +6,15 @@ import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
 import { ErrorNote } from "@/components/ErrorNote";
+import { OriginSection } from "@/components/OriginSection";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { KINDS, KIND_ICON, KIND_LABEL, type Kind } from "@/lib/kinds";
-import { drankDrinks, monthKey, monthStats, searchDrinks } from "@/lib/stats";
+import { dominantCountry, drankDrinks, monthKey, monthStats, searchDrinks } from "@/lib/stats";
 import { useOsake } from "@/lib/useOsake";
 
 const FIRST_LIMIT = 5;
 
 // これまで(docs/SPEC.md §5.3〜5.4)。種類のしぼり込み・検索・飲んだ日のカレンダー・飲んだお酒。
-// 産地の地図は、地図データのあとで足す(タスク 6.5)。
 export default function LogPage() {
   const osake = useOsake();
   const [kind, setKind] = useState<Kind | "all">("all");
@@ -42,6 +42,7 @@ export default function LogPage() {
   const stats = useMemo(() => monthStats(myTastings, shown), [myTastings, shown]);
   const dayDrinkIds = useMemo(() => (day ? new Set(myTastings.filter((t) => t.tastedOn === day).map((t) => t.drinkId)) : null), [myTastings, day]);
   const list = dayDrinkIds ? base.filter((s) => dayDrinkIds.has(s.drink.id)) : base;
+  const autoCountry = day ? dominantCountry(list.map((s) => s.drink)) : null;
   const visible = showAll ? list : list.slice(0, FIRST_LIMIT);
 
   const suggestions = useMemo(() => {
@@ -142,6 +143,8 @@ export default function LogPage() {
                 </>
               )}
             </section>
+
+            <OriginSection key={`${day ?? "-"}:${kind}`} items={list} onlyJapan={kind === "sake"} autoCountry={autoCountry} />
           </>
         )}
       </main>
