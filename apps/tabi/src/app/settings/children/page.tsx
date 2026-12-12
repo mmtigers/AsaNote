@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
-import { ChildProfilesSection } from "@/components/ChildProfilesSection";
+import { ChildProfilesSection } from "@note/core/family/components/ChildProfilesSection";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 
 // 設定 › お子さま。名前・誕生日の登録と変更、削除(docs/SPEC.md §5)。お子さまは、ほかのノートと共通。
@@ -18,7 +18,22 @@ export default function ChildrenSettingsPage() {
           {message}
         </p>
       )}
-      {signedIn && userId && <ChildProfilesSection profiles={profiles ?? []} currentUserId={userId} onChanged={reload} onError={setErrorMessage} />}
+      {signedIn && userId && (
+        <ChildProfilesSection
+          profiles={profiles ?? []}
+          currentUserId={userId}
+          onChanged={reload}
+          onError={setErrorMessage}
+          intro={
+            <>
+              お子さまは、「行った」の記録で「いっしょに行った人」に選べます。
+              名前・誕生日の変更は家族の誰でもできます。お子さまは、ほかのノートと共通です。
+            </>
+          }
+          birthdayHint="任意。ほかのノートで使います"
+          deleteNote="これまでの記録からは、このお子さまの「いっしょに行った」が外れます。"
+        />
+      )}
     </SettingsPage>
   );
 }
