@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/eiga"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/eiga",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "eiga/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }

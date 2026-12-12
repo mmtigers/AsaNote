@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/kaden"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/kaden",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "kaden/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }

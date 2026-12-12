@@ -91,6 +91,33 @@
 - 「ルート外のファイルを含める」が有効であることが前提(スクリプトを `../../scripts/` で読む)。新しいアプリを足したら、その `apps/<app>/vercel.json` も同じ形で足す。
 - Vercel の画面の Settings → Git → Ignored Build Step に別のコマンドが入っていると、画面の値が `vercel.json` より優先されることがある。効かないときは画面の値を空にする。
 
+### デプロイを作るブランチ(git.deploymentEnabled)
+
+ビルドを飛ばしても(上の Ignored Build Step や、Vercel の「Skip unaffected projects」)、デプロイの記録は `CANCELED` として作られ、1日100件の上限に数えられる(2026-12-12。直近24時間で記録 162 件・実ビルド 78 件の時点で上限に達し、朝のプレビューが止まった)。そこで、各アプリの `vercel.json` の `git.deploymentEnabled` で、記録そのものを作るブランチを絞る。
+
+```json
+"git": {
+  "deploymentEnabled": {
+    "main": true,
+    "<app>/**": true,
+    "preview-all/**": true,
+    "**": false
+  }
+}
+```
+
+| ブランチ | デプロイが作られるプロジェクト |
+| --- | --- |
+| `main`(マージ) | 全アプリ(ビルドするのは変更のあったアプリだけ。ほかは `CANCELED`) |
+| `<app>/…`(例: `ie/fix-login`) | そのアプリだけ(1件)。プレビューを見たいときはこの名前にする |
+| `preview-all/…` | 全アプリ。`packages/core`・ルートの `package-lock.json` など共通の変更をプレビューで確かめたいとき |
+| それ以外(`feat/…`・`fix/…`・`dependabot/…`・`ccr-…` など) | 作らない(0件)。CI(GitHub Actions)は Vercel のプレビューを使わないので影響はない |
+
+- 複数の規則に当たるときは、`true` が1つでもあればデプロイする(`main` は `**` にも当たるが作られる)。パターンは minimatch。`*` は `/` をまたがないので、`**` を使う。
+- 効くのはそのコミットの `vercel.json`。既存のブランチは、`main` を取り込むまで前の動き(全アプリ分の記録)のまま。
+- 公開するアプリが増えると、`main` へのマージ1回の記録も増える(10アプリで10件)。上限は 86400 秒あたり 100 件なので、そのときはマージを1日10回ほどまでにする。
+- 新しいアプリを足したら、その `apps/<app>/vercel.json` にも同じ形で入れる(`newAppChecklist.test.ts` が見る)。
+
 ### 切り替えの順序
 
 1. PR のプレビュー(Vercel の Preview)が、Root Directory 変更前は**失敗する**のは想定どおり。
