@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.1.1",
+    date: "2026-12-13",
+    title: "お子さまを登録できるようになりました",
+    summary: "設定に「お子さま」を追加しました。",
+    details: [
+      "設定の「お子さま」で、名前・ニックネーム・顔写真・誕生日を登録できます",
+      "記録のときに、いっしょに行ったお子さまを選べます(ほかのノートと共通の登録です)",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-12-12",
     title: "たびノートがはじまりました 〜うちのスタンプ帳〜",
