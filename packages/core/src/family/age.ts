@@ -1,4 +1,4 @@
-// 子どもの年齢の表示(設定の「お子さま」用)。ほかのノートの age.ts(ageAt・formatAge)と同じ決まり。
+// 子どもの年齢の表示(設定の「お子さま」用)。誕生日から、ある日の満年齢を出す。
 function parse(date: string): { y: number; m: number; d: number } {
   const [y, m, d] = date.split("-").map(Number);
   return { y: y ?? 0, m: m ?? 0, d: d ?? 0 };

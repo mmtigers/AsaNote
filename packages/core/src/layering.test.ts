@@ -12,7 +12,7 @@ describe("依存の向き(#365)", () => {
     expect(statics.filter((s) => s.includes("supabase") || s.includes("db/shared")), file).toEqual([]);
   });
 
-  it.each(["family/db/childProfile.ts", "family/db/children.ts", "family/db/groups.ts", "family/group/useChildrenAdmin.ts", "family/group/useGroupAdmin.ts", "family/group/runAction.ts"])(
+  it.each(["family/db/childProfile.ts", "family/db/childProfileForm.ts", "family/db/children.ts", "family/db/groups.ts", "family/group/useChildrenAdmin.ts", "family/group/useGroupAdmin.ts", "family/group/runAction.ts"])(
     "%s(データ・ロジック層)は、components(UI)に依存しない",
     (file) => {
       expect(importsOf(file).filter((s) => /(^|\/)components\//.test(s)), file).toEqual([]);

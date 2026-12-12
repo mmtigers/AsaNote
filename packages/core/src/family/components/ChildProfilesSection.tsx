@@ -1,32 +1,45 @@
 "use client";
 
-import { useState } from "react";
-import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
-import { ChildPhotoField, type ChildPhotoChoice } from "@note/core/family/components/ChildPhotoField";
-import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
-import { saveChildProfile as saveCoreChildProfile } from "@note/core/family/db/childProfile";
-import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "@note/core/family/db/children";
-import { runAction } from "@note/core/family/group/runAction";
-import { formatAge } from "@/lib/age";
-import { MAX_NAME_LENGTH, saveChildProfile, type ChildProfile, type ChildProfileInput } from "@/lib/db/childProfiles";
-import { todayString } from "@/lib/today";
+import { useState, type ReactNode } from "react";
+import { ChildAvatar } from "./ChildAvatar";
+import { ChildPhotoField, type ChildPhotoChoice } from "./ChildPhotoField";
+import { ConfirmDialog } from "../../platform/components/ConfirmDialog";
+import { useChildAvatarUrls } from "../db/childAvatars";
+import { saveChildProfile as saveCoreChildProfile } from "../db/childProfile";
+import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "../db/children";
+import { runAction } from "../group/runAction";
+import { toDateInputValue } from "../../platform/date";
+import { formatAge } from "../age";
+import { MAX_NAME_LENGTH, saveChildProfileForm, type ChildProfileInput } from "../db/childProfileForm";
+import type { Child } from "../types/group";
 
-// 「お子さま」の区画(docs/SPEC.md §5)。名前・ニックネーム・顔写真・誕生日を、家族の誰でも直せる。
-// 削除は登録した人だけ(RLS)。お子さまは、ほかのノートと共通(同じ children 表)。えいがノートの同名の部品と同じもの。
+type ChildProfile = Child;
+
+// 「お子さま」の区画。名前・ニックネーム・顔写真・誕生日を、家族の誰でも直せる。
+// 削除は登録した人だけ(RLS)。お子さまは、ほかのノートと共通(同じ children 表)。
+// アプリごとに違うのは文言だけ(intro・birthdayHint・deleteNote)。館の名前のような追加の項目があるアプリ(かざるノート)は、これを使わず自前で持つ。
 export function ChildProfilesSection({
   profiles,
   currentUserId,
   onChanged,
   onError,
+  intro,
+  birthdayHint,
+  deleteNote,
 }: {
   profiles: ChildProfile[];
   currentUserId: string;
   /** 追加・保存・削除のあとに呼ぶ(一覧を読み直す)。 */
   onChanged: () => Promise<void>;
   onError: (message: string | null) => void;
+  /** 区画の説明(そのアプリでお子さまをどう使うか)。 */
+  intro: ReactNode;
+  /** 誕生日の欄の補足(「任意。〜」)。 */
+  birthdayHint: string;
+  /** 削除の確認の末尾(そのアプリの記録がどうなるか)。 */
+  deleteNote: string;
 }) {
-  const today = todayString();
+  const today = toDateInputValue(new Date());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ChildProfileInput>({ name: "", nickname: "", photo: undefined, birthDate: "" });
   const [saving, setSaving] = useState(false);
@@ -52,7 +65,7 @@ export function ChildProfilesSection({
   async function save(profile: ChildProfile) {
     onError(null);
     setSaving(true);
-    const result = await runAction(() => saveChildProfile(profile, form, today), "お子さまの保存に失敗しました", onError);
+    const result = await runAction(() => saveChildProfileForm(profile, form, today), "お子さまの保存に失敗しました", onError);
     if (result.ok) {
       await onChanged();
       setEditingId(null);
@@ -103,10 +116,7 @@ export function ChildProfilesSection({
     <>
       <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
         <h2 className="text-sm font-semibold text-[var(--sub)]">お子さま</h2>
-        <p className="text-xs leading-relaxed text-[var(--sub)]">
-          お子さまは、「行った」の記録で「いっしょに行った人」に選べます。
-          名前・誕生日の変更は家族の誰でもできます。お子さまは、ほかのノートと共通です。
-        </p>
+        <p className="text-xs leading-relaxed text-[var(--sub)]">{intro}</p>
 
         {profiles.length > 0 && (
           <ul className="flex flex-col gap-2">
@@ -134,7 +144,7 @@ export function ChildProfilesSection({
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[13px] font-bold">
-                      誕生日<span className="text-xs font-normal text-[var(--sub)]">任意。ほかのノートで使います</span>
+                      誕生日<span className="text-xs font-normal text-[var(--sub)]">{birthdayHint}</span>
                       <input
                         type="date"
                         value={form.birthDate}
@@ -228,7 +238,7 @@ export function ChildProfilesSection({
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        message={`${pendingDelete?.name ?? ""}さんを削除しますか？ほかのノートからも削除されます。これまでの記録からは、このお子さまの「いっしょに行った」が外れます。`}
+        message={`${pendingDelete?.name ?? ""}さんを削除しますか？ほかのノートからも削除されます。${deleteNote}`}
         confirmLabel="削除する"
         onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}

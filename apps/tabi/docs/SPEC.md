@@ -342,7 +342,7 @@ Supabase(ほかのノートと同じプロジェクト)に `tabi_` で始まる�
 | ログイン・家族グループ・招待・脱退 | `packages/core`(`platform/auth`・`family/group`) | そのまま使う |
 | 下のタブ・設定の入口・更新履歴・エラー画面・確認ダイアログ・読み込み中 | `packages/core/src/platform/components` | そのまま使う |
 | 子どもの保存(名前・ニックネーム・誕生日・写真) | `packages/core/src/family/db/childProfile` | そのまま使う |
-| 子どもの登録の画面(`ChildProfilesSection`) | `apps/eiga/src/components`(データ処理は、かざるノートの childProfiles から作られたもの) | **core に移す**。えいがノートも core から使う形に直す |
+| 子どもの登録の画面(`ChildProfilesSection`) | `apps/eiga/src/components`(データ処理は、かざるノートの childProfiles から作られたもの) | **core に移した**(`@note/core/family/components/ChildProfilesSection`)。たび・えいが・ごはん・ゆめが使う。かざるノートは館の名前の欄があるので自前のまま |
 | 日本地図のデータ・都道府県の名前と番号・地方・地図の表示範囲・「都道府県を塗る」SVG | `apps/osake`(`lib/maps.ts`・`lib/origins.ts`・`components/OriginMap.tsx`・`data/maps.json`) | **日本の部分だけ core の地図モジュール(`@note/core/map/japan`)に移す**。お酒ノートも core から使う形に直す。国の地図・産地の候補はお酒ノートに残す |
 | 写真を端末で縮小する処理 | 写真の縮小に関わるコードが、`apps/oya`・`apps/osake`・`apps/yoru`・`apps/gohan`・`apps/sakuhin` に別々にある(中身の差分は未確認) | **core に1つに寄せる**。たびノートは寄せたものを使う(ほかのアプリの置き換えは、このリストの範囲外。§12) |
 | `Sheet`・`Toast`・`BackLink`・`BackHeader`・`ErrorNote`・`SignInPrompt`・`SignOutSection`・`AppHeader`・`AppBottomNav` | `apps/eiga` と `apps/osake` に同名のファイルがある | 実装の前に差分を取り、**同じなら core に寄せる**。違うところがあれば、違いを残す理由を書く |

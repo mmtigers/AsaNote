@@ -2,16 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ saveChildProfile: vi.fn(), createChild: vi.fn(), deleteChild: vi.fn() }));
-vi.mock("@/lib/db/childProfiles", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/db/childProfiles")>()),
-  saveChildProfile: mocks.saveChildProfile,
+vi.mock("../db/childProfileForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../db/childProfileForm")>()),
+  saveChildProfileForm: mocks.saveChildProfile,
 }));
-vi.mock("@note/core/family/db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild, MAX_NICKNAME_LENGTH: 30 }));
-vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
-vi.mock("@/lib/today", () => ({ todayString: () => "2026-12-04" }));
+vi.mock("../db/children", () => ({ createChild: mocks.createChild, deleteChild: mocks.deleteChild, MAX_NICKNAME_LENGTH: 30 }));
+vi.mock("../../platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
 import { ChildProfilesSection } from "./ChildProfilesSection";
-import type { ChildProfile } from "@/lib/db/childProfiles";
+import type { Child as ChildProfile } from "../types/group";
 
 const hana: ChildProfile = { id: "c1", name: "はな", created_by: "me", created_at: "x", birth_date: "2021-08-20" };
 const sota: ChildProfile = { id: "c2", name: "そうた", created_by: "partner", created_at: "y", birth_date: null };
@@ -19,14 +18,20 @@ const sota: ChildProfile = { id: "c2", name: "そうた", created_by: "partner",
 function setup() {
   const onChanged = vi.fn().mockResolvedValue(undefined);
   const onError = vi.fn();
-  render(<ChildProfilesSection profiles={[hana, sota]} currentUserId="me" onChanged={onChanged} onError={onError} />);
+  render(<ChildProfilesSection profiles={[hana, sota]} currentUserId="me" onChanged={onChanged} onError={onError} intro="はなとそうたのためのせつめい" birthdayHint="任意。テスト用" deleteNote="テスト用の注意です。" />);
   return { onChanged, onError };
 }
 
 beforeEach(() => {
+  // 「今日」は端末の日付。保存に渡る日付を固定するため、Date だけ止める。
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 4, 12, 0, 0));
   Object.values(mocks).forEach((m) => m.mockReset());
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("ChildProfilesSection", () => {
   it("いまの年齢を出す(誕生日が無ければ未設定と出す)", () => {
