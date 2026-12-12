@@ -5,6 +5,7 @@ import { SettingsMenu } from "@note/core/platform/components/SettingsMenu";
 // 設定の入口(docs/SPEC.md §5)。カテゴリをカードで並べる(表示は core の SettingsMenu。ほかのノートと同じ形)。
 const items = [
   { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "グループ・招待" },
+  { href: "/settings/children", icon: "🧒", title: "お子さま", description: "名前・誕生日" },
   { href: "/settings/me", icon: "🙂", title: "自分の情報", description: "呼び名" },
   { href: "/settings/account", icon: "👤", title: "アカウント", description: "ログアウト・退会" },
   { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "シリーズのほかのアプリ" },
