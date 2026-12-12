@@ -1,4 +1,4 @@
-// 産地の地図データを作る(docs/SPEC.md §7)。実行: node scripts/build-maps.mjs → src/data/maps.json
+// 産地の地図データを作る(docs/SPEC.md §7)。実行: node scripts/build-maps.mjs → src/data/maps.json(国)・packages/core/src/map/japanMap.json(日本)
 // 日本は jpn-atlas(国土地理院の地球地図日本。BSD-3-Clause)、国は world-atlas(Natural Earth。ISC)。
 // 表示のときに地図ライブラリは使わず、ここで SVG のパスにして同梱する。
 // 国の中の産地の点は、実行時に同じメルカトル図法で置けるよう、国ごとの投影の値(scale・tx・ty)も持つ。
@@ -190,6 +190,8 @@ for (const id of COUNTRY_IDS) {
 }
 addCountry("sct", scotlandOf(byId.get("826")));
 
-const out = { japan, countries, source: "jpn-atlas(国土地理院 地球地図日本、BSD-3-Clause)/ world-atlas(Natural Earth、ISC)" };
+// 日本(都道府県)の地図は共通データ(@note/core/map/japan)。ここには国の地図だけを置く。
+const out = { countries, source: "jpn-atlas(国土地理院 地球地図日本、BSD-3-Clause)/ world-atlas(Natural Earth、ISC)" };
 writeFileSync(new URL("../src/data/maps.json", import.meta.url), JSON.stringify(out));
-console.log("maps.json", JSON.stringify(out).length, "bytes");
+writeFileSync(new URL("../../../packages/core/src/map/japanMap.json", import.meta.url), JSON.stringify(japan));
+console.log("maps.json", JSON.stringify(out).length, "bytes / core japanMap.json", JSON.stringify(japan).length, "bytes");
