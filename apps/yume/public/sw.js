@@ -24,6 +24,17 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// 通信できないときに返す画面。開いたことのある画面はそのまま、なければ、同じパスで別のクエリ(例: /item?id=…)
+// で開いたことのある画面(同じ Next のページなので、中身はクライアント側でクエリを見て描く)、
+// それもなければ「/」。開いたことのない詳細も、同じパスの殻があれば開ける(#425)。
+// Vary は無視する(Next のレスポンスは RSC 用のヘッダーで Vary が付くが、ナビゲーションには付かない)。
+function offlineShell(request) {
+  return caches
+    .match(request)
+    .then((cached) => cached || caches.match(request, { ignoreSearch: true, ignoreVary: true }))
+    .then((cached) => cached || caches.match("/"));
+}
+
 // ナビゲーションはネットワーク優先、失敗時はキャッシュ済みシェルへフォールバック(通信断対策)。
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -39,7 +50,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+        .catch(() => offlineShell(request))
     );
     return;
   }
@@ -107,6 +118,30 @@ self.addEventListener("message", (event) => {
               })
               .catch(() => {});
           })
+        )
+      )
+    )
+  );
+});
+
+// 一度も開いたことのない画面(クエリで中身を変える詳細など)を、圏外でも開けるように、ページからの依頼で
+// 画面の殻(HTML)をキャッシュする(#425)。依頼されたパスのうち、同じオリジンの「/」から始まるものだけを取得する。
+// 取得に失敗したら飛ばす(次の起動でまた依頼される)。
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || data.type !== "CACHE_PAGE_URLS" || !Array.isArray(data.paths)) return;
+  const paths = data.paths
+    .filter((path) => typeof path === "string" && path.startsWith("/") && !path.startsWith("//"))
+    .slice(0, 20);
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        paths.map((path) =>
+          fetch(path)
+            .then((response) => {
+              if (response.ok) return cache.put(path, response);
+            })
+            .catch(() => {})
         )
       )
     )

@@ -214,7 +214,7 @@
 | 段階 | 内容 |
 |---|---|
 | 1 | 表と権限、型(あさ・よる)、設定画面、Edge Function(自動作成・通知・作り直し)、`/memo`、ホームのお知らせカード |
-| 3(一部) | **あさノートでも設定でき、通知も届く**。あさノートの下部ナビ4番目(以前は「準備中」)を連絡メモ(`/memo`)にし、設定を `/memo` の画面の下に置いた(`@note/core` の `LiaisonSection`。よるノートの `/settings/liaison` と共通)。Push は、あさノートの購読(`push_subscriptions`)にも送る(`generate-liaison-memos` の `subscriptionsFor`)。受け取るかは、あさノートの `notification_settings.notify_liaison_memo`(既定ON。行が無い人にも送る)。通知の `tag` は共通(同じアプリの同じ端末では1件に置き換わる)。あさノートとよるノートは別のサイトなので、両方を入れた端末には、それぞれに1件ずつ届く(許容)。関数の再デプロイが要る |
+| 3(一部) | **あさノートでも設定でき、通知も届く**。あさノートの下部ナビ4番目(以前は「準備中」)を連絡メモ(`/memo`)にし、設定を `/memo` の画面の下に置いた(`@note/core` の `LiaisonSection`。よるノートの `/settings/liaison` と共通)。Push は、あさノートの購読(`push_subscriptions`)にも送る(`generate-liaison-memos` の `subscriptionsFor`)。受け取るかは、あさノートの `notification_settings.notify_liaison_memo`(既定ON。行が無い人にも送る)。通知の `tag` は共通(同じアプリの同じ端末では1件に置き換わる)。あさノートとよるノートは別のサイトで、`tag` では置き換わらないため、**よるノートの購読も持つ人には、よるノートだけに送る**(#354。あさノートの購読だけの人には、あさノートへ送る)。関数の再デプロイが要る |
 | 2 | あさノートからも見られるようにする(#296)。計算と DB の読み書き(`liaisonMemo.ts`・`db/liaisonMemos.ts`・お知らせの判定 `unseenConsents`)を `packages/core` へ移し、あさノートに `/memo` と、ホームのお知らせ(`LiaisonMemoNotice`)、設定の「連絡メモ」カードを足した。画面の中身は各アプリが持つ(認証・子どもの取得がアプリごとに違うため)。この時点では、設定画面はよるノートだけ、Push の送り先もよるノートの購読だけだった(上の第3段階で、あさノートへも広げた) |
 
 第1段階で忘れないこと:

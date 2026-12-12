@@ -192,6 +192,7 @@
 - ずれたら CI が失敗する(各アプリの `src/lib/swSync.test.ts`)。あさノートの `swBehavior.test.ts` は、取得の方針(`/_next/static/` だけキャッシュ優先、それ以外はネットワーク優先)を確かめる。
 - 方針を変えたら、端末に残った旧キャッシュを一掃するため、そのアプリの `cacheName` の版を上げる(`apps.mjs`)。生成結果が同じアプリは上げない。
 - Service Worker の不具合は端末に残る。方針を変えたら、実機で(オフライン起動・Push 通知)確認する。
+- 通信できないときの画面は、開いたことのある画面 → 同じパスで開いたことのある画面(クエリだけ違うもの。`/item?id=…` など)→「/」の順で返す(#425)。クエリで中身を変える画面を、一度も開いたことがなくても圏外で開けるようにしたいアプリは、`ServiceWorkerRegister` に `precachePages={["/item"]}` のように渡す(Service Worker に画面の殻をキャッシュさせるメッセージ `CACHE_PAGE_URLS`。ゆめノートが使っている)。
 - 新しいアプリを足すときは、`apps.mjs` に足して `node scripts/sync-sw.mjs` を実行し、そのアプリに `swSync.test.ts` を置く。
 
 ## 共通コード(`packages/core`)の方針

@@ -81,4 +81,18 @@ describe("ServiceWorkerRegister", () => {
     unmount();
     expect(stop).toHaveBeenCalledTimes(1);
   });
+
+  it("precachePages を渡すと、画面の殻のキャッシュを Service Worker に依頼する(#425)", async () => {
+    render(<ServiceWorkerRegister precachePages={["/item"]} />);
+
+    await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: "CACHE_PAGE_URLS", paths: ["/item"] }));
+  });
+
+  it("precachePages が無ければ、画面の殻の依頼は送らない", async () => {
+    render(<ServiceWorkerRegister />);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "CACHE_PAGE_URLS" }));
+  });
 });

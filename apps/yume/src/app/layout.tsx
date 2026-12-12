@@ -6,6 +6,9 @@ import { releases } from "@/data/releases";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
+// 一度も開いたことのない詳細(/item?id=…)も、圏外で開けるように、画面の殻を先に控えさせる(#425)。
+const PRECACHE_PAGES = ["/item"] as const;
+
 export const metadata: Metadata = {
   title: "ゆめノート 〜いつかやりたいこと〜",
   description: "家族で「いつかやりたいこと」をメモして、時期が来たら思い出せる、ゆめのノート。",
@@ -37,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
-        <ServiceWorkerRegister />
+        <ServiceWorkerRegister precachePages={PRECACHE_PAGES} />
         <ClientErrorReporter app="yume" appVersion={releases[0]?.version} />
         <AuthProvider>
           <div className="flex-1 pb-28">{children}</div>
