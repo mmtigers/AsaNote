@@ -1,0 +1,290 @@
+"use client";
+
+import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
+import type { Place, Rating, Visit, WithWhom } from "@/lib/types";
+
+// 場所・行った日の記録・評価・写真の読み書き(docs/SPEC.md §4・§8)。見られる・直せる範囲はサーバー(RLS)が決める。
+
+export interface PlaceRow {
+  id: string;
+  created_by: string;
+  name: string;
+  country: string;
+  pref: string | null;
+  city: string | null;
+  city_code: string | null;
+  g_place_id: string | null;
+  wanted: boolean;
+  want_note: string | null;
+  shared: boolean;
+  created_at: string;
+}
+export interface VisitRow {
+  id: string;
+  place_id: string;
+  created_by: string;
+  visited_on: string;
+  with_whom: string[];
+  memo: string | null;
+}
+export interface RatingRow {
+  visit_id: string;
+  user_id: string;
+  rating: number;
+}
+export interface VisitChildRow {
+  visit_id: string;
+  child_id: string;
+}
+export interface PhotoRow {
+  visit_id: string;
+  path: string;
+  position: number;
+}
+
+const PLACE_COLUMNS = "id, created_by, name, country, pref, city, city_code, g_place_id, wanted, want_note, shared, created_at";
+const VISIT_COLUMNS = "id, place_id, created_by, visited_on, with_whom, memo";
+
+const PAGE = 1000;
+
+type TableName = "tabi_places" | "tabi_visits" | "tabi_ratings" | "tabi_visit_children" | "tabi_visit_photos";
+
+// Supabase は1回に返す行数に上限(既定 1000)があるので、ページに分けて全部読む。
+async function readAll<T>(table: TableName, columns: string, order: string): Promise<T[]> {
+  const supabase = getSupabaseClient();
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(columns)
+      .order(order, { ascending: false })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as unknown as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
+
+/** 行の集まりを、場所ごとに記録をぶら下げた形にする(純粋関数)。 */
+export function assemblePlaces(
+  places: PlaceRow[],
+  visits: VisitRow[],
+  ratings: RatingRow[],
+  children: VisitChildRow[],
+  photos: PhotoRow[],
+): Place[] {
+  const ratingsByVisit = new Map<string, Record<string, Rating>>();
+  for (const r of ratings) ratingsByVisit.set(r.visit_id, { ...(ratingsByVisit.get(r.visit_id) ?? {}), [r.user_id]: r.rating as Rating });
+  const childrenByVisit = new Map<string, string[]>();
+  for (const c of children) childrenByVisit.set(c.visit_id, [...(childrenByVisit.get(c.visit_id) ?? []), c.child_id]);
+  const photosByVisit = new Map<string, PhotoRow[]>();
+  for (const p of photos) photosByVisit.set(p.visit_id, [...(photosByVisit.get(p.visit_id) ?? []), p]);
+  const visitsByPlace = new Map<string, Visit[]>();
+  for (const v of visits) {
+    const visit: Visit = {
+      id: v.id,
+      placeId: v.place_id,
+      createdBy: v.created_by,
+      visitedOn: v.visited_on,
+      withWhom: v.with_whom as WithWhom[],
+      childIds: childrenByVisit.get(v.id) ?? [],
+      memo: v.memo,
+      ratings: ratingsByVisit.get(v.id) ?? {},
+      photoPaths: (photosByVisit.get(v.id) ?? []).sort((a, b) => a.position - b.position).map((p) => p.path),
+    };
+    visitsByPlace.set(v.place_id, [...(visitsByPlace.get(v.place_id) ?? []), visit]);
+  }
+  return places.map((p) => ({
+    id: p.id,
+    createdBy: p.created_by,
+    name: p.name,
+    country: p.country,
+    pref: p.pref,
+    city: p.city,
+    cityCode: p.city_code,
+    gPlaceId: p.g_place_id,
+    wanted: p.wanted,
+    wantNote: p.want_note,
+    shared: p.shared,
+    createdAt: p.created_at,
+    visits: (visitsByPlace.get(p.id) ?? []).sort((a, b) => (a.visitedOn < b.visitedOn ? 1 : a.visitedOn > b.visitedOn ? -1 : 0)),
+  }));
+}
+
+/** 見える(自分の、または家族が共有した)場所と、その記録・評価・子ども・写真を全部読む。 */
+export async function listPlaces(): Promise<Place[]> {
+  const [places, visits, ratings, children, photos] = await Promise.all([
+    readAll<PlaceRow>("tabi_places", PLACE_COLUMNS, "created_at"),
+    readAll<VisitRow>("tabi_visits", VISIT_COLUMNS, "visited_on"),
+    readAll<RatingRow>("tabi_ratings", "visit_id, user_id, rating", "created_at"),
+    readAll<VisitChildRow>("tabi_visit_children", "visit_id, child_id", "visit_id"),
+    readAll<PhotoRow>("tabi_visit_photos", "visit_id, path, position", "created_at"),
+  ]);
+  return assemblePlaces(places, visits, ratings, children, photos);
+}
+
+/** 家族の呼び名(tabi_user_settings は同じ家族のメンバーに読める)。 */
+export async function listDisplayNames(): Promise<Map<string, string>> {
+  const { data, error } = await getSupabaseClient().from("tabi_user_settings").select("user_id, display_name");
+  if (error) throw error;
+  const names = new Map<string, string>();
+  for (const row of (data ?? []) as { user_id: string; display_name: string | null }[]) {
+    if (row.display_name) names.set(row.user_id, row.display_name);
+  }
+  return names;
+}
+
+export interface NewPlace {
+  id?: string;
+  name: string;
+  country: string;
+  pref: string | null;
+  city: string | null;
+  cityCode?: string | null;
+  gPlaceId?: string | null;
+  wanted?: boolean;
+  wantNote?: string | null;
+  shared: boolean;
+}
+
+export async function createPlace(input: NewPlace): Promise<string> {
+  const id = input.id ?? crypto.randomUUID();
+  const { error } = await getSupabaseClient()
+    .from("tabi_places")
+    .insert({
+      id,
+      name: input.name.trim(),
+      country: input.country,
+      pref: input.country === "JP" ? input.pref : null,
+      city: input.city,
+      city_code: input.cityCode ?? null,
+      g_place_id: input.gPlaceId ?? null,
+      wanted: input.wanted ?? false,
+      want_note: input.wanted ? input.wantNote?.trim() || null : null,
+      // 行きたい場所は、いつも家族に見せる(DB の制約)。
+      shared: input.wanted ? true : input.shared,
+    });
+  if (error) throw error;
+  return id;
+}
+
+export interface NewVisit {
+  id?: string;
+  placeId: string;
+  visitedOn: string;
+  withWhom: WithWhom[];
+  childIds: string[];
+  memo: string;
+  rating: Rating;
+}
+
+export async function createVisit(input: NewVisit): Promise<string> {
+  const supabase = getSupabaseClient();
+  const id = input.id ?? crypto.randomUUID();
+  const { error } = await supabase.from("tabi_visits").insert({
+    id,
+    place_id: input.placeId,
+    visited_on: input.visitedOn,
+    with_whom: input.withWhom,
+    memo: input.memo.trim() || null,
+  });
+  if (error) throw error;
+  if (input.childIds.length > 0) {
+    const { error: e2 } = await supabase.from("tabi_visit_children").insert(input.childIds.map((child_id) => ({ visit_id: id, child_id })));
+    if (e2) throw e2;
+  }
+  await setMyRating(id, input.rating);
+  return id;
+}
+
+/** 行きたい → 行った(1つのDB関数。家族の誰でも呼べる)。記録の id を返す。 */
+export async function markVisited(input: Omit<NewVisit, "placeId" | "id"> & { placeId: string }): Promise<string> {
+  const { data, error } = await getSupabaseClient().rpc("tabi_mark_visited", {
+    p_place: input.placeId,
+    p_visited_on: input.visitedOn,
+    p_with_whom: input.withWhom,
+    p_memo: input.memo.trim() || undefined,
+    p_child_ids: input.childIds,
+    p_rating: input.rating,
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+/** 自分の評価を付ける・直す。 */
+export async function setMyRating(visitId: string, rating: Rating): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { data: updated, error } = await supabase.from("tabi_ratings").update({ rating }).eq("visit_id", visitId).select("visit_id");
+  if (error) throw error;
+  if ((updated ?? []).length > 0) return;
+  const { error: e2 } = await supabase.from("tabi_ratings").insert({ visit_id: visitId, rating });
+  if (e2) throw e2;
+}
+
+export async function addPhotoRow(input: { id: string; visitId: string; path: string; position: number }): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from("tabi_visit_photos")
+    .insert({ id: input.id, visit_id: input.visitId, path: input.path, position: input.position });
+  if (error) throw error;
+}
+
+/** 家族への共有の切り替え(自分の場所だけ。RLS が守る)。 */
+export async function setPlaceShared(placeId: string, shared: boolean): Promise<void> {
+  const { error } = await getSupabaseClient().from("tabi_places").update({ shared }).eq("id", placeId);
+  if (error) throw error;
+}
+
+/** 場所の名前・都道府県・市区町村・行きたい理由を直す(自分の場所だけ)。 */
+export async function updatePlace(
+  placeId: string,
+  input: { name: string; country: string; pref: string | null; city: string | null; wantNote?: string | null },
+): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from("tabi_places")
+    .update({
+      name: input.name.trim(),
+      country: input.country,
+      pref: input.country === "JP" ? input.pref : null,
+      city: input.city,
+      ...(input.wantNote !== undefined ? { want_note: input.wantNote?.trim() || null } : {}),
+    })
+    .eq("id", placeId);
+  if (error) throw error;
+}
+
+/** 場所を消す(記録・評価・写真の行も一緒に消える)。 */
+export async function deletePlace(placeId: string): Promise<void> {
+  const { error } = await getSupabaseClient().from("tabi_places").delete().eq("id", placeId);
+  if (error) throw error;
+}
+
+/** 記録を1件消す。 */
+export async function deleteVisit(visitId: string): Promise<void> {
+  const { error } = await getSupabaseClient().from("tabi_visits").delete().eq("id", visitId);
+  if (error) throw error;
+}
+
+// ---- 写真(非公開のバケット tabi-photos) ----
+
+export async function uploadPhoto(path: string, jpeg: Blob): Promise<void> {
+  const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).upload(path, jpeg, { contentType: "image/jpeg", upsert: false });
+  if (error) throw error;
+}
+
+/** 写真を消す。失敗しても呼んだ側は続ける(記録の削除を止めない)。 */
+export async function removePhotos(paths: readonly string[]): Promise<void> {
+  if (paths.length === 0) return;
+  await getSupabaseClient().storage.from(PHOTO_BUCKET).remove([...paths]).catch(() => undefined);
+}
+
+/** 表示用の URL(期限つき)。読めなかった写真は含まない。 */
+export async function signedPhotoUrls(paths: readonly string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  if (paths.length === 0) return urls;
+  const { data, error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).createSignedUrls([...paths], SIGNED_URL_TTL_SECONDS);
+  if (error) throw error;
+  for (const item of data) if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+  return urls;
+}

@@ -39,14 +39,15 @@ on:
       - "apps/kaden/supabase/schema.sql"
       - "apps/osake/supabase/schema.sql"
       - "apps/eiga/supabase/schema.sql"
+      - "apps/tabi/supabase/schema.sql"
   # 反映漏れに気づいたときや、さくひん・ゆめ・ごはんを有効にした直後の初回の適用に、手動で流せるようにしておく。
   workflow_dispatch:
     inputs:
       targets:
-        description: "適用する対象(all は 正 → よるノート → さくひん → ゆめ → ごはん → いえ → かでん → お酒 → えいが の順)"
+        description: "適用する対象(all は 正 → よるノート → さくひん → ゆめ → ごはん → いえ → かでん → お酒 → えいが → たび の順)"
         type: choice
         default: all
-        options: [all, root, yoru, sakuhin, yume, gohan, ie, kaden, osake, eiga]
+        options: [all, root, yoru, sakuhin, yume, gohan, ie, kaden, osake, eiga, tabi]
 
 # actions: read は、前回成功した実行のコミットを調べるため。
 permissions:
@@ -99,11 +100,12 @@ jobs:
           KADEN_DB_DEPLOY_ENABLED: ${{ vars.KADEN_DB_DEPLOY_ENABLED }}
           OSAKE_DB_DEPLOY_ENABLED: ${{ vars.OSAKE_DB_DEPLOY_ENABLED }}
           EIGA_DB_DEPLOY_ENABLED: ${{ vars.EIGA_DB_DEPLOY_ENABLED }}
+          TABI_DB_DEPLOY_ENABLED: ${{ vars.TABI_DB_DEPLOY_ENABLED }}
         run: node scripts/db/deploy-plan.mjs
 
       # SUPABASE_DB_URL は Supabase の「Connect」→ Session pooler の接続文字列。
       # direct connection ではない点が重要: GitHub Actions のランナーはIPv4のみで、Supabase の direct connection は IPv6 のため接続できない。
-      - name: Apply (root → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga)
+      - name: Apply (root → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga → tabi)
         if: steps.plan.outputs.targets != ''
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

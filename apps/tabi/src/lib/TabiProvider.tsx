@@ -1,0 +1,309 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { toDateInputValue } from "@note/core/platform/date";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { getChildren } from "@note/core/family/db/children";
+import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
+import type { Child, GroupMemberProfile } from "@note/core/family/types/group";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import {
+  addPhotoRow, createPlace, createVisit, deletePlace, deleteVisit, listDisplayNames, listPlaces, markVisited,
+  removePhotos, setMyRating, setPlaceShared, updatePlace, uploadPhoto,
+} from "@/lib/db/places";
+import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";
+import { visitPhotoPath } from "@/lib/photoPath";
+import { validateDraft, validateWant, type RecordDraft } from "@/lib/record";
+import type { Place, Rating } from "@/lib/types";
+
+export interface Person {
+  id: string;
+  name: string;
+}
+
+export interface RecordResult {
+  placeId: string;
+  visitId: string;
+  before: Place[];
+  after: Place[];
+  /** 場所を新しく作ったか */
+  isNewPlace: boolean;
+  photoFailed: boolean;
+}
+
+interface Loaded {
+  places: Place[];
+  names: Map<string, string>;
+  members: GroupMemberProfile[];
+  children: Child[];
+  inGroup: boolean;
+}
+
+interface TabiValue {
+  me: string | null;
+  signedIn: boolean;
+  /** 読み込みが終わったか(未ログインのときは true) */
+  ready: boolean;
+  error: string | null;
+  setError: (message: string | null) => void;
+  today: string;
+  places: Place[];
+  people: Person[];
+  children: Child[];
+  inGroup: boolean;
+  nameOf: (userId: string) => string;
+  reload: () => Promise<Place[]>;
+  record: (draft: RecordDraft, photos: Blob[]) => Promise<RecordResult | null>;
+  addWant: (input: { name: string; country: string; pref: string | null; city: string | null; note: string }) => Promise<boolean>;
+  rate: (visitId: string, rating: Rating) => Promise<boolean>;
+  toggleShared: (placeId: string, shared: boolean) => Promise<boolean>;
+  editPlace: (placeId: string, input: { name: string; country: string; pref: string | null; city: string | null; wantNote?: string | null }) => Promise<boolean>;
+  removePlace: (placeId: string) => Promise<boolean>;
+  removeVisit: (visitId: string) => Promise<boolean>;
+}
+
+const Ctx = createContext<TabiValue | null>(null);
+
+export function useTabi(): TabiValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useTabi は TabiProvider の中で使います");
+  return v;
+}
+
+/** ログイン中の人に見える場所と記録、家族の呼び名。読み込み・エラー・記録の保存を持つ。 */
+export function TabiProvider({ children: kids }: { children: ReactNode }) {
+  const { session, loading: authLoading } = useAuth();
+  const me = session?.user.id ?? null;
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef<Loaded | null>(null);
+  useEffect(() => {
+    loadedRef.current = loaded;
+  }, [loaded]);
+  const [today] = useState(() => toDateInputValue(new Date()));
+
+  const fetchAll = useCallback(async (): Promise<Loaded> => {
+    const [places, names, group, members, children] = await Promise.all([
+      listPlaces(), listDisplayNames(), getMyGroup(), getGroupMembers(), getChildren(),
+    ]);
+    return { places, names, members, children, inGroup: group !== null };
+  }, []);
+
+  const reload = useCallback(async (): Promise<Place[]> => {
+    if (!me) return [];
+    try {
+      const next = await fetchAll();
+      setLoaded(next);
+      setError(null);
+      return next.places;
+    } catch (e) {
+      console.error(e);
+      reportHandledError("tabi/load", e);
+      setError(describeErrorForUser(e, "読み込みに失敗しました"));
+      setLoaded((prev) => prev ?? { places: [], names: new Map(), members: [], children: [], inGroup: false });
+      return loadedRef.current?.places ?? [];
+    }
+  }, [me, fetchAll]);
+
+  useEffect(() => {
+    if (authLoading || !me) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ログイン確定後に一度だけ読み込む(setState は非同期の後)
+    void reload();
+  }, [authLoading, me, reload]);
+
+  const people: Person[] = useMemo(() => {
+    if (!me) return [];
+    const names = loaded?.names ?? new Map<string, string>();
+    const ids = [...(loaded?.members ?? [])].sort((a, b) => a.joined_at.localeCompare(b.joined_at)).map((m) => m.user_id);
+    const rest = ids.filter((id) => id !== me);
+    return [me, ...rest].map((id) => ({ id, name: id === me ? (names.get(id) ?? "自分") : (names.get(id) ?? "家族") }));
+  }, [loaded, me]);
+
+  const nameOf = useCallback((userId: string) => people.find((p) => p.id === userId)?.name ?? "家族", [people]);
+
+  /** 失敗を受け止めて知らせる共通の枠。 */
+  const guard = useCallback(
+    async <T,>(label: string, fallback: string, fn: () => Promise<T>, onFail?: T): Promise<T | undefined> => {
+      try {
+        const r = await fn();
+        setError(null);
+        return r;
+      } catch (e) {
+        console.error(e);
+        reportHandledError(`tabi/${label}`, e);
+        setError(describeErrorForUser(e, fallback));
+        return onFail;
+      }
+    },
+    [],
+  );
+
+  const record = useCallback(
+    async (draft: RecordDraft, photos: Blob[]): Promise<RecordResult | null> => {
+      const problem = validateDraft(draft, today);
+      if (problem) {
+        setError(problem);
+        return null;
+      }
+      if (!me || !draft.rating) return null;
+      const before = loadedRef.current?.places ?? [];
+      try {
+        let placeId: string;
+        let isNewPlace = false;
+        let visitId: string;
+        if (draft.wantedId) {
+          placeId = draft.wantedId;
+          visitId = await markVisited({
+            placeId, visitedOn: draft.visitedOn, withWhom: draft.withWhom, childIds: draft.childIds, memo: draft.memo, rating: draft.rating,
+          });
+        } else {
+          if (draft.placeId) {
+            placeId = draft.placeId;
+          } else {
+            placeId = await createPlace({ name: draft.name, country: draft.country, pref: draft.pref, city: draft.city, shared: draft.shared });
+            isNewPlace = true;
+          }
+          visitId = await createVisit({
+            placeId, visitedOn: draft.visitedOn, withWhom: draft.withWhom, childIds: draft.childIds, memo: draft.memo, rating: draft.rating,
+          });
+        }
+        // 写真は、先に端末で縮小して置いてから行を足す(行があるのに写真が無い、を作らない)。失敗しても記録は残す。
+        let photoFailed = false;
+        for (const [i, blob] of photos.entries()) {
+          try {
+            const jpeg = await resizeToJpeg(blob);
+            const photoId = crypto.randomUUID();
+            const path = visitPhotoPath(me, placeId, visitId, photoId);
+            await uploadPhoto(path, jpeg);
+            await addPhotoRow({ id: photoId, visitId, path, position: i });
+          } catch (e) {
+            photoFailed = true;
+            if (!(e instanceof ImageResizeError)) reportHandledError("tabi/photo", e);
+          }
+        }
+        const after = await reload();
+        return { placeId, visitId, before, after, isNewPlace, photoFailed };
+      } catch (e) {
+        console.error(e);
+        reportHandledError("tabi/record", e);
+        setError(describeErrorForUser(e, "保存に失敗しました"));
+        await reload();
+        return null;
+      }
+    },
+    [today, me, reload],
+  );
+
+  const addWant = useCallback(
+    async (input: { name: string; country: string; pref: string | null; city: string | null; note: string }) => {
+      const problem = validateWant(input);
+      if (problem) {
+        setError(problem);
+        return false;
+      }
+      const ok = await guard("want", "保存に失敗しました", async () => {
+        await createPlace({ name: input.name, country: input.country, pref: input.pref, city: input.city, wanted: true, wantNote: input.note, shared: true });
+        return true;
+      });
+      if (ok) await reload();
+      return ok === true;
+    },
+    [guard, reload],
+  );
+
+  const rate = useCallback(
+    async (visitId: string, rating: Rating) => {
+      const ok = await guard("rate", "評価の保存に失敗しました", async () => {
+        await setMyRating(visitId, rating);
+        return true;
+      });
+      if (ok) await reload();
+      return ok === true;
+    },
+    [guard, reload],
+  );
+
+  const toggleShared = useCallback(
+    async (placeId: string, shared: boolean) => {
+      const ok = await guard("share", "共有の切り替えに失敗しました", async () => {
+        await setPlaceShared(placeId, shared);
+        return true;
+      });
+      if (ok) setLoaded((prev) => (prev ? { ...prev, places: prev.places.map((p) => (p.id === placeId ? { ...p, shared } : p)) } : prev));
+      return ok === true;
+    },
+    [guard],
+  );
+
+  const editPlace = useCallback(
+    async (placeId: string, input: { name: string; country: string; pref: string | null; city: string | null; wantNote?: string | null }) => {
+      if (!input.name.trim()) {
+        setError("場所の名前を入力してください");
+        return false;
+      }
+      if (input.country === "JP" && !input.pref) {
+        setError("都道府県を選んでください");
+        return false;
+      }
+      const ok = await guard("edit-place", "保存に失敗しました", async () => {
+        await updatePlace(placeId, input);
+        return true;
+      });
+      if (ok) await reload();
+      return ok === true;
+    },
+    [guard, reload],
+  );
+
+  const removePlace = useCallback(
+    async (placeId: string) => {
+      const paths = (loadedRef.current?.places.find((p) => p.id === placeId)?.visits ?? []).filter((v) => v.createdBy === me).flatMap((v) => v.photoPaths);
+      const ok = await guard("delete-place", "消すのに失敗しました", async () => {
+        await removePhotos(paths);
+        await deletePlace(placeId);
+        return true;
+      });
+      if (ok) setLoaded((prev) => (prev ? { ...prev, places: prev.places.filter((p) => p.id !== placeId) } : prev));
+      return ok === true;
+    },
+    [guard, me],
+  );
+
+  const removeVisit = useCallback(
+    async (visitId: string) => {
+      const paths = (loadedRef.current?.places.flatMap((p) => p.visits) ?? []).find((v) => v.id === visitId)?.photoPaths ?? [];
+      const ok = await guard("delete-visit", "消すのに失敗しました", async () => {
+        await removePhotos(paths);
+        await deleteVisit(visitId);
+        return true;
+      });
+      if (ok) await reload();
+      return ok === true;
+    },
+    [guard, reload],
+  );
+
+  const value: TabiValue = {
+    me,
+    signedIn: !!me,
+    ready: !authLoading && (!me || loaded !== null),
+    error,
+    setError,
+    today,
+    places: loaded?.places ?? [],
+    people,
+    children: loaded?.children ?? [],
+    inGroup: loaded?.inGroup ?? false,
+    nameOf,
+    reload,
+    record,
+    addWant,
+    rate,
+    toggleShared,
+    editPlace,
+    removePlace,
+    removeVisit,
+  };
+  return <Ctx.Provider value={value}>{kids}</Ctx.Provider>;
+}

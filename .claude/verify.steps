@@ -57,3 +57,9 @@ eiga-typegen | apps/eiga | npx next typegen
 eiga-typecheck | apps/eiga | npx tsc --noEmit
 eiga-test | apps/eiga | npm run test:coverage
 eiga-build | apps/eiga | npm run build
+tabi-lint | apps/tabi | npm run lint
+tabi-schema | apps/tabi | npm run check:schema
+tabi-typegen | apps/tabi | npx next typegen
+tabi-typecheck | apps/tabi | npx tsc --noEmit
+tabi-test | apps/tabi | npm run test:coverage
+tabi-build | apps/tabi | npm run build
