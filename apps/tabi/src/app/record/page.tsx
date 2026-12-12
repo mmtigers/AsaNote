@@ -109,7 +109,7 @@ function RecordInner() {
                   ))}
                 </ul>
               )}
-              <PlaceFields country={d.country} pref={d.pref} city={d.city} disabled={fixedPlace} onChange={(n) => set(n)} />
+              <PlaceFields country={d.country} pref={d.pref} city={d.city} disabled={fixedPlace} heat onChange={(n) => set(n)} />
             </section>
 
             <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
