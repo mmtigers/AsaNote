@@ -167,7 +167,7 @@
 
 ## 共通コード(`packages/core`)の方針
 
-- **core は 3 つの層に分け、依存は `childRecord` → `family` → `platform` の一方向だけ**(#365)。`platform`: 認証・日付・エラー報告・共通 UI など、どのアプリでも使うもの。`family`: 子ども・グループ(家族)。`childRecord`: 子どもの記録(同期・連絡メモなど。あさノート・よるノートだけが使う)。さらに `family/db`・`family/group` は `components`(UI)に依存しない。取り込みは `@note/core/<層>/...`。
+- **core は 3 つの層に分け、依存は `childRecord` → `family` → `platform` の一方向だけ**(#365)。このほかに、データと計算だけで、ほかの層に依存しない `map`(日本地図)がある。`platform`: 認証・日付・エラー報告・共通 UI など、どのアプリでも使うもの。`family`: 子ども・グループ(家族)。`childRecord`: 子どもの記録(同期・連絡メモなど。あさノート・よるノートだけが使う)。さらに `family/db`・`family/group` は `components`(UI)に依存しない。取り込みは `@note/core/<層>/...`。
   この向きは `eslint.base.mjs` の `appBoundaries`・`coreBoundaries`(`no-restricted-imports`)が強制し、`apps/asa/src/lib/eslintBoundaries.test.ts` が検出できることを保証する。アプリが他のアプリや core の内部パスに触れること、core が `@/`・`apps/` に依存することも同じ lint で禁止。
 
 - **2つのアプリで同一にしたいものだけ**を移す。先回りの抽象化はしない。アプリ固有のもの(記録フロー・同期・選択肢など)は各アプリに残す。

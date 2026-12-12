@@ -1,16 +1,17 @@
 import raw from "@/data/maps.json";
+import { JAPAN_MAP, type BBox } from "@note/core/map/japan";
 import { AREAS, JAPAN, REGIONS } from "./origins";
 
 // 産地の地図データ(scripts/build-maps.mjs が作る。docs/SPEC.md §7)。表示のときに地図ライブラリは使わない。
 
-export type BBox = readonly [number, number, number, number];
-export type JapanMap = { w: number; h: number; prefs: Record<string, { d: string; bb: BBox }> };
+// 日本(都道府県)の地図は共通データ(@note/core/map/japan)。ここは国の地図と産地の点を持つ。
+export { JAPAN_MAP };
+export type { BBox, JapanMap } from "@note/core/map/japan";
 export type CountryMap = { w: number; h: number; d: string; scale: number; tx: number; ty: number; bb: BBox };
-type MapsFile = { japan: JapanMap; countries: Record<string, CountryMap>; source: string };
+type MapsFile = { countries: Record<string, CountryMap>; source: string };
 
 const maps = raw as unknown as MapsFile;
 
-export const JAPAN_MAP: JapanMap = maps.japan;
 export const MAP_SOURCE = maps.source;
 
 /** 国の地図(日本は JAPAN_MAP を使う)。地図のない国は null。 */
