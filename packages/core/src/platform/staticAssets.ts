@@ -5,6 +5,8 @@
 // Service Worker の fetch ハンドラを通らないので、ブラウザの HTTP キャッシュが消えると
 // オフラインで取れず、画面が崩れる。
 export const CACHE_STATIC_URLS_MESSAGE = "CACHE_STATIC_URLS";
+// 一度も開いたことのない画面(クエリで中身を変える詳細など)の殻(HTML)を、圏外でも開けるようにキャッシュさせる(#425)。
+export const CACHE_PAGE_URLS_MESSAGE = "CACHE_PAGE_URLS";
 
 const STATIC_PREFIX = "/_next/static/";
 // 異常に多いときに、キャッシュを膨らませないための上限。

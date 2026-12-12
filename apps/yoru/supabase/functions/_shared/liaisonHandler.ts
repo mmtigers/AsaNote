@@ -216,7 +216,12 @@ async function notify(deps: LiaisonDeps, childId: string): Promise<number> {
   const child = await deps.store.getChild(childId);
   if (!child) return 0;
   const users = await deps.store.familyOf(child.created_by);
-  const subscriptions = await deps.store.subscriptionsFor(users);
+  // 両方のアプリの購読を持つ人には、よるノートの購読だけに送る(#354)。
+  // 通知の tag で置き換わるのは同じアプリ(同じオリジン)の中だけで、別アプリ間では効かず、2件届いてしまうため。
+  // あさノートの購読だけの人には、これまでどおり送る。
+  const all = await deps.store.subscriptionsFor(users);
+  const yoruUsers = new Set(all.filter((s) => s.app === "yoru").map((s) => s.user_id));
+  const subscriptions = all.filter((s) => s.app === "yoru" || !yoruUsers.has(s.user_id));
   let total = 0;
   for (const app of ["yoru", "asa"] as const) {
     const own = subscriptions.filter((s) => s.app === app);

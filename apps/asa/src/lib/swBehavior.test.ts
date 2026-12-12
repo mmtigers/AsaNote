@@ -15,6 +15,10 @@ const ORIGIN = "https://asa.test";
 
 type Listener = (event: unknown) => void;
 
+// ブラウザと同じく、「/」始まりの文字列は、このオリジンの URL として扱う。
+const urlOf = (request: string | { url: string }) =>
+  typeof request === "string" ? (request.startsWith("/") ? `${ORIGIN}${request}` : request) : request.url;
+
 function loadSw() {
   const listeners: Record<string, Listener> = {};
   const store = new Map<string, unknown>();
@@ -22,13 +26,20 @@ function loadSw() {
   const cache = {
     addAll: async () => {},
     put: async (request: string | { url: string }, response: unknown) => {
-      store.set(typeof request === "string" ? request : request.url, response);
+      store.set(urlOf(request), response);
     },
-    match: async (request: string | { url: string }) => store.get(typeof request === "string" ? request : request.url),
+    match: async (request: string | { url: string }, options?: { ignoreSearch?: boolean }) => {
+      const key = urlOf(request);
+      if (store.has(key)) return store.get(key);
+      if (!options?.ignoreSearch) return undefined;
+      const path = key.split("?")[0];
+      for (const [k, v] of store) if (k.split("?")[0] === path) return v;
+      return undefined;
+    },
   };
   const caches = {
     open: async () => cache,
-    match: (request: string | { url: string }) => cache.match(request),
+    match: (request: string | { url: string }, options?: { ignoreSearch?: boolean }) => cache.match(request, options),
     keys: async () => [],
     delete: async () => true,
   };
@@ -99,6 +110,39 @@ describe("public/sw.js の取得の方針", () => {
     expect(sw.fetchEvent("/stats?_rsc=abc")).toBeUndefined();
     expect(sw.fetchEvent("/stats", { headers: ["RSC"] })).toBeUndefined();
     expect(sw.fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("public/sw.js の圏外の画面(#425)", () => {
+  const offline = (sw: ReturnType<typeof loadSw>) => sw.fetchMock.mockRejectedValue(new Error("offline"));
+
+  it("開いたことのない /item?id=… は、同じパスで開いたことのある画面(クエリ違い)で開く", async () => {
+    const sw = loadSw();
+    sw.store.set(`${ORIGIN}/`, response("HOME"));
+    sw.store.set(`${ORIGIN}/item?id=1`, response("ITEM-SHELL"));
+    offline(sw);
+    expect(await sw.fetchEvent("/item?id=2", { mode: "navigate" })).toMatchObject({ body: "ITEM-SHELL" });
+  });
+
+  it("同じパスの殻も無ければ「/」を返す", async () => {
+    const sw = loadSw();
+    sw.store.set(`${ORIGIN}/`, response("HOME"));
+    offline(sw);
+    expect(await sw.fetchEvent("/item?id=2", { mode: "navigate" })).toMatchObject({ body: "HOME" });
+  });
+
+  it("CACHE_PAGE_URLS で依頼された「/」始まりのパスの殻をキャッシュする(//ほかのサイトは対象外)", async () => {
+    const sw = loadSw();
+    sw.fetchMock.mockResolvedValue(response("SHELL"));
+    let done: Promise<unknown> | undefined;
+    sw.dispatch("message", {
+      data: { type: "CACHE_PAGE_URLS", paths: ["/item", "//evil.test/x", "https://evil.test/", 1] },
+      waitUntil: (p: Promise<unknown>) => (done = p),
+    });
+    await done;
+    expect(sw.fetchMock).toHaveBeenCalledTimes(1);
+    expect(sw.fetchMock).toHaveBeenCalledWith("/item");
+    expect(sw.store.get(`${ORIGIN}/item`)).toMatchObject({ body: "SHELL" });
   });
 });
 

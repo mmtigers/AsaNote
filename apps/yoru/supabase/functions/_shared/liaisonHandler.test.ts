@@ -207,20 +207,33 @@ describe("runAuto(cron)", () => {
     expect(env.state.deletedSubscriptions).toHaveLength(1);
   });
 
-  it("あさノートの購読にも、あさノートの名前で送る(失効したら、あさノートの購読として消す)", async () => {
-    env.state.subscriptions.push({ id: "a1", user_id: PARENT_A, endpoint: "ea1", p256dh: "p", auth_key: "a", app: "asa" });
+  it("あさノートの購読だけの人には、あさノートの名前で送る(失効したら、あさノートの購読として消す)", async () => {
+    // PARENT_A はよるノートの購読も持つので、あさノートへは送らない(#354)。PARENT_B をあさノートだけにして確かめる。
+    env.state.subscriptions.splice(0, env.state.subscriptions.length, {
+      id: "a1", user_id: PARENT_B, endpoint: "ea1", p256dh: "p", auth_key: "a", app: "asa",
+    });
     const result = await runAuto({ store: env.store, generate, send }, NOW);
     const titles = send.mock.calls.map(([sub, payload]) => `${sub.endpoint}:${JSON.parse(payload).title}:${JSON.parse(payload).tag}`);
-    expect(titles.sort()).toEqual(["e1:よるノート:liaison-memo", "e2:よるノート:liaison-memo", "ea1:あさノート:liaison-memo"]);
-    expect(result.notified).toBe(3);
+    expect(titles).toEqual(["ea1:あさノート:liaison-memo"]);
+    expect(result.notified).toBe(1);
 
     send.mockClear();
-    env.state.subscriptions.splice(0, 2);
     generate.mockResolvedValue(draft());
     send.mockRejectedValue(Object.assign(new Error("gone"), { statusCode: 410 }));
     env.state.memos.length = 0;
     await runAuto({ store: env.store, generate, send }, NOW);
     expect(env.state.deletedSubscriptions).toContain("asa:a1");
+  });
+
+  it("両方のアプリの購読を持つ人には、よるノートだけに送る(別アプリで2件届かないように。#354)", async () => {
+    env.state.subscriptions.push(
+      { id: "a1", user_id: PARENT_A, endpoint: "ea1", p256dh: "p", auth_key: "a", app: "asa" },
+      { id: "a2", user_id: PARENT_B, endpoint: "ea2", p256dh: "p", auth_key: "a", app: "asa" },
+    );
+    const result = await runAuto({ store: env.store, generate, send }, NOW);
+    const endpoints = send.mock.calls.map(([sub]) => sub.endpoint);
+    expect(endpoints.sort()).toEqual(["e1", "e2"]);
+    expect(result.notified).toBe(2);
   });
 });
 
