@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { REGIONS, prefName } from "@note/core/map/japan";
+import { CityMap } from "@/components/CityMap";
 import { HeatLegend, JapanMap } from "@/components/JapanMap";
 import { PlaceRow } from "@/components/PlaceRow";
 import { Screen } from "@/components/Screen";
 import { sortByLastVisit, visitedPlaces } from "@/lib/places";
-import { prefCounts, totals } from "@/lib/stats";
+import { cityCounts, prefCounts, totals } from "@/lib/stats";
 import { useTabi } from "@/lib/TabiProvider";
 import type { Place } from "@/lib/types";
 
@@ -16,8 +17,10 @@ export default function WentPage() {
   // 地方の番号 / "abroad" / null(全国)
   const [scope, setScope] = useState<number | "abroad" | null>(null);
   const [pref, setPref] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
   const visited = useMemo(() => visitedPlaces(places), [places]);
   const counts = useMemo(() => prefCounts(places), [places]);
+  const cities = useMemo(() => (pref ? cityCounts(places, pref) : {}), [places, pref]);
   const t = totals(places);
 
   const inRegion = (p: Place, r: number) => p.country === "JP" && !!p.pref && (REGIONS[r]?.prefs.includes(p.pref) ?? false);
@@ -26,13 +29,13 @@ export default function WentPage() {
 
   const list = sortByLastVisit(
     visited.filter((p) => {
-      if (pref) return p.country === "JP" && p.pref === pref;
+      if (pref) return p.country === "JP" && p.pref === pref && (!city || p.city === city);
       if (scope === null) return true;
       if (scope === "abroad") return p.country !== "JP";
       return inRegion(p, scope);
     }),
   );
-  const title = pref ? prefName(pref) : scope === null ? "すべて" : scope === "abroad" ? "海外" : (REGIONS[scope]?.name ?? "");
+  const title = pref ? `${prefName(pref)}${city ? `・${city}` : ""}` : scope === null ? "すべて" : scope === "abroad" ? "海外" : (REGIONS[scope]?.name ?? "");
 
   const chip = (key: string, label: string, n: number | null, on: boolean, click: () => void) => (
     <button
@@ -50,19 +53,37 @@ export default function WentPage() {
   return (
     <Screen notice>
       <div role="group" aria-label="地方" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {chip("all", "全国", visited.length, scope === null && !pref, () => { setScope(null); setPref(null); })}
-        {REGIONS.map((r, i) => chip(r.name, r.name, regionCount(i), scope === i && !pref, () => { setScope(scope === i ? null : i); setPref(null); }))}
-        {chip("abroad", "海外", abroadCount, scope === "abroad", () => { setScope(scope === "abroad" ? null : "abroad"); setPref(null); })}
+        {chip("all", "全国", visited.length, scope === null && !pref, () => { setScope(null); setPref(null); setCity(null); })}
+        {REGIONS.map((r, i) => chip(r.name, r.name, regionCount(i), scope === i && !pref, () => { setScope(scope === i ? null : i); setPref(null); setCity(null); }))}
+        {chip("abroad", "海外", abroadCount, scope === "abroad", () => { setScope(scope === "abroad" ? null : "abroad"); setPref(null); setCity(null); })}
       </div>
 
       {scope !== "abroad" && (
         <section aria-label="行った都道府県の地図" className="flex flex-col gap-2">
-          <p className="text-sm font-bold">
-            {t.prefs} 都道府県・{t.places} か所{t.countries > 0 && <span className="font-normal text-[var(--sub)]">・海外 {t.countries} か国</span>}
-          </p>
-          <JapanMap counts={counts} region={typeof scope === "number" ? scope : null} selected={pref} onPick={(id) => { setPref(pref === id ? null : id); }} />
-          <HeatLegend />
-          <p className="text-center text-[12px] text-[var(--sub)]">県をタップすると、その県の場所だけを下に出します。</p>
+          {pref ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-bold">
+                  {prefName(pref)}・{counts[pref] ?? 0}回<span className="font-normal text-[var(--sub)]">・行った市区町村 {Object.keys(cities).length}</span>
+                </p>
+                <button type="button" onClick={() => { setPref(null); setCity(null); }} className="rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)]">
+                  ← 全国
+                </button>
+              </div>
+              <CityMap pref={pref} counts={cities} selected={city} onPick={(name) => setCity(city === name ? null : name)} />
+              <HeatLegend />
+              <p className="text-center text-[12px] text-[var(--sub)]">市区町村をタップすると、その場所だけを下に出します。</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-bold">
+                {t.prefs} 都道府県・{t.places} か所{t.countries > 0 && <span className="font-normal text-[var(--sub)]">・海外 {t.countries} か国</span>}
+              </p>
+              <JapanMap counts={counts} region={typeof scope === "number" ? scope : null} selected={pref} onPick={(id) => { setPref(id); setCity(null); }} />
+              <HeatLegend />
+              <p className="text-center text-[12px] text-[var(--sub)]">県をタップすると、その県の市区町村の地図に変わります。</p>
+            </>
+          )}
         </section>
       )}
 

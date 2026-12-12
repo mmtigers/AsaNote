@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.0",
+    date: "2026-12-13",
+    title: "県の中の市区町村の地図が見られるようになりました",
+    summary: "「行った」の日本地図で県をタップすると、その県の市区町村の地図になります。",
+    details: [
+      "行った回数を、全国の地図と同じ4段階の色で塗ります",
+      "市区町村をタップすると、その場所だけを下に出します",
+      "「← 全国」で日本地図に戻れます",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-12-13",
     title: "場所を検索して入れられるようになりました",
