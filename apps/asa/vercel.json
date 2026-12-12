@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/asa"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/asa",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "asa/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }

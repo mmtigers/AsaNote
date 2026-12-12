@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/yume"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/yume",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "yume/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }

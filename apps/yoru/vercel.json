@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/yoru"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/yoru",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "yoru/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }
