@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // 本番ビルドを起動して、未ログインの画面・セキュリティヘッダ・PWA の配信を確かめる
-// (ログイン後の操作は、実際の Supabase が要るので単体テストと DB の権限テストで確かめる)。
+// (ログイン後の操作は e2e/flow.spec.ts で、偽の Supabase を使って確かめる。#404)。
 // ビルド時の NEXT_PUBLIC_SUPABASE_URL(CI では placeholder)が接続先として許可される。
 const SUPABASE_ORIGIN = "https://placeholder.supabase.co";
 
