@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/tabi"
+  "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh apps/tabi",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "tabi/**": true,
+      "preview-all/**": true,
+      "**": false
+    }
+  }
 }
