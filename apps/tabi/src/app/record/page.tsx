@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
 import { PlaceFields } from "@/components/PlaceFields";
+import { PlaceSearch } from "@/components/PlaceSearch";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { StampResult } from "@/components/StampResult";
 import { suggestPlaces } from "@/lib/places";
@@ -71,6 +72,16 @@ function RecordInner() {
             <ErrorNote message={tabi.error} />
 
             <section className="flex flex-col gap-2">
+              {!fixedPlace && (
+                <PlaceSearch
+                  onPick={(g) => {
+                    // 登録済みの同じ場所(同じ Google の場所ID)なら、その場所に行った日を足す。
+                    const known = tabi.places.find((p) => p.gPlaceId === g.placeId && !p.wanted);
+                    if (known) setEdit(draftForPlace(known, tabi.today));
+                    else set({ placeId: null, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city });
+                  }}
+                />
+              )}
               <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
                 場所の名前
                 <input
@@ -79,7 +90,7 @@ function RecordInner() {
                   maxLength={80}
                   disabled={fixedPlace}
                   placeholder="例: 清水寺、海老名SA"
-                  onChange={(e) => set({ name: e.target.value, placeId: null })}
+                  onChange={(e) => set({ name: e.target.value, placeId: null, gPlaceId: null })}
                 />
               </label>
               {suggestions.length > 0 && (

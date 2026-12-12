@@ -12,6 +12,8 @@ export interface RecordDraft {
   /** 「行きたい」から来たとき、その場所(保存すると行ったに変わる) */
   wantedId: string | null;
   name: string;
+  /** 場所の検索(Google)で選んだときの場所のID。手で入力したときは null */
+  gPlaceId: string | null;
   country: string;
   pref: string | null;
   city: string | null;
@@ -24,12 +26,12 @@ export interface RecordDraft {
 }
 
 export function newDraft(today: string): RecordDraft {
-  return { placeId: null, wantedId: null, name: "", country: "JP", pref: null, city: null, visitedOn: today, withWhom: [], childIds: [], memo: "", rating: null, shared: false };
+  return { placeId: null, wantedId: null, name: "", gPlaceId: null, country: "JP", pref: null, city: null, visitedOn: today, withWhom: [], childIds: [], memo: "", rating: null, shared: false };
 }
 
 /** 登録済みの場所に「行った日を足す」ときの始まりの形。 */
 export function draftForPlace(place: Place, today: string): RecordDraft {
-  return { ...newDraft(today), placeId: place.id, name: place.name, country: place.country, pref: place.pref, city: place.city, shared: place.shared };
+  return { ...newDraft(today), placeId: place.id, name: place.name, gPlaceId: place.gPlaceId, country: place.country, pref: place.pref, city: place.city, shared: place.shared };
 }
 
 /** 「行きたい」から「行った」へ。名前・都道府県・市区町村を入れ、共有は行きたいのときのまま(常に共有)。 */

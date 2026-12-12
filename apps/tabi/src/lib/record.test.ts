@@ -38,3 +38,11 @@ describe("validateWant", () => {
     expect(validateWant({ name: "x", country: "JP", pref: "01", note: "あ".repeat(201) })).toMatch(/200/);
   });
 });
+
+describe("場所の検索(Google)の場所ID", () => {
+  it("新しい下書きは null。登録済みの場所に足すときは、その場所のIDを引き継ぐ", () => {
+    expect(newDraft(today).gPlaceId).toBeNull();
+    const place = { id: "p1", name: "姫路城", gPlaceId: "g1", country: "JP", pref: "28", city: "姫路市", shared: false } as unknown as Parameters<typeof draftForPlace>[0];
+    expect(draftForPlace(place, today).gPlaceId).toBe("g1");
+  });
+});

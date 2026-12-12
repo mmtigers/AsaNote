@@ -25,4 +25,4 @@ npm run db:types       # supabase/schema.sql から型を作り直す(要 Docker
 1. Vercel に新しいプロジェクト `tabi-note` を作る(Root Directory `apps/tabi`)。環境変数 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` を、ほかのノートと同じ値で入れる。
 2. Supabase の Redirect URLs に、本番の URL(と preview の URL)を足す。
 3. リポジトリ変数 `TABI_DB_DEPLOY_ENABLED=true` を足す(本番DBへ `tabi_` 表が適用される)。
-4. 場所の検索(Google の Places API)を足すときは、API キーを**サーバー側の環境変数だけ**に置く(端末に出さない)。
+4. 場所の検索(Google の Places API(New))を使うには、Google Cloud でキーを作り、Vercel の環境変数 `GOOGLE_PLACES_API_KEY`(**サーバーだけ**。`NEXT_PUBLIC_` を付けない)に入れる。キーには API の種類(Places API(New))とサーバーの制限を付け、予算のアラートを設定する。未設定のあいだは、検索は使えず、名前と都道府県を手で入れる形になる。

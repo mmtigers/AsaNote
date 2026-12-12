@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.2.0",
+    date: "2026-12-13",
+    title: "場所を検索して入れられるようになりました",
+    summary: "「記録」と「行きたい」に、場所をさがす欄を追加しました。",
+    details: [
+      "施設の名前を入れると候補が出て、選ぶと名前・都道府県・市区町村が入ります",
+      "同じ場所を選ぶと、登録済みの場所に行った日を足せます",
+      "検索が使えないときは、これまで通り名前と都道府県を入れて記録できます",
+    ],
+  },
+  {
     version: "0.1.1",
     date: "2026-12-13",
     title: "お子さまを登録できるようになりました",

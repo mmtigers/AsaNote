@@ -55,7 +55,7 @@ interface TabiValue {
   nameOf: (userId: string) => string;
   reload: () => Promise<Place[]>;
   record: (draft: RecordDraft, photos: Blob[]) => Promise<RecordResult | null>;
-  addWant: (input: { name: string; country: string; pref: string | null; city: string | null; note: string }) => Promise<boolean>;
+  addWant: (input: { name: string; gPlaceId?: string | null; country: string; pref: string | null; city: string | null; note: string }) => Promise<boolean>;
   rate: (visitId: string, rating: Rating) => Promise<boolean>;
   toggleShared: (placeId: string, shared: boolean) => Promise<boolean>;
   editPlace: (placeId: string, input: { name: string; country: string; pref: string | null; city: string | null; wantNote?: string | null }) => Promise<boolean>;
@@ -161,7 +161,7 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
           if (draft.placeId) {
             placeId = draft.placeId;
           } else {
-            placeId = await createPlace({ name: draft.name, country: draft.country, pref: draft.pref, city: draft.city, shared: draft.shared });
+            placeId = await createPlace({ name: draft.name, gPlaceId: draft.gPlaceId, country: draft.country, pref: draft.pref, city: draft.city, shared: draft.shared });
             isNewPlace = true;
           }
           visitId = await createVisit({
@@ -196,14 +196,14 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
   );
 
   const addWant = useCallback(
-    async (input: { name: string; country: string; pref: string | null; city: string | null; note: string }) => {
+    async (input: { name: string; gPlaceId?: string | null; country: string; pref: string | null; city: string | null; note: string }) => {
       const problem = validateWant(input);
       if (problem) {
         setError(problem);
         return false;
       }
       const ok = await guard("want", "保存に失敗しました", async () => {
-        await createPlace({ name: input.name, country: input.country, pref: input.pref, city: input.city, wanted: true, wantNote: input.note, shared: true });
+        await createPlace({ name: input.name, gPlaceId: input.gPlaceId, country: input.country, pref: input.pref, city: input.city, wanted: true, wantNote: input.note, shared: true });
         return true;
       });
       if (ok) await reload();
