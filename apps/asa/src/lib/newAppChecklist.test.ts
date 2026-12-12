@@ -69,6 +69,19 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     expect(existsSync(resolve(ROOT, "scripts/vercel-ignore-build.sh"))).toBe(true);
   });
 
+  it("vercel.json が、main・このアプリ用のブランチ・preview-all だけでデプロイを作る", () => {
+    // ビルドを飛ばしたデプロイ(CANCELED)も1日100件の上限に数えられるので、記録そのものを作らない
+    // (2026-12-12。docs/MONOREPO.md「デプロイを作るブランチ」)。
+    const f = `${dir}/vercel.json`;
+    const cfg = JSON.parse(read(f)) as { git?: { deploymentEnabled?: unknown } };
+    expect(cfg.git?.deploymentEnabled, `${f}: git.deploymentEnabled`).toEqual({
+      main: true,
+      [`${app}/**`]: true,
+      "preview-all/**": true,
+      "**": false,
+    });
+  });
+
   it("eslint.config.mjs が、依存の向きの lint(appBoundaries。#365)を入れている", () => {
     expect(read(`apps/${app}/eslint.config.mjs`), "appBoundaries").toContain("appBoundaries(");
   });
