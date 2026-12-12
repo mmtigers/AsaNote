@@ -70,7 +70,8 @@ function resolveCoreSpecifier(root, rest) {
 // core の中の相対 import が指すファイル。見つからなければ null。
 function resolveRelative(root, fromFile, specifier) {
   const target = posix.normalize(posix.join(posix.dirname(fromFile), specifier));
-  const candidates = SOURCE_EXT.test(target) ? [target] : [`${target}.ts`, `${target}.tsx`, `${target}/index.ts`, `${target}/index.tsx`];
+  // .json はデータ(japanMap.json など)。import 先として解決する(辿った先に含まれるので、変更はそのアプリの変更として数える)。
+  const candidates = SOURCE_EXT.test(target) || /\.json$/.test(target) ? [target] : [`${target}.ts`, `${target}.tsx`, `${target}/index.ts`, `${target}/index.tsx`];
   return candidates.find((c) => existsSync(join(root, c)) && statSync(join(root, c)).isFile()) ?? null;
 }
 

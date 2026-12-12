@@ -176,6 +176,19 @@ describe("coreModulesReachableFrom / 届かない core の変更(#359)", () => {
     );
   });
 
+  it("core の中の .json(japanMap.json のようなデータ)の import も辿れる。辿った先に含まれるので、変更は届く変更として数える", () => {
+    const root = fixture({
+      "apps/kaden/src/app/page.tsx": 'import { m } from "@note/core/map/japan";',
+      [`${C}map/japan.ts`]: 'import raw from "./japanMap.json";\nexport const m = raw;',
+      [`${C}map/japanMap.json`]: "{}",
+      [`${C}map/googlePlaces.ts`]: 'import { m } from "./japan";',
+    });
+    const reach = reachable(root, "apps/kaden");
+    expect([...reach].sort()).toEqual([`${C}map/japan.ts`, `${C}map/japanMap.json`]);
+    // japan を使うアプリでも、japan を使う側(googlePlaces)の変更は届かない
+    expect(isUserFacingChange(`${C}map/googlePlaces.ts`, reach)).toBe(false);
+  });
+
   it("アプリのテストと e2e だけが使う core は、届いたことにしない(本番の画面に入らない)", () => {
     const root = fixture({
       "apps/kaden/src/app/page.tsx": "export {};",
