@@ -1,0 +1,28 @@
+# たびノート 〜うちのスタンプ帳〜
+
+行った場所を**スタンプにして残す**、家族で使うスマホ向けアプリ(PWA)。ノートシリーズの1つ。表は「行った場所の記録と、行った都道府県の地図」、裏は「家族のスタンプ帳」(見た目のトーンだけ)。
+
+> 状態: 下書き(v0.1.0)。5つのタブ(スタンプ帳・行った・記録・行きたい・設定)と、DB・権限のテストまで。まだ無いもの: 場所の検索(地図サービス)・市区町村の地図・子どもの登録画面(core へ移したあと)・記録の写真つきの細かい編集。本番DBへの適用は未稼働(`TABI_DB_DEPLOY_ENABLED`)、公開は、下の「公開の手順」のオーナーの作業のあと。
+
+- 要件: [docs/SPEC.md](docs/SPEC.md)
+- DB・ログインは、ほかのノートと同じ Supabase プロジェクトを使う(`tabi_` 表。共通表は変えない)
+- DB の定義: [supabase/schema.sql](supabase/schema.sql)
+
+## コマンド(このディレクトリで)
+
+```bash
+npm run dev            # 開発サーバー
+npm run build          # 本番ビルド
+npm run lint
+npm run test           # 単体テスト(Vitest)
+npm run test:e2e       # E2E(Playwright。先に npm run build が要る)
+npm run test:db        # DB の権限のテスト(要 Docker か DB_URL)
+npm run db:types       # supabase/schema.sql から型を作り直す(要 Docker)
+```
+
+## 公開の手順(オーナーの作業)
+
+1. Vercel に新しいプロジェクト `tabi-note` を作る(Root Directory `apps/tabi`)。環境変数 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` を、ほかのノートと同じ値で入れる。
+2. Supabase の Redirect URLs に、本番の URL(と preview の URL)を足す。
+3. リポジトリ変数 `TABI_DB_DEPLOY_ENABLED=true` を足す(本番DBへ `tabi_` 表が適用される)。
+4. 場所の検索(Google の Places API)を足すときは、API キーを**サーバー側の環境変数だけ**に置く(端末に出さない)。

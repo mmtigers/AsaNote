@@ -1,0 +1,150 @@
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
+@import "tailwindcss";
+
+/* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
+   core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
+   無いと、core へ移した部品のスタイルが、本番だけ静かに欠ける(ビルドも型検査も通ってしまう)。 */
+@source "../../../../packages/core/src";
+/* テストファイルの文字(例: container.firstChild)を、Tailwind がクラス名と誤解して余計なスタイルを作るのを防ぐ。 */
+@source not "../../../../packages/core/src/**/*.test.{ts,tsx}";
+
+/* 色の名前はほかのノートと同じにして、値だけ変える。
+   たびノートは「うちのスタンプ帳」(docs/SPEC.md §5・§7): 薄い空色の背景に、エアメールの縞、アクセントは明るいターコイズ。
+   絵は描かず、色と線だけで表す。 */
+:root {
+  --bg: #f1fbfe;
+  --surface: #ffffff;
+  --surface-2: #e3f4f9;
+  --ink: #16323a;
+  --sub: #55727b;
+  --line: #cfe6ed;
+  --accent: #0fb5ae;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9f4f2;
+  --amber: #ffc83d;
+  --amber-soft: #fff1c9;
+  --calm: #0fb5ae;
+  --calm-soft: #d9f4f2;
+  --holiday: #c8402b;
+  --holiday-soft: #fde6e1;
+  --mint: #0fb5ae;
+  --shadow: rgba(22, 50, 58, 0.16);
+  /* 地図: 海・陸と、回数の濃さ(黄 → 橙 → 濃い橙 → 朱)。行きたいの旗は緑。 */
+  --sea: #dff3fa;
+  --land: #fbf6e8;
+  --h1: #ffe08a;
+  --h2: #ffb84d;
+  --h3: #ff8a3d;
+  --h4: #f2562b;
+  --want: #bfe3c8;
+  --flag: #2f9e5b;
+  /* スタンプのインク: 朱・藍・墨。 */
+  --shu: #e8402f;
+  --ai: #1f6fd1;
+  --sumi: #667180;
+  --sumi-light: #9aa5b1;
+  /* 帳の紙(生成り)と、空き枠の点線。 */
+  --paper: #fbf6e8;
+  --vac: #b9c9cf;
+  /* エアメールの縞(ヘッダーと下のタブの縁)。 */
+  --mail-red: #e5533d;
+  --mail-blue: #2f6fc1;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1c20;
+    --surface: #15292f;
+    --surface-2: #1c3740;
+    --ink: #e6f4f6;
+    --sub: #9fbcc3;
+    --line: #24454f;
+    --accent: #3fd0c8;
+    --accent-ink: #08252a;
+    --accent-soft: #123c40;
+    --amber: #ffd35c;
+    --amber-soft: #3f3516;
+    --calm: #3fd0c8;
+    --calm-soft: #123c40;
+    --holiday: #ff7f68;
+    --holiday-soft: #43211c;
+    --mint: #3fd0c8;
+    --shadow: rgba(0, 0, 0, 0.45);
+    --sea: #10272e;
+    --land: #263a3f;
+    --h1: #b8932a;
+    --h2: #c9772a;
+    --h3: #d65f23;
+    --h4: #e0452a;
+    --want: #2f5a3d;
+    --flag: #5bc888;
+    --shu: #ff6a57;
+    --ai: #6aa7ff;
+    --sumi: #a9b4bf;
+    --sumi-light: #6f7d88;
+    --paper: #1b2e34;
+    --vac: #3b5560;
+    --mail-red: #d9533e;
+    --mail-blue: #5b8fe0;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+}
+
+.hand {
+  font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+}
+
+/* ===== エアメールの縞(上のヘッダーと下のタブの縁) ===== */
+.mailstripe {
+  background: repeating-linear-gradient(-45deg, var(--mail-red) 0 10px, var(--surface) 10px 20px, var(--mail-blue) 20px 30px, var(--surface) 30px 40px);
+  height: 6px;
+}
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+nav[aria-label="メインメニュー"] {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  backdrop-filter: none;
+}
+/* 真ん中の「記録」の丸いボタンは、黄色の縁つき。 */
+nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
+  color: var(--accent-ink);
+  border: 3px solid var(--amber);
+  --tw-ring-color: var(--amber);
+}
+
+/* ===== スタンプ(押したときの動き) ===== */
+@keyframes stamp-press {
+  0% { transform: translateY(-120px) scale(1.5) rotate(-8deg); opacity: 0; }
+  55% { transform: translateY(0) scale(0.92) rotate(var(--tilt, 0deg)); opacity: 1; }
+  75% { transform: translateY(0) scale(1.04) rotate(var(--tilt, 0deg)); }
+  100% { transform: translateY(0) scale(1) rotate(var(--tilt, 0deg)); opacity: 1; }
+}
+.stamp-press {
+  animation: stamp-press 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-press {
+    animation: none;
+  }
+}
+
+/* 地図の拡大はなめらかに(動きを減らす設定のときは動かさない)。 */
+.map-svg {
+  transition: none;
+}

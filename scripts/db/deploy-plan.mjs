@@ -5,7 +5,7 @@
 //
 // CLI(ワークフローの環境変数で受け取る):
 //   EVENT_NAME   push / workflow_dispatch
-//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga)
+//   TARGETS      workflow_dispatch の入力(all / root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga / tabi)
 //   BASE_SHA     push のとき、前回うまく適用できた時点のコミット(無ければ空 → すべて対象)
 //   HEAD_SHA     今のコミット
 //   SAKUHIN_DB_DEPLOY_ENABLED / YUME_DB_DEPLOY_ENABLED / GOHAN_DB_DEPLOY_ENABLED / IE_DB_DEPLOY_ENABLED / KADEN_DB_DEPLOY_ENABLED  リポジトリ変数("true" のときだけ流す)
@@ -25,6 +25,7 @@ export const TARGETS = [
   { id: "kaden", name: "かでんノート", file: "apps/kaden/supabase/schema.sql", enableVar: "KADEN_DB_DEPLOY_ENABLED" },
   { id: "osake", name: "お酒ノート", file: "apps/osake/supabase/schema.sql", enableVar: "OSAKE_DB_DEPLOY_ENABLED" },
   { id: "eiga", name: "えいがノート", file: "apps/eiga/supabase/schema.sql", enableVar: "EIGA_DB_DEPLOY_ENABLED" },
+  { id: "tabi", name: "たびノート", file: "apps/tabi/supabase/schema.sql", enableVar: "TABI_DB_DEPLOY_ENABLED" },
 ];
 
 /**

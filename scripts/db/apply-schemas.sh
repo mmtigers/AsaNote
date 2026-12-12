@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 本番DBへ schema.sql を適用する(#360)。db-deploy-production.yml が、deploy-plan.mjs の結果(target の id)を渡して呼ぶ。
-#   SUPABASE_DB_URL=... bash scripts/db/apply-schemas.sh <id>...      id: root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga
-# - **適用の順は、引数の順に依らず、常に 正(root) → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga**。アプリの schema は共通表を前提にするため。
+#   SUPABASE_DB_URL=... bash scripts/db/apply-schemas.sh <id>...      id: root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga / tabi
+# - **適用の順は、引数の順に依らず、常に 正(root) → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga → tabi**。アプリの schema は共通表を前提にするため。
 # - 適用の前に、アプリの schema が自分の表だけに触れることを、対象のすべてについて検査する(1つでも違反なら、何も適用しない)。
 # - 各ファイルは --single-transaction(失敗時は何も適用しない)・ON_ERROR_STOP(途中で失敗したら後続を流さない)で流す。
 #   あるファイルが失敗したら、以降(依存するアプリ)は流さずに止まる。
@@ -22,6 +22,7 @@ ORDER=(
   "kaden|apps/kaden/supabase/schema.sql|kaden"
   "osake|apps/osake/supabase/schema.sql|osake"
   "eiga|apps/eiga/supabase/schema.sql|eiga"
+  "tabi|apps/tabi/supabase/schema.sql|tabi"
 )
 
 if [ "$#" -eq 0 ]; then
@@ -33,7 +34,7 @@ for want in "$@"; do
   found=0
   for entry in "${ORDER[@]}"; do [ "${entry%%|*}" = "$want" ] && found=1; done
   if [ "$found" -eq 0 ]; then
-    echo "::error::知らない対象です: $want(root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga)" >&2
+    echo "::error::知らない対象です: $want(root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga / tabi)" >&2
     exit 1
   fi
 done
@@ -61,7 +62,7 @@ for entry in "${selected[@]}"; do
   fi
 done
 
-# 2. 適用(正 → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga)
+# 2. 適用(正 → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga → tabi)
 for entry in "${selected[@]}"; do
   IFS='|' read -r id file _ <<<"$entry"
   echo "適用: $id($file)"
