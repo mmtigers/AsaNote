@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.4.1",
+    date: "2026-12-13",
+    title: "「ほかのノート」の一覧を直しました",
+    summary: "設定の「ほかのノート」で、たびノートを正しく表示するようにしました。",
+    details: [
+      "たびノートが「いま開いているノート」と表示されるようにしました(これまでは、いえノートと表示されていました)",
+      "一覧に、お酒ノートを追加しました(公開前なので「更新予定」と出ます)",
+    ],
+  },
+  {
     version: "0.4.0",
     date: "2026-12-13",
     title: "場所の県・市区町村を、地図で選べるようになりました",

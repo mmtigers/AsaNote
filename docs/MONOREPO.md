@@ -67,7 +67,7 @@
 | いえノート | `ie-note` | `ie-note.vercel.app`(`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
 | お酒ノート | `osake-note`(予定。未作成) | `osake-note.vercel.app`(予定。作成時に表示された URL で確定する。`apps/osake/docs/SPEC.md` §11 S18) | `mmtigers/AsaNote`(Root Directory `apps/osake`) |
 | えいがノート | `eiga-note`(予定。未作成) | `eiga-note.vercel.app`(予定。作成時に表示された URL で確定する。`apps/eiga/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/eiga`) |
-| たびノート | `tabi-note`(予定。未作成) | `tabi-note.vercel.app`(予定。作成時に表示された URL で確定する。`apps/tabi/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/tabi`) |
+| たびノート | `tabi-note` | `tabi-note-two.vercel.app`(`tabi-note.vercel.app` は使えず、Vercel が `-two` を付けた。`apps/tabi/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/tabi`) |
 | ごはんノート | `gohan-note` | `gohan-note-seven.vercel.app`(`gohan-note.vercel.app` は別の人が使用中のため、Vercel が `-seven` を付けた。`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
 - 本番 URL は、オーナーが共有した URL で確認した(2026-10-13。かざるノートは公開した 2026-11-30)。**よるノートの URL(`yorunote-mm`)は、プロジェクト名(`yoru-note`)と一致しない**ので、プロジェクト名から推測しないこと(以前は表が取り違えていた。#228)。
