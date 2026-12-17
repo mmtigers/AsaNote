@@ -31,9 +31,9 @@ node scripts/generate-icons.mjs   # design/icon.svg からアイコンの PNG �
 
 ## 公開の手順(オーナーの手作業。docs/NEW_APP.md §5)
 
-1. Vercel のプロジェクト `eiga-note` を作る(Root Directory `apps/eiga`、「ルート外のファイルを含める」を有効、つなぐのは `mmtigers/AsaNote`)。本番 URL は `eiga-note.vercel.app`(あとで変えると端末の PWA が別サイト扱いになる)。
+1. Vercel のプロジェクト `eiga-note-mm` を作る(Root Directory `apps/eiga`、「ルート外のファイルを含める」を有効、つなぐのは `mmtigers/AsaNote`)。本番 URL は `eiga-note-mm.vercel.app`(2026-12-17 公開。`eiga-note.vercel.app` は別の人のサイト。あとで変えると端末の PWA が別サイト扱いになる)。
 2. 環境変数(Production と Preview): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`(ほかのノートと同じ値)。
-3. Supabase の Authentication → URL Configuration → Redirect URLs に、本番 URL(`https://eiga-note.vercel.app/**`)を登録する。
+3. Supabase の Authentication → URL Configuration → Redirect URLs に、本番 URL(`https://eiga-note-mm.vercel.app/**`)を登録する。
 4. このブランチのマージで、共通表の `client_errors` の制約(`app` に 'eiga' を許す)が本番 DB に自動適用される。
 5. リポジトリ変数 `EIGA_DB_DEPLOY_ENABLED=true` にして、`db-deploy-production.yml` を手動実行(対象 `eiga`)。
 6. 本番 URL が決まったら、`docs/MONOREPO.md` の表と `packages/core/src/platform/noteApps.ts` に書く。

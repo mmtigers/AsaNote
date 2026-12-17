@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.4.4",
+    date: "2026-12-17",
+    title: "「ほかのノート」から開けるノートが増えました",
+    summary: "設定の「ほかのノート」で、おや・ゆめ・お酒・えいがノートが「更新予定」ではなくなりました。",
+    details: [
+      "おや・ゆめ・お酒・えいがノートを、押すと開けます(これまでは「更新予定」と出ていました)",
+    ],
+  },
+  {
     version: "0.4.3",
     date: "2026-12-17",
     title: "退会しても、家族が付けた記録が残るようにしました",

@@ -60,13 +60,13 @@
 |---|---|---|---|
 | あさノート | `asa-note` | `asa-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/asa`) |
 | よるノート | `yoru-note` | `yorunote-mm.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/yoru`) |
-| おやノート | `oya-note`(予定。未作成) | `oya-note.vercel.app`(予定。作成時に表示された URL で確定する) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
+| おやノート | `oya-note-mm` | `oya-note-mm.vercel.app`(2026-12-17 公開。Supabase は、おやノート専用のプロジェクト `Oya-note`) | `mmtigers/AsaNote`(Root Directory `apps/oya`) |
 | かざるノート | `sakuhin-note` | `sakuhin-note.vercel.app` | `mmtigers/AsaNote`(Root Directory `apps/sakuhin`) |
-| ゆめノート | `yume-note`(予定。未作成) | `yume-note.vercel.app`(予定。作成時に表示された URL で確定する。手順は `apps/yume/docs/launch.md`) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
+| ゆめノート | `yume-note-mm` | `yume-note-mm.vercel.app`(2026-12-17 公開) | `mmtigers/AsaNote`(Root Directory `apps/yume`) |
 | かでんノート | `kaden-note` | `kaden-note.vercel.app`(`apps/kaden/docs/SPEC.md` §11 K8) | `mmtigers/AsaNote`(Root Directory `apps/kaden`) |
 | いえノート | `ie-note` | `ie-note.vercel.app`(`apps/ie/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/ie`) |
-| お酒ノート | `osake-note`(予定。未作成) | `osake-note.vercel.app`(予定。作成時に表示された URL で確定する。`apps/osake/docs/SPEC.md` §11 S18) | `mmtigers/AsaNote`(Root Directory `apps/osake`) |
-| えいがノート | `eiga-note`(予定。未作成) | `eiga-note.vercel.app`(予定。作成時に表示された URL で確定する。`apps/eiga/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/eiga`) |
+| お酒ノート | `osake-note-mm` | `osake-note-mm.vercel.app`(2026-12-17 公開) | `mmtigers/AsaNote`(Root Directory `apps/osake`) |
+| えいがノート | `eiga-note-mm` | `eiga-note-mm.vercel.app`(2026-12-17 公開) | `mmtigers/AsaNote`(Root Directory `apps/eiga`) |
 | たびノート | `tabi-note` | `tabi-note-two.vercel.app`(`tabi-note.vercel.app` は使えず、Vercel が `-two` を付けた。`apps/tabi/docs/SPEC.md` §12) | `mmtigers/AsaNote`(Root Directory `apps/tabi`) |
 | ごはんノート | `gohan-note` | `gohan-note-seven.vercel.app`(`gohan-note.vercel.app` は別の人が使用中のため、Vercel が `-seven` を付けた。`apps/gohan/docs/SPEC.md` G18) | `mmtigers/AsaNote`(Root Directory `apps/gohan`) |
 
@@ -78,10 +78,10 @@
 - ログインのメールのリンク用に、Supabase の Authentication → URL Configuration で、**Site URL をあさノートの本番 URL(`https://asa-note.vercel.app`)にし、Redirect URLs によるノートの本番 URL(`https://yorunote-mm.vercel.app/**`)を登録する**(あさノートとよるノートは同じ Supabase プロジェクトで、ログインのメールのリンクの戻り先は、Redirect URLs に無いと Site URL=あさノートへ飛ぶ)。
 - かざるノートも同じ Supabase プロジェクトでログインする。Redirect URLs にかざるノートの本番 URL(`https://sakuhin-note.vercel.app/**`)も登録する(`apps/sakuhin/README.md`)。
 - ごはんノートも同じ Supabase プロジェクトでログインする。Redirect URLs にごはんノートの本番 URL(`https://gohan-note-seven.vercel.app/**`)も登録済み(`apps/gohan/README.md`)。
-- ゆめノートも同じ Supabase プロジェクトでログインする。公開のときに、Redirect URLs にゆめノートの本番 URL(`https://yume-note.vercel.app/**`。確定した URL)を登録する(`apps/yume/docs/launch.md`)。
+- ゆめノートも同じ Supabase プロジェクトでログインする。Redirect URLs にゆめノートの本番 URL(`https://yume-note-mm.vercel.app/**`)も登録済み(`apps/yume/docs/launch.md`)。`-mm` の付かない `yume-note.vercel.app` は別の人のサイトなので、登録しない。
 - いえノートも同じ Supabase プロジェクトでログインする。Redirect URLs にいえノートの本番 URL(`https://ie-note.vercel.app/**`)も登録済み(`apps/ie/README.md`)。
-- お酒ノートも同じ Supabase プロジェクトでログインする。公開のときに、Redirect URLs にお酒ノートの本番 URL(`https://osake-note.vercel.app/**`。確定した URL)も登録する(`apps/osake/README.md`)。
-- えいがノートも同じ Supabase プロジェクトでログインする。公開のときに、Redirect URLs にえいがノートの本番 URL(`https://eiga-note.vercel.app/**`。確定した URL)も登録する(`apps/eiga/README.md`)。
+- お酒ノートも同じ Supabase プロジェクトでログインする。Redirect URLs にお酒ノートの本番 URL(`https://osake-note-mm.vercel.app/**`)も登録済み(`apps/osake/README.md`)。`-mm` の付かない `osake-note.vercel.app` は別の人のサイトなので、登録しない。
+- えいがノートも同じ Supabase プロジェクトでログインする。Redirect URLs にえいがノートの本番 URL(`https://eiga-note-mm.vercel.app/**`)も登録済み(`apps/eiga/README.md`)。`-mm` の付かない `eiga-note.vercel.app` は別の人のサイトなので、登録しない。
 - **本番 URL(ドメイン)を変えると、端末に入れた PWA は別のサイト扱いになる**(端末内のデータ・ログイン・通知の登録を引き継げない)。プロジェクト名の変更でドメインが変わりうるので、公開後は変えないこと。
 
 ### 関係のない変更ではビルドを飛ばす(Ignored Build Step)

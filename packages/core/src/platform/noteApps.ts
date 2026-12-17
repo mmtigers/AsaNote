@@ -14,13 +14,13 @@ export interface NoteApp {
 export const noteApps: readonly NoteApp[] = [
   { id: "asa", icon: "🌅", title: "あさノート", description: "朝の準備とお出かけ", url: "https://asa-note.vercel.app" },
   { id: "yoru", icon: "🌙", title: "よるノート", description: "夜のふりかえり", url: "https://yorunote-mm.vercel.app" },
-  { id: "oya", icon: "👪", title: "おやノート", description: "親のこと", url: null },
+  { id: "oya", icon: "👪", title: "おやノート", description: "親のこと", url: "https://oya-note-mm.vercel.app" },
   { id: "sakuhin", icon: "🖼️", title: "かざるノート", description: "我が家の美術館", url: "https://sakuhin-note.vercel.app" },
-  { id: "yume", icon: "🌈", title: "ゆめノート", description: "いつかやりたいこと", url: null },
+  { id: "yume", icon: "🌈", title: "ゆめノート", description: "いつかやりたいこと", url: "https://yume-note-mm.vercel.app" },
   { id: "kaden", icon: "🔌", title: "かでんノート", description: "うちの家電の毎日", url: "https://kaden-note.vercel.app" },
   { id: "gohan", icon: "🍚", title: "ごはんノート", description: "わが家の味を育てる", url: "https://gohan-note-seven.vercel.app" },
   { id: "ie", icon: "🏠", title: "いえノート", description: "毎年の段取り帳", url: "https://ie-note.vercel.app" },
-  { id: "osake", icon: "🍶", title: "お酒ノート", description: "飲んだお酒と、好みの地図", url: null },
-  { id: "eiga", icon: "🎬", title: "えいがノート", description: "観たい映画と、観た映画", url: null },
+  { id: "osake", icon: "🍶", title: "お酒ノート", description: "飲んだお酒と、好みの地図", url: "https://osake-note-mm.vercel.app" },
+  { id: "eiga", icon: "🎬", title: "えいがノート", description: "観たい映画と、観た映画", url: "https://eiga-note-mm.vercel.app" },
   { id: "tabi", icon: "🧳", title: "たびノート", description: "うちのスタンプ帳", url: "https://tabi-note-two.vercel.app" },
 ] as const;

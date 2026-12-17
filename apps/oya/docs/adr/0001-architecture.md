@@ -181,3 +181,8 @@ RLS の方針:
 | Vercel | プロジェクト名 `oya-note`、URL `https://oya-note.vercel.app` | 他のアプリと同じ命名。作成時に別の URL になったら、表示された URL で確定し、SPEC・MONOREPO.md を直す。公開後は変えない |
 | アカウント削除 | 画面は作らず、オーナーが管理画面で削除する(運用) | DB の `on delete cascade` で記録・表示履歴は連動して消える。Edge Function(手動デプロイ)を増やさない。必要になったら別タスクで画面を作る |
 | 課金 | **未決** | あさノート・よるノート向けの [billing-design.md](../../../../docs/billing-design.md) をおやノートに適用するかは決めていない。規約・ポリシーの下書きは「現在無料」で書く |
+
+## 追記(2026-12-17): 公開
+
+- Vercel のプロジェクト名は `oya-note-mm`、本番 URL は `https://oya-note-mm.vercel.app` にした(上の `oya-note` から変更。お酒・えいが・ゆめと命名をそろえた)。公開後は変えない。
+- Supabase は、専用のプロジェクト `Oya-note`(東京・無料プラン)。
