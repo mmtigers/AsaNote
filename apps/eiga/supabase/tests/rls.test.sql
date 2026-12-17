@@ -259,6 +259,44 @@ delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 select eiga_t.eq('退会した人の呼び名は消える', (select count(*) from eiga_user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select eiga_t.eq('退会した人の映画・記録・順位も消える', (select count(*) from eiga_movies where created_by = '11111111-1111-1111-1111-111111111111') + (select count(*) from eiga_watches where created_by = '11111111-1111-1111-1111-111111111111') + (select count(*) from eiga_rankings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 
+-- =====================================================================
+-- 退会のときの引き継ぎ(eiga_handover_on_account_delete)
+-- =====================================================================
+:as_postgres
+insert into auth.users (id, email) values
+  ('a1000000-0000-0000-0000-000000000001', 'leaver@example.com'),
+  ('a1000000-0000-0000-0000-000000000002', 'stayer@example.com'),
+  ('a1000000-0000-0000-0000-000000000003', 'ex@example.com');
+insert into groups (id, name) values ('a1000000-0000-0000-0000-0000000000aa', '引き継ぎの家族');
+insert into group_members (group_id, user_id) values
+  ('a1000000-0000-0000-0000-0000000000aa', 'a1000000-0000-0000-0000-000000000001'),
+  ('a1000000-0000-0000-0000-0000000000aa', 'a1000000-0000-0000-0000-000000000002');
+insert into eiga_movies (id, created_by, title, recommend_family) values
+  ('a1000000-0000-0000-0000-0000000000b1', 'a1000000-0000-0000-0000-000000000001', '映画1', true),
+  ('a1000000-0000-0000-0000-0000000000b2', 'a1000000-0000-0000-0000-000000000001', '映画2', true),
+  ('a1000000-0000-0000-0000-0000000000b3', 'a1000000-0000-0000-0000-000000000001', '映画3', true);
+insert into eiga_watches (movie_id, created_by, watched_on, place, with_whom, created_at) values
+  ('a1000000-0000-0000-0000-0000000000b1', 'a1000000-0000-0000-0000-000000000001', '2026-01-01', 'home', 'alone', '2026-01-01'),
+  ('a1000000-0000-0000-0000-0000000000b1', 'a1000000-0000-0000-0000-000000000003', '2026-01-02', 'home', 'alone', '2026-01-02'),
+  ('a1000000-0000-0000-0000-0000000000b2', 'a1000000-0000-0000-0000-000000000003', '2026-01-02', 'home', 'alone', '2026-01-02'),
+  ('a1000000-0000-0000-0000-0000000000b3', 'a1000000-0000-0000-0000-000000000001', '2026-01-01', 'home', 'alone', '2026-01-01');
+insert into eiga_rankings (user_id, movie_id, rank_key) values ('a1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-0000000000b1', 1);
+select eiga_t.eq('利用者は引き継ぎの関数を呼べない', has_function_privilege('authenticated', 'eiga_handover_on_account_delete(uuid)', 'execute'), false);
+select eiga_t.eq('未ログインも引き継ぎの関数を呼べない', has_function_privilege('anon', 'eiga_handover_on_account_delete(uuid)', 'execute'), false);
+delete from group_members where user_id = 'a1000000-0000-0000-0000-000000000002';
+select eiga_t.eq('家族から抜けるだけでは移らない', (select count(*) from eiga_movies where created_by = 'a1000000-0000-0000-0000-000000000001'), 3::bigint);
+insert into group_members (group_id, user_id) values
+  ('a1000000-0000-0000-0000-0000000000aa', 'a1000000-0000-0000-0000-000000000002');
+select eiga_handover_on_account_delete('a1000000-0000-0000-0000-000000000001');
+select eiga_handover_on_account_delete('a1000000-0000-0000-0000-000000000001');
+select eiga_t.eq('家族の記録があるものは家族へ移る(先に記録した元家族より、いまの家族が優先)', (select created_by from eiga_movies where id = 'a1000000-0000-0000-0000-0000000000b1'), 'a1000000-0000-0000-0000-000000000002'::uuid);
+select eiga_t.eq('元家族の記録だけがあるものは、その人へ移る', (select created_by from eiga_movies where id = 'a1000000-0000-0000-0000-0000000000b2'), 'a1000000-0000-0000-0000-000000000003'::uuid);
+select eiga_t.eq('本人の記録しか無いものは移らない', (select created_by from eiga_movies where id = 'a1000000-0000-0000-0000-0000000000b3'), 'a1000000-0000-0000-0000-000000000001'::uuid);
+delete from group_members where user_id = 'a1000000-0000-0000-0000-000000000001';
+delete from auth.users where id = 'a1000000-0000-0000-0000-000000000001';
+select eiga_t.eq('退会のあとも、ほかの人の記録はすべて残る', ((select count(*) from eiga_watches where movie_id in ('a1000000-0000-0000-0000-0000000000b1', 'a1000000-0000-0000-0000-0000000000b2', 'a1000000-0000-0000-0000-0000000000b3')) + (select count(*) from eiga_rankings where movie_id in ('a1000000-0000-0000-0000-0000000000b1', 'a1000000-0000-0000-0000-0000000000b2', 'a1000000-0000-0000-0000-0000000000b3'))), 3::bigint);
+select eiga_t.eq('本人の記録しか無かったものは、退会で消える', (select count(*) from eiga_movies where id = 'a1000000-0000-0000-0000-0000000000b3'), 0::bigint);
+
 \o
 \echo 'eiga RLS tests: all passed'
 rollback;

@@ -954,6 +954,10 @@ export type Database = {
       tabi_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
       tabi_can_see_place: { Args: { p_place: string }; Returns: boolean }
       tabi_can_see_visit: { Args: { p_visit: string }; Returns: boolean }
+      tabi_handover_on_account_delete: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       tabi_mark_visited: {
         Args: {
           p_child_ids?: string[]

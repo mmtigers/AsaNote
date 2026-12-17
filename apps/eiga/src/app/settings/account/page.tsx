@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 
 // 設定 › アカウント。ログアウトと退会(さくひんノートと同じ形)。退会は、ほかのノートと同じアカウントなので、それらの記録も消える。
-// 項目・チェック・メモは、退会で連鎖して消える(家族のいる人の分は、残るメンバーへ移る。supabase/schema.sql)。
+// 家族の記録が付いている映画は、退会の処理が先に持ち主を家族へ移す(eiga_handover_on_account_delete。supabase/schema.sql)。
 export default function AccountSettingsPage() {
   const { session, loading: authLoading } = useAuth();
 
@@ -21,7 +21,7 @@ export default function AccountSettingsPage() {
         otherAppName="あさノート・よるノート・さくひんノート・ゆめノート"
         summary={
           <>
-            えいがノートの映画と観た記録(家族のいる人は家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
+            えいがノートの映画と観た記録(家族が付けた記録と順位は、家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
           </>
         }
         clearLocal={clearThisDevice}

@@ -5,20 +5,24 @@
 // 消す順(docs/mobile-app-considerations.md の「退会の検証結果」):
 //   1. よるノートの写真の実体(Storage の evening-photos。パスは {user_id}/...)。evening_photos の行は
 //      アカウントの削除で連鎖して消えるが、Storage の実体は残るため、先に消す。
-//   2. グループの所属(group_members)。transfer_children_on_group_leave が、退会者が作った子どもを
+//   2. お酒・えいが・たびの、家族の記録が付いているお酒・映画・場所の持ち主を家族へ移す(各アプリの *_handover_on_account_delete)。
+//      移さないと、アカウントの削除の連鎖で家族の記録まで消える。家族の判定に所属を使うので、次の 3. より前に行う。
+//   3. グループの所属(group_members)。transfer_children_on_group_leave が、退会者が作った子どもを
 //      同じグループのパートナーへ引き継ぐ。アカウントの削除の連鎖に任せると、children の連鎖削除との順序
 //      (外部キーのトリガーの作成順)に頼ることになるため、先に明示して消す。
-//   3. かざるノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
+//   4. かざるノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
 //      所有している子ども(=次のアカウントの削除で連鎖して消える子ども)の作品の写真だけ。家族へ引き継がれた
-//      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 4. の連鎖で消える。
+//      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 8. の連鎖で消える。
 //      あわせて、その子どもの顔写真(child-avatars)も消す。
-//   4. ごはんノートの写真・スクショの実体(Storage の gohan-photos)。消すのは、引き継ぎの後もまだ退会者が所有している
+//   5. ごはんノートの写真・スクショの実体(Storage の gohan-photos)。消すのは、引き継ぎの後もまだ退会者が所有している
 //      レシピ(=次のアカウントの削除で連鎖して消えるレシピ)のスクショと記録の写真だけ。家族へ移ったレシピのものは残す
 //      (apps/gohan/docs/SPEC.md §2)。
-//   5. ゆめノートの写真の実体(Storage の yume-photos)。消すのは、引き継ぎの後もまだ退会者が所有しているゆめ(=次のアカウントの
+//   6. ゆめノートの写真の実体(Storage の yume-photos)。消すのは、引き継ぎの後もまだ退会者が所有しているゆめ(=次のアカウントの
 //      削除で連鎖して消えるゆめ)の写真だけ。誰が足した写真かは問わない。家族へ引き継がれたゆめの写真は、家族に残す
 //      (apps/yume/docs/SPEC.md §9.2)。
-//   6. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
+//   7. お酒ノート(osake-labels)・たびノート(tabi-photos)の写真の実体。消すのは、退会者が付けた記録の写真(記録ごと連鎖して消える)だけ。
+//      家族が付けた記録の写真は残す。
+//   8. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
 //      外部キーの on delete cascade で消える。グループ・招待コードの作成者などは null になる(#289)。
 // 途中で失敗したら、その先は行わずにエラーを返す(もう一度押せば、続きからやり直せる。消したものは戻らない)。
 
@@ -29,6 +33,8 @@ export interface DeleteAccountStore {
   // その人の写真の Storage のパス。
   photoPaths(userId: string): Promise<string[]>;
   removePhotos(paths: string[]): Promise<void>;
+  // 家族の記録が付いているお酒・映画・場所の持ち主を移す。関数がまだ無い DB(schema の反映前)では、何もしない(index.ts)。
+  handoverFamilyRecords(userId: string): Promise<void>;
   leaveGroup(userId: string): Promise<void>;
   // かざるノート: 退会者がまだ所有している子どもの作品の写真の Storage のパス(本体とサムネイル)。
   // かざるノートの表がまだ無い DB(公開前)では、空にする(index.ts)。
@@ -43,6 +49,11 @@ export interface DeleteAccountStore {
   // ゆめノート: 退会者がまだ所有しているゆめの写真(Storage の yume-photos)。感想の写真も含む。表がまだ無い DB では空にする。
   yumePhotoPaths(userId: string): Promise<string[]>;
   removeYumePhotos(paths: string[]): Promise<void>;
+  // お酒ノート・たびノート: 退会者が付けた記録の写真(Storage の osake-labels・tabi-photos)。表がまだ無い DB では空にする。
+  osakePhotoPaths(userId: string): Promise<string[]>;
+  removeOsakePhotos(paths: string[]): Promise<void>;
+  tabiPhotoPaths(userId: string): Promise<string[]>;
+  removeTabiPhotos(paths: string[]): Promise<void>;
   deleteUser(userId: string): Promise<void>;
 }
 
@@ -64,6 +75,8 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     for (let i = 0; i < paths.length; i += PHOTO_BATCH) {
       await store.removePhotos(paths.slice(i, i + PHOTO_BATCH));
     }
+    step = "handover";
+    await store.handoverFamilyRecords(userId);
     step = "group";
     await store.leaveGroup(userId);
     step = "sakuhin-photos";
@@ -85,6 +98,16 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     const yumePaths = await store.yumePhotoPaths(userId);
     for (let i = 0; i < yumePaths.length; i += PHOTO_BATCH) {
       await store.removeYumePhotos(yumePaths.slice(i, i + PHOTO_BATCH));
+    }
+    step = "osake-photos";
+    const osakePaths = await store.osakePhotoPaths(userId);
+    for (let i = 0; i < osakePaths.length; i += PHOTO_BATCH) {
+      await store.removeOsakePhotos(osakePaths.slice(i, i + PHOTO_BATCH));
+    }
+    step = "tabi-photos";
+    const tabiPaths = await store.tabiPhotoPaths(userId);
+    for (let i = 0; i < tabiPaths.length; i += PHOTO_BATCH) {
+      await store.removeTabiPhotos(tabiPaths.slice(i, i + PHOTO_BATCH));
     }
     step = "user";
     await store.deleteUser(userId);

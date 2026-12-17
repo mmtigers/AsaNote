@@ -864,6 +864,10 @@ export type Database = {
       is_fellow_group_member: { Args: { p_group_id: string }; Returns: boolean }
       osake_can_see_drink: { Args: { p_drink: string }; Returns: boolean }
       osake_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
+      osake_handover_on_account_delete: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       osake_storage_path_in_use: { Args: { p_name: string }; Returns: boolean }
       redeem_group_invite: { Args: { p_code: string }; Returns: string }
       uuid_generate_v1: { Args: never; Returns: string }
