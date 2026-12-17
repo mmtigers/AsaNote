@@ -67,6 +67,9 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   );
 }
 
+let openFullPages = 0;
+const hasPageEntry = () => !!(window.history.state as { eigaPage?: number } | null)?.eigaPage;
+
 /**
  * 全画面の画面(映画・観た記録)。もどるは親指の届く下のバーの左、主な操作は右(docs/SPEC.md §5)。
  * 端末の「戻る」でも閉じられるよう、開くときに履歴を1つ積む。
@@ -77,18 +80,24 @@ export function FullPage({ children, onClose, action }: { children: ReactNode; o
     closeRef.current = onClose;
   });
   useEffect(() => {
-    let pushed = false;
-    try {
-      window.history.pushState({ eigaPage: 1 }, "");
-      pushed = true;
-    } catch {
-      // 履歴を積めなくても、もどるボタンで閉じられる
+    openFullPages += 1;
+    // 全画面から別の全画面に移るときは、積んである履歴をそのまま使う。
+    if (!hasPageEntry()) {
+      try {
+        window.history.pushState({ eigaPage: 1 }, "");
+      } catch {
+        // 履歴を積めなくても、もどるボタンで閉じられる
+      }
     }
     const onPop = () => closeRef.current();
     window.addEventListener("popstate", onPop);
     return () => {
+      openFullPages -= 1;
       window.removeEventListener("popstate", onPop);
-      if (pushed && (window.history.state as { eigaPage?: number } | null)?.eigaPage) window.history.back();
+      // 履歴を戻すのは、次の全画面が無いと分かってから(すぐ back() すると、遅れて届く popstate が次の全画面を閉じる)。
+      setTimeout(() => {
+        if (openFullPages === 0 && hasPageEntry()) window.history.back();
+      }, 0);
     };
   }, []);
   return (
