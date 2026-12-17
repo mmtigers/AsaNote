@@ -17,7 +17,7 @@ export const noteApps: readonly NoteApp[] = [
   { id: "oya", icon: "👪", title: "おやノート", description: "親のこと", url: null },
   { id: "sakuhin", icon: "🖼️", title: "かざるノート", description: "我が家の美術館", url: "https://sakuhin-note.vercel.app" },
   { id: "yume", icon: "🌈", title: "ゆめノート", description: "いつかやりたいこと", url: null },
-  { id: "kaden", icon: "🔌", title: "かでんノート", description: "うちの家電の毎日", url: null },
+  { id: "kaden", icon: "🔌", title: "かでんノート", description: "うちの家電の毎日", url: "https://kaden-note.vercel.app" },
   { id: "gohan", icon: "🍚", title: "ごはんノート", description: "わが家の味を育てる", url: "https://gohan-note-seven.vercel.app" },
   { id: "ie", icon: "🏠", title: "いえノート", description: "毎年の段取り帳", url: "https://ie-note.vercel.app" },
   { id: "osake", icon: "🍶", title: "お酒ノート", description: "飲んだお酒と、好みの地図", url: null },
