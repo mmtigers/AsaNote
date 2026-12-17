@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.2.6",
+    date: "2026-12-17",
+    title: "映画の画面から「観た」を記録できるようにしました",
+    summary: "映画の画面で「🎫 観た」を押しても記録の画面がすぐ閉じてしまい、記録できなかった不具合を直しました。",
+    details: [
+      "映画の画面の「🎫 観た」から、観た日やひとことを入れて記録できます",
+    ],
+  },
+  {
     version: "0.2.5",
     date: "2026-12-17",
     title: "「ほかのノート」から開けるノートが増えました",
