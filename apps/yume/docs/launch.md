@@ -22,17 +22,17 @@
 
 ## 3. Vercel のプロジェクトを作る
 
-- [ ] Vercel で新しいプロジェクトを作る。名前は **`yume-note`**
+- [ ] Vercel で新しいプロジェクトを作る。名前は **`yume-note-mm`**
 - [ ] つなぐリポジトリは **`mmtigers/AsaNote`**(旧 `YoruNote` につながない)
 - [ ] **Root Directory は `apps/yume`**(「ルート外のファイルを含める」も有効)
 - [ ] 環境変数 `NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_ANON_KEY` を、Production と Preview に入れる(ほかのノートと同じ値。ゆめノートは通知を使わないので VAPID は要らない)
 - [ ] 最初のデプロイが成功したことを確認する
-- [ ] 表示された本番 URL を控える(標準は `https://yume-note.vercel.app`。別の人が使用中だと、Vercel が末尾に文字を付ける)。**あとで変えると、端末に入れた PWA が別サイト扱いになる**ので、公開の前に確定する
+- [ ] 表示された本番 URL を控える(`https://yume-note-mm.vercel.app`。2026-12-17 公開。`yume-note.vercel.app` は別の人のサイト)。**あとで変えると、端末に入れた PWA が別サイト扱いになる**ので、公開の前に確定する
 
 ## 4. ログインの許可を足す
 
-- [ ] Supabase の Authentication → URL Configuration → **Redirect URLs** に、ゆめノートの本番 URL を `https://<本番 URL>/**` の形で足す(例: `https://yume-note.vercel.app/**`)。Site URL は変えない
-- [ ] Preview でのログインも使うなら、Preview の URL(`https://yume-note-*-<チーム名>.vercel.app/**`)も足す
+- [ ] Supabase の Authentication → URL Configuration → **Redirect URLs** に、ゆめノートの本番 URL を `https://<本番 URL>/**` の形で足す(`https://yume-note-mm.vercel.app/**`)。Site URL は変えない
+- [ ] Preview でのログインも使うなら、Preview の URL(`https://yume-note-mm-*-<チーム名>.vercel.app/**`)も足す
 
 ## 5. 公開後の確認(実機で)
 
