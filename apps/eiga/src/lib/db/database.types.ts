@@ -911,6 +911,10 @@ export type Database = {
       }
       eiga_can_see_movie: { Args: { p_movie: string }; Returns: boolean }
       eiga_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
+      eiga_handover_on_account_delete: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       eiga_is_movie_owner: { Args: { p_movie: string }; Returns: boolean }
       get_group_members: {
         Args: never

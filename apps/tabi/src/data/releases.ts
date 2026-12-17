@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.4.3",
+    date: "2026-12-17",
+    title: "退会しても、家族が付けた記録が残るようにしました",
+    summary: "あなたの登録した場所に家族が記録を付けていたときは、あなたが退会しても、家族の記録は消えません。",
+    details: [
+      "家族の記録がある場所は、退会のときに家族へ引き継がれます",
+      "家族から抜けるだけのときは、これまでどおりあなたの手元に残ります",
+    ],
+  },
+  {
     version: "0.4.2",
     date: "2026-12-17",
     title: "「ほかのノート」から、かでんノートを開けるようになりました",

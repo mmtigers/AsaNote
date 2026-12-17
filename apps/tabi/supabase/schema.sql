@@ -504,3 +504,42 @@ create policy "tabi photos are deletable by author or unused own"
     bucket_id = 'tabi-photos'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ---------------------------------------------------------------------
+-- 退会のとき、家族の記録を残す
+-- ---------------------------------------------------------------------
+-- tabi_visits.place_id と tabi_places.created_by は、どちらも連鎖して消える。そのまま退会すると、
+-- 退会する人の場所に家族が付けた記録・写真・評価まで消えるので、ほかの人の記録がある場所は、先に持ち主を移す。
+-- 移す先は、記録を付けた人のうち、いま同じ家族にいる人を優先し、その中で最も早く記録した人。
+-- **家族を抜けるだけのときは移さない**(場所は本人の手元に残る。docs/SPEC.md §2)。shared も変えない。
+-- 呼ぶのは Edge Function delete-account(service_role)だけ。家族の判定に group_members を使うので、
+-- グループの所属を消す前に呼ぶ。何度呼んでも同じ結果になる。
+create or replace function tabi_handover_on_account_delete(p_user uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update tabi_places p
+  set created_by = heir.user_id
+  from (
+    select distinct on (v.place_id) v.place_id, v.created_by as user_id
+    from tabi_visits v
+    where v.created_by <> p_user
+    order by
+      v.place_id,
+      exists (
+        select 1
+        from group_members me
+        join group_members them on them.group_id = me.group_id
+        where me.user_id = p_user and them.user_id = v.created_by
+      ) desc,
+      v.created_at,
+      v.created_by
+  ) heir
+  where p.id = heir.place_id
+    and p.created_by = p_user;
+$$;
+
+revoke all on function tabi_handover_on_account_delete(uuid) from public;
+revoke all on function tabi_handover_on_account_delete(uuid) from anon, authenticated;

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_PHRASE, PHOTO_BATCH, runDeleteAccount, type DeleteAccountStore } from "./deleteAccountHandler";
 
-function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount = 0, yumeCount = 0) {
+function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount = 0, yumeCount = 0, osakeCount = 0, tabiCount = 0) {
   const calls: string[] = [];
   const removed: string[][] = [];
   const store: DeleteAccountStore = {
@@ -14,6 +14,7 @@ function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount
       calls.push("removePhotos");
       removed.push(paths);
     }),
+    handoverFamilyRecords: vi.fn(async () => {}),
     leaveGroup: vi.fn(async (userId: string) => {
       calls.push(`leaveGroup:${userId}`);
     }),
@@ -38,6 +39,16 @@ function makeStore(photoCount = 2, sakuhinCount = 0, avatarCount = 0, gohanCount
     yumePhotoPaths: vi.fn(async (userId: string) => Array.from({ length: yumeCount }, (_, i) => `${userId}/d1/p${i}.jpg`)),
     removeYumePhotos: vi.fn(async (paths: string[]) => {
       calls.push("removeYumePhotos");
+      removed.push(paths);
+    }),
+    osakePhotoPaths: vi.fn(async (userId: string) => Array.from({ length: osakeCount }, (_, i) => `${userId}/d1/t${i}.jpg`)),
+    removeOsakePhotos: vi.fn(async (paths: string[]) => {
+      calls.push("removeOsakePhotos");
+      removed.push(paths);
+    }),
+    tabiPhotoPaths: vi.fn(async (userId: string) => Array.from({ length: tabiCount }, (_, i) => `${userId}/p1/v1/x${i}.jpg`)),
+    removeTabiPhotos: vi.fn(async (paths: string[]) => {
+      calls.push("removeTabiPhotos");
       removed.push(paths);
     }),
     deleteUser: vi.fn(async (userId: string) => {
@@ -161,6 +172,44 @@ describe("runDeleteAccount(退会。#290)", () => {
   it("ゆめノートの写真を消せなければ、アカウントは消さない", async () => {
     const { store, calls } = makeStore(0, 0, 0, 0, 1);
     vi.mocked(store.removeYumePhotos).mockRejectedValueOnce(new Error("storage down"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("deleteUser:u1");
+  });
+
+  it("家族への引き継ぎは、家族を判定できるよう、グループの所属を消す前に行う", async () => {
+    const { store, calls } = makeStore(0);
+    vi.mocked(store.handoverFamilyRecords).mockImplementation(async (id: string) => {
+      calls.push(`handover:${id}`);
+    });
+    await runDeleteAccount(store, "u1", CONFIRM_PHRASE);
+    expect(calls.indexOf("handover:u1")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("handover:u1")).toBeLessThan(calls.indexOf("leaveGroup:u1"));
+  });
+
+  it("家族への引き継ぎに失敗したら、グループの所属もアカウントも消さない", async () => {
+    const { store, calls } = makeStore();
+    vi.mocked(store.handoverFamilyRecords).mockRejectedValueOnce(new Error("db"));
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
+    expect(calls).not.toContain("leaveGroup:u1");
+    expect(calls).not.toContain("deleteUser:u1");
+  });
+
+  it.each([
+    ["お酒ノート", "removeOsakePhotos", [2, 0]],
+    ["たびノート", "removeTabiPhotos", [0, 2]],
+  ] as const)("%sの写真を、アカウントを消す前に消す", async (_name, method, [osake, tabi]) => {
+    const { store, calls, removed } = makeStore(0, 0, 0, 0, 0, osake, tabi);
+    await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toEqual({ ok: true });
+    expect(removed.map((r) => r.length)).toEqual([2]);
+    expect(calls.indexOf(method)).toBeLessThan(calls.indexOf("deleteUser:u1"));
+  });
+
+  it.each([
+    ["お酒ノート", "removeOsakePhotos", [1, 0]],
+    ["たびノート", "removeTabiPhotos", [0, 1]],
+  ] as const)("%sの写真を消せなければ、アカウントは消さない", async (_name, method, [osake, tabi]) => {
+    const { store, calls } = makeStore(0, 0, 0, 0, 0, osake, tabi);
+    vi.mocked(store[method]).mockRejectedValueOnce(new Error("storage down"));
     await expect(runDeleteAccount(store, "u1", CONFIRM_PHRASE)).resolves.toMatchObject({ ok: false, code: "failed" });
     expect(calls).not.toContain("deleteUser:u1");
   });

@@ -333,3 +333,46 @@ drop trigger if exists eiga_rankings_touch_updated_at on eiga_rankings;
 create trigger eiga_rankings_touch_updated_at
   before update on eiga_rankings
   for each row execute function eiga_touch_updated_at();
+
+-- ---------------------------------------------------------------------
+-- 退会のとき、家族の記録・順位を残す
+-- ---------------------------------------------------------------------
+-- eiga_watches・eiga_rankings の movie_id と eiga_movies.created_by は、どれも連鎖して消える。そのまま退会すると、
+-- 退会する人の映画に家族が付けた観た記録・順位まで消えるので、ほかの人の記録か順位がある映画は、先に持ち主を移す。
+-- 移す先は、記録か順位のある人のうち、いま同じ家族にいる人を優先し、その中で最も早い人。
+-- **家族を抜けるだけのときは移さない**(映画は本人の手元に残る。docs/SPEC.md §2)。オススメの設定も変えない。
+-- 呼ぶのは Edge Function delete-account(service_role)だけ。家族の判定に group_members を使うので、
+-- グループの所属を消す前に呼ぶ。何度呼んでも同じ結果になる。
+create or replace function eiga_handover_on_account_delete(p_user uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update eiga_movies m
+  set created_by = heir.user_id
+  from (
+    select distinct on (u.movie_id) u.movie_id, u.user_id
+    from (
+      select movie_id, created_by as user_id, created_at as at from eiga_watches
+      union all
+      select movie_id, user_id, updated_at from eiga_rankings
+    ) u
+    where u.user_id <> p_user
+    order by
+      u.movie_id,
+      exists (
+        select 1
+        from group_members me
+        join group_members them on them.group_id = me.group_id
+        where me.user_id = p_user and them.user_id = u.user_id
+      ) desc,
+      u.at,
+      u.user_id
+  ) heir
+  where m.id = heir.movie_id
+    and m.created_by = p_user;
+$$;
+
+revoke all on function eiga_handover_on_account_delete(uuid) from public;
+revoke all on function eiga_handover_on_account_delete(uuid) from anon, authenticated;

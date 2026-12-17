@@ -295,3 +295,42 @@ create policy "osake labels are deletable by author or unused own"
     bucket_id = 'osake-labels'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ---------------------------------------------------------------------
+-- 退会のとき、家族の記録を残す
+-- ---------------------------------------------------------------------
+-- osake_tastings.drink_id と osake_drinks.created_by は、どちらも連鎖して消える。そのまま退会すると、
+-- 退会する人のお酒に家族が付けた記録まで消えるので、ほかの人の記録があるお酒は、先に持ち主を移す。
+-- 移す先は、記録を付けた人のうち、いま同じ家族にいる人を優先し、その中で最も早く記録した人。
+-- **家族を抜けるだけのときは移さない**(お酒は本人の手元に残る。docs/SPEC.md §2)。shared も変えない。
+-- 呼ぶのは Edge Function delete-account(service_role)だけ。家族の判定に group_members を使うので、
+-- グループの所属を消す前に呼ぶ。何度呼んでも同じ結果になる。
+create or replace function osake_handover_on_account_delete(p_user uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update osake_drinks d
+  set created_by = heir.user_id
+  from (
+    select distinct on (t.drink_id) t.drink_id, t.created_by as user_id
+    from osake_tastings t
+    where t.created_by <> p_user
+    order by
+      t.drink_id,
+      exists (
+        select 1
+        from group_members me
+        join group_members them on them.group_id = me.group_id
+        where me.user_id = p_user and them.user_id = t.created_by
+      ) desc,
+      t.created_at,
+      t.created_by
+  ) heir
+  where d.id = heir.drink_id
+    and d.created_by = p_user;
+$$;
+
+revoke all on function osake_handover_on_account_delete(uuid) from public;
+revoke all on function osake_handover_on_account_delete(uuid) from anon, authenticated;

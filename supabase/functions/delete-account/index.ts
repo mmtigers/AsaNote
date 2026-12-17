@@ -17,6 +17,10 @@ const SAKUHIN_BUCKET = "sakuhin-works";
 const GOHAN_BUCKET = "gohan-photos";
 // ゆめノートのゆめの写真(apps/yume/supabase/schema.sql)。
 const YUME_BUCKET = "yume-photos";
+// お酒ノートのラベルの写真(apps/osake/supabase/schema.sql)。
+const OSAKE_BUCKET = "osake-labels";
+// たびノートの記録の写真(apps/tabi/supabase/schema.sql)。
+const TABI_BUCKET = "tabi-photos";
 // 子どもの顔写真(supabase/schema.sql)。
 const AVATAR_BUCKET = "child-avatars";
 // かざるノートの表がまだ無い DB(公開前)のエラー。PostgREST は表を見つけられないと PGRST205 を返す。
@@ -65,6 +69,13 @@ Deno.serve(async (request) => {
     removePhotos: async (paths) => {
       const { error } = await db.storage.from(PHOTO_BUCKET).remove(paths);
       if (error) throw error;
+    },
+    handoverFamilyRecords: async (id) => {
+      for (const app of ["osake", "eiga", "tabi"]) {
+        const { error } = await db.rpc(`${app}_handover_on_account_delete`, { p_user: id });
+        // PGRST202 / 42883: 関数がまだ無い(公開前、または schema の反映前)。
+        if (error && error.code !== "PGRST202" && error.code !== "42883") throw error;
+      }
     },
     leaveGroup: async (id) => {
       const { error } = await db.from("group_members").delete().eq("user_id", id);
@@ -145,6 +156,30 @@ Deno.serve(async (request) => {
     },
     removeYumePhotos: async (paths) => {
       const { error } = await db.storage.from(YUME_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    osakePhotoPaths: async (id) => {
+      const { data, error } = await db.from("osake_tastings").select("photo_path").eq("created_by", id).not("photo_path", "is", null);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((row) => String(row.photo_path)).filter(Boolean);
+    },
+    removeOsakePhotos: async (paths) => {
+      const { error } = await db.storage.from(OSAKE_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    tabiPhotoPaths: async (id) => {
+      const { data, error } = await db.from("tabi_visit_photos").select("path").eq("created_by", id);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((row) => String(row.path)).filter(Boolean);
+    },
+    removeTabiPhotos: async (paths) => {
+      const { error } = await db.storage.from(TABI_BUCKET).remove(paths);
       if (error) throw error;
     },
     deleteUser: async (id) => {
