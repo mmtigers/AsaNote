@@ -78,7 +78,9 @@ test("未ログインでは、ホームと設定からログイン画面へ進�
   await nav.getByRole("link", { name: /足す/ }).click();
   await expect(page.getByText("ゆめを足すには、ログインしてください。")).toBeVisible();
 
-  await nav.getByRole("link", { name: /ゆめ/ }).click();
+  // 足す画面は下のタブを隠し、下の「もどる」で戻る。
+  await expect(nav).toBeHidden();
+  await page.getByRole("button", { name: "← もどる" }).click();
   await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
 
   // ゆめの詳細・直す画面も、未ログインならログインへの案内を出す。
