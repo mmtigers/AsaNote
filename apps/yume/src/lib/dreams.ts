@@ -273,7 +273,7 @@ export interface SkyPlan {
   ground: Dream[];
   /** 空にも地面にも出せなかった、まだ叶っていないゆめの数。 */
   hidden: number;
-  /** 叶った花火に出す数。 */
+  /** 叶った星に出す数。 */
   fulfilled: number;
 }
 

@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.16.0",
+    date: "2026-12-18",
+    title: "「叶った花火」を「叶った星」に変えました",
+    summary: "叶ったゆめの数を、夜空の星の札で出します。",
+    details: [
+      "空の右上の「叶った花火」と、叶ったときの演出を、「叶った星 ⭐」に変えました",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-18",
     title: "「叶った雲」を「叶った花火」に変えました",

@@ -143,8 +143,8 @@ h3 {
   right: 12%;
   bottom: 25%;
 }
-/* 「叶った花火」の札(空の右上と、叶った演出)。夜空色の丸いふだに、花火のひかり。 */
-.yume-hanabi {
+/* 「叶った星」の札(空の右上と、叶った演出)。夜空色の丸いふだに、星のひかり。 */
+.yume-hoshi {
   position: absolute;
   border-radius: 999px;
   background: linear-gradient(135deg, #26346e, #5b3c88);
@@ -254,7 +254,7 @@ h3 {
   }
 }
 
-/* 叶った演出(SPEC §6.3。mock.html の「叶った演出」)。風船が「叶った花火」へ上がり、紙吹雪が降る。 */
+/* 叶った演出(SPEC §6.3。mock.html の「叶った演出」)。風船が「叶った星」へ上がり、紙吹雪が降る。 */
 .yume-goal {
   position: relative;
   height: 420px;
@@ -341,7 +341,7 @@ h3 {
   .yume-inflate.is-flying .yume-bl {
     animation: none !important;
   }
-  /* 叶った演出は、動かさずに「花火に届いたあと」の姿を出し、紙吹雪は出さない(SPEC §6.3)。 */
+  /* 叶った演出は、動かさずに「星に届いたあと」の姿を出し、紙吹雪は出さない(SPEC §6.3)。 */
   .yume-goal-balloon {
     animation: none !important;
     transform: translateY(-190px);
