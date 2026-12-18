@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), replace: vi.fn() }));
@@ -143,23 +143,15 @@ describe("DreamForm(足す)", () => {
     expect(screen.getByLabelText("きっかけ")).toBeTruthy();
   });
 
-  it("絵は種類(旅行・食べ物・飲み物・アミューズメントなど)を選んでから選ぶ", async () => {
+  it("絵は選ばせず、書いた言葉から自動で選ぶ", async () => {
     mocks.create.mockResolvedValue(undefined);
     renderNew();
-    fireEvent.change(title(), { target: { value: "みんなでごはん" } });
-    for (const name of ["旅行", "食べ物", "飲み物", "アミューズメント"]) {
-      expect(screen.getByRole("button", { name })).toBeTruthy();
-    }
-    expect(within(screen.getByRole("group", { name: "旅行の絵" })).getByRole("button", { name: "おまかせ" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "飲み物" }));
-    fireEvent.click(screen.getByRole("button", { name: "🍷" }));
-    expect(screen.getByRole("button", { name: "🍷" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByRole("button", { name: "🏰" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "アミューズメント" }));
-    fireEvent.click(screen.getByRole("button", { name: "🎢" }));
+    expect(screen.queryByRole("group", { name: "絵の種類" })).toBeNull();
+    expect(screen.queryByText("風船の絵")).toBeNull();
+    fireEvent.change(title(), { target: { value: "みんなでワイン" } });
     fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
-    expect(mocks.create.mock.calls[0]![1].emoji).toBe("🎢");
+    expect(mocks.create.mock.calls[0]![1].emoji).toBe("🍷");
   });
 
   it("入力画面に、見本の風船と、金額・見える人・写真についての説明は出さない", () => {
@@ -177,18 +169,16 @@ describe("DreamForm(足す)", () => {
     expect(screen.getByRole("button", { name: "🎈 空へ放つ" })).toBeTruthy();
   });
 
-  it("色と絵を選べる。ほかの絵文字も入れられる", async () => {
+  it("色を選べる", async () => {
     mocks.create.mockResolvedValue(undefined);
     renderNew();
     fireEvent.change(title(), { target: { value: "ハワイ" } });
     fireEvent.click(screen.getByRole("button", { name: "夫婦" }));
     fireEvent.click(screen.getByRole("button", { name: "緑" }));
     expect(screen.getByRole("button", { name: "緑" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "その他" }));
-    fireEvent.change(screen.getByPlaceholderText("絵文字を1つ入れる"), { target: { value: "🦄" } });
     fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
-    expect(mocks.create.mock.calls[0]![1]).toEqual(expect.objectContaining({ label: "couple", color: "green", emoji: "🦄" }));
+    expect(mocks.create.mock.calls[0]![1]).toEqual(expect.objectContaining({ label: "couple", color: "green", emoji: "🌺" }));
   });
 });
 

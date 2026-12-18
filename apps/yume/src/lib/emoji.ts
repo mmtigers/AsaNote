@@ -31,7 +31,12 @@ const KEYWORDS: readonly [readonly string[], string][] = [
   [["寿司"], "🍣"],
   [["ラーメン"], "🍜"],
   [["ケーキ", "スイーツ", "お菓子"], "🍰"],
-  [["ワイン", "お酒", "ビール"], "🍷"],
+  [["ワイン", "お酒", "ビール", "居酒屋"], "🍷"],
+  [["日本酒"], "🍶"],
+  [["焼肉", "ステーキ", "ハンバーグ"], "🥩"],
+  [["ピザ"], "🍕"],
+  [["ハンバーガー"], "🍔"],
+  [["アイス", "かき氷"], "🍦"],
   [["コーヒー", "カフェ"], "☕"],
   [["本", "読書", "図書館"], "📚"],
   [["勉強", "資格", "試験", "学校"], "🎓"],
@@ -61,33 +66,15 @@ const KEYWORDS: readonly [readonly string[], string][] = [
   [["台湾"], "🇹🇼"],
 ];
 
-/** 風船の絵の種類(足す・直す画面で、種類を選んでから絵を選ぶ)。 */
-export interface EmojiCategory {
-  id: string;
-  name: string;
-  emojis: readonly string[];
-}
-
-export const EMOJI_CATEGORIES: readonly EmojiCategory[] = [
-  { id: "travel", name: "旅行", emojis: ["✈️", "🏖️", "🌺", "⛺", "⛰️", "⛄", "🚄", "🚗", "🛳️", "🗼", "🧳", "♨️", "🌸", "🍁", "🌠"] },
-  { id: "food", name: "食べ物", emojis: ["🍽️", "🍣", "🍜", "🍰", "🍔", "🍕", "🍙", "🥩", "🍓", "🍦", "🍱", "🍳"] },
-  { id: "drink", name: "飲み物", emojis: ["🍷", "🍺", "☕", "🍵", "🥂", "🍹", "🧋", "🍶", "🥤", "🍸"] },
-  { id: "amusement", name: "アミューズメント", emojis: ["🏰", "🎢", "🎡", "🎠", "🎆", "🎤", "🎬", "🎮", "🎳", "🐼", "🐠", "🎣"] },
-  { id: "shopping", name: "買い物", emojis: ["🛍️", "💰", "💍", "🎁", "👗", "💻", "🏠"] },
-  { id: "learning", name: "学び", emojis: ["📚", "🎓", "🎹", "🎨", "📷", "🗣️"] },
-  { id: "other", name: "その他", emojis: ["✨", "🎈", "🌈", "⭐", "❤️", "🎂", "⚽", "⚾", "🏃", "🏊", "🚲", "🐶", "🐱", "🌱"] },
+/** ほかの絵の一覧(約50個)。 */
+export const EMOJI_LIST: readonly string[] = [
+  "✨", "🎈", "🌈", "⭐", "❤️", "🏰", "🎢", "🎡", "♨️", "🌺",
+  "✈️", "🏖️", "🐠", "🐼", "⛺", "⛰️", "⛄", "🎆", "🌸", "🍁",
+  "🌠", "🚄", "🚗", "🛳️", "🚲", "🏠", "💍", "🎂", "🍽️", "🍣",
+  "🍰", "🍷", "☕", "📚", "🎓", "🎹", "🎤", "🎬", "🎨", "📷",
+  "⚽", "⚾", "🏃", "🏊", "🎣", "🎮", "🐶", "🐱", "🌱", "🛍️",
+  "💰", "🎁",
 ];
-
-/** 全部の絵(重複なし)。 */
-export const EMOJI_LIST: readonly string[] = EMOJI_CATEGORIES.flatMap((c) => c.emojis);
-
-/** 絵が入っている種類。どこにも無い絵(自由に入れた絵文字)は「その他」。 */
-export function categoryOfEmoji(emoji: string | null): EmojiCategory {
-  const first = EMOJI_CATEGORIES[0]!;
-  const other = EMOJI_CATEGORIES[EMOJI_CATEGORIES.length - 1]!;
-  if (!emoji) return first;
-  return EMOJI_CATEGORIES.find((c) => c.emojis.includes(emoji)) ?? other;
-}
 
 /** 言葉に合うものが少ないときに足す、どれにでも合う絵。 */
 const FALLBACK = ["✨", "🎈", "🌈", "⭐", "❤️"];
