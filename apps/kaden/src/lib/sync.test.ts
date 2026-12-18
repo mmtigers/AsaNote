@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { addDays } from "./dates";
-import { addHoliday, addReport, decideIncident, hire, markCare, markThanks, sampleState, setStatus, updateCompany, type KadenState } from "./state";
+import { addEmp, addEvent, addPhoto, editEmp, editEvent, removeEmp, removeEvent, removePhoto, startState, updateCompany, type KadenState, type NewEvent } from "./state";
 import { diffState, emptyLike, prepareForServer, type Op } from "./sync";
 
-const TODAY = new Date(2026, 11, 4, 12);
 const HOME = "aaaaaaaa-0000-4000-8000-000000000001";
 let n = 0;
 const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
+const ev = (emp: string, kind: NewEvent["kind"], date: string, extra: Partial<NewEvent> = {}): NewEvent => ({
+  emp, kind, date, memo: null, amount: null, shop: null, careKey: null, warrantyUntil: null, ...extra,
+});
 
 function ready(): KadenState {
-  return prepareForServer(sampleState(TODAY, () => `s${++n}`), uuid);
+  return prepareForServer(startState({ surname: "山田", family: 4, picks: [{ key: "fridge", year: 2019 }, { key: "aircon", year: 2018 }] }, () => `s${++n}`), uuid);
 }
-
-const tables = (ops: Op[]) => ops.map((o) => (o.kind === "updateHome" ? "home" : `${o.kind}:${o.table}`));
+const label = (o: Op) => (o.kind === "updateHome" ? "home" : o.kind === "removeFiles" ? "removeFiles" : `${o.kind}:${o.table}`);
 
 describe("diffState(サーバーへ送る変更)", () => {
   it("変わっていなければ何も送らない", () => {
@@ -20,107 +20,100 @@ describe("diffState(サーバーへ送る変更)", () => {
     expect(diffState(HOME, s, s)).toEqual([]);
   });
 
-  it("きろくは足すだけ。できごとが起きたら、きろくの後にできごとを足す", () => {
+  it("できごとを足すと、できごとの行を足す(家電の列は買った以外では触らない)", () => {
     const s = ready();
-    const fridge = s.emps.find((e) => e.key === "fridge")!;
-    const { state: next } = addReport(s, fridge.id, "tattle", addDays(TODAY, 40), "fridge_door", uuid);
+    const f = s.emps[0]!;
+    const next = addEvent(s, ev(f.id, "care", "2026-12-01", { careKey: "pack", memo: "ふいた" }), uuid).state;
     const ops = diffState(HOME, s, next);
-    expect(tables(ops)).toEqual(["insert:kaden_reports", "insert:kaden_incidents"]);
-    const report = (ops[0] as Extract<Op, { kind: "insert" }>).rows[0];
-    expect(report).toMatchObject({ home_id: HOME, appliance_id: fridge.id, kind: "tattle", tk: "fridge_door" });
+    expect(ops.map(label)).toEqual(["insert:kaden_events"]);
+    expect((ops[0] as Extract<Op, { kind: "insert" }>).rows[0]).toMatchObject({ home_id: HOME, appliance_id: f.id, kind: "care", care_key: "pack", memo: "ふいた", amount: null, warranty_until: null });
   });
 
-  it("「おやすみ」は、同じ日の「がんばった」を消してから足す", () => {
+  it("買ったには金額・保証が付き、お手入れでは付かない", () => {
     const s = ready();
-    const washer = s.emps.find((e) => e.key === "washer")!;
-    const next = addReport(s, washer.id, "off", TODAY, undefined, uuid).state;
+    const f = s.emps[0]!;
+    const next = addEvent(s, ev(f.id, "bought", "2024-01-01", { amount: 90000, warrantyUntil: "2029-01-01", careKey: "pack" }), uuid).state;
+    const row = (diffState(HOME, s, next)[0] as Extract<Op, { kind: "insert" }>).rows[0];
+    expect(row).toMatchObject({ amount: 90000, warranty_until: "2029-01-01", care_key: null });
+  });
+
+  it("できごとの中身を直すと update だけを送る(種類・家電は直さない)", () => {
+    const s0 = ready();
+    const r = addEvent(s0, ev(s0.emps[0]!.id, "repaired", "2026-12-01", { amount: 1000 }), uuid);
+    const next = editEvent(r.state, r.event.id, { amount: 3300, shop: "ホームセンター" });
+    const ops = diffState(HOME, r.state, next);
+    expect(ops).toEqual([{ kind: "update", table: "kaden_events", match: { id: r.event.id }, values: { date: "2026-12-01", memo: null, amount: 3300, shop: "ホームセンター", care_key: null, warranty_until: null } }]);
+  });
+
+  it("家電の呼び名・メーカー・型番を直せる。種類と番号は直さない", () => {
+    const s = ready();
+    const next = editEmp(s, s.emps[0]!.id, { name: "台所の冷蔵庫", maker: "〇〇", model: "R-1" });
     const ops = diffState(HOME, s, next);
-    expect(tables(ops)).toEqual(["delete:kaden_reports", "insert:kaden_reports"]);
-    expect((ops[1] as Extract<Op, { kind: "insert" }>).rows[0]).toMatchObject({ kind: "off", tk: null });
+    expect(ops).toHaveLength(1);
+    expect((ops[0] as Extract<Op, { kind: "update" }>).values).toMatchObject({ name: "台所の冷蔵庫", maker: "〇〇", model: "R-1" });
+    expect((ops[0] as Extract<Op, { kind: "update" }>).values).not.toHaveProperty("kind");
   });
 
-  it("できごとの判断は pick だけを直す", () => {
+  it("家電・できごと・写真は、この順に足す", () => {
     const s = ready();
-    const inc = s.incidents[0]!;
-    const ops = diffState(HOME, s, decideIncident(s, inc.id, 2));
-    expect(ops).toEqual([{ kind: "update", table: "kaden_incidents", match: { id: inc.id }, values: { pick: 2 } }]);
+    const a = addEmp(s, { key: "tv", year: 2024, usage: "normal", room: "living" }, uuid);
+    const b = addEvent(a.state, ev(a.emp.id, "bought", "2024-01-01"), uuid);
+    const c = addPhoto(b.state, { id: uuid(), event: b.event.id, path: "u/e/p.jpg" });
+    expect(diffState(HOME, s, c).map(label)).toEqual(["insert:kaden_appliances", "insert:kaden_events", "insert:kaden_event_photos"]);
   });
 
-  it("家電を足すと insert、修理中にすると状態と日付を直す", () => {
-    const s = ready();
-    const r = hire(s, { key: "tv", year: 2025, usage: "normal", room: "living" }, uuid);
-    expect(tables(diffState(HOME, s, r.state))).toEqual(["insert:kaden_appliances"]);
-    const tv = r.emp;
-    const ops = diffState(HOME, r.state, setStatus(r.state, tv.id, "hospital", TODAY));
-    expect(ops).toEqual([
-      { kind: "update", table: "kaden_appliances", match: { id: tv.id }, values: { year: 2025, usage: "normal", room: "living", status: "hospital", since: "2026-12-04" } },
-    ]);
+  it("写真を外すと、実体 → 行の順。できごとごと消すときは、実体を消して、できごとの行だけ消す", () => {
+    const s0 = ready();
+    const r = addEvent(s0, ev(s0.emps[0]!.id, "bought", "2024-01-01"), uuid);
+    const withPhoto = addPhoto(r.state, { id: "11111111-0000-4000-8000-000000000001", event: r.event.id, path: "u/e/p.jpg" });
+    expect(diffState(HOME, withPhoto, removePhoto(withPhoto, "11111111-0000-4000-8000-000000000001")).map(label)).toEqual(["removeFiles", "delete:kaden_event_photos"]);
+    expect(diffState(HOME, withPhoto, removeEvent(withPhoto, r.event.id)).map(label)).toEqual(["removeFiles", "delete:kaden_events"]);
   });
 
-  it("お手入れは、初めてなら insert、2回目からは日付だけ update", () => {
-    const s = ready();
-    const tv = s.emps.find((e) => e.key === "tv")!;
-    const first = markCare(s, tv.id, "dust", TODAY);
-    expect(diffState(HOME, s, first)).toEqual([
-      { kind: "insert", table: "kaden_care", rows: [{ appliance_id: tv.id, care_key: "dust", home_id: HOME, last_done: "2026-12-04" }] },
-    ]);
-    const again = markCare(first, tv.id, "dust", addDays(TODAY, 1));
-    expect(diffState(HOME, first, again)).toEqual([
-      { kind: "update", table: "kaden_care", match: { appliance_id: tv.id, care_key: "dust" }, values: { last_done: "2026-12-05" } },
-    ]);
+  it("家電を消すと、実体を消して家電の行だけ消す(下の行は外部キーで消える)", () => {
+    const s0 = ready();
+    const f = s0.emps[0]!;
+    const r = addEvent(s0, ev(f.id, "bought", "2024-01-01"), uuid);
+    const withPhoto = addPhoto(r.state, { id: uuid(), event: r.event.id, path: "u/e/p.jpg" });
+    const ops = diffState(HOME, withPhoto, removeEmp(withPhoto, f.id));
+    expect(ops.map(label)).toEqual(["removeFiles", "delete:kaden_events", "delete:kaden_appliances"]);
   });
 
-  it("うちのこと・旅行・ありがとう", () => {
+  it("おうちの名前・家族の人数が変われば家の行を直す", () => {
     const s = ready();
-    expect(tables(diffState(HOME, s, updateCompany(s, { wage: 1200 })))).toEqual(["home"]);
-    expect(tables(diffState(HOME, s, addHoliday(s, "2026-12-28", "2026-12-30", uuid)))).toEqual(["insert:kaden_holidays"]);
-    expect(diffState(HOME, s, markThanks(s, TODAY))).toEqual([{ kind: "insert", table: "kaden_thanks", rows: [{ home_id: HOME, month: "2026-12" }] }]);
-  });
-
-  it("空の家からの差は、家電を先に足す(外部キーの順)", () => {
-    const s = ready();
-    const ops = diffState(HOME, { ...emptyLike(s), company: s.company }, s);
-    expect(tables(ops)[0]).toBe("insert:kaden_appliances");
-    expect(tables(ops)).not.toContain("home");
+    const ops = diffState(HOME, s, updateCompany(s, { family: 5 }));
+    expect(ops).toEqual([{ kind: "updateHome", values: { name: "山田家", president: "山田", family: 5, wage: 1100 } }]);
   });
 });
 
-describe("prepareForServer(端末の記録をサーバーの形に整える)", () => {
-  it("ID を UUID に付け替え、家電を指す行・お手入れのキーも一緒に付け替える", () => {
-    const local = sampleState(TODAY, () => `x${++n}`);
-    const p = prepareForServer(local, uuid);
-    const uuidRe = /^[0-9a-f-]{36}$/;
-    expect(p.sample).toBe(false);
-    expect(p.emps.every((e) => uuidRe.test(e.id))).toBe(true);
-    const ids = new Set(p.emps.map((e) => e.id));
-    expect(p.reports.every((r) => ids.has(r.emp) && uuidRe.test(r.id))).toBe(true);
-    expect(p.incidents.every((i) => ids.has(i.emp))).toBe(true);
-    expect(Object.keys(p.care).every((k) => ids.has(k.split(":")[0]!))).toBe(true);
-    expect(p.reports).toHaveLength(local.reports.length);
-    expect(Object.keys(p.care)).toHaveLength(Object.keys(local.care).length);
+describe("prepareForServer(サーバーへ送る形に整える)", () => {
+  it("短い ID は UUID に付け替え、できごとの指す先も一緒に付け替える", () => {
+    const old = startState({ surname: "佐藤", family: 2, picks: [{ key: "washer", year: 2020 }] }, () => "short1");
+    const withEvent = addEvent(old, ev("short1", "bought", "2024-01-01"), () => "shortEv").state;
+    const s = prepareForServer(withEvent, uuid);
+    expect(s.emps[0]!.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(s.events[0]!.emp).toBe(s.emps[0]!.id);
+    expect(s.events[0]!.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("UUID の ID はそのまま使う(何度整えても同じ)", () => {
-    const once = ready();
-    expect(prepareForServer(once, uuid)).toEqual(once);
-  });
-
-  it("サーバーの制約に合わない値を直し、合わない行を捨てる", () => {
-    const s = sampleState(TODAY, () => `y${++n}`);
-    const fridge = s.emps.find((e) => e.key === "fridge")!;
-    const broken: KadenState = {
-      ...s,
-      company: { name: "   ", president: "あ".repeat(30), family: 12, wage: -5 },
-      emps: s.emps.map((e) => (e.id === fridge.id ? { ...e, status: "hospital", since: null } : e.key === "tv" ? { ...e, since: "2026-01-01" } : e)),
-      reports: [...s.reports, { id: "r-x", emp: "nobody", date: "2026-12-01", kind: "extra" }, { id: "r-y", emp: fridge.id, date: "2026-12-01", kind: "tattle" }],
-      care: { ...s.care, [`${fridge.id}:nosuch`]: "2026-12-01", "nobody:filter": "2026-12-01" },
+  it("指す家電が無いできごと・知らない家電は捨て、写真は引き継がない。名前は制約の長さに切る", () => {
+    const base = startState({ surname: "あ".repeat(30), family: 99, picks: [{ key: "tv", year: 2020 }] }, () => "t1");
+    const dirty: KadenState = {
+      ...base,
+      emps: [...base.emps, { ...base.emps[0]!, id: "t2", key: "nope" as never }],
+      events: [{ id: "x", emp: "ghost", kind: "care", date: "2026-01-01", memo: null, amount: null, shop: null, careKey: "x", warrantyUntil: null }],
+      photos: [{ id: "p", event: "x", path: "a/b/c.jpg" }],
     };
-    const p = prepareForServer(broken, uuid);
-    expect(p.company).toEqual({ name: "わが家", president: "あ".repeat(20), family: 8, wage: 0 });
-    const pf = p.emps.find((e) => e.key === "fridge")!;
-    expect([pf.status, pf.since]).toEqual(["active", null]); // 日付の無い修理中は、使っている扱いに戻す
-    expect(p.emps.find((e) => e.key === "tv")!.since).toBeNull(); // 使っている家電に日付は付けない
-    expect(p.reports).toHaveLength(s.reports.length); // 指す家電が無い行・種類の無いひとことは捨てる
-    expect(Object.keys(p.care)).toHaveLength(Object.keys(s.care).length);
+    const s = prepareForServer(dirty, uuid);
+    expect(s.emps).toHaveLength(1);
+    expect(s.events).toHaveLength(0);
+    expect(s.photos).toHaveLength(0);
+    expect(s.company.name.length).toBeLessThanOrEqual(20);
+    expect(s.company.family).toBe(8);
+  });
+
+  it("emptyLike は家の中身だけを空にする", () => {
+    const s = ready();
+    expect(emptyLike(s)).toMatchObject({ emps: [], events: [], photos: [], company: s.company });
   });
 });

@@ -2,7 +2,8 @@
 
 import { CATALOG, SAY, USAGE, type BadgeKind } from "./catalog";
 import { addDays, ds } from "./dates";
-import type { Emp, KadenState } from "./state";
+import { currentEmps, statusAt, statusOf } from "./events";
+import type { Emp, KadenEvent, KadenState } from "./state";
 
 /** FNV-1a(32bit)。同じ文字列なら、いつ・どの端末でも同じ値。 */
 export function hash(s: string): number {
@@ -19,11 +20,7 @@ export function jitter(seed: string): number {
   return 0.85 + ((hash(seed) % 10000) / 10000) * 0.3;
 }
 
-export function isHoliday(s: KadenState, date: string): boolean {
-  return s.holidays.some((h) => date >= h.from && date <= h.to);
-}
-
-/** その日の「いつもの量」(ゆらぎ・記録を入れない)。 */
+/** その日の「いつもの量」(ゆらぎを入れない)。 */
 export function usualDay(s: KadenState, e: Emp, d: Date): number {
   const c = CATALOG[e.key];
   if ("alwaysOn" in c && c.alwaysOn) return 24;
@@ -33,16 +30,12 @@ export function usualDay(s: KadenState, e: Emp, d: Date): number {
   return base * season * (1 + pp * (s.company.family - 4)) * USAGE[e.usage].factor;
 }
 
-export function dayHours(s: KadenState, e: Emp, d: Date): number {
-  const date = ds(d);
+/** その日の目安時間。故障中・手放したあとは 0。 */
+export function dayHours(s: KadenState, e: Emp, d: Date, evs: readonly KadenEvent[] = s.events.filter((x) => x.emp === e.id)): number {
+  if (statusAt(evs, ds(d)) !== "using") return 0;
   const c = CATALOG[e.key];
-  if (e.since && date >= e.since && e.status !== "active") return 0;
   if ("alwaysOn" in c && c.alwaysOn) return 24;
-  if (isHoliday(s, date)) return 0;
-  const rs = s.reports.filter((r) => r.emp === e.id && r.date === date);
-  if (rs.some((r) => r.kind === "off")) return 0;
-  const extra = "extra" in c ? c.extra : 1;
-  return usualDay(s, e, d) * jitter(s.company.name + e.id + date) + rs.filter((r) => r.kind === "extra").length * extra;
+  return usualDay(s, e, d) * jitter(s.company.name + e.id + ds(d));
 }
 
 export interface MonthWork {
@@ -57,11 +50,12 @@ export interface MonthWork {
 export function monthOf(s: KadenState, e: Emp, today: Date): MonthWork {
   const first = new Date(today.getFullYear(), today.getMonth(), 1, 12);
   const last = ds(today);
+  const evs = s.events.filter((x) => x.emp === e.id);
   const days: number[] = [];
   let sum = 0;
   let usual = 0;
   for (let d = first; ds(d) <= last; d = addDays(d, 1)) {
-    const h = dayHours(s, e, d);
+    const h = dayHours(s, e, d, evs);
     days.push(h);
     sum += h;
     usual += usualDay(s, e, d);
@@ -70,13 +64,12 @@ export function monthOf(s: KadenState, e: Emp, today: Date): MonthWork {
 }
 
 export const BADGE_LABEL: Record<BadgeKind, string> = {
-  nyuin: "修理中",
+  nyuin: "故障中",
   kaikin: "毎日おしごと",
   zangyo: "がんばりすぎ",
   futsu: "いつもどおり",
   hima: "ひま",
   yasumi: "季節おやすみ",
-  yukyu: "旅行でおやすみ",
 };
 
 export interface Badge {
@@ -86,11 +79,9 @@ export interface Badge {
 
 export function badgeOf(s: KadenState, e: Emp, m: MonthWork, today: Date): Badge {
   const c = CATALOG[e.key];
-  if (e.status === "hospital") return { kind: "nyuin", label: "修理中" };
-  if (e.status === "storage") return { kind: "yasumi", label: "しまってある" };
+  if (statusOf(s, e.id) === "broken") return { kind: "nyuin", label: "故障中" };
   if ("alwaysOn" in c && c.alwaysOn) return { kind: "kaikin", label: BADGE_LABEL.kaikin };
   if ("seasonal" in c && c.seasonal && c.season[today.getMonth()] === 0) return { kind: "yasumi", label: BADGE_LABEL.yasumi };
-  if (isHoliday(s, ds(today))) return { kind: "yukyu", label: BADGE_LABEL.yukyu };
   if (m.ratio >= 1.2) return { kind: "zangyo", label: BADGE_LABEL.zangyo };
   if (m.ratio <= 0.5) return { kind: "hima", label: BADGE_LABEL.hima };
   return { kind: "futsu", label: BADGE_LABEL.futsu };
@@ -102,28 +93,14 @@ export interface EmpStat {
   b: Badge;
 }
 
-export function activeEmps(s: KadenState): Emp[] {
-  return s.emps.filter((e) => e.status !== "retired");
-}
-
-/** 一覧に出す家電(買い替えたものを除く)を、今月の時間の多い順に。 */
+/** 今月の時間の多い順(手放した家電は除く)。 */
 export function stats(s: KadenState, today: Date): EmpStat[] {
-  return activeEmps(s)
+  return currentEmps(s)
     .map((e) => {
       const m = monthOf(s, e, today);
       return { e, m, b: badgeOf(s, e, m, today) };
     })
     .sort((a, b) => b.m.sum - a.m.sum);
-}
-
-/** きょうの主役: がんばりすぎの中でいちばん割合の高い家電。いなければ「いつもどおり」の家電から日替わり。 */
-export function starOf(list: EmpStat[], today: Date): { star: EmpStat; overworked: boolean } | null {
-  if (!list.length) return null;
-  const over = list.filter((x) => x.b.kind === "zangyo").sort((a, b) => b.m.ratio - a.m.ratio)[0];
-  if (over) return { star: over, overworked: true };
-  const pool = list.filter((x) => x.b.kind === "futsu" && !("alwaysOn" in CATALOG[x.e.key]));
-  const daily = pool[hash(ds(today)) % Math.max(1, pool.length)];
-  return { star: daily ?? list[0]!, overworked: false };
 }
 
 export function sayOf(e: Emp, kind: BadgeKind, today: Date): string {

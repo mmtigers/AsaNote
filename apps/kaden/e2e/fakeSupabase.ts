@@ -3,6 +3,7 @@ import type { Page, Route } from "@playwright/test";
 // E2E 用の小さな偽の Supabase(docs/SPEC.md §9.3)。CI のビルドは接続先が https://placeholder.supabase.co なので、
 // そこへの通信を横取りして、kaden_ 表を覚えておく(本物の権限は supabase/tests/rls.test.sql で確かめる)。
 // - ログイン: supabase-js が読む端末の保存場所(sb-placeholder-auth-token)に、期限の遠いセッションを置く。
+// - Storage: 写真の送信・署名つき URL・削除だけ。
 // - REST(PostgREST): select(列の指定は無視して全部の列を返す)・eq・order・limit・insert・update・delete だけ。
 
 export const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -48,6 +49,7 @@ export class FakeSupabase {
     const url = new URL(req.url());
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (url.pathname.startsWith("/auth/v1/")) return json(200, {});
+    if (url.pathname.startsWith("/storage/v1/")) return this.storage(route, url, json);
     const m = url.pathname.match(/^\/rest\/v1\/(?:rpc\/)?([a-z_]+)$/);
     if (!m) return json(404, { message: "not found" });
     const table = m[1]!;
@@ -86,9 +88,38 @@ export class FakeSupabase {
       // 外部キーの on delete cascade の代わり(家・家電を消したら、下の行も消す)
       if (table === "kaden_homes") for (const r of removed) this.cascade("home_id", r.id);
       if (table === "kaden_appliances") for (const r of removed) this.cascade("appliance_id", r.id);
+      if (table === "kaden_events") for (const r of removed) this.cascade("event_id", r.id);
       return route.fulfill({ status: 204, body: "" });
     }
     return json(405, {});
+  }
+
+  /** 写真の置き場(Storage)。送った実体は files に覚え、署名つき URL は 1×1 の画像を返す。 */
+  files = new Set<string>();
+
+  private async storage(route: Route, url: URL, json: (status: number, body: unknown) => Promise<void>) {
+    const req = route.request();
+    const method = req.method();
+    const prefix = "/storage/v1/object/";
+    const path = decodeURIComponent(url.pathname);
+    if (path.startsWith(`${prefix}sign/kaden-photos`) && method === "POST") {
+      const { paths } = req.postDataJSON() as { paths: string[] };
+      return json(200, paths.map((p) => ({ error: null, path: p, signedURL: `/object/signed/kaden-photos/${p}?token=fake` })));
+    }
+    if (path.startsWith(`${prefix}signed/kaden-photos/`) && method === "GET") {
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+      return route.fulfill({ status: 200, contentType: "image/png", body: png });
+    }
+    if (path.startsWith(`${prefix}kaden-photos/`) && method === "POST") {
+      this.files.add(path.slice(`${prefix}kaden-photos/`.length));
+      return json(200, { Key: path });
+    }
+    if (path === `${prefix}kaden-photos` && method === "DELETE") {
+      const { prefixes } = req.postDataJSON() as { prefixes: string[] };
+      for (const p of prefixes) this.files.delete(p);
+      return json(200, prefixes.map((name) => ({ name })));
+    }
+    return json(404, { message: "not found" });
   }
 
   private cascade(col: string, id: unknown) {
@@ -98,8 +129,8 @@ export class FakeSupabase {
 
 function defaults(table: string): Row {
   if (table === "kaden_homes") return { family: 4, wage: 1100, created_by: USER_ID };
-  if (table === "kaden_appliances") return { usage: "normal", status: "active", since: null };
-  if (table === "kaden_reports") return { tk: null, created_by: USER_ID };
-  if (table === "kaden_incidents") return { pick: null };
+  if (table === "kaden_appliances") return { usage: "normal", name: null, maker: null, model: null };
+  if (table === "kaden_events") return { memo: null, amount: null, shop: null, care_key: null, warranty_until: null, created_by: USER_ID };
+  if (table === "kaden_event_photos") return { created_by: USER_ID };
   return {};
 }

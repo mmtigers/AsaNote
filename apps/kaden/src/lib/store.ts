@@ -4,14 +4,15 @@ import { useSyncExternalStore } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { applyOps, createHome, deleteHome, loadHome } from "./db/home";
-import { parseState, randomId, type KadenState } from "./state";
+import { photoPath, uploadPhoto } from "./db/photos";
+import { addPhoto, parseState, randomId, type KadenState } from "./state";
 import { diffState, prepareForServer } from "./sync";
 import { APP_ID } from "./appConfig";
 
 // 家の状態の置き場所(docs/SPEC.md §9.4)。正はサーバー(kaden_ 表)。画面はここから読み、操作はここを通す。
 // 操作は、まず画面の状態を変え、変わった行だけをサーバーへ送る。送れなかったら、エラーを出してサーバーの状態に読み直す。
 
-// v0.1 が記録を置いていた端末のキー(§9.5)。ログイン後に1回だけ取り込み、送れたら消す。
+// v0.1・v0.2 が記録を置いていた端末のキー(§9.5)。家が無いときに、家電だけを取り込む。端末の記録は消さない(書き出せるように残す)。
 // **キーは変えない**(appStorageKeys.test.ts で固定)。
 export const STATE_KEY = `${APP_ID}:state`;
 export const STATE_EVENT = `${APP_ID}:state-changed`;
@@ -76,7 +77,7 @@ function readLocal(): KadenState | null {
   for (const key of [STATE_KEY, ...LEGACY_KEYS]) {
     try {
       const s = parseState(window.localStorage.getItem(key));
-      if (s && !s.sample) return s;
+      if (s && s.emps.length) return s;
     } catch {
       // 読めない環境では、取り込むものは無いとみなす
     }
@@ -84,7 +85,7 @@ function readLocal(): KadenState | null {
   return null;
 }
 
-/** この端末に残る v0.1 の記録を消す(取り込めたとき・ログアウト・退会)。 */
+/** この端末に残る前のバージョンの記録を消す(ログアウト・退会・設定の「消す」)。取り込んだだけでは消さない。 */
 export function clearLocalRecords() {
   for (const key of [STATE_KEY, ...LEGACY_KEYS]) {
     try {
@@ -95,7 +96,7 @@ export function clearLocalRecords() {
   }
 }
 
-/** 書き出し用。取り込まずに残っている端末の記録があれば返す(家族の家がすでにあったとき。§9.5)。 */
+/** 書き出し用。この端末に残っている前のバージョンの記録があれば返す(§9.5)。 */
 export function leftoverLocalRecords(): KadenState | null {
   return readLocal();
 }
@@ -130,7 +131,6 @@ export async function reload({ migrate = false } = {}): Promise<void> {
         const prepared = prepareForServer(local, newId);
         const id = newId();
         await createHome(prepared, id);
-        clearLocalRecords();
         loaded = await loadHome();
       }
     }
@@ -185,6 +185,23 @@ export function updateState(fn: (s: KadenState) => KadenState): KadenState {
     if (ops.length) void enqueue(() => applyOps(id, ops), "保存に失敗しました");
   }
   return next;
+}
+
+/** 写真を送り、できごとに付ける。実体を先に送り、送れたら行を足す(行は、できごとの行のあとに送られる)。 */
+export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean> {
+  if (!userId) return false;
+  const photoId = newId();
+  const path = photoPath(userId, eventId, photoId);
+  try {
+    await uploadPhoto(path, blob);
+  } catch (e) {
+    console.error(e);
+    reportHandledError("kaden/photo-upload", e);
+    set({ notice: describeErrorForUser(e, "写真を送れませんでした") });
+    return false;
+  }
+  updateState((s) => addPhoto(s, { id: photoId, event: eventId, path }));
+  return true;
 }
 
 /** はじめる・読み込み: 新しい家として送る(今の家があれば置き換える)。 */

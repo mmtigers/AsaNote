@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sampleState, startState, updateCompany, type KadenState } from "./state";
+import { startState, updateCompany, type KadenState } from "./state";
 
 // サーバー(src/lib/db/home.ts)は差し替えて、店(store)の振る舞いだけを確かめる(docs/SPEC.md §9.4・§9.5)。
 const server = vi.hoisted(() => ({
@@ -26,7 +26,6 @@ vi.mock("./db/home", () => ({
 }));
 
 const store = await import("./store");
-const TODAY = new Date(2026, 11, 4, 12);
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
@@ -56,17 +55,18 @@ describe("ログインと読み込み", () => {
     expect(() => store.currentState()).toThrow();
   });
 
-  it("家が無く、端末に v0.1 の記録があれば、1回だけ取り込んで端末から消す", async () => {
+  it("家が無く、端末に前の記録があれば、家電だけ取り込む。端末の記録は消さない", async () => {
     window.localStorage.setItem(store.STATE_KEY, JSON.stringify(localRecords()));
     await store.setUser("user-1");
     expect(server.homes).toHaveLength(1);
     expect(server.homes[0]!.state.company.name).toBe("佐藤家");
     expect(store.currentState().emps[0]!.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(window.localStorage.getItem(store.STATE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(store.STATE_KEY)).not.toBeNull();
+    expect(store.leftoverLocalRecords()?.company.name).toBe("佐藤家");
   });
 
-  it("見本の記録(v0.1 の見本のまま)は取り込まない", async () => {
-    window.localStorage.setItem(store.STATE_KEY, JSON.stringify(sampleState(TODAY)));
+  it("家電が無い端末の記録は取り込まない", async () => {
+    window.localStorage.setItem(store.STATE_KEY, JSON.stringify(startState({ surname: "佐藤", family: 3, picks: [] })));
     await store.setUser("user-1");
     expect(server.homes).toHaveLength(0);
   });
@@ -85,20 +85,20 @@ describe("書き込み", () => {
   it("操作はすぐ画面に出し、変わった行をサーバーへ送る", async () => {
     server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
     await store.setUser("user-1");
-    store.updateState((s) => updateCompany(s, { wage: 1300 }));
-    expect(store.currentState().company.wage).toBe(1300);
+    store.updateState((s) => updateCompany(s, { family: 5 }));
+    expect(store.currentState().company.family).toBe(5);
     await flush();
-    expect(server.ops).toEqual([{ kind: "updateHome", values: { name: "山田家", president: "山田", family: 4, wage: 1300 } }]);
+    expect(server.ops).toEqual([{ kind: "updateHome", values: { name: "山田家", president: "山田", family: 5, wage: 1100 } }]);
   });
 
   it("送れなかったら知らせを出し、サーバーの状態に読み直す", async () => {
     server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
     await store.setUser("user-1");
     server.failNext = true;
-    store.updateState((s) => updateCompany(s, { wage: 1300 }));
+    store.updateState((s) => updateCompany(s, { family: 5 }));
     await flush();
     await flush();
-    expect(store.currentState().company.wage).toBe(1100);
+    expect(store.currentState().company.family).toBe(4);
   });
 
   it("はじめる(saveState)で家を作り、記録をぜんぶ消す(resetState)で家を消す", async () => {

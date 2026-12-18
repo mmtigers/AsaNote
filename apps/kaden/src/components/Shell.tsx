@@ -9,21 +9,22 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { dismissNotice, refreshIfIdle, reload, setUser, useKadenState, useKadenStatus, type KadenStatus } from "@/lib/store";
 import type { KadenState } from "@/lib/state";
 import { ShellContext, type ShellApi } from "./shellContext";
-import { CompanySheet, EmpSheet, HireSheet, StartSheet } from "./sheets";
+import { CompanySheet, EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
 import { KadenAvatar } from "./KadenAvatar";
 import { Loading } from "./parts";
 
 // 下のタブ(あさノート・よるノートと同じ5項目・真ん中が丸い主ボタン)。
 const NAV_ITEMS: readonly BottomNavItem[] = [
   { href: "/", label: "きょう", icon: "🏠" },
-  { href: "/thanks", label: "ありがとう", icon: "🧾" },
+  { href: "/history", label: "履歴", icon: "📒" },
   { href: "/record", label: "きろくする", icon: "📝", primary: true },
-  { href: "/care", label: "お手入れ", icon: "🧽" },
+  { href: "/appliances", label: "家電", icon: "🔌", matchPrefix: true },
   { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ];
 
 type SheetState =
-  | { kind: "emp"; id: string; fresh?: boolean }
+  | { kind: "event"; id: string }
+  | { kind: "empEdit"; id: string }
   | { kind: "hire" }
   | { kind: "start" }
   | { kind: "company" }
@@ -34,7 +35,7 @@ const CONFETTI_COLORS = ["#F2B21B", "#FF8A9A", "#7CC4FF", "#8FDCCF", "#C3B4F5", 
 // 家を見せる画面。ここだけ、家が読めるまで案内(ログイン・はじめる)を出す。
 // ほかの画面(ログイン・更新履歴・設定の家族とアカウント・見つからないページ)は、いつでも開ける。
 // 家族とアカウントは、家が無くても開ける(家族のグループに先に入れるように。SPEC §9.5)。ログインの要否は、その画面が出し分ける。
-const HOME_PATHS = ["/", "/thanks", "/record", "/care", "/settings"];
+const HOME_PATHS = ["/", "/history", "/record", "/appliances", "/settings"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const state = useKadenState();
@@ -83,7 +84,8 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const api: ShellApi = {
-    openEmp: (id, fresh) => setSheet({ kind: "emp", id, fresh }),
+    openEvent: (id) => setSheet({ kind: "event", id }),
+    openEmpEdit: (id) => setSheet({ kind: "empEdit", id }),
     openHire: () => setSheet({ kind: "hire" }),
     openStart: () => setSheet({ kind: "start" }),
     openCompany: () => setSheet({ kind: "company" }),
@@ -153,15 +155,15 @@ function Gate({ status, onStart }: { status: KadenStatus; onStart: () => void })
               <KadenAvatar key={k} kind={k} mood="happy" size={46} className="bob" />
             ))}
           </div>
-          <p style={{ margin: "10px 0 6px", textAlign: "center", fontWeight: 700 }}>ログインして、うちの家電の毎日をのぞこう</p>
+          <p style={{ margin: "10px 0 6px", textAlign: "center", fontWeight: 700 }}>ログインして、うちの家電の履歴をのこそう</p>
           <p className="note" style={{ marginBottom: 12 }}>
-            かでんノートは、家族で同じ家電の記録を見られるように、記録をサーバーに保存します。あさノート・よるノートなど、ほかのノートと同じアカウントで使えます。
+            買った・お手入れした・こわれた・なおした・手放した、を家電ごとに残す履歴帳です。家族で同じ記録を見られるように、サーバーに保存します。あさノート・よるノートなど、ほかのノートと同じアカウントで使えます。
           </p>
           <Link className="btn primary block" href="/login">
             ログインする
           </Link>
           <p className="note" style={{ marginTop: 10 }}>
-            この端末にこれまでの記録があれば、ログインしたときに引き継ぎます。
+            この端末に前のバージョンの記録があれば、ログインしたときに家電だけ引き継ぎます（端末の記録は消しません）。
           </p>
         </section>
       </main>
@@ -206,7 +208,7 @@ function Header({ state, onHire }: { state: KadenState | null; onHire: () => voi
           )}
         </div>
         {/* 日付は端末の時刻で決まるので、読み込みが終わってから出す(サーバーの描画とずれないように)。 */}
-        <p className="daylabel">{state ? `${dayLabel(noon(new Date()))}のようす` : " "}</p>
+        <p className="daylabel">{state ? `${dayLabel(noon(new Date()))}` : " "}</p>
       </div>
     </header>
   );
@@ -216,8 +218,10 @@ function SheetHost({ state, sheet }: { state: KadenState | null; sheet: NonNulla
   if (sheet.kind === "start") return <StartSheet />;
   if (!state) return null;
   switch (sheet.kind) {
-    case "emp":
-      return <EmpSheet state={state} id={sheet.id} fresh={sheet.fresh} />;
+    case "event":
+      return <EventSheet state={state} id={sheet.id} />;
+    case "empEdit":
+      return <EmpEditSheet state={state} id={sheet.id} />;
     case "hire":
       return <HireSheet />;
     case "company":
