@@ -10,7 +10,7 @@
 -- 何度流しても同じ結果になる(CI・権限のテストでも2回適用して確かめる)。
 --
 -- 見られる範囲の考え方(いえノート・ごはんノートと同じ): 家は「作った人本人と、同じグループのメンバー」が見られ、直せる。
--- 判定は kaden_can_see_owner() の1か所に集める。家電・きろくなど家の下の行は、親の家が見えるかどうかで決める。
+-- 判定は kaden_can_see_owner() の1か所に集める。家電・できごとなど家の下の行は、親の家が見えるかどうかで決める。
 
 -- ---------------------------------------------------------------------
 -- 見られる範囲の判定
@@ -103,7 +103,7 @@ create trigger kaden_homes_touch_updated_at
   for each row execute function kaden_touch_updated_at();
 
 -- ---------------------------------------------------------------------
--- 家電(裏では社員)
+-- 家電(裏では社員)。状態(使用中・故障中・手放した)は持たない。できごと(kaden_events)から決める
 -- ---------------------------------------------------------------------
 create table if not exists kaden_appliances (
   id uuid primary key default gen_random_uuid(),
@@ -112,17 +112,23 @@ create table if not exists kaden_appliances (
   no integer not null check (no between 1 and 9999),
   -- カタログのキー(src/lib/catalog.ts)。中身の検査は画面側。
   kind text not null check (kind ~ '^[a-z]{2,20}$'),
+  -- 呼び名(例: リビングのエアコン)。空なら、画面はカタログの名前を出す。
+  name text check (name is null or char_length(name) <= 20),
+  maker text check (maker is null or char_length(maker) <= 40),
+  model text check (model is null or char_length(model) <= 40),
+  -- 買ったできごとが無いときの、年数の表示用。
   year integer not null check (year between 1900 and 2200),
   usage text not null default 'normal' check (usage in ('low', 'normal', 'high')),
   room text not null check (room in ('kitchen', 'living', 'bath', 'bedroom', 'net')),
-  status text not null default 'active' check (status in ('active', 'hospital', 'storage', 'retired')),
-  -- status になった日。使っているときは null。
-  since date,
   created_at timestamptz not null default now(),
   -- 家の下の行が「同じ家の家電」だけを指せるように、(id, home_id) でも参照できるようにする。
-  constraint kaden_appliances_id_home unique (id, home_id),
-  constraint kaden_appliances_since_with_status check ((status = 'active') = (since is null))
+  constraint kaden_appliances_id_home unique (id, home_id)
 );
+
+-- v0.2 の表(status・since を持つ)が先にあるときのため。状態は、できごと(kaden_events)から画面が決める。
+alter table kaden_appliances add column if not exists name text check (name is null or char_length(name) <= 20);
+alter table kaden_appliances add column if not exists maker text check (maker is null or char_length(maker) <= 40);
+alter table kaden_appliances add column if not exists model text check (model is null or char_length(model) <= 40);
 
 create index if not exists idx_kaden_appliances_home on kaden_appliances(home_id);
 
@@ -152,207 +158,197 @@ create policy "kaden_appliances are deletable by those who can see the home"
 
 -- 種類・番号・家は付け替えさせない。
 revoke update on kaden_appliances from anon, authenticated;
-grant update (year, usage, room, status, since) on kaden_appliances to authenticated;
+grant update (name, maker, model, year, usage, room) on kaden_appliances to authenticated;
 
 -- ---------------------------------------------------------------------
--- きろく(がんばった・おやすみ・ひとこと)。足すか消すだけ
+-- できごと(買った・お手入れした・壊れた・直した・手放した。docs/SPEC.md §3)
 -- ---------------------------------------------------------------------
-create table if not exists kaden_reports (
+-- 家電の状態(使用中・故障中・手放した)や「前回のお手入れ」は、この表から画面が計算する。
+-- v0.2 の kaden_reports / kaden_incidents / kaden_holidays / kaden_thanks / kaden_care は使わなくなった
+-- (本番では、中身を確認してから別の手順で消す。この schema.sql では消さない)。
+create table if not exists kaden_events (
   id uuid primary key default gen_random_uuid(),
   home_id uuid not null references kaden_homes(id) on delete cascade,
   appliance_id uuid not null,
-  date date not null,
-  kind text not null check (kind in ('extra', 'off', 'tattle')),
-  -- kind が tattle のとき、記録の種類(src/lib/catalog.ts の Tattle.k)。
-  tk text check (tk is null or tk ~ '^[a-z_]{2,30}$'),
+  kind text not null check (kind in ('bought', 'care', 'broke', 'repaired', 'disposed')),
+  date date not null check (date between '2000-01-01' and '2100-12-31'),
+  memo text check (memo is null or char_length(memo) <= 500),
+  -- 円。買った・直したのときだけ。
+  amount integer check (amount is null or amount between 0 and 9999999),
+  shop text check (shop is null or char_length(shop) <= 40),
+  -- お手入れの項目(カタログのキー)。お手入れのときだけ。
+  care_key text check (care_key is null or care_key ~ '^[a-z_]{2,30}$'),
+  -- 保証の期限。買ったときだけ。
+  warranty_until date check (warranty_until is null or warranty_until between '2000-01-01' and '2200-12-31'),
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
-  constraint kaden_reports_tk_with_kind check ((kind = 'tattle') = (tk is not null)),
-  constraint kaden_reports_appliance foreign key (appliance_id, home_id)
-    references kaden_appliances(id, home_id) on delete cascade
+  constraint kaden_events_id_home unique (id, home_id),
+  constraint kaden_events_appliance foreign key (appliance_id, home_id)
+    references kaden_appliances(id, home_id) on delete cascade,
+  constraint kaden_events_amount_kind check (amount is null or kind in ('bought', 'repaired')),
+  constraint kaden_events_care_key_kind check (care_key is null or kind = 'care'),
+  constraint kaden_events_warranty_kind check (warranty_until is null or kind = 'bought')
 );
 
-create index if not exists idx_kaden_reports_home_date on kaden_reports(home_id, date);
+create index if not exists idx_kaden_events_home_date on kaden_events(home_id, date desc);
+create index if not exists idx_kaden_events_appliance_date on kaden_events(appliance_id, date desc);
 
-alter table kaden_reports enable row level security;
+alter table kaden_events enable row level security;
 
-drop policy if exists "kaden_reports are readable by those who can see the home" on kaden_reports;
-drop policy if exists "kaden_reports are insertable by those who can see the home" on kaden_reports;
-drop policy if exists "kaden_reports are deletable by those who can see the home" on kaden_reports;
+drop policy if exists "kaden_events are readable by those who can see the home" on kaden_events;
+drop policy if exists "kaden_events are insertable by those who can see the home" on kaden_events;
+drop policy if exists "kaden_events are updatable by those who can see the home" on kaden_events;
+drop policy if exists "kaden_events are deletable by those who can see the home" on kaden_events;
 
-create policy "kaden_reports are readable by those who can see the home"
-  on kaden_reports for select to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_reports.home_id));
+create policy "kaden_events are readable by those who can see the home"
+  on kaden_events for select to authenticated
+  using (exists (select 1 from kaden_homes h where h.id = kaden_events.home_id));
 
-create policy "kaden_reports are insertable by those who can see the home"
-  on kaden_reports for insert to authenticated
-  with check (created_by = auth.uid() and exists (select 1 from kaden_homes h where h.id = kaden_reports.home_id));
+create policy "kaden_events are insertable by those who can see the home"
+  on kaden_events for insert to authenticated
+  with check (created_by = auth.uid() and exists (select 1 from kaden_homes h where h.id = kaden_events.home_id));
 
-create policy "kaden_reports are deletable by those who can see the home"
-  on kaden_reports for delete to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_reports.home_id));
+create policy "kaden_events are updatable by those who can see the home"
+  on kaden_events for update to authenticated
+  using (exists (select 1 from kaden_homes h where h.id = kaden_events.home_id))
+  with check (exists (select 1 from kaden_homes h where h.id = kaden_events.home_id));
 
--- きろくは直さない(足すか消す)。
-revoke update on kaden_reports from anon, authenticated;
+create policy "kaden_events are deletable by those who can see the home"
+  on kaden_events for delete to authenticated
+  using (exists (select 1 from kaden_homes h where h.id = kaden_events.home_id));
+
+-- 種類・家電・家・書いた人は直させない。直せるのは中身だけ。
+revoke update on kaden_events from anon, authenticated;
+grant update (date, memo, amount, shop, care_key, warranty_until) on kaden_events to authenticated;
 
 -- ---------------------------------------------------------------------
--- できごと。直せるのは「どうするか」(pick)だけ
+-- できごとの写真(レシート・保証書など)。1件に3枚まで
 -- ---------------------------------------------------------------------
-create table if not exists kaden_incidents (
+-- 置き場所は `<足した人の id>/<できごとの id>/<写真の id>.jpg`(Storage の kaden-photos)。
+-- 端末は、写真を先に送ってから行を作る。消すときは、写真の実体を先に消してから行を消す。
+create table if not exists kaden_event_photos (
   id uuid primary key default gen_random_uuid(),
   home_id uuid not null references kaden_homes(id) on delete cascade,
-  appliance_id uuid not null,
-  tpl text not null check (tpl ~ '^[a-z]{2,20}$'),
-  date date not null,
-  -- 選んだ選択肢(0〜3)。まだなら null。
-  pick smallint check (pick between 0 and 3),
+  event_id uuid not null,
+  path text not null check (char_length(path) <= 200),
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
-  constraint kaden_incidents_appliance foreign key (appliance_id, home_id)
-    references kaden_appliances(id, home_id) on delete cascade
+  constraint kaden_event_photos_event foreign key (event_id, home_id)
+    references kaden_events(id, home_id) on delete cascade,
+  constraint kaden_event_photos_path_unique unique (path),
+  constraint kaden_event_photos_path_shape check (
+    created_by is null or path = created_by::text || '/' || event_id::text || '/' || id::text || '.jpg'
+  )
 );
 
-create index if not exists idx_kaden_incidents_home on kaden_incidents(home_id);
+create index if not exists idx_kaden_event_photos_event on kaden_event_photos(event_id);
 
-alter table kaden_incidents enable row level security;
+alter table kaden_event_photos enable row level security;
 
-drop policy if exists "kaden_incidents are readable by those who can see the home" on kaden_incidents;
-drop policy if exists "kaden_incidents are insertable by those who can see the home" on kaden_incidents;
-drop policy if exists "kaden_incidents are updatable by those who can see the home" on kaden_incidents;
-drop policy if exists "kaden_incidents are deletable by those who can see the home" on kaden_incidents;
+drop policy if exists "kaden_event_photos are readable by those who can see the home" on kaden_event_photos;
+drop policy if exists "kaden_event_photos are insertable by those who can see the home" on kaden_event_photos;
+drop policy if exists "kaden_event_photos are deletable by those who can see the home" on kaden_event_photos;
 
-create policy "kaden_incidents are readable by those who can see the home"
-  on kaden_incidents for select to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_incidents.home_id));
+create policy "kaden_event_photos are readable by those who can see the home"
+  on kaden_event_photos for select to authenticated
+  using (exists (select 1 from kaden_homes h where h.id = kaden_event_photos.home_id));
 
-create policy "kaden_incidents are insertable by those who can see the home"
-  on kaden_incidents for insert to authenticated
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_incidents.home_id));
+create policy "kaden_event_photos are insertable by those who can see the home"
+  on kaden_event_photos for insert to authenticated
+  with check (created_by = auth.uid() and exists (select 1 from kaden_homes h where h.id = kaden_event_photos.home_id));
 
-create policy "kaden_incidents are updatable by those who can see the home"
-  on kaden_incidents for update to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_incidents.home_id))
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_incidents.home_id));
+create policy "kaden_event_photos are deletable by those who can see the home"
+  on kaden_event_photos for delete to authenticated
+  using (exists (select 1 from kaden_homes h where h.id = kaden_event_photos.home_id));
 
-create policy "kaden_incidents are deletable by those who can see the home"
-  on kaden_incidents for delete to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_incidents.home_id));
+revoke update on kaden_event_photos from anon, authenticated;
 
-revoke update on kaden_incidents from anon, authenticated;
-grant update (pick) on kaden_incidents to authenticated;
+-- 1件のできごとに付けられる写真は3枚まで。
+create or replace function kaden_limit_event_photos()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  perform 1 from kaden_events where id = new.event_id for no key update;
+  if (select count(*) from kaden_event_photos where event_id = new.event_id) >= 3 then
+    raise exception 'kaden_event_photos: 1つのできごとに付けられる写真は3枚までです' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
 
--- ---------------------------------------------------------------------
--- 家族旅行(その間はみんなおやすみ)
--- ---------------------------------------------------------------------
-create table if not exists kaden_holidays (
-  id uuid primary key default gen_random_uuid(),
-  home_id uuid not null references kaden_homes(id) on delete cascade,
-  from_date date not null,
-  to_date date not null,
-  created_at timestamptz not null default now(),
-  constraint kaden_holidays_range check (from_date <= to_date)
-);
-
-alter table kaden_holidays enable row level security;
-
-drop policy if exists "kaden_holidays are readable by those who can see the home" on kaden_holidays;
-drop policy if exists "kaden_holidays are insertable by those who can see the home" on kaden_holidays;
-drop policy if exists "kaden_holidays are deletable by those who can see the home" on kaden_holidays;
-
-create policy "kaden_holidays are readable by those who can see the home"
-  on kaden_holidays for select to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_holidays.home_id));
-
-create policy "kaden_holidays are insertable by those who can see the home"
-  on kaden_holidays for insert to authenticated
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_holidays.home_id));
-
-create policy "kaden_holidays are deletable by those who can see the home"
-  on kaden_holidays for delete to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_holidays.home_id));
-
-revoke update on kaden_holidays from anon, authenticated;
+drop trigger if exists kaden_event_photos_limit on kaden_event_photos;
+create trigger kaden_event_photos_limit
+  before insert on kaden_event_photos
+  for each row execute function kaden_limit_event_photos();
 
 -- ---------------------------------------------------------------------
--- 「ありがとう」を伝えた月
+-- 写真の実体(Storage。非公開のバケット)
 -- ---------------------------------------------------------------------
-create table if not exists kaden_thanks (
-  home_id uuid not null references kaden_homes(id) on delete cascade,
-  month text not null check (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
-  created_at timestamptz not null default now(),
-  primary key (home_id, month)
-);
+insert into storage.buckets (id, name, public)
+values ('kaden-photos', 'kaden-photos', false)
+on conflict (id) do nothing;
 
-alter table kaden_thanks enable row level security;
+create or replace function kaden_storage_path_in_use(p_name text)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (select 1 from kaden_event_photos where path = p_name);
+$$;
 
-drop policy if exists "kaden_thanks are readable by those who can see the home" on kaden_thanks;
-drop policy if exists "kaden_thanks are insertable by those who can see the home" on kaden_thanks;
-drop policy if exists "kaden_thanks are deletable by those who can see the home" on kaden_thanks;
+revoke all on function kaden_storage_path_in_use(text) from public;
+revoke all on function kaden_storage_path_in_use(text) from anon;
+grant execute on function kaden_storage_path_in_use(text) to authenticated;
 
-create policy "kaden_thanks are readable by those who can see the home"
-  on kaden_thanks for select to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_thanks.home_id));
+drop policy if exists "kaden photos are readable by those who can see the event or unused own" on storage.objects;
+drop policy if exists "kaden photos are uploadable into own folder" on storage.objects;
+drop policy if exists "kaden photos are deletable by those who can see the event or unused own" on storage.objects;
 
-create policy "kaden_thanks are insertable by those who can see the home"
-  on kaden_thanks for insert to authenticated
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_thanks.home_id));
+-- 見られるのは、見られる家のできごとが使っている写真(行の RLS を通す)と、自分のフォルダにあって
+-- どの行も使っていない写真(保存に失敗したときの後始末)。
+create policy "kaden photos are readable by those who can see the event or unused own"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'kaden-photos'
+    and (
+      exists (select 1 from kaden_event_photos p where p.path = storage.objects.name)
+      or (
+        (storage.foldername(name))[1] = auth.uid()::text
+        and not kaden_storage_path_in_use(name)
+      )
+    )
+  );
 
-create policy "kaden_thanks are deletable by those who can see the home"
-  on kaden_thanks for delete to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_thanks.home_id));
+-- 送れるのは、自分のフォルダへだけ。上書き(update)は許さない。
+create policy "kaden photos are uploadable into own folder"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'kaden-photos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
-revoke update on kaden_thanks from anon, authenticated;
-
--- ---------------------------------------------------------------------
--- お手入れの最後にやった日(家電×お手入れの種類で1つ)
--- ---------------------------------------------------------------------
-create table if not exists kaden_care (
-  appliance_id uuid not null,
-  care_key text not null check (care_key ~ '^[a-z]{2,20}$'),
-  home_id uuid not null,
-  last_done date not null,
-  updated_at timestamptz not null default now(),
-  primary key (appliance_id, care_key),
-  constraint kaden_care_appliance foreign key (appliance_id, home_id)
-    references kaden_appliances(id, home_id) on delete cascade
-);
-
-alter table kaden_care enable row level security;
-
-drop policy if exists "kaden_care is readable by those who can see the home" on kaden_care;
-drop policy if exists "kaden_care is insertable by those who can see the home" on kaden_care;
-drop policy if exists "kaden_care is updatable by those who can see the home" on kaden_care;
-drop policy if exists "kaden_care is deletable by those who can see the home" on kaden_care;
-
-create policy "kaden_care is readable by those who can see the home"
-  on kaden_care for select to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_care.home_id));
-
-create policy "kaden_care is insertable by those who can see the home"
-  on kaden_care for insert to authenticated
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_care.home_id));
-
-create policy "kaden_care is updatable by those who can see the home"
-  on kaden_care for update to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_care.home_id))
-  with check (exists (select 1 from kaden_homes h where h.id = kaden_care.home_id));
-
-create policy "kaden_care is deletable by those who can see the home"
-  on kaden_care for delete to authenticated
-  using (exists (select 1 from kaden_homes h where h.id = kaden_care.home_id));
-
-revoke update on kaden_care from anon, authenticated;
-grant update (last_done) on kaden_care to authenticated;
-
-drop trigger if exists kaden_care_touch_updated_at on kaden_care;
-create trigger kaden_care_touch_updated_at
-  before update on kaden_care
-  for each row execute function kaden_touch_updated_at();
+create policy "kaden photos are deletable by those who can see the event or unused own"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'kaden-photos'
+    and (
+      exists (select 1 from kaden_event_photos p where p.path = storage.objects.name)
+      or (
+        (storage.foldername(name))[1] = auth.uid()::text
+        and not kaden_storage_path_in_use(name)
+      )
+    )
+  );
 
 -- ---------------------------------------------------------------------
 -- 家族を抜けたとき、抜ける人が作った家を残るメンバーへ移す(いえノートと同じ考え方)
 -- ---------------------------------------------------------------------
 -- 移す先は、同じグループに残るメンバーのうち最も早く参加した人。残る人がいなければ何もしない。
--- 家電・きろくなどは家に付いたまま動かない。
+-- 家電・できごとなどは家に付いたまま動かない。
 create or replace function kaden_transfer_homes_on_group_leave()
 returns trigger
 language plpgsql
