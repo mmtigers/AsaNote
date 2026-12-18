@@ -60,6 +60,14 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
         </p>
       </header>
 
+      {selecting ? (
+        <ol className="list-decimal rounded-2xl bg-[var(--accent-soft)] py-3 pr-4 pl-8 text-xs leading-relaxed text-[var(--ink)]">
+          <li>入れたいノートに、チェックを付けます</li>
+          <li>画面の下の「選んだ○個を入れる」を押します</li>
+          <li>ノートが1つずつ開くので、そのたびに「ホーム画面に入れる」を押します</li>
+        </ol>
+      ) : null}
+
       {result ? (
         <p role="status" className="rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-xs text-[var(--ink)]">
           {result.done.length > 0 ? `ホーム画面に入れました: ${result.done.map(titleOf).join("、")}。` : "入れたノートはありませんでした。"}
@@ -97,7 +105,8 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
       </ul>
 
       {selecting ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        // 下のタブ(BottomNav。z-40)より前に出す。後ろに隠れると、チェックしたあとに押すボタンが見えなくなる。
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--surface)] px-4 pt-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-md flex-col gap-1">
             <button
               type="button"

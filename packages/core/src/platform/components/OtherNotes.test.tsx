@@ -56,6 +56,16 @@ describe("OtherNotes", () => {
     vi.unstubAllGlobals();
   });
 
+  it("選ぶあいだは、手順を出し、入れるボタンを下のタブより前に出す", () => {
+    render(<OtherNotes current="asa" />);
+    expect(screen.queryByText(/チェックを付けます/)).toBeNull();
+    fireEvent.click(screen.getByText("まとめてホーム画面に入れる"));
+    expect(screen.getByText(/入れたいノートに、チェックを付けます/)).toBeTruthy();
+    expect(screen.getByText(/画面の下の「選んだ○個を入れる」を押します/)).toBeTruthy();
+    // 下のタブ(z-40)に隠れないよう、z-50 で固定する。
+    expect(screen.getByRole("button", { name: "入れるノートを選んでください" }).closest(".fixed")?.className).toContain("z-50");
+  });
+
   it("インストールから戻ったときは、結果を出して URL から消す", () => {
     window.history.replaceState(null, "", "/settings/apps?installDone=yoru&installSkip=tabi");
     render(<OtherNotes current="asa" />);
