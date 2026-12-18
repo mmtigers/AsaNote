@@ -1,6 +1,7 @@
 import { commentAuthor, formatCommentDate, type DreamComment } from "@/lib/db/comments";
 import type { ExportLink } from "@/lib/db/exportData";
-import { labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
+import { toDateInputValue } from "@note/core/platform/date";
+import { filterDreams, labelText, whenText, type AgePerson, type Dream, type DreamFilter } from "@/lib/dreams";
 
 // ゆめの書き出し(docs/SPEC.md §7.3・§11 Y53〜Y55)。文字だけ。写真は含めない。
 // 端末で作る(サーバーには送らない)。ここは、画面にも通信にも触れない純粋な関数だけ。
@@ -27,6 +28,39 @@ export interface ExportSource {
   me: string;
   memberIds: ReadonlySet<string> | null;
   currentYear: number;
+}
+
+// ---------------------------------------------------------------------
+// 書き出す対象の絞り込み(状態・誰の夢か・追加した期間)
+// ---------------------------------------------------------------------
+
+export type StatusFilter = "all" | "open" | "fulfilled";
+export type PeriodFilter = "all" | "thisYear" | "lastYear" | "custom";
+
+export interface ExportFilter {
+  /** まだ叶っていない / 叶った。 */
+  status: StatusFilter;
+  /** 誰の夢か(一覧の絞り込みと同じ)。 */
+  label: DreamFilter;
+  /** 追加した日の期間。custom のときは from〜to("YYYY-MM-DD"。空なら、その側は区切らない)。 */
+  period: PeriodFilter;
+  from: string;
+  to: string;
+}
+
+export const ALL_EXPORT: ExportFilter = { status: "all", label: "all", period: "all", from: "", to: "" };
+
+/** 書き出すゆめを絞り込む。条件は、すべて満たすものだけ残す(AND)。 */
+export function filterForExport(dreams: readonly Dream[], filter: ExportFilter, me: string, currentYear: number): Dream[] {
+  return filterDreams(dreams, filter.label, me).filter((d) => {
+    if (filter.status === "open" && d.fulfilledOn !== null) return false;
+    if (filter.status === "fulfilled" && d.fulfilledOn === null) return false;
+    if (filter.period === "all") return true;
+    const day = toDateInputValue(new Date(d.createdAt));
+    if (filter.period === "thisYear") return day.startsWith(`${currentYear}-`);
+    if (filter.period === "lastYear") return day.startsWith(`${currentYear - 1}-`);
+    return (filter.from === "" || day >= filter.from) && (filter.to === "" || day <= filter.to);
+  });
 }
 
 /** 追加した順(古い順)に、書き出す行を作る(Y54)。 */
