@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <!-- ゆめノートのアプリアイコン。全面塗りの正方形(maskable/apple-touch もこのまま使える)。
-       中身は中心から半径約205(maskable の安全領域=直径の80%)に収めてある。
+       風船が空へ上がっていく絵(わくわくする気持ち)。中身は中心から半径約205(maskable の安全領域=直径の80%)に収めてある。
        PNG は scripts/generate-icons.mjs で書き出す。 -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -9,18 +9,34 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- 三日月 -->
-  <path d="M300 130 A 120 120 0 1 0 380 300 A 96 96 0 1 1 300 130 Z" fill="#fff8dc"/>
-  <!-- 星 -->
-  <g fill="#ffffff">
-    <path d="M350 170 l9 22 l23 2 l-18 15 l6 23 l-20 -12 l-20 12 l6 -23 l-18 -15 l23 -2 Z"/>
-    <circle cx="180" cy="190" r="7"/>
-    <circle cx="396" cy="288" r="6"/>
+  <!-- ひも -->
+  <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.9">
+    <path d="M232 318 C 238 350, 252 372, 262 392"/>
+    <path d="M338 262 C 334 300, 300 340, 262 392"/>
+    <path d="M178 286 C 190 330, 236 366, 262 392"/>
   </g>
-  <!-- 雲 -->
-  <g fill="#ffffff" opacity="0.95">
-    <ellipse cx="230" cy="352" rx="78" ry="26"/>
-    <ellipse cx="196" cy="338" rx="38" ry="28"/>
-    <ellipse cx="258" cy="332" rx="34" ry="26"/>
+  <!-- 風船(右・小) -->
+  <g>
+    <ellipse cx="338" cy="214" rx="46" ry="54" fill="#ffc53d"/>
+    <path d="M338 268 l-9 14 h18 Z" fill="#ffc53d"/>
+    <ellipse cx="322" cy="196" rx="10" ry="16" fill="#ffffff" opacity="0.45" transform="rotate(20 322 196)"/>
+  </g>
+  <!-- 風船(左・小) -->
+  <g>
+    <ellipse cx="170" cy="236" rx="42" ry="50" fill="#4cc9a0"/>
+    <path d="M170 286 l-8 13 h16 Z" fill="#4cc9a0"/>
+    <ellipse cx="156" cy="220" rx="9" ry="14" fill="#ffffff" opacity="0.45" transform="rotate(20 156 220)"/>
+  </g>
+  <!-- 風船(真ん中・大) -->
+  <g>
+    <ellipse cx="248" cy="196" rx="70" ry="82" fill="#ff6b8a"/>
+    <path d="M248 276 l-12 19 h24 Z" fill="#ff6b8a"/>
+    <ellipse cx="224" cy="168" rx="15" ry="25" fill="#ffffff" opacity="0.45" transform="rotate(20 224 168)"/>
+  </g>
+  <!-- 星 -->
+  <g fill="#fff8dc">
+    <path d="M396 130 l7 17 l18 1 l-14 12 l5 18 l-16 -10 l-16 10 l5 -18 l-14 -12 l18 -1 Z"/>
+    <circle cx="124" cy="150" r="6"/>
+    <circle cx="410" cy="320" r="5"/>
   </g>
 </svg>

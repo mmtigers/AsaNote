@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DreamComment } from "@/lib/db/comments";
 import type { Dream } from "@/lib/dreams";
-import { buildCsv, buildExportRows, buildMarkdown, exportFilename, neutralizeCell, type ExportRow } from "./exportDreams";
+import { ALL_EXPORT, buildCsv, buildExportRows, buildMarkdown, exportFilename, filterForExport, neutralizeCell, type ExportRow } from "./exportDreams";
 
 function dream(over: Partial<Dream> & { id: string }): Dream {
   return {
@@ -147,5 +147,42 @@ describe("exportFilename", () => {
   it("yume-note-日付.拡張子", () => {
     expect(exportFilename("2026-12-10", "csv")).toBe("yume-note-2026-12-10.csv");
     expect(exportFilename("2026-12-10", "md")).toBe("yume-note-2026-12-10.md");
+  });
+});
+
+describe("filterForExport", () => {
+  const dreams = [
+    dream({ id: "a", label: "family", createdAt: "2025-06-10T03:00:00Z" }),
+    dream({ id: "b", label: "couple", createdAt: "2026-03-10T03:00:00Z", fulfilledOn: "2026-05-01" }),
+    dream({ id: "c", label: "self", createdBy: "u1", createdAt: "2026-09-10T03:00:00Z" }),
+    dream({ id: "d", label: "self", createdBy: "u2", createdAt: "2026-10-10T03:00:00Z" }),
+  ];
+  const ids = (f: Partial<typeof ALL_EXPORT>) => filterForExport(dreams, { ...ALL_EXPORT, ...f }, "u1", 2026).map((d) => d.id);
+
+  it("条件なしなら、全部", () => {
+    expect(ids({})).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("状態: まだ / 叶った", () => {
+    expect(ids({ status: "open" })).toEqual(["a", "c", "d"]);
+    expect(ids({ status: "fulfilled" })).toEqual(["b"]);
+  });
+
+  it("誰の夢か: 「自分」は、ログイン中の人が作ったものだけ", () => {
+    expect(ids({ label: "family" })).toEqual(["a"]);
+    expect(ids({ label: "self" })).toEqual(["c"]);
+  });
+
+  it("期間: 今年・去年・日付を指定(片側だけでもよい)", () => {
+    expect(ids({ period: "thisYear" })).toEqual(["b", "c", "d"]);
+    expect(ids({ period: "lastYear" })).toEqual(["a"]);
+    expect(ids({ period: "custom", from: "2026-03-10", to: "2026-09-10" })).toEqual(["b", "c"]);
+    expect(ids({ period: "custom", from: "2026-09-11" })).toEqual(["d"]);
+    expect(ids({ period: "custom", to: "2025-12-31" })).toEqual(["a"]);
+  });
+
+  it("条件は、すべて満たすものだけ残す", () => {
+    expect(ids({ status: "open", period: "thisYear", label: "self" })).toEqual(["c"]);
+    expect(ids({ status: "fulfilled", label: "family" })).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ links: vi.fn(), comments: vi.fn(), members: vi.fn(), download: vi.fn() }));
@@ -76,6 +76,27 @@ describe("ExportSection", () => {
   it("ゆめが0件なら、押せずに案内を出す", () => {
     renderSection([]);
     expect(screen.getByText("書き出すゆめがありません。")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /書き出す/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("条件で絞った件数を出し、絞ったゆめだけを書き出す", async () => {
+    const fulfilled: Dream = { ...DREAM, id: "d2", title: "叶った", fulfilledOn: "2026-05-01", createdAt: "2026-03-10T03:00:00Z" };
+    renderSection([DREAM, fulfilled]);
+    expect(screen.getByRole("status").textContent).toBe("2件を書き出します(全2件)");
+    fireEvent.click(within(screen.getByRole("group", { name: "状態" })).getByRole("button", { name: "叶った" }));
+    expect(screen.getByRole("status").textContent).toBe("1件を書き出します(全2件)");
+    fireEvent.click(screen.getByRole("button", { name: /書き出す/ }));
+    await waitFor(() => expect(mocks.download).toHaveBeenCalled());
+    const rows = mocks.download.mock.calls[0]?.[0] as { title: string }[];
+    expect(rows.map((r) => r.title)).toEqual(["叶った"]);
+  });
+
+  it("日付を指定すると、日付の入力が出る。条件に合うゆめが無ければ、押せずに案内を出す", () => {
+    renderSection();
+    expect(screen.queryByLabelText("はじめの日")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "日付を指定" }));
+    fireEvent.change(screen.getByLabelText("はじめの日"), { target: { value: "2030-01-01" } });
+    expect(screen.getByText(/条件に合うゆめがありません/)).toBeTruthy();
     expect((screen.getByRole("button", { name: /書き出す/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
