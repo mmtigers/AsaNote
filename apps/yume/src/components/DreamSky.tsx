@@ -67,7 +67,7 @@ export function DreamSky({
         aria-label={`叶った星 ${plan.fulfilled}こ。叶ったことを見る`}
       >
         <span className="yume-hoshi inset-0" />
-        <b className="absolute inset-0 z-[1] grid place-items-center text-[11px] text-[#fff3c4]">叶った星 ⭐ {plan.fulfilled}こ</b>
+        <b className="absolute inset-0 z-[1] grid place-items-center text-[11px] text-[var(--ink)]">叶った星 ⭐ {plan.fulfilled}こ</b>
       </button>
 
       {plan.sky.map(({ dream, band }) => {

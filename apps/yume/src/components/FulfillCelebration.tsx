@@ -32,7 +32,7 @@ export function FulfillCelebration({ dream, nth, nextLabel, onDone }: { dream: D
       <div className="yume-goal" role="status" aria-label={`${dream.title}、叶った!叶った星 ${nth}こ目`}>
         <div className="yume-goal-cloud" aria-hidden="true">
           <span className="yume-hoshi inset-0 size-full" />
-          <b className="absolute inset-0 z-[1] grid place-items-center text-[13px] text-[#fff3c4]">叶った星 ⭐ {nth}こ目</b>
+          <b className="absolute inset-0 z-[1] grid place-items-center text-[13px] text-[var(--ink)]">叶った星 ⭐ {nth}こ目</b>
         </div>
         <span className="yume-goal-balloon yume-bl" aria-hidden="true">
           <BalloonBall color={colorOf(dream)} emoji={emojiOf(dream)} />

@@ -143,11 +143,11 @@ h3 {
   right: 12%;
   bottom: 25%;
 }
-/* 「叶った星」の札(空の右上と、叶った演出)。夜空色の丸いふだに、星のひかり。 */
+/* 「叶った星」の札(空の右上と、叶った演出)。空になじむクリーム色の丸いふだに、金のふち。色は --bg から作るので、ダークモードでも空に合う。 */
 .yume-hoshi {
   position: absolute;
   border-radius: 999px;
-  background: linear-gradient(135deg, #26346e, #5b3c88);
+  background: color-mix(in srgb, var(--bg) 70%, #ffe9a8);
   box-shadow:
     0 0 0 1.5px rgba(255, 214, 102, 0.7),
     0 0 14px rgba(255, 190, 80, 0.55);
