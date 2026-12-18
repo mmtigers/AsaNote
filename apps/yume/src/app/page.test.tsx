@@ -81,7 +81,7 @@ describe("ホーム", () => {
     expect(within(sky).getByRole("link", { name: "水族館" }).getAttribute("href")).toBe("/item?id=a");
     expect(within(sky).getByRole("link", { name: "食洗機" })).toBeTruthy();
     expect(within(sky).queryByRole("link", { name: "キャンプ" })).toBeNull();
-    expect(within(sky).getByText(/叶った花火 🎆 1こ/)).toBeTruthy();
+    expect(within(sky).getByText(/叶った星 ⭐ 1こ/)).toBeTruthy();
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "今年まで〜2026年",
