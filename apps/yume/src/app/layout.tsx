@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
+import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister precachePages={PRECACHE_PAGES} />
+        <InstallBridge appId="yume" />
         <ClientErrorReporter app="yume" appVersion={releases[0]?.version} />
         <AuthProvider>
           <div className="flex-1 pb-28">{children}</div>

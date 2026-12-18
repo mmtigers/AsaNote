@@ -195,6 +195,17 @@
 - 通信できないときの画面は、開いたことのある画面 → 同じパスで開いたことのある画面(クエリだけ違うもの。`/item?id=…` など)→「/」の順で返す(#425)。クエリで中身を変える画面を、一度も開いたことがなくても圏外で開けるようにしたいアプリは、`ServiceWorkerRegister` に `precachePages={["/item"]}` のように渡す(Service Worker に画面の殻をキャッシュさせるメッセージ `CACHE_PAGE_URLS`。ゆめノートが使っている)。
 - 新しいアプリを足すときは、`apps.mjs` に足して `node scripts/sync-sw.mjs` を実行し、そのアプリに `swSync.test.ts` を置く。
 
+## まとめてインストール(`installFlow.ts` / `InstallBridge`)
+
+設定の「ほかのノート」(`OtherNotes`)で、選んだノートを順番にホーム画面へ入れる(Android の Chrome 向け)。
+
+- ブラウザは、別オリジンのアプリを自動では入れられない(インストールのダイアログは、そのオリジンのページが、ユーザーの操作で出す)。そこで、選んだノートを**1つずつ開き**、開いた先で「ホーム画面に入れる」を1回押してもらい、押したら次のノートへ進む。最後は始めたノートの設定へ戻り、結果を出す。
+- 開かれたノートは URL に `?install=1&back=<始めたノート>&queue=<残り>&done=<入れた>&skip=<飛ばした>` を持つ。各アプリの `layout.tsx` に置いた `<InstallBridge appId="…" />`(`@note/core/platform/components/InstallBridge`)が、この query があるときだけ全画面の案内を出す。途中の状態は URL にだけ持つ(別オリジンは端末内のデータを共有できないため)。
+- **行き先の URL は、必ず `noteApps`(本番 URL の一覧)から組み立てる。** query は ID としてだけ読み、一覧にない値は捨てる(任意の URL へ飛ばされない。`installFlow.test.ts`)。
+- ノート間のログインは、`sessionHandoff.ts`(URL の `#handoff=`)で引き継ぐ。次のノートへ進むときも同じ(`handoffLink.ts`)。
+- おやノートは対象外(`INSTALL_EXCLUDED`・`HANDOFF_EXCLUDED`。別 DB・別アカウント)。iPhone・iPad は、インストールのダイアログを出せないので、まとめては入れられない(手順だけ案内する)。
+- **新しいアプリを足したら**: `noteApps.ts` に足し、その `layout.tsx` に `InstallBridge` を置く。本番 URL を変えると、入れた PWA は別のサイト扱いになる(上の「Vercel の設定」)。
+
 ## 共通コード(`packages/core`)の方針
 
 - **core は 3 つの層に分け、依存は `childRecord` → `family` → `platform` の一方向だけ**(#365)。このほかに、データと計算だけで、ほかの層に依存しない `map`(日本地図)がある。`platform`: 認証・日付・エラー報告・共通 UI など、どのアプリでも使うもの。`family`: 子ども・グループ(家族)。`childRecord`: 子どもの記録(同期・連絡メモなど。あさノート・よるノートだけが使う)。さらに `family/db`・`family/group` は `components`(UI)に依存しない。取り込みは `@note/core/<層>/...`。

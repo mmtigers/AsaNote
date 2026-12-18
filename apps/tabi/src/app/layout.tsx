@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
+import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
+        <InstallBridge appId="tabi" />
         <ClientErrorReporter app="tabi" appVersion={releases[0]?.version} />
         <AuthProvider>
           <TabiProvider>
