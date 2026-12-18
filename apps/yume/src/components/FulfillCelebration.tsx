@@ -18,7 +18,7 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
 
 /**
  * 叶った演出(docs/SPEC.md §6.3。mock.html の「叶った演出」)。
- * 風船が「叶った雲」へ上がって届き、紙吹雪が降る。「動きを減らす」設定では動かさず、紙吹雪も出さない(globals.css)。
+ * 風船が「叶った花火」へ上がって届き、紙吹雪が降る。「動きを減らす」設定では動かさず、紙吹雪も出さない(globals.css)。
  * 少しすると自動で次の画面へ移る。ボタンでもすぐ移れる。
  */
 export function FulfillCelebration({ dream, nth, nextLabel, onDone }: { dream: Dream; nth: number; nextLabel: string; onDone: () => void }) {
@@ -29,10 +29,10 @@ export function FulfillCelebration({ dream, nth, nextLabel, onDone }: { dream: D
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-      <div className="yume-goal" role="status" aria-label={`${dream.title}、叶った!叶った雲 ${nth}こ目`}>
+      <div className="yume-goal" role="status" aria-label={`${dream.title}、叶った!叶った花火 ${nth}こ目`}>
         <div className="yume-goal-cloud" aria-hidden="true">
-          <span className="yume-cloud inset-0 size-full opacity-100" />
-          <b className="absolute inset-0 z-[1] grid place-items-center pt-1.5 text-[13px] text-[#26384a]">叶った雲 ☁️ {nth}こ目</b>
+          <span className="yume-hanabi inset-0 size-full" />
+          <b className="absolute inset-0 z-[1] grid place-items-center text-[13px] text-[#fff3c4]">叶った花火 🎆 {nth}こ目</b>
         </div>
         <span className="yume-goal-balloon yume-bl" aria-hidden="true">
           <BalloonBall color={colorOf(dream)} emoji={emojiOf(dream)} />

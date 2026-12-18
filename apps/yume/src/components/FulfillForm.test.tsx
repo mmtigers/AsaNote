@@ -76,7 +76,7 @@ describe("FulfillForm(叶ったことにする)", () => {
     });
     expect(mocks.fulfill).toHaveBeenCalledWith("d1", { on: TODAY, note: "楽しかった!" }, TODAY);
     expect(mocks.save).not.toHaveBeenCalled();
-    expect(screen.getByRole("status", { name: "ディズニーランドに行く、叶った!叶った雲 2こ目" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "ディズニーランドに行く、叶った!叶った花火 2こ目" })).toBeTruthy();
     expect(loadFulfillDraft("u1", "d1")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(CELEBRATION_MS);

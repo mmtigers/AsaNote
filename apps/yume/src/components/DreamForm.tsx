@@ -27,7 +27,7 @@ import {
   type DreamWhen,
   type WhenKind,
 } from "@/lib/dreams";
-import { EMOJI_CATEGORIES, categoryOfEmoji, firstGrapheme, suggestEmojis } from "@/lib/emoji";
+import { suggestEmojis } from "@/lib/emoji";
 import { detailHref, diffLinks, hasMediaChanges, isBlankLink, saveDreamMedia, type LinkDraft, type MediaResult } from "@/lib/saveDreamMedia";
 import { usePhotoDraft } from "@/lib/usePhotoDraft";
 
@@ -115,8 +115,6 @@ export function DreamForm({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [emojiCategoryId, setEmojiCategoryId] = useState(() => categoryOfEmoji(restored?.form.emoji ?? initial.emoji).id);
-  const [freeEmoji, setFreeEmoji] = useState("");
   const [links, setLinks] = useState<LinkDraft[]>(() => restored?.links ?? toLinkDrafts(initialMedia.links));
   // 叶ったときの感想の写真は、叶った画面で扱う。ここでは枚数だけ数え、合わせて5枚になるようにする(§11 Y44)。
   const [{ dream: dreamPhotos, fulfilled: fulfilledPhotos }] = useState(() => splitPhotos(initialMedia.photos));
@@ -170,8 +168,8 @@ export function DreamForm({
 
   const person = findPerson(people, form.when);
   const canUseAge = people.length > 0 || form.when.kind === "age";
+  // 風船の絵は選ばせない。書いた言葉から、端末の中で自動で選ぶ(直すときは、今の絵のまま)。
   const suggestions = suggestEmojis(`${form.title} ${form.memo}`);
-  const emojiCategory = EMOJI_CATEGORIES.find((c) => c.id === emojiCategoryId) ?? EMOJI_CATEGORIES[0]!;
 
   function chooseKind(kind: WhenKind) {
     if (kind === "year") updateWhen({ kind, year: form.when.year ?? currentYear });
@@ -373,54 +371,6 @@ export function DreamForm({
             />
           ))}
         </div>
-      </Field>
-
-      <Field label="風船の絵" note="選ばなければ、書いた言葉から選びます">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="絵の種類">
-          {EMOJI_CATEGORIES.map((c) => (
-            <button key={c.id} type="button" aria-pressed={emojiCategory.id === c.id} onClick={() => setEmojiCategoryId(c.id)} className={PILL}>
-              {c.name}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${emojiCategory.name}の絵`}>
-          <button
-            type="button"
-            aria-pressed={form.emoji === null}
-            onClick={() => update({ emoji: null })}
-            className="h-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent-soft)]"
-          >
-            おまかせ
-          </button>
-          {emojiCategory.emojis.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              aria-label={emoji}
-              aria-pressed={form.emoji === emoji}
-              onClick={() => update({ emoji })}
-              className="size-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] text-[19px] aria-pressed:border-[var(--accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent-soft)]"
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-        {emojiCategory.id === "other" && (
-          <label className="flex items-center gap-2 text-xs text-[var(--sub)]">
-            <span className="flex-none">ほかの絵文字</span>
-            <input
-              type="text"
-              value={freeEmoji}
-              onChange={(e) => {
-                setFreeEmoji(e.target.value);
-                const emoji = firstGrapheme(e.target.value);
-                if (emoji) update({ emoji });
-              }}
-              placeholder="絵文字を1つ入れる"
-              className={`${INPUT} py-1.5`}
-            />
-          </label>
-        )}
       </Field>
 
       <Field label="メモ" htmlFor="dream-memo">
