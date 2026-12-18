@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
+import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { Shell } from "@/components/Shell";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
+        <InstallBridge appId="kaden" />
         <div className="flex-1 pb-28">
           <AuthProvider>
             <Shell>{children}</Shell>
