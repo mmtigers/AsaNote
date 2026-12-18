@@ -8,7 +8,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
       <div className="mx-auto max-w-md">
         {/* タイトルは「ゆめノート 〜いつかやりたいこと〜」。狭い画面では、サブタイトルが次の行へ回る。 */}
         <h1 className="flex flex-wrap items-baseline gap-x-2 text-xl font-bold">
-          <span className="whitespace-nowrap">💭 ゆめノート</span>
+          <span className="whitespace-nowrap">🎈 ゆめノート</span>
           <span className="whitespace-nowrap text-[13px] font-bold text-[var(--sub)]">〜いつかやりたいこと〜</span>
         </h1>
         {children && <div className="mt-3">{children}</div>}

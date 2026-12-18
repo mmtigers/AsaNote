@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), replace: vi.fn() }));
@@ -19,7 +19,7 @@ vi.mock("@/lib/image/resize", async (importOriginal) => ({
   resizeToJpeg: media.resize,
 }));
 
-import { DreamForm, FLY_AWAY_MS, inflateScale } from "./DreamForm";
+import { DreamForm } from "./DreamForm";
 import type { DreamInput } from "@/lib/db/dreams";
 import { loadDreamDraft } from "@/lib/dreamDraft";
 import { UNDECIDED, type AgePerson } from "@/lib/dreams";
@@ -52,17 +52,8 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-describe("inflateScale", () => {
-  it("書くほどふくらみ、上限で止まる", () => {
-    expect(inflateScale("", "")).toBe(0.75);
-    expect(inflateScale("ハワイ", "")).toBeGreaterThan(0.75);
-    expect(inflateScale("あ".repeat(100), "あ".repeat(2000))).toBe(1.3);
-  });
-});
-
 describe("DreamForm(足す)", () => {
-  it("タイトルだけで足せる。保存できたら風船が飛んでいき、一覧へ戻る", async () => {
-    vi.useFakeTimers();
+  it("タイトルだけで足せる。保存できたら一覧へ戻る", async () => {
     mocks.create.mockResolvedValue(undefined);
     renderNew();
     const button = screen.getByRole("button", { name: "🎈 空へ放つ" }) as HTMLButtonElement;
@@ -77,23 +68,17 @@ describe("DreamForm(足す)", () => {
     expect(typeof id).toBe("string");
     // 絵を選ばなければ、書いた言葉から選んだ最初の候補。
     expect(input).toEqual({ ...EMPTY, title: "ディズニーランドに行く", emoji: "🏰" });
-    expect(screen.getByText("空へ放ちました!")).toBeTruthy();
     expect(loadDreamDraft("u1", "new")).toBeNull();
-    expect(mocks.replace).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(FLY_AWAY_MS);
-    });
     expect(mocks.replace).toHaveBeenCalledWith("/");
   });
 
-  it("保存に失敗したら飛ばさず、入力を残したまま知らせる。下書きも残る", async () => {
+  it("保存に失敗したら、入力を残したまま知らせる。下書きも残る", async () => {
     mocks.create.mockRejectedValue(new Error("通信できません"));
     renderNew();
     fireEvent.change(title(), { target: { value: "ハワイ" } });
     fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
     expect((await screen.findByRole("alert")).textContent).toContain("通信できません");
     expect(title().value).toBe("ハワイ");
-    expect(screen.queryByText("空へ放ちました!")).toBeNull();
     expect(loadDreamDraft("u1", "new")?.form.title).toBe("ハワイ");
     expect(mocks.replace).not.toHaveBeenCalled();
   });
@@ -158,6 +143,40 @@ describe("DreamForm(足す)", () => {
     expect(screen.getByLabelText("きっかけ")).toBeTruthy();
   });
 
+  it("絵は種類(旅行・食べ物・飲み物・アミューズメントなど)を選んでから選ぶ", async () => {
+    mocks.create.mockResolvedValue(undefined);
+    renderNew();
+    fireEvent.change(title(), { target: { value: "みんなでごはん" } });
+    for (const name of ["旅行", "食べ物", "飲み物", "アミューズメント"]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+    expect(within(screen.getByRole("group", { name: "旅行の絵" })).getByRole("button", { name: "おまかせ" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "飲み物" }));
+    fireEvent.click(screen.getByRole("button", { name: "🍷" }));
+    expect(screen.getByRole("button", { name: "🍷" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "🏰" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "アミューズメント" }));
+    fireEvent.click(screen.getByRole("button", { name: "🎢" }));
+    fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0]![1].emoji).toBe("🎢");
+  });
+
+  it("入力画面に、見本の風船と、金額・見える人・写真についての説明は出さない", () => {
+    renderNew();
+    expect(screen.queryByText(/書くほど、風船がふくらみます/)).toBeNull();
+    expect(screen.queryByText(/見える人は変わりません/)).toBeNull();
+    expect(screen.queryByText("入力の途中は、この端末に残ります")).toBeNull();
+    expect(screen.queryByText(/金額もここに/)).toBeNull();
+    expect(screen.queryByText(/写真は、入力の途中の内容としては残りません/)).toBeNull();
+  });
+
+  it("「もどる」と保存のボタンを、画面の下に並べる", () => {
+    renderNew();
+    expect(screen.getByRole("button", { name: "← もどる" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "🎈 空へ放つ" })).toBeTruthy();
+  });
+
   it("色と絵を選べる。ほかの絵文字も入れられる", async () => {
     mocks.create.mockResolvedValue(undefined);
     renderNew();
@@ -165,7 +184,7 @@ describe("DreamForm(足す)", () => {
     fireEvent.click(screen.getByRole("button", { name: "夫婦" }));
     fireEvent.click(screen.getByRole("button", { name: "緑" }));
     expect(screen.getByRole("button", { name: "緑" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "ほかの絵…" }));
+    fireEvent.click(screen.getByRole("button", { name: "その他" }));
     fireEvent.change(screen.getByPlaceholderText("絵文字を1つ入れる"), { target: { value: "🦄" } });
     fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
@@ -176,7 +195,7 @@ describe("DreamForm(足す)", () => {
 describe("DreamForm(直す)", () => {
   const initial: DreamInput = { ...EMPTY, title: "ハワイ", emoji: "🌺", when: { ...UNDECIDED, kind: "year", year: 2030 } };
 
-  it("「保存」で直し、風船は飛ばさずに詳細へ戻る", async () => {
+  it("「保存」で直し、詳細へ戻る", async () => {
     mocks.update.mockResolvedValue(undefined);
     render(<DreamForm mode="edit" dreamId="d1" initial={initial} me="u1" people={[]} currentYear={2026} />);
     expect((screen.getByLabelText("年") as HTMLSelectElement).value).toBe("2030");
@@ -185,7 +204,6 @@ describe("DreamForm(直す)", () => {
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/item?id=d1"));
     expect(mocks.update).toHaveBeenCalledWith("d1", { ...initial, title: "ハワイに家族旅行" });
-    expect(screen.queryByText("空へ放ちました!")).toBeNull();
     expect(loadDreamDraft("u1", "d1")).toBeNull();
   });
 });
@@ -221,7 +239,6 @@ describe("DreamForm(写真・リンク)", () => {
   });
 
   it("「🎈 空へ放つ」で、ゆめを保存してから写真とリンクを保存する。リンクは下書きに残る", async () => {
-    vi.useFakeTimers();
     mocks.create.mockResolvedValue(undefined);
     renderNew();
     fireEvent.change(title(), { target: { value: "ハワイ" } });
@@ -242,14 +259,10 @@ describe("DreamForm(写真・リンク)", () => {
       removeLinkIds: [],
       addLinks: [{ url: "https://example.com", title: "公式" }],
     });
-    act(() => {
-      vi.advanceTimersByTime(FLY_AWAY_MS);
-    });
     expect(mocks.replace).toHaveBeenCalledWith("/");
   });
 
-  it("写真の一部が送れなかったら、風船は飛ばしてから、その数を付けて詳細へ", async () => {
-    vi.useFakeTimers();
+  it("写真の一部が送れなかったら、その数を付けて詳細へ", async () => {
     mocks.create.mockResolvedValue(undefined);
     media.save.mockResolvedValue({ photoFailed: 2, linkFailed: 0 });
     renderNew();
@@ -259,10 +272,6 @@ describe("DreamForm(写真・リンク)", () => {
     });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "🎈 空へ放つ" }));
-    });
-    expect(screen.getByText("空へ放ちました!")).toBeTruthy();
-    act(() => {
-      vi.advanceTimersByTime(FLY_AWAY_MS);
     });
     const id = mocks.create.mock.calls[0]![0];
     expect(mocks.replace).toHaveBeenCalledWith(`/item?id=${id}&photoFailed=2`);

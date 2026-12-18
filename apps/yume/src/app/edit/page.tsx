@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@note/core/platform/components/Skeleton";
-import { BackHeader } from "@/components/BackHeader";
+import { AppHeader } from "@/components/AppHeader";
+import { BackBar } from "@/components/BackBar";
 import { DreamForm } from "@/components/DreamForm";
 import { DreamNotFound } from "@/components/DreamNotFound";
 import { OfflineUnavailable } from "@/components/OfflineBand";
@@ -11,7 +12,8 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { useDreamBoard } from "@/lib/useDreamBoard";
 import { useDreamMedia } from "@/lib/useDreamMedia";
 
-// ゆめを直す画面(/edit?id=<ゆめの id>。docs/SPEC.md §6)。保存したら詳細へ戻る(風船は飛ばさない)。
+// ゆめを直す画面(/edit?id=<ゆめの id>。docs/SPEC.md §6)。保存したら詳細へ戻る。
+// 「もどる」は画面の下に固定する(AppBottomNav はこの画面では隠す)。
 // 写真・リンクの変化も「保存」でまとめて反映する(§11 Y34)。
 function EditPageContent() {
   const id = useSearchParams().get("id") ?? "";
@@ -19,21 +21,30 @@ function EditPageContent() {
   const dream = dreams.find((d) => d.id === id);
   // 保存済みの写真・リンクを読んでから入力を出す(読めないまま保存すると、写真の数などを正しく扱えないため)。
   const { media, error: mediaError } = useDreamMedia(dream ? id : "");
+  const backHref = id ? `/item?id=${id}` : "/";
 
   return (
     <>
-      <BackHeader title="ゆめを直す" backHref={id ? `/item?id=${id}` : "/"} />
+      <AppHeader>
+        <p className="text-[15px] font-bold">ゆめを直す</p>
+      </AppHeader>
       {loading || (dream && media === null) ? (
-        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-          <Skeleton className="h-36 w-full rounded-2xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
-        </main>
+        <>
+          <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+            <Skeleton className="h-36 w-full rounded-2xl" />
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          </main>
+          <BackBar backHref={backHref} />
+        </>
       ) : !signedIn ? (
-        <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-          <SignInPrompt message="ゆめを直すには、ログインしてください。" />
-        </main>
+        <>
+          <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
+            <SignInPrompt message="ゆめを直すには、ログインしてください。" />
+          </main>
+          <BackBar backHref={backHref} />
+        </>
       ) : offline ? (
-        <OfflineUnavailable backHref={id ? `/item?id=${id}` : "/"} />
+        <OfflineUnavailable backHref={backHref} />
       ) : !dream ? (
         <DreamNotFound error={error} />
       ) : mediaError || !media ? (
@@ -48,6 +59,7 @@ function EditPageContent() {
           me={me}
           people={people}
           currentYear={currentYear}
+          backHref={backHref}
         />
       )}
     </>

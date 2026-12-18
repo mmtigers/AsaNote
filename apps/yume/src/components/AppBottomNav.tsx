@@ -1,12 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { BottomNav } from "@note/core/platform/components/BottomNav";
 import { useOffline } from "@/lib/offlineState";
 
 // 下のタブ(SPEC §6.2)。「足す」は真ん中の丸いボタン(ほかのノートの「記録する」「収蔵する」と同じ)。表示は core の BottomNav。
 // 入力途中の下書きは「足す」の画面の中で知らせる(core の印はホームのタブに付く形なので、ゆめノートでは出さない)。
 const items = [
-  { href: "/", label: "ゆめ", icon: "💭" },
+  { href: "/", label: "ゆめ", icon: "🎈" },
   { href: "/add", label: "足す", icon: "＋", primary: true },
   { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ] as const;
@@ -18,5 +19,8 @@ const offlineItems = items.map((item) => (item.href === "/add" ? { ...item, upco
 
 export function AppBottomNav() {
   const offline = useOffline();
+  // 足す・直す画面は、下のバーに「もどる」と保存のボタンを置くので、タブは隠す(BackBar)。
+  const pathname = usePathname();
+  if (pathname.startsWith("/add") || pathname.startsWith("/edit")) return null;
   return <BottomNav items={offline ? offlineItems : items} hasDraft={false} onHomeReselect={noop} />;
 }

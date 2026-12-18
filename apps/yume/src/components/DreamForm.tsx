@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
 import { describeErrorForUser } from "@note/core/platform/errors";
-import { BalloonBall, balloonHex } from "@/components/Balloon";
+import { BackBar } from "@/components/BackBar";
+import { balloonHex } from "@/components/Balloon";
 import { LinkFields } from "@/components/LinkFields";
 import { PhotoField } from "@/components/PhotoField";
 import { createDream, updateDream, validateDreamInput, type DreamInput } from "@/lib/db/dreams";
@@ -14,7 +15,6 @@ import { NEW_DREAM_DRAFT, clearDreamDraft, loadDreamDraft, saveDreamDraft } from
 import {
   BALLOON_COLORS,
   LABELS,
-  LABEL_COLORS,
   MAX_MEMO_LENGTH,
   MAX_TITLE_LENGTH,
   MAX_TRIGGER_LENGTH,
@@ -27,7 +27,7 @@ import {
   type DreamWhen,
   type WhenKind,
 } from "@/lib/dreams";
-import { EMOJI_LIST, firstGrapheme, suggestEmojis } from "@/lib/emoji";
+import { EMOJI_CATEGORIES, categoryOfEmoji, firstGrapheme, suggestEmojis } from "@/lib/emoji";
 import { detailHref, diffLinks, hasMediaChanges, isBlankLink, saveDreamMedia, type LinkDraft, type MediaResult } from "@/lib/saveDreamMedia";
 import { usePhotoDraft } from "@/lib/usePhotoDraft";
 
@@ -45,9 +45,6 @@ function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
   return links.map((l) => ({ id: l.id, url: l.url, title: l.title ?? "" }));
 }
 
-/** 「🎈 空へ放つ」のあと、風船が飛んでいく時間(globals.css の yume-flyaway と同じ)。 */
-export const FLY_AWAY_MS = 1300;
-
 const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
 const INPUT = `w-full ${FIELD}`;
 const PILL =
@@ -59,16 +56,6 @@ const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
   { value: "trigger", name: "きっかけ" },
   { value: "undecided", name: "未定" },
 ];
-
-/** 書くほど、見本の風船がふくらむ(上限あり。SPEC §6.3)。 */
-export function inflateScale(title: string, memo: string): number {
-  const amount = Math.min(1, (title.trim().length + memo.trim().length / 8) / 24);
-  return Math.round((0.75 + amount * 0.55) * 100) / 100;
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function Field({ label, note, htmlFor, children }: { label: string; note?: string; htmlFor?: string; children: ReactNode }) {
   const head = (
@@ -94,7 +81,8 @@ function Field({ label, note, htmlFor, children }: { label: string; note?: strin
 /**
  * ゆめを足す・直す画面の入力(docs/SPEC.md §4〜§6・§9.3)。
  * 入力途中の内容は、利用者・ゆめごとにこの端末に残す。保存できたら下書きを消す。
- * 足すときは、保存できたら風船が空へ飛んでいく動きのあと一覧へ戻る。直すときは動きを出さず、詳細へ戻る。
+ * 足すときは、保存できたら一覧へ戻る。直すときは、詳細へ戻る。
+ * 「もどる」と保存のボタンは、画面の下に固定する(親指で押しやすいように。BackBar)。
  */
 export function DreamForm({
   mode,
@@ -104,6 +92,7 @@ export function DreamForm({
   me,
   people,
   currentYear,
+  backHref = "/",
 }: {
   mode: "new" | "edit";
   /** 直すときの、ゆめの id。 */
@@ -114,6 +103,8 @@ export function DreamForm({
   me: string;
   people: readonly AgePerson[];
   currentYear: number;
+  /** 「もどる」で戻る先(履歴が無いときだけ使う)。 */
+  backHref?: string;
 }) {
   const router = useRouter();
   const draftKey = mode === "edit" && dreamId ? dreamId : NEW_DREAM_DRAFT;
@@ -123,9 +114,8 @@ export function DreamForm({
   const [showRestored, setShowRestored] = useState(!!restored);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [flying, setFlying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [moreEmojis, setMoreEmojis] = useState(false);
+  const [emojiCategoryId, setEmojiCategoryId] = useState(() => categoryOfEmoji(restored?.form.emoji ?? initial.emoji).id);
   const [freeEmoji, setFreeEmoji] = useState("");
   const [links, setLinks] = useState<LinkDraft[]>(() => restored?.links ?? toLinkDrafts(initialMedia.links));
   // 叶ったときの感想の写真は、叶った画面で扱う。ここでは枚数だけ数え、合わせて5枚になるようにする(§11 Y44)。
@@ -138,20 +128,11 @@ export function DreamForm({
     fulfilledPhotos.length > 0 ? `写真は、叶ったときの写真と合わせて${MAX_PHOTOS}枚までです。` : undefined,
   );
   const [savingMedia, setSavingMedia] = useState(false);
-  const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (flyTimer.current) clearTimeout(flyTimer.current);
-    },
-    [],
-  );
-
   // 書き換えたら、端末に残す(画面を閉じても、保存に失敗しても、続きから書けるように)。写真は残さない(Y33)。
   useEffect(() => {
-    if (!dirty || saving || flying) return;
+    if (!dirty || saving) return;
     saveDreamDraft(me, draftKey, { form, links, newId: mode === "new" ? newId : undefined, savedAt: new Date().toISOString() });
-  }, [dirty, saving, flying, form, links, me, draftKey, mode, newId]);
+  }, [dirty, saving, form, links, me, draftKey, mode, newId]);
 
   function changeLinks(next: LinkDraft[]) {
     setLinks(next);
@@ -190,8 +171,7 @@ export function DreamForm({
   const person = findPerson(people, form.when);
   const canUseAge = people.length > 0 || form.when.kind === "age";
   const suggestions = suggestEmojis(`${form.title} ${form.memo}`);
-  const shownEmoji = form.emoji ?? suggestions[0] ?? "✨";
-  const shownColor = form.color ?? LABEL_COLORS[form.label];
+  const emojiCategory = EMOJI_CATEGORIES.find((c) => c.id === emojiCategoryId) ?? EMOJI_CATEGORIES[0]!;
 
   function chooseKind(kind: WhenKind) {
     if (kind === "year") updateWhen({ kind, year: form.when.year ?? currentYear });
@@ -260,32 +240,15 @@ export function DreamForm({
     clearDreamDraft(me, draftKey);
     const failed = result !== null && result.photoFailed + result.linkFailed > 0;
     const next = mode === "edit" || failed ? detailHref(itemId, result) : "/";
-    if (mode === "edit" || prefersReducedMotion()) {
-      router.replace(next);
-      return;
-    }
-    setFlying(true);
-    flyTimer.current = setTimeout(() => router.replace(next), FLY_AWAY_MS);
+    router.replace(next);
   }
 
-  const busy = saving || flying || photos.preparing;
+  const busy = saving || photos.preparing;
   const target = targetYearOf(form.when, people);
 
   return (
+    <>
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
-      <div
-        className={`yume-inflate relative grid h-[150px] place-items-end justify-center overflow-hidden rounded-2xl bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,var(--bg)),var(--bg))]${flying ? " is-flying" : ""}`}
-        aria-hidden="true"
-      >
-        <span className="yume-bl mb-2.5">
-          <BalloonBall color={shownColor} emoji={shownEmoji} scale={inflateScale(form.title, form.memo)} />
-          <span className="yume-str" />
-        </span>
-      </div>
-      <p className="-mt-2 text-center text-[13px] text-[var(--sub)]">
-        {flying ? "空へ放ちました!" : mode === "new" ? "書くほど、風船がふくらみます。タイトルだけで足せます" : "書くほど、風船がふくらみます"}
-      </p>
-
       {showRestored ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">
           <span>前に入力していた途中の内容を出しています</span>
@@ -293,9 +256,7 @@ export function DreamForm({
             最初からにする
           </button>
         </div>
-      ) : (
-        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">入力の途中は、この端末に残ります</p>
-      )}
+      ) : null}
 
       <Field label="やりたいこと" note="必須" htmlFor="dream-title">
         <input
@@ -388,7 +349,6 @@ export function DreamForm({
             </button>
           ))}
         </div>
-        <p className="text-[13px] text-[var(--sub)]">見える人は変わりません。一覧の絞り込みに使います。</p>
       </Field>
 
       <Field label="風船の色" note="選ばなければ「誰の夢か」の色">
@@ -415,71 +375,55 @@ export function DreamForm({
         </div>
       </Field>
 
-      <Field label="風船の絵" note="書いた言葉から選んだ候補">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="風船の絵">
-          {suggestions.map((emoji) => (
+      <Field label="風船の絵" note="選ばなければ、書いた言葉から選びます">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="絵の種類">
+          {EMOJI_CATEGORIES.map((c) => (
+            <button key={c.id} type="button" aria-pressed={emojiCategory.id === c.id} onClick={() => setEmojiCategoryId(c.id)} className={PILL}>
+              {c.name}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${emojiCategory.name}の絵`}>
+          <button
+            type="button"
+            aria-pressed={form.emoji === null}
+            onClick={() => update({ emoji: null })}
+            className="h-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent-soft)]"
+          >
+            おまかせ
+          </button>
+          {emojiCategory.emojis.map((emoji) => (
             <button
               key={emoji}
               type="button"
-              aria-pressed={shownEmoji === emoji}
+              aria-label={emoji}
+              aria-pressed={form.emoji === emoji}
               onClick={() => update({ emoji })}
               className="size-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] text-[19px] aria-pressed:border-[var(--accent)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent-soft)]"
             >
               {emoji}
             </button>
           ))}
-          {!suggestions.includes(shownEmoji) && (
-            <button
-              type="button"
-              aria-pressed="true"
-              className="size-[38px] rounded-[10px] border border-[var(--accent)] bg-[var(--surface)] text-[19px] ring-2 ring-[var(--accent-soft)]"
-            >
-              {shownEmoji}
-            </button>
-          )}
-          <button
-            type="button"
-            aria-expanded={moreEmojis}
-            onClick={() => setMoreEmojis((v) => !v)}
-            className="h-[38px] rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs text-[var(--sub)]"
-          >
-            ほかの絵…
-          </button>
         </div>
-        {moreEmojis && (
-          <div className="flex flex-col gap-2 rounded-xl bg-[var(--surface-2)] p-2.5">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="ほかの絵">
-              {EMOJI_LIST.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-pressed={shownEmoji === emoji}
-                  onClick={() => update({ emoji })}
-                  className="size-[34px] rounded-lg bg-[var(--surface)] text-[18px] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-xs text-[var(--sub)]">
-              <span className="flex-none">ほかの絵文字</span>
-              <input
-                type="text"
-                value={freeEmoji}
-                onChange={(e) => {
-                  setFreeEmoji(e.target.value);
-                  const emoji = firstGrapheme(e.target.value);
-                  if (emoji) update({ emoji });
-                }}
-                placeholder="絵文字を1つ入れる"
-                className={`${INPUT} py-1.5`}
-              />
-            </label>
-          </div>
+        {emojiCategory.id === "other" && (
+          <label className="flex items-center gap-2 text-xs text-[var(--sub)]">
+            <span className="flex-none">ほかの絵文字</span>
+            <input
+              type="text"
+              value={freeEmoji}
+              onChange={(e) => {
+                setFreeEmoji(e.target.value);
+                const emoji = firstGrapheme(e.target.value);
+                if (emoji) update({ emoji });
+              }}
+              placeholder="絵文字を1つ入れる"
+              className={`${INPUT} py-1.5`}
+            />
+          </label>
         )}
       </Field>
 
-      <Field label="メモ" note="金額もここに" htmlFor="dream-memo">
+      <Field label="メモ" htmlFor="dream-memo">
         <AutoGrowTextarea
           id="dream-memo"
           rows={3}
@@ -495,7 +439,7 @@ export function DreamForm({
           photos={photos.thumbs}
           max={photoMax}
           preparing={photos.preparing}
-          disabled={saving || flying}
+          disabled={saving}
           onAdd={(files) => void addPhotos(files)}
           onRemove={photos.remove}
         />
@@ -504,11 +448,10 @@ export function DreamForm({
             叶ったときの写真({fulfilledPhotos.length}枚)と合わせて{MAX_PHOTOS}枚までです。叶ったときの写真は「感想を直す」で直せます。
           </p>
         )}
-        <p className="text-xs text-[var(--sub)]">写真は、入力の途中の内容としては残りません。</p>
       </Field>
 
       <Field label="リンク" note={`${links.length}/${MAX_LINKS}`}>
-        <LinkFields links={links} max={MAX_LINKS} disabled={saving || flying} onChange={changeLinks} />
+        <LinkFields links={links} max={MAX_LINKS} disabled={saving} onChange={changeLinks} />
       </Field>
 
       {error && (
@@ -516,23 +459,17 @@ export function DreamForm({
           {error}
         </p>
       )}
-
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={busy || !form.title.trim()}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
-      >
-        {savingMedia && saving
-          ? "写真とリンクを保存しています…"
-          : saving
-            ? "保存しています…"
-            : mode === "new"
-              ? flying
-                ? "空へ放ちました"
-                : "🎈 空へ放つ"
-              : "保存"}
-      </button>
     </main>
+      <BackBar backHref={backHref}>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={busy || !form.title.trim()}
+          className="h-[52px] rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+        >
+          {savingMedia && saving ? "写真とリンクを保存しています…" : saving ? "保存しています…" : mode === "new" ? "🎈 空へ放つ" : "保存"}
+        </button>
+      </BackBar>
+    </>
   );
 }
