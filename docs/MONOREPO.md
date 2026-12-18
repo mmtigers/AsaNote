@@ -203,6 +203,7 @@
 - 開かれたノートは URL に `?install=1&back=<始めたノート>&queue=<残り>&done=<入れた>&skip=<飛ばした>` を持つ。各アプリの `layout.tsx` に置いた `<InstallBridge appId="…" />`(`@note/core/platform/components/InstallBridge`)が、この query があるときだけ全画面の案内を出す。途中の状態は URL にだけ持つ(別オリジンは端末内のデータを共有できないため)。
 - **行き先の URL は、必ず `noteApps`(本番 URL の一覧)から組み立てる。** query は ID としてだけ読み、一覧にない値は捨てる(任意の URL へ飛ばされない。`installFlow.test.ts`)。
 - ノート間のログインは、`sessionHandoff.ts`(URL の `#handoff=`)で引き継ぐ。次のノートへ進むときも同じ(`handoffLink.ts`)。
+- **入口のページ(未ログインでも開ける)**: あさノートの `/install`(`InstallEntry`)。ログインなしで、ノートを選んで入れられる。ここから始めたときは `entry=1` が途中のノートに引き継がれ、終わったら `/install`(`INSTALL_ENTRY_PATH`)へ戻る。人にノートを知らせるときは、このページの URL を渡す。独自ドメインにしたあと、ルートのドメインへ移す想定(そのときは、このページを置くノートと `INSTALL_ENTRY_PATH` を見直す)。
 - おやノートは対象外(`INSTALL_EXCLUDED`・`HANDOFF_EXCLUDED`。別 DB・別アカウント)。iPhone・iPad は、インストールのダイアログを出せないので、まとめては入れられない(手順だけ案内する)。
 - **新しいアプリを足したら**: `noteApps.ts` に足し、その `layout.tsx` に `InstallBridge` を置く。本番 URL を変えると、入れた PWA は別のサイト扱いになる(上の「Vercel の設定」)。
 
