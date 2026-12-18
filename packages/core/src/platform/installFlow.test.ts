@@ -46,12 +46,14 @@ describe("parseInstallParams", () => {
       queue: ["yoru", "tabi"],
       done: ["asa"],
       skipped: [],
+      entry: false,
     });
+    expect(parseInstallParams("?install=1&back=asa&entry=1")?.entry).toBe(true);
   });
 });
 
 describe("nextInstallUrl", () => {
-  const progress = { back: "asa", queue: ["yoru", "tabi"], done: [], skipped: [] } as const;
+  const progress = { back: "asa", queue: ["yoru", "tabi"], done: [], skipped: [], entry: false } as const;
 
   it("入れたら done に足して、次のノートを開く", () => {
     const url = new URL(nextInstallUrl({ ...progress, queue: [...progress.queue], done: [], skipped: [] }, "gohan", "done") ?? "");
@@ -70,14 +72,24 @@ describe("nextInstallUrl", () => {
   });
 
   it("最後は、始めたノートの設定へ結果つきで戻る", () => {
-    const url = new URL(nextInstallUrl({ back: "asa", queue: [], done: ["yoru"], skipped: ["eiga"] }, "tabi", "done") ?? "");
+    const url = new URL(nextInstallUrl({ back: "asa", queue: [], done: ["yoru"], skipped: ["eiga"], entry: false }, "tabi", "done") ?? "");
     expect(url.origin + url.pathname).toBe("https://asa-note.vercel.app/settings/apps");
     expect(url.searchParams.get("installDone")).toBe("yoru,tabi");
     expect(url.searchParams.get("installSkip")).toBe("eiga");
   });
 
+  it("入口のページから始めたときは、最後まで entry を引き継ぎ、入口のページへ戻る", () => {
+    const start = new URL(startInstallUrl(["yoru", "tabi"], "asa", true) ?? "");
+    expect(start.searchParams.get("entry")).toBe("1");
+    const next = new URL(nextInstallUrl(parseInstallParams(start.search)!, "yoru", "done") ?? "");
+    expect(next.searchParams.get("entry")).toBe("1");
+    const end = new URL(nextInstallUrl(parseInstallParams(next.search)!, "tabi", "done") ?? "");
+    expect(end.origin + end.pathname).toBe("https://asa-note.vercel.app/install");
+    expect(end.searchParams.get("installDone")).toBe("yoru,tabi");
+  });
+
   it("かでんノートへは /settings に戻る", () => {
-    const url = new URL(nextInstallUrl({ back: "kaden", queue: [], done: [], skipped: [] }, "asa", "skip") ?? "");
+    const url = new URL(nextInstallUrl({ back: "kaden", queue: [], done: [], skipped: [], entry: false }, "asa", "skip") ?? "");
     expect(url.origin + url.pathname).toBe("https://kaden-note.vercel.app/settings");
   });
 });
