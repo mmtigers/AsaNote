@@ -116,7 +116,7 @@ export default function BookPage() {
               );
             })}
           </div>
-          <div role="group" aria-label="地方" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+          <div role="group" aria-label="地方" className="flex flex-wrap gap-2">
             {REGIONS.map((r, i) => {
               const p = collectionProgress(c, places, regionItems[i] ?? []);
               return (
@@ -166,7 +166,7 @@ export default function BookPage() {
     const y = yearSummary(places, sel);
     return (
       <div className="flex flex-col gap-3">
-        <div role="group" aria-label="年" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div role="group" aria-label="年" className="flex flex-wrap gap-2">
           {years.map((x) => (
             <button key={x.year} type="button" aria-pressed={sel === x.year} className={chipCls(sel === x.year)} onClick={() => setYear(x.year)}>
               {x.year}年 <small className="font-normal">{x.visits}回</small>
@@ -215,7 +215,7 @@ export default function BookPage() {
       </div>
 
       {book === "pref" && (
-        <div role="group" aria-label="ページ" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div role="group" aria-label="ページ" className="flex flex-wrap gap-2">
           {REGIONS.map((r, i) => {
             const p = regs[i];
             const done = !!p && p.done === p.total;

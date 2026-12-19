@@ -52,7 +52,7 @@ export default function WentPage() {
 
   return (
     <Screen notice>
-      <div role="group" aria-label="地方" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div role="group" aria-label="地方" className="flex flex-wrap gap-2">
         {chip("all", "全国", visited.length, scope === null && !pref, () => { setScope(null); setPref(null); setCity(null); })}
         {REGIONS.map((r, i) => chip(r.name, r.name, regionCount(i), scope === i && !pref, () => { setScope(scope === i ? null : i); setPref(null); setCity(null); }))}
         {chip("abroad", "海外", abroadCount, scope === "abroad", () => { setScope(scope === "abroad" ? null : "abroad"); setPref(null); setCity(null); })}

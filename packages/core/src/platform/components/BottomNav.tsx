@@ -13,6 +13,8 @@ export interface BottomNavItem {
   matchPrefix?: boolean;
   /** true のとき、押せない「準備中」の枠として薄く出す(リンクにしない)。これから足す画面の場所を空けておくのに使う(ごはんノート)。 */
   upcoming?: boolean;
+  /** 指定すると、タップしたときに画面を移動せず、これを呼ぶ(例: 「記録」で選択肢のシートを出す)。`href` は、キーボードや長押しで開くときのリンク先として残す。 */
+  onSelect?: () => void;
 }
 
 // 入力途中の記録があることを示す小さなドット。件数に意味はないので数字は出さない。
@@ -71,7 +73,14 @@ export function BottomNav({
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                onClick={resetRecordFlow}
+                onClick={
+                  item.onSelect
+                    ? (e) => {
+                        e.preventDefault();
+                        item.onSelect?.();
+                      }
+                    : resetRecordFlow
+                }
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] focus:ring-2 focus:ring-[var(--accent)] ${
                   isPrimary ? "pb-2" : "py-2"
