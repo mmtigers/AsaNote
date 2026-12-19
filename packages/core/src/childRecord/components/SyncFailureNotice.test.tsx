@@ -25,7 +25,7 @@ describe("SyncFailureNotice", () => {
     expect(screen.getByRole("status").className).toContain("fixed");
   });
 
-  it("トーストと同じ置き場に縦に積み、重ならない(#524)", () => {
+  it("トーストの Provider の置き場に入り、トーストはその上へ積まれる(#524)", () => {
     const onDismiss = vi.fn();
     render(
       <ToastProvider>
@@ -34,12 +34,15 @@ describe("SyncFailureNotice", () => {
       </ToastProvider>
     );
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
-    const [toastRegion, notice] = screen.getAllByRole("status");
+    const regions = screen.getAllByRole("status");
+    const toastRegion = regions.find((r) => r.textContent === "保存しました");
+    const notice = regions.find((r) => r.textContent?.includes("同期がうまくいっていません"));
     expect(toastRegion?.textContent).toBe("保存しました");
     expect(notice?.textContent).toContain("同期がうまくいっていません");
-    // 帯は自分では固定配置にせず、トーストの置き場(同じ fixed の容器)の中に入る。
+    // 帯は自分では固定配置にせず、Provider の置き場(シートより下の層)に入る。トーストの層はシートより上。
     expect(notice?.className).not.toContain("fixed");
-    expect(toastRegion?.parentElement).toBe(notice?.parentElement?.parentElement);
+    expect(notice?.parentElement?.className).toContain("z-30");
+    expect(toastRegion?.className).toContain("z-[60]");
     fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 // 各アプリのレイアウトに ToastProvider を1つ置き、画面からは useToast() で出す。
 // レイアウトにあるので、保存して前の画面へ戻っても(router.push・history.back)、戻った先で出る。
 //
-// - 位置: 下のタブの上(bottom-28)。同期の失敗の帯(SyncFailureNotice)は同じ置き場に縦に積み、重ならない。
+// - 位置: 下のタブの上(bottom-28)。同期の失敗の帯(SyncFailureNotice)は同じ高さの置き場に出し、トーストはその上へ積む(重ならない)。
+// - 重なり: トーストはシート・ダイアログより上(z-60。シートの中の操作の知らせも読める)、帯はシートより下(z-30)。
 // - 長さ: 約3秒。「元に戻す」などのボタンがあるときは約5秒。
 // - 読み上げ: role="status" の領域を常に置き、中の文だけを入れ替える(要素ごと出し入れすると読まれないことがある)。
 
@@ -78,35 +79,50 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ show, noticeSlot }), [show, noticeSlot]);
 
+  // 同期の失敗の帯の高さだけ、トーストを上へずらす(縦に積んで重ならないように)。
+  const [noticeHeight, setNoticeHeight] = useState(0);
+  useEffect(() => {
+    if (!noticeSlot || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setNoticeHeight(noticeSlot.offsetHeight));
+    observer.observe(noticeSlot);
+    return () => observer.disconnect();
+  }, [noticeSlot]);
+
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-40 flex flex-col items-center gap-2 px-4 print:hidden">
-        <div role="status" aria-live="polite" aria-atomic="true" className="flex w-full justify-center">
-          {toast && (
-            // id を key にして、同じ文が続いても読み上げ直されるようにする。
-            <p
-              key={toast.id}
-              className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] shadow-lg"
-            >
-              <span>{toast.message}</span>
-              {toast.action && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const action = toast.action;
-                    setToast(null);
-                    action?.onClick();
-                  }}
-                  className="shrink-0 whitespace-nowrap font-bold underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
-                >
-                  {toast.action.label}
-                </button>
-              )}
-            </p>
-          )}
-        </div>
-        <div ref={setNoticeSlot} className="flex w-full flex-col items-center gap-2" />
+      {/* 帯は画面の下に固定し、シート・ダイアログ(z-50)より下に置く(確認のボタンを隠さないように)。 */}
+      <div ref={setNoticeSlot} className="pointer-events-none fixed inset-x-0 bottom-28 z-30 flex flex-col items-center gap-2 px-4 print:hidden" />
+      {/* トーストはシートの上でも読めるよう、シート・ダイアログより上に出す(押せる所は塞がない)。 */}
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 print:hidden"
+        style={{ bottom: noticeHeight > 0 ? `calc(7rem + ${noticeHeight + 8}px)` : "7rem" }}
+      >
+        {toast && (
+          // id を key にして、同じ文が続いても読み上げ直されるようにする。
+          <p
+            key={toast.id}
+            className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] shadow-lg"
+          >
+            <span>{toast.message}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  const action = toast.action;
+                  setToast(null);
+                  action?.onClick();
+                }}
+                className="shrink-0 whitespace-nowrap font-bold underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </p>
+        )}
       </div>
     </ToastContext.Provider>
   );
