@@ -150,6 +150,11 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
         {completed ? "✓ この日の記録は完了しています(修正できます)" : record ? "途中まで保存しています" : "まだ記録していません"}
       </p>
 
+      {/* 選んだボタンをもう一度押すと選択が外れることを、先に知らせておく(#573)。 */}
+      <p className="text-base leading-relaxed text-[var(--sub)]">
+        選び直すときは、別のボタンを押します。同じボタンをもう一度押すと、選んでいない状態に戻ります。
+      </p>
+
       {loadError !== null && (
         <p role="alert" className="text-base text-[var(--danger)]">
           {describeServerError(loadError, "保存済みの記録を読み込めませんでした。", { network: "通信できず、保存済みの記録を読み込めませんでした。" })}{" "}

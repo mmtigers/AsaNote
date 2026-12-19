@@ -29,6 +29,7 @@ vi.mock("@/lib/photos", () => ({ getPhotoUrl: () => Promise.resolve("https://exa
 
 import { EMPTY_INPUT } from "@/lib/db/records";
 import { loadDraft, saveDraft } from "@/lib/recordDraft";
+import { UNANSWERED_LABEL } from "./ChoiceGroup";
 import { RecordForm } from "./RecordForm";
 
 const DATE = "2026-10-17";
@@ -68,7 +69,12 @@ describe("RecordForm", () => {
   it("まだ記録していない日は、すべて未入力で始まる", async () => {
     await renderForm();
     expect(screen.getByText("まだ記録していません")).toBeTruthy();
-    expect(screen.getAllByText("(未入力)")).toHaveLength(8);
+    expect(screen.getAllByText(UNANSWERED_LABEL)).toHaveLength(8);
+  });
+
+  it("選び直し方と、同じボタンをもう一度押すと選んでいない状態に戻ることを、先頭で説明する(#573)", async () => {
+    await renderForm();
+    expect(screen.getByText(/同じボタンをもう一度押すと、選んでいない状態に戻ります/)).toBeTruthy();
   });
 
   it("選んだ内容で「記録を完了する」と、完了として保存し、写真の画面を出す", async () => {
