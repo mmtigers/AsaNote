@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatDateLabel } from "@note/core/platform/date";
 import { LoadingView } from "@note/core/platform/components/LoadingView";
+import { MembershipLoadError } from "@/components/MembershipLoadError";
 import { RecordViewer } from "@/components/RecordViewer";
 import { fetchFamilyMembers, type Member } from "@/lib/db/family";
 import { addDaysToDate, isFutureJst, isValidDateString, todayJst } from "@/lib/jst";
@@ -14,7 +15,7 @@ import { useMembership } from "@/lib/membership";
 // 日付が無い・正しくない・未来なら、日本時間の今日にする。読めるかどうかはサーバー(RLS)が決める。
 function ViewPageContent() {
   const params = useSearchParams();
-  const { state } = useMembership();
+  const { state, refresh } = useMembership();
   const [members, setMembers] = useState<Member[] | null>(null);
   const today = todayJst();
   const userId = params.get("user") ?? "";
@@ -30,6 +31,8 @@ function ViewPageContent() {
   }, [canView]);
 
   if (state.status === "loading") return <LoadingView />;
+  // 読み込めなかっただけの人に「まだ家族に参加していません」と出さない(#571)。
+  if (state.status === "error") return <MembershipLoadError error={state.error} onRetry={refresh} />;
   if (!canView) {
     const isParent = state.status === "member";
     return (

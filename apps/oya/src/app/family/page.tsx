@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { FamilyView } from "@/components/FamilyView";
+import { MembershipLoadError } from "@/components/MembershipLoadError";
 import { SignOutButton } from "@/components/SignOutButton";
 import { useMembership } from "@/lib/membership";
 
@@ -19,6 +20,8 @@ export default function FamilyPage() {
         <h1 className="text-xl font-bold">家族</h1>
       </header>
       {state.status === "loading" && <LoadingView />}
+      {/* 読み込めなかっただけの人に「まだ家族に参加していません」と出さない(#571)。 */}
+      {state.status === "error" && <MembershipLoadError error={state.error} onRetry={refresh} />}
       {state.status === "member" ? (
         <>
           <FamilyView me={state.member} onChanged={refresh} />
@@ -28,7 +31,8 @@ export default function FamilyPage() {
           </section>
         </>
       ) : (
-        state.status !== "loading" && (
+        state.status !== "loading" &&
+        state.status !== "error" && (
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
             {state.status === "signed-out" ? "ログインすると、家族のメンバーを確認できます。" : "まだ家族に参加していません。"}{" "}
             <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent-text)] underline underline-offset-2">

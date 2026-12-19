@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { describeServerError } from "@/lib/errors";
+import { clearLastMembership } from "@/lib/membershipCache";
 import { clearAllDrafts } from "@/lib/recordDraft";
 import { db } from "@/lib/supabase";
 
@@ -17,7 +18,7 @@ async function deviceSessionIsGone(): Promise<boolean> {
 }
 
 // ログアウト。共有の端末で、前の人のログインや入力途中の記録(下書き)が、次の人に残らないようにする。
-// 記録の正はサーバーなので、端末に残るのは下書きだけ。
+// 記録の正はサーバーなので、端末に残るのは下書きと、前回読み込めた所属の控え(#571)だけ。どちらも消す。
 //
 // この端末だけからログアウトする(scope: "local"。#486)。既定の global は、同じ人のほかの端末のログインも切るうえ、
 // 通信できないと端末のログインを残したまま error を返す。local は通信の前に端末のログインを消す
@@ -45,6 +46,7 @@ export function SignOutButton() {
       if (error && !(await deviceSessionIsGone())) throw error;
       if (error) console.error(error);
       clearAllDrafts();
+      clearLastMembership();
     } catch (error) {
       setErrorMessage(describeServerError(error, "ログアウトできませんでした。もう一度お試しください。"));
     } finally {
