@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
 import type { Cups, Kind, Rating, Scene, Step, WineColor } from "@/lib/kinds";
@@ -165,15 +166,21 @@ export async function setDrinkShared(drinkId: string, shared: boolean): Promise<
 }
 
 /** お酒を消す(記録も一緒に消える)。 */
-export async function deleteDrink(drinkId: string): Promise<void> {
-  const { error } = await getSupabaseClient().from("osake_drinks").delete().eq("id", drinkId);
+/**
+ * お酒を消す(記録は連鎖で消える)。行を先に消し、消せたときだけ写真(photoPaths。自分のフォルダのもの)を消す(#492)。
+ * 行を消せなかったら(失敗・消す権限が無い)、写真は残す(写真の欠けた記録を作らない)。
+ */
+export async function deleteDrink(drinkId: string, photoPaths: readonly string[] = []): Promise<void> {
+  const { data, error } = await getSupabaseClient().from("osake_drinks").delete().eq("id", drinkId).select("id");
   if (error) throw error;
+  if ((data ?? []).length > 0) await removePhotos(photoPaths);
 }
 
-/** 記録を1件消す。 */
-export async function deleteTasting(tastingId: string): Promise<void> {
-  const { error } = await getSupabaseClient().from("osake_tastings").delete().eq("id", tastingId);
+/** 記録を1件消す。行を先に消し、消せたときだけ写真を消す(#492)。 */
+export async function deleteTasting(tastingId: string, photoPaths: readonly string[] = []): Promise<void> {
+  const { data, error } = await getSupabaseClient().from("osake_tastings").delete().eq("id", tastingId).select("id");
   if (error) throw error;
+  if ((data ?? []).length > 0) await removePhotos(photoPaths);
 }
 
 // ---- 写真(非公開のバケット osake-labels) ----
@@ -184,10 +191,18 @@ export async function uploadPhoto(path: string, jpeg: Blob): Promise<void> {
   if (error) throw error;
 }
 
-/** 写真を消す。失敗しても呼んだ側は続ける(記録の削除を止めない)。 */
+/**
+ * 写真を消す。失敗しても呼んだ側は続ける(記録の削除は済んでいる)が、失敗は報告する(#492)。
+ * supabase-js は失敗を例外ではなく `{ error }` で返すので、それを確かめる。消せるのは自分のフォルダの写真だけ(Storage の権限)。
+ */
 export async function removePhotos(paths: readonly string[]): Promise<void> {
   if (paths.length === 0) return;
-  await getSupabaseClient().storage.from(PHOTO_BUCKET).remove([...paths]).catch(() => undefined);
+  try {
+    const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).remove([...paths]);
+    if (error) reportHandledError("osake/remove-photos", error, { count: paths.length });
+  } catch (e) {
+    reportHandledError("osake/remove-photos", e, { count: paths.length });
+  }
 }
 
 /** 表示用の URL(期限つき)。読めなかった写真は含まない。 */
