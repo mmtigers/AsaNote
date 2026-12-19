@@ -12,7 +12,7 @@ export function takePrefillDrink(): string | null {
   return id;
 }
 
-/** 検討中の「飲んだ」から記録の入力へ、まだ登録していないお酒の名前・種類・産地を渡す。 */
+/** 「飲みたい」の「飲んだ」から記録の入力へ、まだ登録していないお酒の名前・種類・産地を渡す。 */
 export type FamousPrefill = Pick<Drink, "kind" | "name" | "origin" | "wineColor">;
 let pendingFamous: FamousPrefill | null = null;
 
