@@ -14,6 +14,8 @@ import { todayString } from "@/lib/today";
 
 interface EigaState {
   ready: boolean;
+  /** まだ一度も読めずに、読み込みに失敗した(空の一覧を出さない。#529)。 */
+  loadFailed: boolean;
   error: string | null;
   userId: string | null;
   today: string;
@@ -35,6 +37,9 @@ export function EigaProvider({ children: node }: { children: ReactNode }) {
   const [kids, setKids] = useState<Child[]>([]);
   const [inGroup, setInGroup] = useState(false);
   const [ready, setReady] = useState(false);
+  // 一度でも読めたか。まだ読めずに失敗したら、空のデータで「まだありません」を出さず、読み直しを出す(#529)。
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const [lastLoadFailed, setLastLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = todayString();
 
@@ -45,10 +50,13 @@ export function EigaProvider({ children: node }: { children: ReactNode }) {
       setInGroup(grouped);
       setData(d);
       setKids(profiles.map((p) => ({ id: p.id, name: p.nickname?.trim() || p.name, birthDate: p.birth_date ?? null })));
+      setLoadedOnce(true);
+      setLastLoadFailed(false);
       setError(null);
     } catch (e) {
       console.error(e);
       reportHandledError("load/eiga-all", e);
+      setLastLoadFailed(true);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
     } finally {
       setReady(true);
@@ -62,8 +70,19 @@ export function EigaProvider({ children: node }: { children: ReactNode }) {
   }, [authLoading, userId, reload]);
 
   const value = useMemo<EigaState>(
-    () => ({ ready: authLoading ? false : !userId || ready, error, userId, today, data: userId ? data : EMPTY, children: userId ? kids : [], inGroup, reload, setError }),
-    [authLoading, userId, ready, error, today, data, kids, inGroup, reload],
+    () => ({
+      ready: authLoading ? false : !userId || ready,
+      loadFailed: !!userId && ready && !loadedOnce && lastLoadFailed,
+      error,
+      userId,
+      today,
+      data: userId ? data : EMPTY,
+      children: userId ? kids : [],
+      inGroup,
+      reload,
+      setError,
+    }),
+    [authLoading, userId, ready, loadedOnce, lastLoadFailed, error, today, data, kids, inGroup, reload],
   );
   return <Ctx.Provider value={value}>{node}</Ctx.Provider>;
 }

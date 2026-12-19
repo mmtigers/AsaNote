@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -11,7 +12,7 @@ import { useLastSeenVersion } from "@/lib/releaseSeen";
 
 // タブ共通の枠: ヘッダー・お知らせ・ログイン案内・読み込み中・エラー。
 export function Screen({ children, notice }: { children: ReactNode; notice?: boolean }) {
-  const { signedIn, ready, error, reload } = useTabi();
+  const { signedIn, ready, loadFailed, error, reload } = useTabi();
   const lastSeenVersion = useLastSeenVersion();
   return (
     <>
@@ -24,6 +25,9 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
           </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="たびノートは、行った場所をスタンプにして残すアプリです。家族と共有できるよう、使うにはログインしてください。" />
+        ) : loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧(「まだ場所がありません」)を出さない(#529)。
+          <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
             {error && (

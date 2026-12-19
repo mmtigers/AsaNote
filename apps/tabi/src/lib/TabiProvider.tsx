@@ -52,6 +52,8 @@ interface TabiValue {
   signedIn: boolean;
   /** 読み込みが終わったか(未ログインのときは true) */
   ready: boolean;
+  /** まだ一度も読めずに、読み込みに失敗した(空の一覧を出さない。#529)。 */
+  loadFailed: boolean;
   error: string | null;
   setError: (message: string | null) => void;
   today: string;
@@ -85,6 +87,8 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
   const me = session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // まだ一度も読めずに失敗したか。空のデータで「まだありません」を出さず、読み直しを出す(#529)。
+  const [loadFailed, setLoadFailed] = useState(false);
   // 画面を移ったら、前の画面の失敗の知らせは消す(移った先に残らないように。#515)。
   const pathname = usePathname();
   const [errorPath, setErrorPath] = useState(pathname);
@@ -111,12 +115,14 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
     try {
       const next = await fetchAll();
       setLoaded(next);
+      setLoadFailed(false);
       setError(null);
       return next.places;
     } catch (e) {
       console.error(e);
       reportHandledError("tabi/load", e);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
+      setLoadFailed((prev) => prev || loadedRef.current === null);
       setLoaded((prev) => prev ?? { places: [], names: new Map(), members: [], children: [], inGroup: false });
       return loadedRef.current?.places ?? [];
     }
@@ -303,6 +309,7 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
     me,
     signedIn: !!me,
     ready: !authLoading && (!me || loaded !== null),
+    loadFailed: !!me && loadFailed,
     error,
     setError,
     today,

@@ -39,6 +39,7 @@ export function useOsake() {
   }, [loaded]);
   // 開いたまま日付が変わっても、今日を選べるように更新する(#488)
   const today = useToday();
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fetchAll = useCallback(async (): Promise<Loaded> => {
     const [drinks, tastings, names, group, members] = await Promise.all([
@@ -55,11 +56,14 @@ export function useOsake() {
     if (!me) return;
     try {
       setLoaded(await fetchAll());
+      setLoadFailed(false);
       setError(null);
     } catch (e) {
       console.error(e);
       reportHandledError("osake/load", e);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
+      // まだ一度も読めていなければ、空のデータで「まだありません」を出さず、読み直しを出す(#529)。
+      setLoadFailed((prev) => prev || loadedRef.current === null);
       setLoaded((prev) => prev ?? { drinks: [], tastings: [], names: new Map(), members: [], inGroup: false });
     }
   }, [me, fetchAll]);
@@ -217,6 +221,8 @@ export function useOsake() {
     today,
     loading: authLoading || (!!me && loaded === null),
     signedIn: !!me,
+    /** まだ一度も読めずに、読み込みに失敗した(空の一覧を出さない。#529)。 */
+    loadFailed: !!me && loadFailed,
     drinks: loaded?.drinks ?? [],
     tastings: loaded?.tastings ?? [],
     people,

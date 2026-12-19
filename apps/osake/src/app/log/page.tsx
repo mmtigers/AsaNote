@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
@@ -69,9 +70,12 @@ export default function LogPage() {
           </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="これまでの記録を見るには、ログインしてください。" />
+        ) : osake.loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧(「まだ記録がありません」)を出さない(#529)。
+          <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ErrorNote message={osake.error} />
+            <ErrorNote message={osake.error} onRetry={() => void osake.reload()} />
             <div className="flex flex-wrap gap-2" role="group" aria-label="種類のしぼり込み">
               {(["all", ...KINDS] as const).map((k) => (
                 <button
