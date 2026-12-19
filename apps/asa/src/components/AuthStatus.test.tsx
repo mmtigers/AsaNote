@@ -99,7 +99,7 @@ describe("AuthStatus", () => {
 
   it("この端末(このノート)だけからログアウトする(scope: local。ほかの端末・ノートのログインは切らない。#486)", async () => {
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOutMock).toHaveBeenCalledWith({ scope: "local" }));
   });
@@ -109,7 +109,7 @@ describe("AuthStatus", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(clearLocalDataMock).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
@@ -121,7 +121,7 @@ describe("AuthStatus", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     expect((await screen.findByRole("alert")).textContent).toContain("ログアウトできませんでした");
     expect(clearLocalDataMock).not.toHaveBeenCalled();
