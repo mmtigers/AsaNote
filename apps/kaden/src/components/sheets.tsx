@@ -306,13 +306,13 @@ export function StartSheet() {
 }
 
 /** うらメニュー: 株式会社〇〇家の組織図。 */
-export function CompanySheet({ state }: { state: KadenState }) {
+export function CompanyChart({ state }: { state: KadenState }) {
   const t = today();
   const active = currentEmps(state);
   const retired = goneEmps(state);
   const rooms = (Object.keys(DEPT) as Room[]).filter((r) => active.some((e) => e.room === r));
   return (
-    <Sheet title={`株式会社 ${state.company.name}`}>
+    <>
       <div className="org">
         <div className="boss">
           <span style={{ fontSize: 24 }} aria-hidden="true">⚡</span>
@@ -357,6 +357,6 @@ export function CompanySheet({ state }: { state: KadenState }) {
           肩書きは、うちに来てからの年数で決まります。1年まで主任、3年まで課長、6年まで部長、7年から本部長。
         </p>
       </div>
-    </Sheet>
+    </>
   );
 }

@@ -28,11 +28,11 @@ async function start(page: Page, fake: FakeSupabase) {
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /お手入れの時期/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
 }
 
 async function record(page: Page, empName: string, kind: string) {
-  await page.getByRole("link", { name: "きろくする" }).click();
+  await page.getByRole("link", { name: "記録する" }).click();
   await page.getByRole("button", { name: empName, exact: true }).click();
   await page.getByRole("button", { name: new RegExp(`^${kind}`) }).click();
 }
@@ -58,11 +58,11 @@ test("ログインして家が無ければ、はじめるから家を作れる�
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /お手入れの時期/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
   await expect.poll(() => fake.rows("kaden_homes").map((h) => h.name)).toEqual(["佐藤家"]);
   await expect.poll(() => fake.rows("kaden_appliances").length).toBe(3);
   await page.reload();
-  await expect(page.getByRole("heading", { name: /お手入れの時期/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
 });
 
 test("前のバージョンの記録は、家電だけ取り込み、端末の記録は消さない", async ({ page }) => {
@@ -74,7 +74,7 @@ test("前のバージョンの記録は、家電だけ取り込み、端末の�
       window.sessionStorage.setItem("seeded", "1");
     }
   }, V02);
-  await page.goto("/");
+  await page.goto("/history");
   await expect(page.getByRole("heading", { name: /お手入れの時期/ })).toBeVisible();
   expect(fake.rows("kaden_homes").map((h) => h.name)).toEqual(["山田家"]);
   expect(fake.rows("kaden_appliances")).toHaveLength(2);
@@ -122,9 +122,10 @@ test("こわれた→故障中、なおした→使用中に戻る", async ({ pa
   await expect.poll(() => fake.rows("kaden_events").map((e) => e.kind).sort()).toEqual(["broke", "repaired"]);
 });
 
-test("お手入れは、きょうの画面の「やった」でも残せる", async ({ page }) => {
+test("お手入れは、履歴の上の「やった」でも残せる", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
+  await page.getByRole("link", { name: "履歴" }).click();
   await page.getByRole("button", { name: "やった" }).first().click();
   await expect.poll(() => fake.rows("kaden_events").filter((e) => e.kind === "care").length).toBe(1);
   await expect(page.getByText(/を お手入れした|をお手入れした/).first()).toBeVisible();
@@ -182,16 +183,42 @@ test("保存に失敗したら知らせを出し、サーバーの状態に戻�
   await page.route("https://placeholder.supabase.co/rest/v1/kaden_events*", (route) =>
     route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"boom"}' }) : route.fallback(),
   );
+  await page.getByRole("link", { name: "履歴" }).click();
   await page.getByRole("button", { name: "やった" }).first().click();
   await expect(page.locator(".notice")).toBeVisible();
   expect(fake.rows("kaden_events")).toHaveLength(0);
 });
 
-test("設定: 家族とアカウントへ行ける。うらメニューも開く", async ({ page }) => {
+test("検討中のタブは押せない。最初の画面は「記録する」", async ({ page }) => {
+  const fake = new FakeSupabase();
+  await start(page, fake);
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByText("検討中")).toHaveCount(2);
+  await expect(nav.getByRole("link", { name: "検討中" })).toHaveCount(0);
+});
+
+test("/record は、ホーム（記録する）へ引き継ぐ", async ({ page }) => {
+  const fake = new FakeSupabase();
+  await start(page, fake);
+  await page.goto("/record?emp=nope");
+  await expect(page).toHaveURL(/\/\?emp=nope$/);
+});
+
+test("設定: カードから、うちのこと・家族・アカウント・ほかのノート・データ・うらメニューへ行ける", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
   await page.getByRole("link", { name: "設定" }).click();
-  await expect(page.getByRole("link", { name: /家族（グループ・招待）/ })).toBeVisible();
-  await page.getByRole("button", { name: /うちの会社をのぞく/ }).click();
-  await expect(page.getByRole("dialog", { name: "株式会社 佐藤家" }).getByText("佐藤さん（あなた）")).toBeVisible();
+  for (const t of ["うちのこと", "家族", "アカウント", "ほかのノート", "データ", "うちの会社をのぞく", "更新履歴"]) {
+    await expect(page.getByRole("link", { name: new RegExp(t) }).first()).toBeVisible();
+  }
+  await page.getByRole("link", { name: /うちのこと/ }).click();
+  await page.getByLabel("おうちの名前（〇〇家）").fill("鈴木家");
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect.poll(() => fake.rows("kaden_homes").map((h) => h.name)).toEqual(["鈴木家"]);
+  await page.goto("/settings/company");
+  await expect(page.getByText("佐藤さん（あなた）").or(page.getByText(/さん（あなた）/))).toBeVisible();
+  await page.goto("/settings/data");
+  await expect(page.getByRole("button", { name: "書き出す" })).toBeVisible();
+  await page.goto("/settings/apps");
+  await expect(page.getByText(/かでんノート/).first()).toBeVisible();
 });
