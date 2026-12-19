@@ -202,7 +202,7 @@ describe("設定 › お子さま", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     expect(mocks.deleteChild).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog").getAttribute("aria-label")).toContain("はなこさんを削除");
+    expect(screen.getByRole("alertdialog").textContent).toContain("はなこさんを削除");
 
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 

@@ -178,6 +178,8 @@ export default function TimelinePage() {
       )}
 
       <ConfirmDialog
+        title="記録を削除しますか"
+        tone="danger"
         open={pendingDelete !== null}
         message="この記録を削除します。写真も一緒に消えます。よろしいですか？"
         confirmLabel="削除する"

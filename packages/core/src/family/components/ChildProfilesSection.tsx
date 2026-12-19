@@ -237,6 +237,8 @@ export function ChildProfilesSection({
       </section>
 
       <ConfirmDialog
+        title="お子さまを削除しますか"
+        tone="danger"
         open={pendingDelete !== null}
         message={`${pendingDelete?.name ?? ""}さんを削除しますか？ほかのノートからも削除されます。${deleteNote}`}
         confirmLabel="削除する"

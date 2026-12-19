@@ -171,6 +171,10 @@ export function PhotoManager({ familyId }: { familyId: string }) {
       </section>
 
       <ConfirmDialog
+        title="写真を削除しますか"
+        tone="danger"
+        confirmLabel="削除する"
+        size="base"
         open={pendingDelete !== null}
         message="この写真を削除しますか?すでにこの写真を見た父・母も、見返せなくなります。元に戻せません。表示に使わないだけなら「使わないにする」を選んでください。"
         onConfirm={() => void confirmDelete()}

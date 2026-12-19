@@ -114,6 +114,8 @@ function RuleCard({
         </button>
       </div>
       <ConfirmDialog
+        title="項目を削除しますか"
+        tone="danger"
         open={confirmDelete}
         message="この項目を削除します。よろしいですか？"
         confirmLabel="削除する"
@@ -356,6 +358,8 @@ export function RulesBoardView({
         ))}
 
       <ConfirmDialog
+        title="項目を削除しますか"
+        tone="danger"
         open={pendingConcernDelete !== null}
         message="この項目を削除します。よろしいですか？"
         confirmLabel="削除する"

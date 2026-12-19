@@ -160,6 +160,8 @@ export default function PlacePage() {
         )}
       </main>
       <ConfirmDialog
+        title={confirm?.kind === "place" || confirm?.last ? "場所を消しますか" : "記録を消しますか"}
+        tone="danger"
         open={confirm !== null && place !== null}
         message={
           confirm?.kind === "place"

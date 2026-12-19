@@ -436,6 +436,8 @@ function CurrentMemo({
       </div>
 
       <ConfirmDialog
+        title="作り直しますか"
+        tone="primary"
         open={confirmRegenerate}
         message="作り直すと、編集した内容は消えます。作り直しますか?"
         confirmLabel="作り直す"

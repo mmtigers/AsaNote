@@ -180,6 +180,8 @@ export function ExtraPhotos({ workId }: { workId: string }) {
       )}
 
       <ConfirmDialog
+        title="補足写真を削除しますか"
+        tone="danger"
         open={pendingDelete !== null}
         message="この補足写真を削除しますか？元に戻せません。"
         confirmLabel="削除する"

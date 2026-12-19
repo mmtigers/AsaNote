@@ -267,6 +267,8 @@ export function DreamDetail({
         />
       )}
       <ConfirmDialog
+        title="まだ叶っていないに戻しますか"
+        tone="primary"
         open={unfulfilling === "confirm"}
         message={`「${dream.title}」を、まだ叶っていないに戻しますか?叶った日と感想${fulfilledPhotos.length > 0 ? "、叶ったときの写真" : ""}が消え、元に戻せません。`}
         confirmLabel="戻す"
@@ -274,6 +276,9 @@ export function DreamDetail({
         onCancel={() => setUnfulfilling(null)}
       />
       <ConfirmDialog
+        title="ゆめを削除しますか"
+        tone="danger"
+        confirmLabel="削除する"
         open={confirming}
         message={`「${dream.title}」を削除しますか?家族の一覧からも消え、元に戻せません。`}
         onConfirm={() => void remove()}

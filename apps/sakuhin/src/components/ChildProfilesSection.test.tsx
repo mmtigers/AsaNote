@@ -79,7 +79,7 @@ describe("ChildProfilesSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     expect(mocks.deleteChild).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog").getAttribute("aria-label")).toContain("あさノート・よるノートからも削除されます");
+    expect(screen.getByRole("alertdialog").textContent).toContain("あさノート・よるノートからも削除されます");
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());

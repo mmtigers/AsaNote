@@ -84,6 +84,8 @@ export function GroupMemberSections({
       </button>
 
       <ConfirmDialog
+        title="グループを抜けますか"
+        tone="danger"
         open={admin.confirmingLeave}
         message={leaveMessage}
         confirmLabel="抜ける"

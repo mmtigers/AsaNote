@@ -1,0 +1,249 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+
+// シート・ダイアログ・全画面の共通の土台(#525・#526)。
+// 開いている間の「初期フォーカス・フォーカスの閉じ込め・閉じたら元の場所へ戻す・Escape で閉じる・背面のスクロールの固定」を、
+// どの部品でも同じに受け持つ。見た目(木の板・チケットの縁など)は各アプリから className で渡す。
+//
+// <dialog> の showModal() は使わない: iOS の Safari・PWA と、単体テスト(jsdom)での挙動を確かめられないため。
+// 代わりに keydown を自前で処理する。重なったとき(シートの上の確認ダイアログなど)は、いちばん上のものだけが反応する。
+
+const FOCUSABLE = [
+  "a[href]",
+  "area[href]",
+  "button:not([disabled])",
+  'input:not([disabled]):not([type="hidden"])',
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "iframe",
+  "audio[controls]",
+  "video[controls]",
+  '[contenteditable=""]',
+  '[contenteditable="true"]',
+  "[tabindex]",
+].join(",");
+
+/** 容器の中の、Tab で移れる要素(並び順)。 */
+export function focusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.tabIndex >= 0 && !el.closest("[hidden],[inert]") && el.getAttribute("aria-hidden") !== "true"
+  );
+}
+
+// 開いているもの(下から順)。キー操作は、いちばん上のものだけが受け持つ。
+const modalStack: { id: symbol; el: HTMLElement }[] = [];
+const isTop = (id: symbol) => modalStack[modalStack.length - 1]?.id === id;
+
+function pushModal(id: symbol, el: HTMLElement) {
+  // 親子で同時に開いたとき(子の effect が先に走る)も、中にある方を上にする。
+  const nestedIndex = modalStack.findIndex((entry) => el.contains(entry.el));
+  if (nestedIndex >= 0) modalStack.splice(nestedIndex, 0, { id, el });
+  else modalStack.push({ id, el });
+}
+let scrollLocks = 0;
+let savedBodyOverflow = "";
+
+function lockBodyScroll() {
+  if (scrollLocks === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  scrollLocks += 1;
+}
+
+function unlockBodyScroll() {
+  scrollLocks = Math.max(0, scrollLocks - 1);
+  if (scrollLocks === 0) document.body.style.overflow = savedBodyOverflow;
+}
+
+export interface ModalBehaviorOptions {
+  /** Escape(と、部品によっては背景のタップ)で閉じるときに呼ぶ。 */
+  onClose: () => void;
+  /** 開いたときにフォーカスを置く要素。無ければ、中の `data-autofocus` の要素 → 最初の操作 → 容器そのもの。 */
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Escape で閉じる(既定 true)。 */
+  closeOnEscape?: boolean;
+  /** 開いている間、背面(body)のスクロールを止める(既定 true)。 */
+  lockScroll?: boolean;
+}
+
+/**
+ * 開いている間だけ描画される部品の中で呼ぶ(マウント=開いた、アンマウント=閉じた)。
+ * `containerRef` の要素は、フォーカスを受けられるよう `tabIndex={-1}` を付けておく。
+ */
+export function useModalBehavior(containerRef: RefObject<HTMLElement | null>, { onClose, initialFocusRef, closeOnEscape = true, lockScroll = true }: ModalBehaviorOptions) {
+  // 開く前にフォーカスがあった要素。描画の時点で読む(中の autoFocus が先にフォーカスを奪うため、effect では遅い)。
+  const [opener] = useState<Element | null>(() => (typeof document === "undefined" ? null : document.activeElement));
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  const optionsRef = useRef({ closeOnEscape });
+  useEffect(() => {
+    optionsRef.current = { closeOnEscape };
+  });
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const id = Symbol("modal");
+    pushModal(id, container);
+    if (lockScroll) lockBodyScroll();
+
+    // 初期フォーカス。中の autoFocus がすでに効いていれば、それを尊重する。
+    if (!container.contains(document.activeElement)) {
+      const target = initialFocusRef?.current ?? container.querySelector<HTMLElement>("[data-autofocus]") ?? focusableElements(container)[0] ?? container;
+      target.focus();
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTop(id)) return;
+      if (event.key === "Escape") {
+        // 日本語の変換中の Escape は、変換の取り消しなので閉じない。
+        if (event.isComposing || !optionsRef.current.closeOnEscape) return;
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusableElements(container);
+      const active = document.activeElement;
+      if (items.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const inside = container.contains(active);
+      if (event.shiftKey) {
+        if (!inside || active === first || active === container) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    // 背面の要素へフォーカスが移った(画面の読み上げの操作など)ときは、中へ引き戻す。
+    const onFocusIn = (event: FocusEvent) => {
+      if (!isTop(id)) return;
+      if (event.target instanceof Node && !container.contains(event.target)) {
+        (focusableElements(container)[0] ?? container).focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
+      const index = modalStack.findIndex((entry) => entry.id === id);
+      if (index >= 0) modalStack.splice(index, 1);
+      if (lockScroll) unlockBodyScroll();
+      // 閉じたら、開く前のボタンへ戻す(消えていれば何もしない)。
+      if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) opener.focus();
+    };
+    // 開いている間は付け直さない(付け直すと、戻し先とスクロールの固定がずれる)。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
+export interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  /** 見出しの id(aria-labelledby)。`label` とどちらかを渡す。 */
+  labelledBy?: string;
+  /** 見出しが画面に無いときの名前(aria-label)。 */
+  label?: string;
+  /** 本文の id(aria-describedby)。 */
+  describedBy?: string;
+  role?: "dialog" | "alertdialog";
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  /** 背景(パネルの外)のタップで閉じる(既定 true)。 */
+  closeOnBackdrop?: boolean;
+  closeOnEscape?: boolean;
+  lockScroll?: boolean;
+  /** 背景(画面全体を覆う層)のクラス。位置・暗さ・z-index。 */
+  overlayClassName?: string;
+  /** パネル(role="dialog" の要素)のクラス。見た目は各アプリから渡す。 */
+  className?: string;
+  style?: CSSProperties;
+}
+
+/** 中央・全画面などの汎用のダイアログ。閉じているときは何も描画しない。 */
+export function Dialog(props: DialogProps) {
+  if (!props.open) return null;
+  return <DialogBody {...props} />;
+}
+
+function DialogBody({
+  onClose,
+  children,
+  labelledBy,
+  label,
+  describedBy,
+  role = "dialog",
+  initialFocusRef,
+  closeOnBackdrop = true,
+  closeOnEscape,
+  lockScroll,
+  overlayClassName = "fixed inset-0 z-50 flex items-center justify-center bg-black/60",
+  className = "",
+  style,
+}: DialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(panelRef, { onClose, initialFocusRef, closeOnEscape, lockScroll });
+  return (
+    <div
+      className={overlayClassName}
+      onClick={(event) => {
+        if (closeOnBackdrop && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={panelRef}
+        role={role}
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        aria-label={labelledBy ? undefined : label}
+        aria-describedby={describedBy}
+        tabIndex={-1}
+        className={`outline-none ${className}`}
+        style={style}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export interface BottomSheetProps extends Omit<DialogProps, "labelledBy" | "open"> {
+  /** 省略時は開いているとみなす(開いている間だけ描画する使い方)。 */
+  open?: boolean;
+  /** シートの名前。`title` を見出しとして出すときは `showTitle`。 */
+  title: string;
+  /** 見出し(h2)をシートの上に出す。出さないときは title を aria-label に使う。 */
+  showTitle?: boolean;
+  titleClassName?: string;
+}
+
+const SHEET_OVERLAY = "fixed inset-0 z-50 flex items-end bg-black/40";
+const SHEET_PANEL = "mx-auto max-h-[88vh] w-full max-w-md overflow-auto overscroll-contain rounded-t-[22px] bg-[var(--surface)] px-4 pt-5 pb-8";
+
+/** 下から出るシート。背景のタップと Escape で閉じる。見た目は className・overlayClassName で上書きできる。 */
+export function BottomSheet({ open = true, title, showTitle = false, titleClassName = "mb-3 text-base font-bold", children, className = SHEET_PANEL, overlayClassName = SHEET_OVERLAY, ...rest }: BottomSheetProps) {
+  const headingId = useId();
+  return (
+    <Dialog open={open} {...rest} className={className} overlayClassName={overlayClassName} labelledBy={showTitle ? headingId : undefined} label={showTitle ? undefined : title}>
+      {showTitle && (
+        <h2 id={headingId} className={titleClassName}>
+          {title}
+        </h2>
+      )}
+      {children}
+    </Dialog>
+  );
+}

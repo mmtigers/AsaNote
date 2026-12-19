@@ -263,6 +263,9 @@ export default function TimelinePage() {
       )}
 
       <ConfirmDialog
+        title="記録を削除しますか"
+        tone="danger"
+        confirmLabel="削除する"
         open={!!deleteTarget}
         message="この記録を削除しますか？この操作は取り消せません。"
         onConfirm={handleConfirmDelete}

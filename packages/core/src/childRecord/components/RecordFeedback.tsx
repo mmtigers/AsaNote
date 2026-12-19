@@ -254,6 +254,9 @@ export function RecordFeedbackBody() {
       )}
 
       <ConfirmDialog
+        title="コメントを削除しますか"
+        tone="danger"
+        confirmLabel="削除する"
         open={confirmingDelete}
         message="このコメントを削除しますか？"
         onConfirm={() => void handleConfirmDelete()}

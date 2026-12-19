@@ -243,6 +243,9 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
       </section>
 
       <ConfirmDialog
+        title={pending?.kind === "remove" ? "家族から外しますか" : "家族から抜けますか"}
+        tone="danger"
+        size="base"
         open={pending !== null}
         message={
           pending?.kind === "remove"

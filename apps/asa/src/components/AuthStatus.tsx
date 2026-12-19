@@ -88,6 +88,8 @@ export function AuthStatus() {
         </span>
       )}
       <ConfirmDialog
+        title="ログアウトしますか"
+        tone="danger"
         open={unsyncedOnLogout !== null}
         message={`クラウドへ送れていない変更が${unsyncedOnLogout ?? 0}件あります。ログアウトするとこの端末から消えます。通信できる場所で再度お試しください。それでもログアウトしますか？`}
         confirmLabel="消してログアウト"

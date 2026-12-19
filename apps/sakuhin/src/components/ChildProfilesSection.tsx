@@ -247,6 +247,8 @@ export function ChildProfilesSection({
       </section>
 
       <ConfirmDialog
+        title="お子さまを削除しますか"
+        tone="danger"
         open={pendingDelete !== null}
         message={`${pendingDelete?.name ?? ""}さんを削除しますか？あさノート・よるノートからも削除されます(記録は残りますが、お子さまの割り当ては外れます)。`}
         confirmLabel="削除する"

@@ -271,6 +271,8 @@ export function CommentSection({
       )}
 
       <ConfirmDialog
+        title="コメントを消しますか"
+        tone="danger"
         open={removing !== null}
         message="このコメントを消しますか?元に戻せません。"
         confirmLabel="消す"

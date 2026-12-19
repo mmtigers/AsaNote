@@ -132,6 +132,8 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
       </section>
 
       <ConfirmDialog
+        title="お子さまを削除しますか"
+        tone="danger"
         open={admin.pendingDelete !== null}
         message={`${admin.pendingDelete?.name ?? ""}さんを削除しますか？これまでの記録は残りますが、お子さまの割り当ては外れます。`}
         confirmLabel="削除する"

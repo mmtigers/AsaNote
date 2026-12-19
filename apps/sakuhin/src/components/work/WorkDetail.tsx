@@ -346,6 +346,8 @@ export function WorkDetail({
       </Link>
 
       <ConfirmDialog
+        title="ゴミ箱に入れますか"
+        tone="primary"
         open={confirmingDelete}
         message={`『${title}』をゴミ箱に入れますか？設定の「ゴミ箱」から、いつでも元に戻せます。`}
         confirmLabel="ゴミ箱に入れる"
