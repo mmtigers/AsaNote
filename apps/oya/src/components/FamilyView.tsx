@@ -30,7 +30,22 @@ function formatExpiry(iso: string): string {
   }).format(d);
 }
 
-type Pending = { kind: "remove"; member: Member } | { kind: "leave" } | null;
+type Pending = { kind: "remove"; member: Member } | { kind: "leave" } | { kind: "role"; member: Member; role: Role } | null;
+
+// 役割ごとにできること(役割を変えるときの確認の文に使う。#575)。
+const ROLE_ABILITY: Partial<Record<Role, string>> = {
+  parent: "毎日の記録をつけること",
+  admin: "招待や写真の管理",
+};
+
+/** 役割を変える前の確認の文。変えると何ができなくなり、何ができるようになるかを書く(#575)。 */
+export function roleChangeMessage(member: Member, role: Role): string {
+  const name = `${member.displayName}さん`;
+  const lost = ROLE_ABILITY[member.role];
+  const gained = ROLE_ABILITY[role];
+  const effects = [lost && `${lost}ができなくなります。`, gained && `${gained}ができるようになります。`].filter(Boolean).join("");
+  return `${name}を${ROLE_LABELS[role]}にしますか?${effects ? `${name}は、${effects}` : ""}`;
+}
 
 /**
  * 家族のメンバーと招待。家族管理者は招待コードの発行・取り消し、役割の変更、メンバーを外す操作ができる。
@@ -48,6 +63,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     const [nextMembers, nextInvites] = await Promise.all([fetchFamilyMembers(), isAdmin ? fetchActiveInvites() : Promise.resolve([])]);
@@ -60,12 +76,14 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
     reload().catch((error) => setErrorMessage(describeServerError(error, "家族の情報を読み込めませんでした。")));
   }, [reload]);
 
-  async function run(action: () => Promise<unknown>, fallback: string) {
+  async function run(action: () => Promise<unknown>, fallback: string, done?: string) {
     setBusy(true);
     setErrorMessage(null);
+    setInfoMessage(null);
     try {
       await action();
       await reload();
+      if (done) setInfoMessage(done);
     } catch (error) {
       setErrorMessage(describeServerError(error, fallback));
     } finally {
@@ -85,6 +103,14 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
     const target = pending;
     setPending(null);
     if (!target) return;
+    if (target.kind === "role") {
+      await run(
+        () => setMemberRole(target.member.userId, target.role),
+        "役割を変えられませんでした。もう一度お試しください。",
+        `${target.member.displayName}さんの役割を「${ROLE_LABELS[target.role]}」に変えました。`
+      );
+      return;
+    }
     if (target.kind === "remove") {
       await run(() => removeMember(target.member.userId), "メンバーを外せませんでした。もう一度お試しください。");
       return;
@@ -105,6 +131,9 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
   return (
     <div className="flex flex-col gap-6">
       {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
+      <p role="status" className="text-base empty:hidden">
+        {infoMessage}
+      </p>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">メンバー</h2>
@@ -126,9 +155,9 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
                         aria-label={`${member.displayName}さんの役割`}
                         value={member.role}
                         disabled={busy}
-                        onChange={(event) =>
-                          void run(() => setMemberRole(member.userId, event.target.value as Role), "役割を変えられませんでした。もう一度お試しください。")
-                        }
+                        // 選んだ瞬間には保存せず、確かめてから保存する(誤って親を閲覧者にすると、記録できなくなるため。#575)。
+                        // 選択肢の表示は member.role のままなので、「やめる」を押せば元の役割に戻る。
+                        onChange={(event) => setPending({ kind: "role", member, role: event.target.value as Role })}
                         className="min-h-12 rounded-xl bg-[var(--surface-2)] px-3 text-base"
                       >
                         {ROLES.map((role) => (
@@ -239,16 +268,19 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
       </section>
 
       <ConfirmDialog
-        title={pending?.kind === "remove" ? "家族から外しますか" : "家族から抜けますか"}
-        tone="danger"
+        title={pending?.kind === "role" ? "役割を変えますか" : pending?.kind === "remove" ? "家族から外しますか" : "家族から抜けますか"}
+        tone={pending?.kind === "role" ? "primary" : "danger"}
         size="base"
         open={pending !== null}
         message={
-          pending?.kind === "remove"
-            ? `${pending.member.displayName}さんを家族から外しますか?これまでの記録は家族に残ります。`
-            : "家族から抜けますか?もう一度参加するには、新しい招待コードが必要です。"
+          pending?.kind === "role"
+            ? roleChangeMessage(pending.member, pending.role)
+            : pending?.kind === "remove"
+              ? `${pending.member.displayName}さんを家族から外しますか?これまでの記録は家族に残ります。`
+              : "家族から抜けますか?もう一度参加するには、新しい招待コードが必要です。"
         }
-        confirmLabel={pending?.kind === "remove" ? "外す" : "抜ける"}
+        confirmLabel={pending?.kind === "role" ? "変える" : pending?.kind === "remove" ? "外す" : "抜ける"}
+        cancelLabel={pending?.kind === "role" ? "やめる" : undefined}
         onConfirm={() => void confirmPending()}
         onCancel={() => setPending(null)}
       />
