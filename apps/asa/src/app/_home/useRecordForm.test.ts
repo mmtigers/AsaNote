@@ -210,6 +210,47 @@ describe("useRecordForm", () => {
     expect(result.current.form.reasonTags).toEqual([]);
   });
 
+  it("理由を選んでいるときにsmooth⇔非smoothへ切り替えると、外したことを知らせ、元の種類に戻すと理由も戻す(#555)", async () => {
+    findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ outcome: "smooth", reasonTags: ["天気が良かった"] }));
+
+    const { result } = renderUseRecordForm();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.reasonsCleared).toBe(false);
+
+    act(() => {
+      result.current.selectOutcome("reluctant");
+    });
+    expect(result.current.form.reasonTags).toEqual([]);
+    expect(result.current.reasonsCleared).toBe(true);
+
+    act(() => {
+      result.current.selectOutcome("smooth");
+    });
+    expect(result.current.form.reasonTags).toEqual(["天気が良かった"]);
+    expect(result.current.reasonsCleared).toBe(false);
+  });
+
+  it("理由を選んでいないとき・同じ種類の中の切り替えでは、知らせを出さない(#555)", async () => {
+    findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ outcome: "reluctant", reasonTags: [] }));
+
+    const { result } = renderUseRecordForm();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    act(() => {
+      result.current.selectOutcome("smooth");
+    });
+    expect(result.current.reasonsCleared).toBe(false);
+
+    act(() => {
+      result.current.setForm((f) => ({ ...f, outcome: "reluctant", reasonTags: ["注意された"] }));
+    });
+    act(() => {
+      result.current.selectOutcome("absent");
+    });
+    expect(result.current.form.reasonTags).toEqual(["注意された"]);
+    expect(result.current.reasonsCleared).toBe(false);
+  });
+
   it("handleSaveはsaveRecordを呼び、共通のトーストで「保存しました」を知らせ、goHomeを呼ぶ(#524)", async () => {
     const { result, goHome } = renderUseRecordForm();
     await waitFor(() => expect(result.current.loaded).toBe(true));

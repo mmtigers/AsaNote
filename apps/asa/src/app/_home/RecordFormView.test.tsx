@@ -80,3 +80,20 @@ describe("RecordFormView の保存前の確認", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("RecordFormView の理由を外した知らせ(#555)", () => {
+  const notice = () => screen.queryByText(/結果を変えたので、理由の選択を外しました/);
+
+  it("結果を切り替えて理由を外したときだけ出す", () => {
+    setup({ reasonsCleared: true });
+    expect(notice()).toBeTruthy();
+    cleanup();
+    setup({ reasonsCleared: false });
+    expect(notice()).toBeNull();
+  });
+
+  it("理由を選び直したら消す", () => {
+    setup({ reasonsCleared: true, reasonTags: ["早寝早起きできた"], reasonOptions: ["早寝早起きできた"] });
+    expect(notice()).toBeNull();
+  });
+});

@@ -120,6 +120,7 @@ export default function HomePage() {
     preview,
     selectedOutcome,
     selectOutcome,
+    reasonsCleared,
     handleSave,
     justSavedRef,
     isDirty,
@@ -404,6 +405,7 @@ export default function HomePage() {
               onSelectOutcome={selectOutcome}
               reasonOptions={reasonOptions}
               reasonTags={form.reasonTags}
+              reasonsCleared={reasonsCleared}
               onReasonTagsChange={(next) => setForm((f) => ({ ...f, reasonTags: next }))}
               onAddCustomReasonTag={(tag) => setCustomReasonTags((prev) => [...prev, tag])}
               wakeTime={form.wakeTime}

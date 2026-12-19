@@ -71,6 +71,11 @@ export function useRecordForm({
   // 「もどる」を押しても1つ前が同じ画面のままになってしまうため)
   const draftRestoredKeyRef = useRef<string | null>(null);
 
+  // 結果を「スムーズ」⇔それ以外で切り替えると、理由の候補が変わるので選んだ理由を外す(#555)。
+  // 外したことを画面で知らせ(reasonsCleared)、外した理由は結果の種類ごとに覚えておいて、元の種類に戻したら戻す。
+  const [reasonsCleared, setReasonsCleared] = useState(false);
+  const stashedReasonsRef = useRef<{ smooth: string[]; other: string[] }>({ smooth: [], other: [] });
+
   function setLoadedForm(next: FormState) {
     baselineRef.current = JSON.stringify(next);
     setForm(next);
@@ -86,6 +91,9 @@ export function useRecordForm({
     // 別の記録のis_edit判定を使ってしまう(バグ)。日付・子どもが変わるたびに
     // 一旦「不明」へ戻す。
     existingOutcomeAtLoadRef.current = undefined;
+    // 理由を外した知らせと、覚えておいた理由は、開いている記録のものだけ。
+    setReasonsCleared(false);
+    stashedReasonsRef.current = { smooth: [], other: [] };
 
     // 保存前の下書きがこの日付・この子どものものなら、Dexieの内容より優先して復元する
     // (他の画面を見て戻ってきても、入力途中のデータを失わないため)。別の子の下書きは戻さない(#552)。
@@ -195,15 +203,21 @@ export function useRecordForm({
       { outcome: next, changed_from_existing: form.outcome !== null && form.outcome !== next },
       { userId, recordId: form.id }
     );
-    setForm((f) => {
-      const prevIsSmooth = f.outcome === "smooth";
-      const nextIsSmooth = next === "smooth";
-      return {
-        ...f,
-        outcome: next,
-        reasonTags: prevIsSmooth === nextIsSmooth ? f.reasonTags : [],
-      };
-    });
+    const prevIsSmooth = form.outcome === "smooth";
+    const nextIsSmooth = next === "smooth";
+    if (prevIsSmooth === nextIsSmooth) {
+      setForm((f) => ({ ...f, outcome: next }));
+      setReasonsCleared(false);
+      return;
+    }
+    // 理由の候補が入れ替わる。いま選んでいる理由はこの種類の分として覚えておき、切り替えた先の種類で前に選んでいた理由を戻す。
+    const stash = stashedReasonsRef.current;
+    const removed = form.reasonTags;
+    if (removed.length > 0) stash[prevIsSmooth ? "smooth" : "other"] = removed;
+    const restored = stash[nextIsSmooth ? "smooth" : "other"];
+    stash[nextIsSmooth ? "smooth" : "other"] = [];
+    setForm((f) => ({ ...f, outcome: next, reasonTags: restored }));
+    setReasonsCleared(removed.length > 0);
   }
 
   async function handleSave() {
@@ -268,6 +282,7 @@ export function useRecordForm({
     preview,
     selectedOutcome,
     selectOutcome,
+    reasonsCleared,
     handleSave,
     justSavedRef,
     isDirty,
