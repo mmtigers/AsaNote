@@ -2,6 +2,7 @@
 // 家電の「いま」(使用中・故障中・手放した)・年数・前回のお手入れ・はたらき時間は保存せず、できごとから毎回計算する(events.ts / work.ts)。
 
 import { CATALOG, isCatalogKey, isEventKind, type CatalogKey, type EventKind, type Room, type Usage } from "./catalog";
+import { AMOUNT, APPLIANCE_YEAR, EVENT_DATE, WARRANTY_DATE, inDateRange, rangeLabel } from "./limits";
 
 export interface Company {
   /** おうちの名前(〇〇家)。 */
@@ -93,20 +94,36 @@ const num = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
 const ROOM_KEYS: Record<Room, true> = { kitchen: true, living: true, bath: true, bedroom: true, net: true };
 
+export type ParseResult = { ok: true; state: KadenState } | { ok: false; reason: string };
+
+/** 読めない文字・知らない形のときの知らせ。 */
+export const UNREADABLE = "読み込めませんでした。全部コピーされているか確かめてください";
+
+/**
+ * 保存されていた文字列(または読み込んだ書き出しデータ)を状態にする。形が読めなければ null。
+ * サーバーが受け付けない日付のできごとがあるときも null(理由を知りたいときは parseStateChecked)。
+ */
+export function parseState(raw: string | null): KadenState | null {
+  const r = parseStateChecked(raw);
+  return r.ok ? r.state : null;
+}
+
 /**
  * 保存されていた文字列(または読み込んだ書き出しデータ)を状態にする。
  * v0.1・v0.2(日々のきろく)の形も読める。そのときは家電だけを取り込む(きろく・できごと・ありがとうは引き継がない)。
- * 形がおかしい行は捨て、全体が読めなければ null を返す。
+ * 形がおかしい行は捨てる。全体が読めないときと、サーバーが受け付けない日付(limits.ts。#482)のできごとが
+ * あるときは、理由をつけて止める(読み込みの途中で書き込みが失敗しないように、送る前に止める)。
  */
-export function parseState(raw: string | null): KadenState | null {
-  if (!raw) return null;
+export function parseStateChecked(raw: string | null): ParseResult {
+  const unreadable: ParseResult = { ok: false, reason: UNREADABLE };
+  if (!raw) return unreadable;
   let data: unknown;
   try {
     data = JSON.parse(raw);
   } catch {
-    return null;
+    return unreadable;
   }
-  if (!isObj(data) || !Array.isArray(data.emps) || (data.v !== 1 && data.v !== 2 && data.v !== 3)) return null;
+  if (!isObj(data) || !Array.isArray(data.emps) || (data.v !== 1 && data.v !== 2 && data.v !== 3)) return unreadable;
   const co = isObj(data.company) ? data.company : {};
   const emps: Emp[] = [];
   for (const e of data.emps) {
@@ -120,7 +137,7 @@ export function parseState(raw: string | null): KadenState | null {
       name: optStr(e.name, 20),
       maker: optStr(e.maker, 40),
       model: optStr(e.model, 40),
-      year: num(e.year, new Date().getFullYear(), 1900, 2200),
+      year: Math.round(num(e.year, new Date().getFullYear(), APPLIANCE_YEAR.min, APPLIANCE_YEAR.max)),
       usage: e.usage === "low" || e.usage === "high" ? e.usage : "normal",
       room: typeof e.room === "string" && e.room in ROOM_KEYS ? (e.room as Room) : CATALOG[e.key].room,
     });
@@ -130,20 +147,27 @@ export function parseState(raw: string | null): KadenState | null {
   if (data.v === 3 && Array.isArray(data.events)) {
     for (const ev of data.events) {
       if (!isObj(ev) || typeof ev.id !== "string" || typeof ev.emp !== "string" || !ids.has(ev.emp) || !isDate(ev.date) || !isEventKind(ev.kind)) continue;
+      if (!inDateRange(ev.date, EVENT_DATE)) {
+        return { ok: false, reason: `日付が「${ev.date}」のできごとがあり、読み込めません。日付は${rangeLabel(EVENT_DATE)}の間にしてください` };
+      }
+      const warranty = ev.kind === "bought" && isDate(ev.warrantyUntil) ? ev.warrantyUntil : null;
+      if (warranty !== null && !inDateRange(warranty, WARRANTY_DATE)) {
+        return { ok: false, reason: `保証の期限が「${warranty}」のできごとがあり、読み込めません。保証の期限は${rangeLabel(WARRANTY_DATE)}の間にしてください` };
+      }
       events.push({
         id: ev.id,
         emp: ev.emp,
         kind: ev.kind,
         date: ev.date,
         memo: optStr(ev.memo, 500),
-        amount: ev.kind === "bought" || ev.kind === "repaired" ? (typeof ev.amount === "number" && ev.amount >= 0 && ev.amount <= 9999999 ? Math.round(ev.amount) : null) : null,
+        amount: ev.kind === "bought" || ev.kind === "repaired" ? (typeof ev.amount === "number" && Math.round(ev.amount) >= AMOUNT.min && Math.round(ev.amount) <= AMOUNT.max ? Math.round(ev.amount) : null) : null,
         shop: optStr(ev.shop, 40),
         careKey: ev.kind === "care" && typeof ev.careKey === "string" && /^[a-z_]{2,30}$/.test(ev.careKey) ? ev.careKey : null,
-        warrantyUntil: ev.kind === "bought" && isDate(ev.warrantyUntil) ? ev.warrantyUntil : null,
+        warrantyUntil: warranty,
       });
     }
   }
-  return {
+  const state: KadenState = {
     v: 3,
     company: {
       name: str(co.name, "わが家"),
@@ -155,6 +179,7 @@ export function parseState(raw: string | null): KadenState | null {
     events,
     photos: [],
   };
+  return { ok: true, state };
 }
 
 // ---- 操作(状態を変えずに、新しい状態を返す) ----

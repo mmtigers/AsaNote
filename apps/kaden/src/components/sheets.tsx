@@ -6,6 +6,7 @@ import { CATALOG, CATALOG_KEYS, DEPT, EVENT_KINDS, ROOMS, USAGE, type CatalogKey
 import { shortRank, yearsOf } from "@/lib/company";
 import { ds } from "@/lib/dates";
 import { currentEmps, displayName, goneEmps } from "@/lib/events";
+import { EVENT_DATE, inDateRange, rangeLabel } from "@/lib/limits";
 import { addEmp, addEvent, editEmp, removeEmp, removeEvent, startState, type Emp, type KadenState } from "@/lib/state";
 import { saveState, updateState } from "@/lib/store";
 import { EventForm } from "./EventForm";
@@ -68,6 +69,7 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
 }
 
 function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v: { key: CatalogKey; name: string; maker: string; model: string; year: number; usage: Usage; room: Room; boughtOn: string }) => void; label: string; extra?: boolean }) {
+  const shell = useShell();
   const now = new Date().getFullYear();
   const [key, setKey] = useState<CatalogKey | null>(init?.key ?? null);
   const [name, setName] = useState(init?.name ?? "");
@@ -142,11 +144,24 @@ function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v:
       {extra && (
         <div className="field">
           <label htmlFor="eBought">買った日<small style={{ fontWeight: 500, color: "var(--sub)" }}>（わかれば。「買った」を履歴に残します）</small></label>
-          <input id="eBought" type="date" value={boughtOn} max={ds(new Date())} onChange={(e) => setBoughtOn(e.target.value)} />
+          <input id="eBought" type="date" value={boughtOn} min={EVENT_DATE.min} max={ds(new Date())} onChange={(e) => setBoughtOn(e.target.value)} />
         </div>
       )}
       <div className="stack">
-        <button className="btn primary block" type="button" disabled={!key} onClick={() => key && onSubmit({ key, name, maker, model, year, usage, room, boughtOn })}>
+        <button
+          className="btn primary block"
+          type="button"
+          disabled={!key}
+          onClick={() => {
+            if (!key) return;
+            // サーバーが受け付けない日付は、送る前に止める(入れた内容は残す。#482)。
+            if (extra && boughtOn && !inDateRange(boughtOn, EVENT_DATE)) {
+              shell.toast(`買った日は${rangeLabel(EVENT_DATE)}の間で入れてください`);
+              return;
+            }
+            onSubmit({ key, name, maker, model, year, usage, room, boughtOn });
+          }}
+        >
           {key ? label : "家電をえらんでください"}
         </button>
       </div>
@@ -242,7 +257,9 @@ export function StartSheet() {
   const [picked, setPicked] = useState<Partial<Record<CatalogKey, number>>>({ fridge: now - 4, aircon: now - 4, washer: now - 4 });
   const [years, setYears] = useState<Partial<Record<CatalogKey, number>>>({});
   const yearOf = (k: CatalogKey) => years[k] ?? now - 4;
-  const start = () => {
+  const [busy, setBusy] = useState(false);
+  // サーバーに保存し終えてから、結果を出す(#483)。失敗したら、入れた内容を残したまま知らせる。
+  const start = async () => {
     const name = surname.trim();
     if (!name) {
       document.getElementById("oName")?.focus();
@@ -250,10 +267,19 @@ export function StartSheet() {
       return;
     }
     const picks = CATALOG_KEYS.filter((k) => picked[k] !== undefined).map((k) => ({ key: k, year: yearOf(k) }));
-    saveState(startState({ surname: name, family, picks }));
-    shell.close();
-    shell.confetti();
-    shell.toast(`${name}家のかでんノート、はじまりました`);
+    setBusy(true);
+    try {
+      const saved = await saveState(startState({ surname: name, family, picks }), "はじめられませんでした");
+      if (!saved.ok) {
+        shell.toast(saved.message);
+        return;
+      }
+      shell.close();
+      shell.confetti();
+      shell.toast(`${name}家のかでんノート、はじまりました`);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <Sheet title="かでんノートをはじめる">
@@ -300,8 +326,8 @@ export function StartSheet() {
         ))}
       </div>
       <div className="stack">
-        <button className="btn primary block" type="button" onClick={start} style={{ minHeight: 52 }}>
-          はじめる
+        <button className="btn primary block" type="button" disabled={busy} onClick={() => void start()} style={{ minHeight: 52 }}>
+          {busy ? "はじめています…" : "はじめる"}
         </button>
       </div>
     </Sheet>
