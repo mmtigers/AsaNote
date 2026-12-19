@@ -61,7 +61,7 @@ export default function Home() {
             <span className="mt-1 block text-base text-[var(--sub)]">{ROLE_LABELS[state.member.role]}</span>
           </p>
           {state.member.role === "parent" ? (
-            <ParentHome userId={state.userId} />
+            <ParentHome userId={state.userId} joinedAt={state.member.joinedAt} />
           ) : (
             <FamilyHome />
           )}
