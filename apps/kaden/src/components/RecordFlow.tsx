@@ -20,7 +20,7 @@ const KIND_NOTE: Record<EventKind, string> = {
   disposed: "買い替え・譲る・捨てる",
 };
 
-// きろくする(ホーム「/」の中身): ①やることを選ぶ → ②家電を選ぶ → ③中身を入れる。
+// 記録する(ホーム「/」の中身): ①やることを選ぶ → ②家電を選ぶ → ③中身を入れる。
 // URL: /(①) → /?kind=<種類>(②) → /?kind=<種類>&emp=<id>(③)。
 // 家電の画面から来たときは ?emp=<id>(&kind=<種類>)で、選んだ状態から始める(?emp だけのときは種類えらびから)。
 export function RecordFlow() {
@@ -154,7 +154,7 @@ function Record() {
   return (
     <main className="view">
       <section className="card enter">
-        <h2>📝 きろくする<small>① やることをえらぶ</small></h2>
+        <h2>📝 記録する<small>① やることをえらぶ</small></h2>
         <KindPicker onPick={(k) => router.push(`/?kind=${k}`)} />
       </section>
     </main>

@@ -209,7 +209,7 @@ export function HireSheet({ forBought }: { forBought?: boolean }) {
           shell.close();
           shell.confetti();
           shell.toast(`${createdName}をふやしました`);
-          // きろくする「買った」から来たときは、保存し終えてから「買った」の中身へ。
+          // 記録する「買った」から来たときは、保存し終えてから「買った」の中身へ。
           if (forBought) router.push(`/?kind=bought&emp=${ids.emp}`);
           return null;
         }}

@@ -14,11 +14,11 @@ export default function AccountSettingsPage() {
 
   return (
     <SettingsPage title="アカウント" requireLogin signedIn={!!session} loading={authLoading}>
-      <SignOutSection description="家・家電・きろくはサーバーに残ります。" clearThisDevice={clearThisDevice} />
+      <SignOutSection description="家・家電・記録はサーバーに残ります。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
         appId="kaden"
-        note={<>{APP_NAME}の家・家電・きろくは、家族のいる人は家族に残ります。</>}
+        note={<>{APP_NAME}の家・家電・記録は、家族のいる人は家族に残ります。</>}
         exportHref="/settings/data"
         clearLocal={clearThisDevice}
       />

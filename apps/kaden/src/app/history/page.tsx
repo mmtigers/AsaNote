@@ -136,7 +136,7 @@ export default function HistoryPage() {
       </section>
       {list.length === 0 ? (
         <section className="card">
-          <p className="note">{all.length ? "条件に合うできごとはありません。" : "まだ何も残していません。真ん中の「きろくする」から残せます。"}</p>
+          <p className="note">{all.length ? "条件に合うできごとはありません。" : "まだ何も残していません。下のタブの「記録する」から残せます。"}</p>
         </section>
       ) : (
         years.map((y) => (

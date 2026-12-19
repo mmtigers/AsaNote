@@ -28,7 +28,7 @@ async function start(page: Page, fake: FakeSupabase) {
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
 }
 
 async function record(page: Page, empName: string, kind: string) {
@@ -59,11 +59,11 @@ test("ログインして家が無ければ、はじめるから家を作れる�
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
   await expect.poll(() => fake.rows("kaden_homes").map((h) => h.name)).toEqual(["佐藤家"]);
   await expect.poll(() => fake.rows("kaden_appliances").length).toBe(3);
   await page.reload();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
 });
 
 test("前のバージョンの記録は、家電だけ取り込み、端末の記録は消さない", async ({ page }) => {
@@ -107,7 +107,7 @@ test("買ったを残すと、履歴と家電のくわしい画面に出て、�
   await expect(page.getByText("冷蔵庫を買った")).toBeVisible();
 });
 
-test("きろくする: やること→家電→中身の順。買ったからは新しい家電もふやせる", async ({ page }) => {
+test("記録する: やること→家電→中身の順。買ったからは新しい家電もふやせる", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
   await page.getByRole("link", { name: "記録する" }).click();
