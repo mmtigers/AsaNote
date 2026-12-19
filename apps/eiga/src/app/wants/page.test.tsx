@@ -45,3 +45,11 @@ describe("観たいの「誰と」の理由の行(#608)", () => {
     expect(screen.getByText("映画A")).toBeTruthy();
   });
 });
+
+describe("絞り込みの行の名前(#612)", () => {
+  it("チップの群が、項目名の付いたまとまりとして読まれる", () => {
+    show("me", { inGroup: true, kids: KIDS });
+    expect(screen.getByRole("group", { name: "誰と" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "ジャンル" })).toBeTruthy();
+  });
+});

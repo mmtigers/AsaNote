@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { Chip, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
+import { Chip, ChipGroup, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
 import { RecBlock, recTags } from "@/components/RecBlock";
 import { Tag } from "@/components/ui";
 import { createMovie, deleteMovie, updateMovie, validateMovie, type MovieInput } from "@/lib/db/store";
@@ -34,6 +34,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const ids = { title: useId(), releaseOn: useId(), memo: useId() };
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -110,27 +111,33 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   return (
     <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} error={problem} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
-      <label className="mt-1.5 block text-[13px] text-[var(--sub)]">題名</label>
+      <label htmlFor={ids.title} className="mt-1.5 block text-[13px] text-[var(--sub)]">
+        題名
+      </label>
       <input
+        id={ids.title}
         value={form.title}
         onChange={(e) => setForm({ ...form, title: e.target.value })}
         placeholder="例 星を数える人"
         className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]"
       />
-      <label className="mt-1.5 block text-[13px] text-[var(--sub)]">ジャンル(いくつでも)</label>
-      <div className="mb-2.5 mt-1 flex flex-wrap gap-1.5">
+      <ChipGroup legend="ジャンル(いくつでも)" className="mt-1.5">
         {GENRES.map((g) => (
           <Chip key={g} on={form.genres.includes(g)} onClick={() => setForm({ ...form, genres: form.genres.includes(g) ? form.genres.filter((x) => x !== g) : [...form.genres, g] })}>
             {g}
           </Chip>
         ))}
-      </div>
+      </ChipGroup>
       <details open={!!movie && (!!movie.releaseOn || !!movie.memo)} className="my-2">
         <summary className="flex min-h-8 cursor-pointer items-center text-[13px] text-[var(--accent-text)]">くわしく(公開日・メモ)</summary>
-        <label className="mt-1.5 block text-[13px] text-[var(--sub)]">公開日(映画館で観たいとき)</label>
-        <input type="date" value={form.releaseOn ?? ""} onChange={(e) => setForm({ ...form, releaseOn: e.target.value || null })} className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
-        <label className="mt-1.5 block text-[13px] text-[var(--sub)]">メモ</label>
-        <input value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} placeholder="誰のおすすめか、など" className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
+        <label htmlFor={ids.releaseOn} className="mt-1.5 block text-[13px] text-[var(--sub)]">
+          公開日(映画館で観たいとき)
+        </label>
+        <input id={ids.releaseOn} type="date" value={form.releaseOn ?? ""} onChange={(e) => setForm({ ...form, releaseOn: e.target.value || null })} className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
+        <label htmlFor={ids.memo} className="mt-1.5 block text-[13px] text-[var(--sub)]">
+          メモ
+        </label>
+        <input id={ids.memo} value={form.memo} onChange={(e) => setForm({ ...form, memo: e.target.value })} placeholder="誰のおすすめか、など" className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
       </details>
       <div className="mb-1.5 mt-6 border-b border-dashed border-[var(--line)] pb-0.5">
         <span className="hand text-[20px] text-[var(--sub)]">オススメ</span>

@@ -73,6 +73,16 @@ describe("RecordSheet", () => {
   });
 });
 
+describe("RecordSheet のラベル(#612)", () => {
+  it("入力欄にラベルが結び付き、チップの群が見出しの名前つきのまとまりになる", () => {
+    renderSheet({ movieId: showing.id });
+    for (const name of ["観た日", "映画館の名前(任意)", "ひとこと"]) expect(screen.getByLabelText(name).tagName).toBe("INPUT");
+    for (const name of ["どこで", "誰と", "どうだった?"]) expect(screen.getByRole("group", { name })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "家族で" }));
+    expect(screen.getByRole("group", { name: "子どもの反応" })).toBeTruthy();
+  });
+});
+
 describe("createMovieWithWatch(#605)", () => {
   const watch = { movieId: "fresh-1", watchedOn: TODAY, place: "home" as const, venue: "", withWhom: "alone" as const, rating: null, kidsReaction: null, comment: "" };
 

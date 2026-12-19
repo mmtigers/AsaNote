@@ -50,7 +50,7 @@ export function RecBlock({ kids, inGroup, family, kidRecs, onFamily, onKids }: {
             {on && (
               <div className="mb-2.5 ml-3">
                 <span className="text-[13px] text-[var(--sub)]">いつ観るのがいい?</span>
-                <div className="mt-1 flex flex-wrap gap-1.5">
+                <div role="group" aria-label={`${k.name}にいつ観るのがいい?`} className="mt-1 flex flex-wrap gap-1.5">
                   {STAGES.map((st) => (
                     <Chip key={st} on={kidRecs[k.id] === st} onClick={() => onKids({ ...kidRecs, [k.id]: st })}>
                       {STAGE_LABELS[st]}

@@ -25,6 +25,7 @@ export default function Home() {
     <Screen notice>
       <h2 className="hand text-[26px]">今日、なに観た?</h2>
       <input
+        aria-label="題名でさがす"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="題名を入れる(観たい・観た映画から探します)"
