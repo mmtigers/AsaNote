@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 
 interface TagChipsProps {
   options: readonly string[];
@@ -12,6 +12,9 @@ interface TagChipsProps {
   segmented?: boolean;
 }
 
+// 自由入力のタグの上限(文字)。
+export const TAG_MAX_LENGTH = 30;
+
 const chipClass = (on: boolean) =>
   `rounded-full border px-3 py-1.5 text-[13px] ${
     on
@@ -20,12 +23,22 @@ const chipClass = (on: boolean) =>
   }`;
 
 // タップで選ぶ(複数選択可)チップの並び。「＋追加」でその場で自由入力のタグを足せる。
+// 入力したタグは「追加」・Enter に加えて、入力欄から離れたときにも確定する(ほかの項目を押しても捨てない。#565)。
 export function TagChips({ options, selected, onToggle, onAdd, segmented }: TagChipsProps) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
+  const hintId = useId();
+  // 確定した直後に、入力欄が消えるときの blur などでもう一度確定しないよう、入力中の文字を同期的に持つ。
+  const draftRef = useRef("");
+
+  function changeDraft(value: string) {
+    draftRef.current = value;
+    setDraft(value);
+  }
 
   function commit() {
-    const tag = draft.trim();
+    const tag = draftRef.current.trim();
+    draftRef.current = "";
     if (tag && onAdd) onAdd(tag);
     setDraft("");
     setAdding(false);
@@ -49,26 +62,34 @@ export function TagChips({ options, selected, onToggle, onAdd, segmented }: TagC
       })}
       {onAdd &&
         (adding ? (
-          <span className="flex items-center gap-1">
-            <input
-              aria-label="タグ名"
-              autoFocus
-              value={draft}
-              maxLength={30}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  commit();
-                }
-              }}
-              placeholder="タグ名"
-              className="w-28 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px]"
-            />
-            <button type="button" onClick={commit} className="rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent-text)]">
-              追加
-            </button>
-          </span>
+          <>
+            <span className="flex items-center gap-1">
+              <input
+                aria-label="タグ名"
+                aria-describedby={hintId}
+                autoFocus
+                value={draft}
+                maxLength={TAG_MAX_LENGTH}
+                onChange={(e) => changeDraft(e.target.value)}
+                // 「追加」を押したときも先にここで確定する。確定すると入力欄と「追加」が消えるので、2回は足さない。
+                onBlur={commit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    commit();
+                  }
+                }}
+                placeholder="タグ名"
+                className="w-28 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px]"
+              />
+              <button type="button" onClick={commit} className="rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent-text)]">
+                追加
+              </button>
+            </span>
+            <p id={hintId} className="basis-full text-[12px] text-[var(--sub)]">
+              {TAG_MAX_LENGTH}文字まで。長い内容はメモ欄へ
+            </p>
+          </>
         ) : (
           <button
             type="button"
