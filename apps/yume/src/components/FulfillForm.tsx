@@ -6,6 +6,7 @@ import { reportHandledError } from "@note/core/platform/clientErrors";
 import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
 import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { BackBar } from "@/components/BackBar";
 import { FulfillCelebration } from "@/components/FulfillCelebration";
 import { PhotoField } from "@/components/PhotoField";
 import { fulfillDream, validateFulfillInput, type FulfillInput } from "@/lib/db/dreams";
@@ -31,6 +32,7 @@ export function FulfillForm({
   me,
   today,
   fulfilledCount,
+  backHref,
 }: {
   dream: Dream;
   /** そのゆめの写真(ゆめの写真と、感想の写真)。 */
@@ -40,6 +42,8 @@ export function FulfillForm({
   today: string;
   /** 見られるゆめのうち、もう叶っているものの数(演出の「○こ目」に使う)。 */
   fulfilledCount: number;
+  /** 下の固定バーの「← もどる」の戻り先(履歴が無いとき。ふつうは詳細。#584) */
+  backHref?: string;
 }) {
   const router = useRouter();
   const editing = dream.fulfilledOn !== null;
@@ -134,6 +138,7 @@ export function FulfillForm({
   const busy = saving || photos.preparing;
 
   return (
+    <>
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
       {!editing && (
         <p className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm leading-relaxed">
@@ -215,15 +220,19 @@ export function FulfillForm({
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={busy || !form.on}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
-      >
-        {saving ? "保存しています…" : editing ? "保存" : "叶ったことにする"}
-      </button>
       {!editing && <p className="text-center text-[13px] text-[var(--sub)]">まちがえたら、あとで「まだ叶っていない」に戻せます</p>}
     </main>
+      {/* 保存は、足す・直す画面と同じく下に固定したバーの右に置く(親指で押しやすい。#584)。 */}
+      <BackBar backHref={backHref ?? `/item?id=${dream.id}`}>
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={busy || !form.on}
+          className="h-[52px] rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+        >
+          {saving ? "保存しています…" : editing ? "保存" : "叶ったことにする"}
+        </button>
+      </BackBar>
+    </>
   );
 }
