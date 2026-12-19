@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BottomNav, type BottomNavItem } from "@note/core/platform/components/BottomNav";
+import { useToast } from "@note/core/platform/components/Toast";
 import { dayLabel, noon } from "@/lib/dates";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { dismissNotice, refreshIfIdle, reload, setUser, useKadenState, useKadenStatus, type KadenStatus } from "@/lib/store";
@@ -13,14 +14,12 @@ import { EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
 import { KadenAvatar } from "./KadenAvatar";
 import { Loading } from "./parts";
 
-// 下のタブ(5項目・真ん中が丸い主ボタン)。左右の「検討中」は、これから足す画面の場所取りで、押せない(中身は未定)。
+// 下のタブ(3項目・真ん中が丸い主ボタン)。押しても何も起きない「準備中」の枠は置かない(#531)。画面ができたら、そのときに枠を足す。
 // 開いたときの最初の画面は、真ん中の「記録する」(「/」)。
 const NAV_ITEMS: readonly BottomNavItem[] = [
-  { href: "#upcoming-1", label: "検討中", icon: "🔒", upcoming: true },
   { href: "/history", label: "履歴", icon: "📒" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
-  { href: "#upcoming-2", label: "検討中", icon: "🔒", upcoming: true },
-  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
 ];
 
 type SheetState =
@@ -60,14 +59,8 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
   const [sheet, setSheet] = useState<SheetState>(null);
-  const [toastText, setToastText] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const toast = useCallback((message: string) => {
-    setToastText(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastText(null), 2400);
-  }, []);
+  // 完了の知らせは、レイアウトにある共通のトースト(#524)。
+  const toast = useToast();
 
   const confetti = useCallback(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -95,13 +88,6 @@ export function Shell({ children }: { children: ReactNode }) {
     confetti,
   };
 
-  useEffect(() => {
-    if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheet]);
-
   return (
     <ShellContext.Provider value={api}>
       <Header state={state} onHire={api.openHire} />
@@ -121,9 +107,6 @@ export function Shell({ children }: { children: ReactNode }) {
         <Gate status={status} onStart={api.openStart} />
       )}
       {sheet && (state || sheet.kind === "start") && <SheetHost state={state} sheet={sheet} />}
-      <div className="toast" role="status" hidden={!toastText}>
-        {toastText}
-      </div>
       <BottomNav items={NAV_ITEMS} hasDraft={false} onHomeReselect={() => window.scrollTo(0, 0)} />
     </ShellContext.Provider>
   );

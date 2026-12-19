@@ -52,20 +52,28 @@ export function originFor(kind: Kind, current: Origin): Origin {
   return current;
 }
 
-/** 記録を保存できない理由(なければ null)。 */
-export function validateDraft(draft: RecordDraft, today: string): string | null {
+/** 入力の不足・誤りがある欄(#515。欄の近くに理由を出し、その欄へ移る)。 */
+export type DraftField = "name" | "tastedOn" | "rating" | "body" | "axis" | "memo";
+
+/** 記録を保存できない理由と、その欄(なければ null)。 */
+export function validateDraftField(draft: RecordDraft, today: string): { field: DraftField; message: string } | null {
   if (draft.drinkId === null) {
     const name = draft.name.trim();
-    if (!name) return "お酒の名前を入れてください";
-    if (name.length > MAX_NAME_LENGTH) return `名前は${MAX_NAME_LENGTH}文字以内で入力してください`;
+    if (!name) return { field: "name", message: "お酒の名前を入れてください" };
+    if (name.length > MAX_NAME_LENGTH) return { field: "name", message: `名前は${MAX_NAME_LENGTH}文字以内で入力してください` };
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.tastedOn)) return "飲んだ日を選んでください";
-  if (draft.tastedOn > today) return "飲んだ日は今日までにしてください";
-  if (draft.rating === null) return "「どうだった?」を選んでください";
-  if (draft.body === null) return "「飲みごたえは?」を選んでください";
-  if (draft.axis === null) return "味を選んでください";
-  if (draft.memo.length > MAX_MEMO_LENGTH) return `ひとことは${MAX_MEMO_LENGTH}文字以内で入力してください`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.tastedOn)) return { field: "tastedOn", message: "飲んだ日を選んでください" };
+  if (draft.tastedOn > today) return { field: "tastedOn", message: "飲んだ日は今日までにしてください" };
+  if (draft.rating === null) return { field: "rating", message: "「どうだった?」を選んでください" };
+  if (draft.body === null) return { field: "body", message: "「飲みごたえは?」を選んでください" };
+  if (draft.axis === null) return { field: "axis", message: "味を選んでください" };
+  if (draft.memo.length > MAX_MEMO_LENGTH) return { field: "memo", message: `ひとことは${MAX_MEMO_LENGTH}文字以内で入力してください` };
   return null;
+}
+
+/** 記録を保存できない理由(なければ null)。 */
+export function validateDraft(draft: RecordDraft, today: string): string | null {
+  return validateDraftField(draft, today)?.message ?? null;
 }
 
 /** 名前を入力したときの候補: 名前に入力した文字を含む、見えるお酒(全種類。選んでいる種類を上に)。 */

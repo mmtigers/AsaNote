@@ -5,7 +5,10 @@ import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -89,11 +92,12 @@ function RecordCard({
         </div>
         {preview && <p className="mt-1.5 text-[13px] leading-relaxed">{preview}</p>}
         {editable && (
-          <div className="mt-2 flex gap-3 text-xs">
-            <Link href={editHref} className="font-semibold text-[var(--accent-text)]">
+          // 押せる範囲は高さ 44px、編集と削除の間は 8px 以上あける(#527)。
+          <div className="-mb-2 mt-1 flex gap-4 text-xs">
+            <Link href={editHref} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-text)]">
               ✏️ 編集
             </Link>
-            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2">
+            <button type="button" onClick={onDelete} className="inline-flex min-h-11 items-center text-[var(--sub)] underline underline-offset-2">
               削除
             </button>
           </div>
@@ -113,6 +117,10 @@ export default function TimelinePage() {
   const feedback = useRecordFeedback(FEEDBACK_TABLES);
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LocalRecord | null>(null);
+  // 消した記録はすぐ一覧から外し、「元に戻す」のトーストが消えるまで本当の削除(写真も)を待つ(#517)。
+  const undoable = useUndoableDelete<string>();
+  const [deleteError, setDeleteError] = useState(false);
+  const pendingPhotos = useRecordPhotos(pendingDelete?.id ?? null);
 
   const childList = useMemo(() => children ?? [], [children]);
   const childById = useMemo(() => new Map(childList.map((c) => [c.id, c])), [childList]);
@@ -121,15 +129,15 @@ export default function TimelinePage() {
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = useMemo(() => (records ?? []).some((r) => !r.childId), [records]);
   const visible = useMemo(
-    () => (records ?? []).filter((r) => matchesChildFilter(r.childId, filterChildId)),
-    [records, filterChildId]
+    () => (records ?? []).filter((r) => !undoable.hidden.has(r.id) && matchesChildFilter(r.childId, filterChildId)),
+    [records, filterChildId, undoable.hidden]
   );
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold">これまでの記録</h1>
-        <Link href="/export" className="text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
+        <Link href="/settings/data" className="-my-2.5 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
           エクスポート
         </Link>
       </div>
@@ -147,7 +155,19 @@ export default function TimelinePage() {
           <Skeleton className="h-20 w-full" />
         </SkeletonGroup>
       ) : visible.length === 0 ? (
-        <p className="text-sm text-[var(--sub)]">まだ記録がありません。「記録する」から今夜のようすを残してみましょう。</p>
+        // 絞り込みで0件なら絞り込みをはずすボタン、記録が無ければ記録する画面へのボタンを出す(#542。あさノートと同じ形)。
+        records.length > 0 ? (
+          <EmptyState
+            title="この条件に一致する記録がありません。"
+            action={{ label: "しぼり込みをはずす", onClick: () => setFilterChildId(null) }}
+          />
+        ) : (
+          <EmptyState
+            title="まだ記録がありません。"
+            description="今夜のようすを記録すると、ここに日付の新しい順に並びます。"
+            action={{ label: "記録する", href: "/" }}
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {visible.map((r) => {
@@ -177,15 +197,38 @@ export default function TimelinePage() {
         </p>
       )}
 
+      {deleteError && (
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
+          削除できませんでした。もう一度お試しください。
+        </p>
+      )}
+
       <ConfirmDialog
+        title="記録を削除しますか"
+        tone="primary"
         open={pendingDelete !== null}
-        message="この記録を削除します。写真も一緒に消えます。よろしいですか？"
-        confirmLabel="削除する"
+        message={
+          pendingDelete
+            ? deleteRecordMessage({
+                recordDate: pendingDelete.recordDate,
+                childName: pendingDelete.childId ? childById.get(pendingDelete.childId)?.name : null,
+                withPhotos: (pendingPhotos?.length ?? 0) > 0,
+              })
+            : ""
+        }
+        confirmLabel="記録を削除する"
         cancelLabel="やめる"
-        onConfirm={async () => {
+        onConfirm={() => {
           const target = pendingDelete;
           setPendingDelete(null);
-          if (target) await deleteRecord(target.id);
+          if (!target) return;
+          setDeleteError(false);
+          undoable.remove({
+            key: target.id,
+            message: "記録を削除しました",
+            commit: () => deleteRecord(target.id),
+            onError: () => setDeleteError(true),
+          });
         }}
         onCancel={() => setPendingDelete(null)}
       />

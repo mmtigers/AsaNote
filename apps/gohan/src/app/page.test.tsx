@@ -9,6 +9,8 @@ const book = vi.hoisted(() => ({
   recipes: [] as Recipe[],
   logs: [] as Log[],
   error: null as string | null,
+  loadFailed: false,
+  reload: (() => Promise.resolve()) as () => Promise<void>,
 }));
 
 vi.mock("@/lib/useCookbook", () => ({ useCookbook: () => book }));
@@ -35,6 +37,8 @@ beforeEach(() => {
   book.recipes = withBuiltins([]);
   book.logs = [];
   book.error = null;
+  book.loadFailed = false;
+  book.reload = vi.fn(() => Promise.resolve());
 });
 afterEach(cleanup);
 
@@ -89,9 +93,21 @@ describe("図鑑", () => {
     expect(cardNames()).toContain("うどん");
   });
 
-  it("読み込みに失敗したら知らせる", () => {
+  it("一度読めたあとに読み込みに失敗したら、図鑑を出したまま知らせ、読み直せる", () => {
     book.error = "レシピの読み込みに失敗しました";
     render(<Zukan />);
-    expect(screen.getByRole("alert").textContent).toBe("レシピの読み込みに失敗しました");
+    expect(screen.getByRole("alert").textContent).toContain("レシピの読み込みに失敗しました");
+    expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
+    expect(cardNames().length).toBeGreaterThan(0);
+  });
+
+  it("まだ一度も読めずに失敗したら、はじめの料理を「まだ記録なし」で並べず、読み直しだけを出す(#529)", () => {
+    book.error = "レシピの読み込みに失敗しました";
+    book.loadFailed = true;
+    render(<Zukan />);
+    expect(screen.queryByText("まだ記録なし")).toBeNull();
+    expect(screen.queryByRole("list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+    expect(book.reload).toHaveBeenCalled();
   });
 });

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useToast } from "@note/core/platform/components/Toast";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { addCheck, addItem, addPreset, deleteCheck, deleteItem, loadItems, saveMemo, setCheckDone, updateItem, type NewItem } from "@/lib/db/items";
 import type { Preset } from "@/lib/presets";
@@ -27,7 +29,6 @@ export function useIe() {
   const [items, setItems] = useState<Item[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   // 開いたまま日付・年が変わっても追いつく(#488)。年が変わると reload が変わり、新しい年を読み込む。
   const today = useToday();
   const now = useMemo<Now>(() => nowOf(parseDateInputValue(today)), [today]);
@@ -55,6 +56,8 @@ export function useIe() {
   // 書き込みの共通の形: 失敗したらエラーを出し、サーバーの状態に読み直す。
   const run = useCallback(
     async (fn: () => Promise<void>, fallback: string): Promise<boolean> => {
+      // 前の失敗の知らせは、次の操作で消す(シートの中に古い失敗が残らないように。#515)。
+      setError(null);
       try {
         await fn();
         return true;
@@ -69,10 +72,11 @@ export function useIe() {
     [reload],
   );
 
-  const flash = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => setToast((t) => (t === message ? null : t)), 2200);
-  }, []);
+  // 完了の知らせは、レイアウトにある共通のトースト(#524)。
+  const flash = useToast();
+
+  // チェック項目の「✕」は確認なしですぐ消し、「元に戻す」を出す。サーバーの削除はトーストが消えるまで待つ(#517)。
+  const undoable = useUndoableDelete<string>();
 
   const patch = useCallback((id: string, fn: (item: Item) => Item) => setItems((list) => list.map((i) => (i.id === id ? fn(i) : i))), []);
 
@@ -96,9 +100,16 @@ export function useIe() {
         patch(item.id, (i) => ({ ...i, checks: [...i.checks, created] }));
       }, "チェックの追加に失敗しました");
     },
-    async removeCheck(check: Check) {
-      patch(check.itemId, (i) => ({ ...i, checks: i.checks.filter((c) => c.id !== check.id) }));
-      await run(() => deleteCheck(check.id), "チェックの削除に失敗しました");
+    removeCheck(check: Check) {
+      undoable.remove({
+        key: check.id,
+        message: `「${check.text}」を消しました`,
+        hide: () => patch(check.itemId, (i) => ({ ...i, checks: i.checks.filter((c) => c.id !== check.id) })),
+        // 並びは sort で決まるので、足し戻せば元の位置に戻る。
+        restore: () => patch(check.itemId, (i) => (i.checks.some((c) => c.id === check.id) ? i : { ...i, checks: [...i.checks, check] })),
+        // 失敗したときは run がエラーを出し、サーバーの状態に読み直す。
+        commit: () => run(() => deleteCheck(check.id), "チェックの削除に失敗しました"),
+      });
     },
     async saveMemo(item: Item, year: number, body: string) {
       const text = body.trim();
@@ -108,11 +119,15 @@ export function useIe() {
         else delete memos[year];
         return { ...i, memos };
       });
-      await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました");
+      // 自動で保存するので、保存できたことを知らせる(#524)。
+      if (await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました")) flash("保存しました");
     },
     async changeItem(item: Item, values: { title: string; month: number }): Promise<boolean> {
       const ok = await run(() => updateItem(item.id, values), "項目の更新に失敗しました");
-      if (ok) patch(item.id, (i) => ({ ...i, title: values.title.trim() || i.title, month: values.month }));
+      if (ok) {
+        patch(item.id, (i) => ({ ...i, title: values.title.trim() || i.title, month: values.month }));
+        flash("保存しました");
+      }
       return ok;
     },
     async removeItem(item: Item): Promise<boolean> {
@@ -141,7 +156,6 @@ export function useIe() {
 
   return {
     actions,
-    toast,
     loading: authLoading || (!!userId && !loaded),
     signedIn: !!userId,
     userId,

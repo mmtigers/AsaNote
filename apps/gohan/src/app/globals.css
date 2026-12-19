@@ -319,6 +319,24 @@ h3 {
 .notebook .nb-file:focus-within {
   outline: 2px solid var(--pen-focus);
 }
+/* 罫線(32px)に乗る小さな部品(チップ・文字のボタン・写真のボタン)は、見た目の大きさを変えずに、
+   透明な ::after で押せる範囲を高さ 44px・幅 44px 以上に広げる(#527)。入力欄は罫線の高さのまま(1行ぶんの幅いっぱいで押せる)。 */
+.notebook .nb-chip,
+.notebook .nb-text-button,
+.notebook .nb-file {
+  position: relative;
+}
+.notebook .nb-chip::after,
+.notebook .nb-text-button::after,
+.notebook .nb-file::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
 
 /* 記録表(SPEC G13)。マスの点線の丸をタップして丸を付ける。 */
 .notebook .nb-table {

@@ -92,6 +92,11 @@ test("未ログインでは、ホームと設定からログイン画面へ進�
   await page.goto("/edit?id=00000000-0000-0000-0000-000000000000");
   await expect(page.getByText("ゆめを直すには、ログインしてください。")).toBeVisible();
 
+  // 古い書き出しのパスは、設定 › データ(/settings/data)へ移す(#538)。
+  await page.goto("/settings/export");
+  await expect(page).toHaveURL(/\/settings\/data$/);
+  await expect(page.getByRole("heading", { name: "データ" })).toBeVisible();
+
   expect(await violations()).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

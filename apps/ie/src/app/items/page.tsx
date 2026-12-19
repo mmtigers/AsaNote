@@ -8,7 +8,6 @@ import { ItemSheet } from "@/components/ItemSheet";
 import { NewItemSheet } from "@/components/NewItemSheet";
 import { PresetPrompt } from "@/components/PresetPrompt";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Toast } from "@/components/Toast";
 import { progressOf, sortItems } from "@/lib/progress";
 import { useIe } from "@/lib/useIe";
 
@@ -73,7 +72,6 @@ export default function ItemsPage() {
         />
       )}
       {opened && <ItemSheet key={opened.id} item={opened} ie={ie} onClose={() => setOpenId(null)} />}
-      <Toast message={ie.toast} />
     </>
   );
 }

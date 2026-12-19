@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalRecord } from "@/lib/db/localDb";
 import type { Draft, Step } from "./types";
 
-const { loadDraftMock, findLatestOwnRecordForDateMock, saveRecordMock, trackMock } = vi.hoisted(() => ({
+const { loadDraftMock, findLatestOwnRecordForDateMock, saveRecordMock, trackMock, showToastMock } = vi.hoisted(() => ({
   loadDraftMock: vi.fn(),
   findLatestOwnRecordForDateMock: vi.fn(),
   saveRecordMock: vi.fn(),
   trackMock: vi.fn(),
+  showToastMock: vi.fn(),
+}));
+
+vi.mock("@note/core/platform/components/Toast", () => ({
+  useToast: () => showToastMock,
 }));
 
 vi.mock("./draftStorage", () => ({
@@ -86,6 +91,7 @@ beforeEach(() => {
   findLatestOwnRecordForDateMock.mockResolvedValue(undefined);
   saveRecordMock.mockResolvedValue(undefined);
   trackMock.mockClear();
+  showToastMock.mockClear();
 });
 
 afterEach(() => {
@@ -198,25 +204,17 @@ describe("useRecordForm", () => {
     expect(result.current.form.reasonTags).toEqual([]);
   });
 
-  it("handleSaveはsaveRecordを呼び、toastを表示してから一定時間後に消し、goHomeを呼ぶ", async () => {
+  it("handleSaveはsaveRecordを呼び、共通のトーストで「保存しました」を知らせ、goHomeを呼ぶ(#524)", async () => {
     const { result, goHome } = renderUseRecordForm();
     await waitFor(() => expect(result.current.loaded).toBe(true));
-
-    vi.useFakeTimers();
 
     await act(async () => {
       await result.current.handleSave();
     });
 
     expect(saveRecordMock).toHaveBeenCalledTimes(1);
-    expect(result.current.toast).toBe(true);
+    expect(showToastMock).toHaveBeenCalledWith("💐 保存しました");
     expect(goHome).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      vi.advanceTimersByTime(1800);
-    });
-
-    expect(result.current.toast).toBe(false);
   });
 
   it("saveRecordが失敗したら、エラーを出し、toast・goHomeをせずフォームを保持する(#132)", async () => {
@@ -232,7 +230,7 @@ describe("useRecordForm", () => {
     });
 
     expect(result.current.saveError).not.toBeNull();
-    expect(result.current.toast).toBe(false);
+    expect(showToastMock).not.toHaveBeenCalled();
     expect(goHome).not.toHaveBeenCalled();
     expect(trackMock).not.toHaveBeenCalledWith("record_saved", expect.anything(), expect.anything());
     expect(result.current.form.memo).toBe("入力中のメモ");

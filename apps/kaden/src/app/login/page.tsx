@@ -9,6 +9,7 @@ export default function LoginPage() {
     <main className="view">
       <LoginView
         cooldown={otpCooldown}
+        notePlacement="top"
         note="かでんノートは、家族で同じ家電の記録を見られるようにサーバーに保存するので、ログインして使います。あさノート・よるノートなど、ほかのノートと同じアカウントで使えます。この端末にこれまでの記録があれば、ログインしたときに引き継ぎます。"
       />
     </main>

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useToast } from "@note/core/platform/components/Toast";
 import { JapanMap } from "@/components/JapanMap";
 import { AddWantSheet } from "@/components/AddWantSheet";
 import { placeLabel } from "@/components/PlaceRow";
 import { Screen } from "@/components/Screen";
-import { Toast } from "@/components/Toast";
 import { wantedPlaces } from "@/lib/places";
 import { useTabi } from "@/lib/TabiProvider";
 
@@ -16,7 +16,7 @@ export default function WantPage() {
   const wants = useMemo(() => wantedPlaces(places), [places]);
   const prefs = [...new Set(wants.filter((p) => p.country === "JP" && p.pref).map((p) => p.pref as string))];
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const toast = useToast();
 
   return (
     <Screen notice>
@@ -48,12 +48,10 @@ export default function WantPage() {
           onClose={() => setAdding(false)}
           onAdded={() => {
             setAdding(false);
-            setToast("旗を立てました");
-            setTimeout(() => setToast(null), 2500);
+            toast("旗を立てました");
           }}
         />
       )}
-      <Toast message={toast} />
     </Screen>
   );
 }

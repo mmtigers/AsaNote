@@ -95,7 +95,7 @@ describe("WorkDetail", () => {
     const { onChanged } = setup(w1);
     fireEvent.click(screen.getByRole("button", { name: "金" }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { frame: "gold" }));
-    fireEvent.click(screen.getByRole("button", { name: "お気に入り" }));
+    fireEvent.click(screen.getByRole("button", { name: /をお気に入り$/ }));
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { isFeatured: true }));
     expect(onChanged).toHaveBeenCalledTimes(2);
   });

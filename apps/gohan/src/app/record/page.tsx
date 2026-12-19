@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { DraftResumeNotice, requestLeave, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { useFormDraft } from "@note/core/platform/formDraft";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
 import { RecipeGate } from "@/components/RecipeGate";
 import { ensureRecipeRow, saveRecord } from "@/lib/db/recipes";
@@ -68,6 +71,20 @@ function toggle<T extends string>(map: Record<string, T>, id: string, v: T): Rec
   return next;
 }
 
+type RecordDraftValues = {
+  madeOn: string;
+  version: number;
+  ratings: Record<string, Rating>;
+  reactions: Record<string, Reaction>;
+  edits: { item: string; to: string }[];
+  next: string;
+};
+
+const isRecordDraft = (v: unknown): v is RecordDraftValues => {
+  const d = v as Partial<RecordDraftValues> | null;
+  return !!d && typeof d.madeOn === "string" && typeof d.version === "number" && typeof d.next === "string" && Array.isArray(d.edits) && typeof d.ratings === "object" && typeof d.reactions === "object";
+};
+
 // 記録(/record?id=。docs/SPEC.md §5・G13・G14)。作った日・作った版、表に丸、変えた点、次への一言、写真。
 function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
   const router = useRouter();
@@ -84,6 +101,22 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 入力途中で「やめる」「← 戻る」・下のタブで離れるときは確かめ、端末の「戻る」で離れても続きから再開できるよう下書きを残す(#514)。
+  const [initial] = useState<RecordDraftValues>(() => ({ madeOn: today, version: recipe.best, ratings: {}, reactions: {}, edits: [{ item: "", to: "" }], next: recipe.next }));
+  const values = useMemo<RecordDraftValues>(() => ({ madeOn, version, ratings, reactions, edits, next }), [madeOn, version, ratings, reactions, edits, next]);
+  const valuesDirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const guard = useUnsavedChangesGuard(!saving && (valuesDirty || photo !== null));
+  const setValues = (v: RecordDraftValues) => {
+    setMadeOn(v.madeOn);
+    setVersion(recipe.versions.some((x) => x.n === v.version) ? v.version : recipe.best);
+    setRatings(v.ratings);
+    setReactions(v.reactions);
+    setEdits(v.edits.length > 0 ? v.edits : [{ item: "", to: "" }]);
+    setNext(v.next);
+  };
+  const draft = useFormDraft(`gohan:record-draft:${recipe.id}`, values, { dirty: valuesDirty, isValid: isRecordDraft, onRestore: setValues });
+  const backHref = `/recipe?id=${encodeURIComponent(recipe.id)}`;
+
   function setEdit(i: number, key: "item" | "to", value: string) {
     setEdits(edits.map((e, j) => (j === i ? { ...e, [key]: value } : e)));
   }
@@ -98,6 +131,7 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
       const recipeId = await ensureRecipeRow(recipe);
       const plan = planRecord(recipe, { version, edits, ratings });
       await saveRecord(recipeId, plan, { id, madeOn, ratings, reactions, edits, next, photo });
+      draft.clear();
       router.replace(`/recipe?id=${encodeURIComponent(recipeId)}&saved=${plan.promote ? "best" : plan.newVersion ? "version" : "log"}&n=${plan.version}`);
     } catch (e) {
       console.error(e);
@@ -109,9 +143,18 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
 
   return (
     <>
-      <AppHeader />
+      {/* 戻るは画面の上にも置く(#537)。下の「やめる」も残す。 */}
+      <BackHeader frame={AppHeader} title={`${recipe.name}を記録`} href={backHref} replace />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <ErrorNote message={error} />
+        {draft.restored && (
+          <DraftResumeNotice
+            message="前回の入力途中から再開しました(写真は選び直してください)。"
+            onDiscard={() => {
+              setValues(initial);
+              draft.clear();
+            }}
+          />
+        )}
         <Notebook label="記録表">
           <h2 className="nb-title">{recipe.name}を記録</h2>
           <label className="nb-line">
@@ -182,16 +225,26 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element -- 端末で選んだ写真の確認用(blob URL) */}
           {photoUrl && <img src={photoUrl} alt="選んだ写真" className="w-full rounded" />}
+          {/* 保存の失敗・入力の不足は、押したボタンのすぐ上に出す(#515)。 */}
+          <ActionError message={error} />
           <button type="button" className="nb-button" disabled={saving} onClick={() => void save()}>
             {saving ? "記録しています…" : "記録する"}
           </button>
           <p className="text-center">
-            <Link href={`/recipe?id=${encodeURIComponent(recipe.id)}`} replace className="nb-link">
+            <Link
+              href={backHref}
+              replace
+              onNavigate={(e) => {
+                if (requestLeave(() => router.replace(backHref))) e.preventDefault();
+              }}
+              className="nb-link"
+            >
               やめる
             </Link>
           </p>
         </Notebook>
       </main>
+      {guard.dialog}
     </>
   );
 }

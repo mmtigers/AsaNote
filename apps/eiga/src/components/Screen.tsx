@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -13,7 +14,7 @@ import { useLastSeenVersion } from "@/lib/releaseSeen";
 // 4つのタブ共通の枠: ヘッダー・お知らせ・ログイン案内・読み込み中・エラー。
 export function Screen({ children, notice }: { children: ReactNode; notice?: boolean }) {
   const { session, loading } = useAuth();
-  const { ready, error, reload } = useEiga();
+  const { ready, loadFailed, error, reload } = useEiga();
   const lastSeenVersion = useLastSeenVersion();
   return (
     <>
@@ -26,6 +27,9 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
           </SkeletonGroup>
         ) : !session ? (
           <SignInPrompt message="えいがノートは、観たい映画をためて、観たら記録に残すアプリです。家族と共有できるよう、使うにはログインしてください。" />
+        ) : loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧(「まだありません」)を出さない(#529)。
+          <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
             {error && (

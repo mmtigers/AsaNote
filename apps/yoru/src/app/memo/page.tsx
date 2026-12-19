@@ -9,7 +9,8 @@ import { LiaisonMemoTabs, type LiaisonMemoTab } from "@note/core/childRecord/com
 import { LiaisonSection } from "@note/core/childRecord/components/LiaisonSection";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
-import { describeErrorForUser } from "@note/core/platform/errors";
+import { describeErrorForUser, userMessageOf } from "@note/core/platform/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { useNotificationSettings } from "@/app/settings/notifications/useNotificationSettings";
@@ -207,7 +208,9 @@ function MemoBody({
     try {
       await requestLiaisonDraft(childId, instruction);
     } catch (e) {
-      onError(e instanceof Error ? e.message : "下書きを作れませんでした");
+      // 利用者向けの日本語の文(回数の上限など)はそのまま、英語の原文は出さずにエラー報告へ送る(#523)。
+      reportHandledError("liaison/request", e);
+      onError(userMessageOf(e, "下書きを作れませんでした"));
     }
     await onReload();
     setRequesting(false);
@@ -277,9 +280,15 @@ function CurrentMemo({
   const [copied, setCopied] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 待っている保存(まだ送っていない最後の編集)。
+  const pendingSave = useRef<(() => Promise<void>) | null>(null);
 
+  // タブ・子どもを切り替えて画面から外れるときは、待っている保存をすぐ送る(#514。以前は取り消して最後の編集が消えていた)。
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    const save = pendingSave.current;
+    pendingSave.current = null;
+    if (save) void save();
   }, []);
 
   // 編集は少し待ってから自動で保存する(夫婦で同時に編集したら、後から保存したほうが残る)。
@@ -288,13 +297,17 @@ function CurrentMemo({
     setContact(nextContact);
     if (timer.current) clearTimeout(timer.current);
     setSaveState("saving");
-    timer.current = setTimeout(() => {
+    const save = () =>
       saveMemoEdits(memo.id, nextText, nextContact)
         .then(() => setSaveState("saved"))
         .catch((e) => {
           setSaveState("idle");
           onError(describeErrorForUser(e, "編集を保存できませんでした"));
         });
+    pendingSave.current = save;
+    timer.current = setTimeout(() => {
+      pendingSave.current = null;
+      void save();
     }, SAVE_DELAY_MS);
   }
 
@@ -436,6 +449,8 @@ function CurrentMemo({
       </div>
 
       <ConfirmDialog
+        title="作り直しますか"
+        tone="primary"
         open={confirmRegenerate}
         message="作り直すと、編集した内容は消えます。作り直しますか?"
         confirmLabel="作り直す"

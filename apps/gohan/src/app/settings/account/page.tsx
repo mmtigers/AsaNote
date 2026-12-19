@@ -17,13 +17,9 @@ export default function AccountSettingsPage() {
       <SignOutSection description="レシピと記録はサーバーに残ります。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート・よるノート・かざるノート・ゆめノート"
-        summary={
-          <>
-            ごはんノートのレシピ・記録(写真を含む。家族のいる人は家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
+        appId="gohan"
+        note={<>{APP_NAME}のレシピ・記録(写真を含む)は、家族のいる人は家族に残ります。</>}
+        exportHref="/settings/data"
         clearLocal={clearThisDevice}
       />
     </SettingsPage>

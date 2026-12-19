@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackButton } from "./BackHeader";
 import { useEffect } from "react";
 
 export interface ReleaseEntry {
@@ -30,11 +30,10 @@ export function UpdatesView({
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-10">
-      <header>
-        <Link href="/" className="text-xs text-[var(--accent-text)] underline underline-offset-2">
-          ← ホームに戻る
-        </Link>
-        <h1 className="mt-1 text-lg font-bold">更新履歴</h1>
+      {/* 戻るは BackHeader と同じ形(#537)。設定から開いたら設定へ、通知などから直接開いたらホームへ戻る(履歴で戻る)。 */}
+      <header className="flex flex-col gap-2">
+        <BackButton fallbackHref="/" />
+        <h1 className="text-lg font-bold">更新履歴</h1>
       </header>
 
       <ul className="flex flex-col gap-4">

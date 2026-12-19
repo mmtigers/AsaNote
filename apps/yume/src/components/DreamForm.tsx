@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
 import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { BackBar } from "@/components/BackBar";
@@ -47,8 +48,9 @@ function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
 
 const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
 const INPUT = `w-full ${FIELD}`;
+// 選んでいるピルは、塗り色に加えて濃い枠線でも分かるようにする(#528。色の差が分かりにくくても形で見分けられる)。押せる高さは 44px(#527)。
 const PILL =
-  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
+  "inline-flex min-h-11 flex-none items-center rounded-full border-2 border-transparent bg-[var(--surface-2)] px-3.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
 
 const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
   { value: "year", name: "年" },
@@ -111,6 +113,8 @@ export function DreamForm({
   const [restored] = useState(() => loadDreamDraft(me, draftKey));
   const [form, setForm] = useState<DreamInput>(() => restored?.form ?? initial);
   const [newId] = useState(() => restored?.newId ?? crypto.randomUUID());
+  // 「最初からにする」は、ほかの画面と同じ確認を出してから消す(#514)。
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
   const [showRestored, setShowRestored] = useState(!!restored);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -250,9 +254,18 @@ export function DreamForm({
       {showRestored ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
           <span>前に入力していた途中の内容を出しています</span>
-          <button type="button" onClick={startOver} className="flex-none underline">
+          <button type="button" onClick={() => setConfirmStartOver(true)} className="flex-none underline">
             最初からにする
           </button>
+          <DiscardChangesDialog
+            open={confirmStartOver}
+            message="前に入力していた途中の内容を消して、最初から書きます。"
+            onDiscard={() => {
+              setConfirmStartOver(false);
+              startOver();
+            }}
+            onCancel={() => setConfirmStartOver(false)}
+          />
         </div>
       ) : null}
 

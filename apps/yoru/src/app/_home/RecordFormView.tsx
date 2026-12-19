@@ -15,6 +15,7 @@ import {
 } from "@/constants/choices";
 import { ChildName } from "@note/core/family/components/ChildName";
 import { formatDateLabel } from "@note/core/platform/date";
+import { ActionError } from "@note/core/platform/components/FormError";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
@@ -35,6 +36,8 @@ interface RecordFormViewProps {
   yesterday: LocalRecord | null;
   childName: string | null;
   childAvatarUrl?: string | null;
+  /** フォームを開いた時点で既にあった(保存済みの記録の)写真の id。 */
+  initialPhotoIds?: readonly string[];
   saving: boolean;
   error: string | null;
   onSave: () => void;
@@ -64,6 +67,7 @@ export function RecordFormView({
   yesterday,
   childName,
   childAvatarUrl,
+  initialPhotoIds = [],
   saving,
   error,
   onSave,
@@ -121,7 +125,7 @@ export function RecordFormView({
   );
 
   const rough = isRoughOutcome(form.outcome);
-  const preview = buildRecordPreview({ ...form, photoCount: photos?.length ?? 0 });
+  const preview = buildRecordPreview({ ...form, photoCount: (photos ?? []).filter((p) => !form.removedPhotoIds?.includes(p.id)).length });
 
   function carryOverFromYesterday() {
     if (!yesterday) return;
@@ -131,7 +135,8 @@ export function RecordFormView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-38 pt-4">
       <header className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)]">
+        {/* 戻るは、あさノートの記録の画面と同じ形(枠付きの丸いボタン。押せる高さ 44px。#527・#537)。 */}
+        <button type="button" onClick={onBack} className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]">
           ← もどる
         </button>
         <h1 className="text-center text-base font-bold">
@@ -269,7 +274,12 @@ export function RecordFormView({
         <p className="mb-3 mt-0.5 text-right text-[12px] text-[var(--sub)]">
           {form.memo.length}/{MEMO_MAX_LENGTH}
         </p>
-        <PhotoStrip recordId={form.id} />
+        <PhotoStrip
+          recordId={form.id}
+          keepIds={initialPhotoIds}
+          removedIds={form.removedPhotoIds ?? []}
+          onRemovedChange={(ids) => onChange({ removedPhotoIds: ids })}
+        />
       </Section>
 
 
@@ -279,10 +289,10 @@ export function RecordFormView({
         </p>
       </Section>
 
-      {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
-
       <div className="fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-30 px-4">
         <div className="mx-auto max-w-md">
+          {/* 保存の失敗は、押したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
+          <ActionError message={error} className="mb-2 shadow-lg" />
           <button
             type="button"
             disabled={!form.outcome || saving}

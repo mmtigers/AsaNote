@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -25,6 +26,7 @@ export default function PlacePage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const tabi = useTabi();
+  const toast = useToast();
   const place = tabi.places.find((p) => p.id === id) ?? null;
   const mine = !!place && place.createdBy === tabi.me;
   const [confirm, setConfirm] = useState<null | { kind: "place" } | { kind: "visit"; id: string; last: boolean }>(null);
@@ -73,7 +75,10 @@ export default function PlacePage() {
 
             {mine && !place.wanted && tabi.inGroup && (
               <label className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-3">
-                <input type="checkbox" className="h-5 w-5" checked={place.shared} onChange={(e) => void tabi.toggleShared(place.id, e.target.checked)} />
+                <input type="checkbox" className="h-5 w-5" checked={place.shared} onChange={async (e) => {
+                  const shared = e.target.checked;
+                  if (await tabi.toggleShared(place.id, shared)) toast(shared ? "家族に見せるようにしました" : "家族に見せるのをやめました");
+                }} />
                 <span><b>家族にも見せる</b><span className="block text-[12px] text-[var(--sub)]">やめると、家族からは見えなくなります(家族が付けた評価は残ります)</span></span>
               </label>
             )}
@@ -115,12 +120,14 @@ export default function PlacePage() {
                       <div className="flex flex-wrap items-center gap-2 text-[13px]">
                         {myR === undefined && <span className="text-[var(--sub)]">あなたの評価:</span>}
                         {([1, 2, 3] as Rating[]).map((r) => (
-                          <button key={r} type="button" aria-pressed={myR === r} className={`rounded-[10px] border px-2.5 py-1 ${myR === r ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold" : "border-[var(--line)]"}`} onClick={() => void tabi.rate(v.id, r)}>
+                          <button key={r} type="button" aria-pressed={myR === r} className={`min-h-11 rounded-[10px] border px-3 ${myR === r ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold" : "border-[var(--line)]"}`} onClick={async () => {
+                            if (await tabi.rate(v.id, r)) toast(`評価を「${RATING_LABELS[r]}」にしました`);
+                          }}>
                             {RATING_LABELS[r]}
                           </button>
                         ))}
                         {v.createdBy === tabi.me && (
-                          <button type="button" className="ml-auto text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
+                          <button type="button" className="ml-auto inline-flex min-h-11 items-center text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
                         )}
                       </div>
                     )}
@@ -144,7 +151,7 @@ export default function PlacePage() {
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
+                  <button type="button" className="inline-flex min-h-11 items-center self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
                     名前・場所を直す
                   </button>
                 )}
@@ -152,7 +159,7 @@ export default function PlacePage() {
             )}
 
             {mine && (
-              <button type="button" className="mt-6 self-center text-[12px] text-[var(--sub)] underline" onClick={() => setConfirm({ kind: "place" })}>
+              <button type="button" className="mt-6 inline-flex min-h-11 items-center self-center px-2 text-[12px] text-[var(--sub)] underline" onClick={() => setConfirm({ kind: "place" })}>
                 この場所を消す
               </button>
             )}
@@ -160,6 +167,8 @@ export default function PlacePage() {
         )}
       </main>
       <ConfirmDialog
+        title={confirm?.kind === "place" || confirm?.last ? "場所を消しますか" : "記録を消しますか"}
+        tone="danger"
         open={confirm !== null && place !== null}
         message={
           confirm?.kind === "place"
@@ -175,9 +184,12 @@ export default function PlacePage() {
           setConfirm(null);
           if (!c || !place) return;
           if (c.kind === "place" || c.last) {
-            if (await tabi.removePlace(place.id)) router.replace("/");
-          } else {
-            await tabi.removeVisit(c.id);
+            if (await tabi.removePlace(place.id)) {
+              toast("消しました");
+              router.replace("/");
+            }
+          } else if (await tabi.removeVisit(c.id)) {
+            toast("記録を消しました");
           }
         }}
       />

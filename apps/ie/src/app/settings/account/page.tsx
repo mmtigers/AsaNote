@@ -17,13 +17,9 @@ export default function AccountSettingsPage() {
       <SignOutSection description="毎年のこと・チェック・メモはサーバーに残ります。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート・よるノート・さくひんノート・ゆめノート"
-        summary={
-          <>
-            いえノートの毎年のこと・チェック・メモ(家族のいる人は家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
+        appId="ie"
+        note={<>{APP_NAME}の毎年のこと・チェック・メモは、家族のいる人は家族に残ります。</>}
+        exportHref="/settings/data"
         clearLocal={clearThisDevice}
       />
     </SettingsPage>

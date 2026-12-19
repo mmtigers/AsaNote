@@ -13,6 +13,9 @@ import { syncPendingChanges } from "@/lib/db/sync";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { signOutThisDevice } from "@note/core/platform/signOut";
 
+const LOGOUT_CONFIRM_MESSAGE =
+  "ログアウトすると、もう一度使うときに、メールのリンクでログインし直す必要があります。この端末の記録と入力途中の下書きは消えます(クラウドに送った記録は、ログインし直すと戻ります)。";
+
 export function AuthStatus() {
   const { session, loading } = useAuth();
   const pendingCount = usePendingSyncCount();
@@ -50,12 +53,8 @@ export function AuthStatus() {
       console.error(error);
       reportHandledError("auth/sync-before-logout", error);
     }
-    const remaining = await countUnsyncedChanges();
-    if (remaining > 0) {
-      setUnsyncedOnLogout(remaining);
-      return;
-    }
-    await signOutAndClear();
+    // 未同期が0件でも、ログインし直す手間がかかるので、必ず確認を出す(#532)。
+    setUnsyncedOnLogout(await countUnsyncedChanges());
   }
 
   if (loading) return null;
@@ -88,9 +87,15 @@ export function AuthStatus() {
         </span>
       )}
       <ConfirmDialog
+        title="ログアウトしますか"
+        tone={unsyncedOnLogout ? "danger" : "primary"}
         open={unsyncedOnLogout !== null}
-        message={`クラウドへ送れていない変更が${unsyncedOnLogout ?? 0}件あります。ログアウトするとこの端末から消えます。通信できる場所で再度お試しください。それでもログアウトしますか？`}
-        confirmLabel="消してログアウト"
+        message={
+          unsyncedOnLogout
+            ? `クラウドへ送れていない変更が${unsyncedOnLogout}件あります。ログアウトするとこの端末から消えます。通信できる場所で再度お試しください。それでもログアウトしますか？`
+            : LOGOUT_CONFIRM_MESSAGE
+        }
+        confirmLabel={unsyncedOnLogout ? "消してログアウト" : "ログアウトする"}
         cancelLabel="やめる"
         onConfirm={async () => {
           setUnsyncedOnLogout(null);

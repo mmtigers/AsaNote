@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { useToast } from "@note/core/platform/components/Toast";
 import { PrimaryButton, PlainButton, Sheet } from "@/components/ui";
 import { placeInRanking } from "@/lib/db/store";
 import { useEiga } from "@/lib/EigaProvider";
@@ -12,6 +13,7 @@ import { useUi } from "@/lib/UiProvider";
 export function RankSheet({ movieId }: { movieId: string }) {
   const { data, userId, reload } = useEiga();
   const { close } = useUi();
+  const toast = useToast();
   const movie = data.movies.find((m) => m.id === movieId);
   const [state, setState] = useState(() => startInsert(data.rank.filter((id) => id !== movieId && data.movies.some((m) => m.id === id))));
   const [failed, setFailed] = useState(false);
@@ -25,6 +27,7 @@ export function RankSheet({ movieId }: { movieId: string }) {
       try {
         await placeInRanking(userId, movieId, state.lo);
         await reload();
+        toast(`${state.lo + 1}位に入りました`);
         close();
       } catch (e) {
         console.error(e);
@@ -33,12 +36,12 @@ export function RankSheet({ movieId }: { movieId: string }) {
         setFailed(true);
       }
     })();
-  }, [done, state.lo, userId, movieId, reload, close]);
+  }, [done, state.lo, userId, movieId, reload, close, toast]);
 
   if (!movie) return null;
   const other = data.movies.find((m) => m.id === state.list[midIndex(state)]);
   return (
-    <Sheet onClose={close}>
+    <Sheet title="ランキングに入れる" onClose={close}>
       {failed ? (
         <>
           <p className="my-2 text-[var(--danger)]">順位を保存できませんでした。</p>

@@ -6,10 +6,13 @@ import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ChildName } from "@note/core/family/components/ChildName";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
@@ -60,7 +63,9 @@ export default function TimelinePage() {
   // 表示フィルタ(スムーズ/行き渋り/行かなかった)。単一選択で、子ども切替と同じ
   // 「常にすべてから始める」方針に揃える。
   const [filterOutcome, setFilterOutcome] = useState<Outcome | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LocalRecord | null>(null);
+  // 消した記録はすぐ一覧から外し、「元に戻す」のトーストが消えるまで本当の削除を待つ(#517)。
+  const undoable = useUndoableDelete<string>();
   // カードに子どもの名前(顔写真つき)を出す(子どもが1人のときも出す)。
   const childMap = new Map((children ?? []).map((c) => [c.id, c]));
   const avatarUrls = useChildAvatarUrls(children);
@@ -70,19 +75,22 @@ export default function TimelinePage() {
 
   const visibleRecords = records?.filter(
     (r) =>
+      !undoable.hidden.has(r.id) &&
       matchesChildFilter(r.childId, filterChildId) &&
       (filterOutcome === null || r.outcome === filterOutcome)
   );
 
-  async function handleConfirmDelete() {
-    if (!deleteTarget) return;
-    setDeleteError(false);
-    try {
-      await deleteRecord(deleteTarget);
-    } catch {
-      setDeleteError(true);
-    }
+  function handleConfirmDelete() {
+    const target = deleteTarget;
     setDeleteTarget(null);
+    if (!target) return;
+    setDeleteError(false);
+    undoable.remove({
+      key: target.id,
+      message: "記録を削除しました",
+      commit: () => deleteRecord(target.id),
+      onError: () => setDeleteError(true),
+    });
   }
 
   return (
@@ -90,8 +98,8 @@ export default function TimelinePage() {
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-lg font-bold">これまでの記録</h1>
         <Link
-          href="/export"
-          className="mt-0.5 flex-none whitespace-nowrap text-xs text-[var(--accent-text)] underline underline-offset-2"
+          href="/settings/data"
+          className="-my-2.5 inline-flex min-h-11 flex-none items-center whitespace-nowrap text-xs text-[var(--accent-text)] underline underline-offset-2"
         >
           📄 エクスポート
         </Link>
@@ -104,16 +112,19 @@ export default function TimelinePage() {
         />
       )}
 
+      {/* 選んでいる絞り込みは、色に加えて ✓ と aria-pressed でも伝える(#528)。押せる高さは 44px(#527)。 */}
       <div className="flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setFilterOutcome(null)}
-          className={`flex-none rounded-full px-3 py-1.5 text-[13px] font-semibold ${
+          aria-pressed={filterOutcome === null}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3 text-[13px] font-semibold ${
             filterOutcome === null
               ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
+          {filterOutcome === null && <span aria-hidden="true" className="mr-1">✓</span>}
           すべて
         </button>
         {OUTCOME_OPTIONS.map((o) => (
@@ -121,10 +132,12 @@ export default function TimelinePage() {
             key={o.value}
             type="button"
             onClick={() => setFilterOutcome(o.value)}
-            className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold ${
+            aria-pressed={filterOutcome === o.value}
+            className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold ${
               filterOutcome === o.value ? OUTCOME_BADGE_STYLES[o.color] : "bg-[var(--surface-2)] text-[var(--sub)]"
             }`}
           >
+            {filterOutcome === o.value && <span aria-hidden="true" className="mr-1">✓</span>}
             {o.emoji} {OUTCOME_FILTER_LABELS[o.value]}
           </button>
         ))}
@@ -133,11 +146,25 @@ export default function TimelinePage() {
       {visibleRecords === undefined ? (
         <SkeletonList rows={4} />
       ) : visibleRecords.length === 0 ? (
-        <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
-          {records && records.length > 0
-            ? "この条件に一致する記録がありません。"
-            : "まだ記録がありません。「記録する」タブから入力してみましょう。"}
-        </p>
+        // 絞り込みで0件なら絞り込みをはずすボタン、記録が無ければ記録する画面へのボタンを出す(#542)。
+        records && records.length > 0 ? (
+          <EmptyState
+            title="この条件に一致する記録がありません。"
+            action={{
+              label: "しぼり込みをはずす",
+              onClick: () => {
+                setFilterOutcome(null);
+                setFilterChildId(null);
+              },
+            }}
+          />
+        ) : (
+          <EmptyState
+            title="まだ記録がありません。"
+            description="毎朝のようすを記録すると、ここに日付の新しい順に並びます。"
+            action={{ label: "記録する", href: "/" }}
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-2.5">
           {visibleRecords.map((record) => {
@@ -193,14 +220,14 @@ export default function TimelinePage() {
                       </span>
                     )}
                     {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
-                    {/* 編集・削除を隣接配置する(#2-1)。誤タップを防ぐため gap-3 で間隔を空ける。 */}
+                    {/* 編集・削除を隣接配置する(#2-1)。誤タップを防ぐため gap-3 で間隔を空ける。押せる範囲は 44px(#527)。 */}
                     <div className="ml-auto flex flex-none items-center gap-3">
                       <RecordFeedbackActions />
                       {canEdit && (
                         <Link
                           href={editHref}
                           aria-label={`${formatDateShort(record.recordDate)}の記録を編集する`}
-                          className="-my-1 rounded-full px-2 py-1 text-base leading-none text-[var(--sub)]"
+                          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none text-[var(--sub)]"
                         >
                           ✏️
                         </Link>
@@ -208,9 +235,9 @@ export default function TimelinePage() {
                       {canEdit && (
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget(record.id)}
+                          onClick={() => setDeleteTarget(record)}
                           aria-label={`${formatDateShort(record.recordDate)}の記録を削除する`}
-                          className="-my-1 rounded-full px-2 py-1 text-base leading-none text-[var(--sub)]"
+                          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none text-[var(--sub)]"
                         >
                           🗑
                         </button>
@@ -263,8 +290,18 @@ export default function TimelinePage() {
       )}
 
       <ConfirmDialog
+        title="記録を削除しますか"
+        tone="primary"
+        confirmLabel="記録を削除する"
         open={!!deleteTarget}
-        message="この記録を削除しますか？この操作は取り消せません。"
+        message={
+          deleteTarget
+            ? deleteRecordMessage({
+                recordDate: deleteTarget.recordDate,
+                childName: deleteTarget.childId ? childMap.get(deleteTarget.childId)?.name : null,
+              })
+            : ""
+        }
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />

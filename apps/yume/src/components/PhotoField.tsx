@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { TAP_AREA_44 } from "@note/core/platform/tapTarget";
 
 export interface PhotoThumb {
   /** 画面の中だけで使う、写真の見分け(保存済みは写真の id、選んだばかりは端末で決めた id)。 */
@@ -46,7 +47,7 @@ export function PhotoField({
             aria-label={`写真${index + 1}を外す`}
             disabled={disabled}
             onClick={() => onRemove(photo.key)}
-            className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-[var(--ink)] text-xs text-[var(--bg)] shadow disabled:opacity-60"
+            className={`absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-[var(--ink)] text-xs text-[var(--bg)] shadow disabled:opacity-60 ${TAP_AREA_44}`}
           >
             ×
           </button>

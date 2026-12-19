@@ -75,9 +75,8 @@ test("未ログインでは、ホームと設定からログイン画面へ進�
     await page.goBack();
   }
 
-  // 左の「更新予定」は押せない枠(リンクではない)。
-  await expect(nav.getByRole("link", { name: /更新予定/ })).toHaveCount(0);
-  await expect(nav.getByText("更新予定")).toBeVisible();
+  // 押しても何も起きない「更新予定」の枠は置かない(#531)。
+  await expect(nav.getByText("更新予定")).toHaveCount(0);
 
   await nav.getByRole("link", { name: /図鑑/ }).click();
   await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();

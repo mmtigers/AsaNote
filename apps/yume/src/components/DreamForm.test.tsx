@@ -104,6 +104,7 @@ describe("DreamForm(足す)", () => {
     expect(title().value).toBe("温泉旅行");
     expect(screen.getByText("前に入力していた途中の内容を出しています")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "最初からにする" }));
+    fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
     expect(title().value).toBe("");
     expect(loadDreamDraft("u1", "new")).toBeNull();
   });

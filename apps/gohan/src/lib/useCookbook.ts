@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getGroupMembers } from "@note/core/family/db/groups";
 import type { GroupMemberProfile } from "@note/core/family/types/group";
 import { reportHandledError } from "@note/core/platform/clientErrors";
@@ -33,17 +33,23 @@ export function useCookbook() {
   const me = session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // まだ一度も読めずに失敗したか。空のデータで「まだ記録なし」を並べず、読み直しを出す(#529)。
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadedOnce = useRef(false);
 
   const apply = useCallback((load: Promise<Loaded>) => {
     return load.then(
       (result) => {
         setLoaded(result);
+        loadedOnce.current = true;
+        setLoadFailed(false);
         setError(null);
       },
       (e: unknown) => {
         console.error(e);
         reportHandledError("list/gohan-recipes", e);
         setError(describeErrorForUser(e, "レシピの読み込みに失敗しました"));
+        if (!loadedOnce.current) setLoadFailed(true);
         setLoaded((prev) => prev ?? { rows: [], logs: [], names: new Map(), members: [], children: [] });
       },
     );
@@ -80,6 +86,8 @@ export function useCookbook() {
   return {
     loading: authLoading || (!!me && loaded === null),
     signedIn: !!me,
+    /** まだ一度も読めずに、読み込みに失敗した(はじめの料理を「まだ記録なし」で並べない。#529)。 */
+    loadFailed: !!me && loadFailed,
     me,
     recipes,
     logs: loaded?.logs ?? [],

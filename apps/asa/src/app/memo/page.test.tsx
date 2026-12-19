@@ -67,6 +67,7 @@ describe("/memo", () => {
     mocks.fetchLiaisonMemos.mockResolvedValue([memo(), memo({ id: "m0", dueDate: "2026-11-05", finalText: "先週の文面", sentAt: "x" })]);
     mocks.markMemoSent.mockResolvedValue(undefined);
     mocks.requestLiaisonDraft.mockResolvedValue(undefined);
+    mocks.saveMemoEdits.mockResolvedValue(undefined);
   });
   afterEach(() => {
     cleanup();
@@ -148,5 +149,13 @@ describe("/memo", () => {
     expect(screen.queryByLabelText(/^おうちでのご様子/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "今週" }));
     expect(await screen.findByLabelText(/^おうちでのご様子/)).toBeTruthy();
+  });
+
+  it("編集して保存を待っている間にタブを切り替えても、編集を保存する(#514)", async () => {
+    render(<MemoPage />);
+    fireEvent.change(await screen.findByLabelText(/^おうちでのご様子/), { target: { value: "直した" } });
+    expect(mocks.saveMemoEdits).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "これまで" }));
+    expect(mocks.saveMemoEdits).toHaveBeenCalledWith("m1", "直した", expect.any(String));
   });
 });

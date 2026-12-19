@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { BottomNav } from "@note/core/platform/components/BottomNav";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AddWantSheet } from "@/components/AddWantSheet";
 import { Sheet } from "@/components/Sheet";
-import { Toast } from "@/components/Toast";
 
 function noop() {}
 
@@ -16,9 +16,7 @@ export function AppBottomNav() {
   const pathname = usePathname();
   const [choosing, setChoosing] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const toast = useToast();
 
   // 「記録」は、画面を移動せず選択肢のシートを出す(共通の BottomNav は、押すと href へ移動するので、押した所をここで受ける)。
   const interceptRecord = (e: MouseEvent<HTMLDivElement>) => {
@@ -34,7 +32,7 @@ export function AppBottomNav() {
     { href: "/", label: "行った", icon: "📚" },
     { href: "/record", label: "記録", icon: "➕", primary: true },
     { href: "/want", label: "行きたい", icon: "🚩" },
-    { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+    { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
   ] as const;
 
   // 記録と場所の画面は、下のバーに「もどる」などを置くので、タブは隠す(SPEC §5)。
@@ -72,12 +70,10 @@ export function AppBottomNav() {
           onClose={() => setAdding(false)}
           onAdded={() => {
             setAdding(false);
-            setToast("旗を立てました");
-            timer.current = setTimeout(() => setToast(null), 2500);
+            toast("旗を立てました");
           }}
         />
       )}
-      <Toast message={toast} />
     </>
   );
 }

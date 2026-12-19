@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { AuthStatus } from "@/components/AuthStatus";
+import { LoginStatus } from "@/components/LoginStatus";
 import { RuleComparisonPanel, RulesBoardView, type RulePeriodView } from "@note/core/childRecord/components/RulesBoardView";
 import type { Rule } from "@note/core/childRecord/board";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -44,7 +44,7 @@ export default function RulesPage() {
       signedIn={!!session}
       authLoading={authLoading}
       childList={children ?? []}
-      authStatus={<AuthStatus />}
+      authStatus={<LoginStatus />}
       rulePlaceholder="例: 18時までにお風呂に入る"
       renderComparison={(rule, today) => <RuleComparison rule={rule} records={records ?? []} today={today} />}
     />

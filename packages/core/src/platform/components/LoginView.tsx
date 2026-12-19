@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useAuth } from "../auth";
-import { isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "../errors";
+import { reportHandledError } from "../clientErrors";
+import { describeErrorForUser } from "../errors";
 import { COOLDOWN_SECONDS, type OtpCooldown } from "../otpCooldown";
 import { getSupabaseClient } from "../supabase/client";
 
@@ -16,10 +17,16 @@ const DEFAULT_NOTE = "ログインしなくてもこの端末での記録・閲�
 export function LoginView({
   cooldown: otpCooldown,
   note = DEFAULT_NOTE,
+  notePlacement = "bottom",
 }: {
   cooldown: OtpCooldown;
-  /** 画面の最後の補足。ログインが必須のアプリ(かざるノート)は、アプリに合った文言を渡す。 */
+  /** 補足(ログインが要る理由・同じアカウントで使えるノート)。ログインが必須のアプリは、アプリに合った文言を渡す。 */
   note?: string;
+  /**
+   * 補足を出す位置。ログインしないと使えないアプリは `top`(見出しの下。送信ボタンより先に理由が分かるように。#530)。
+   * ログインしなくても使えるアプリ(あさ・よる)は `bottom`。
+   */
+  notePlacement?: "top" | "bottom";
 }) {
   const { getRemainingCooldown, rememberSentAt } = otpCooldown;
   const { session, loading } = useAuth();
@@ -29,6 +36,7 @@ export function LoginView({
   const [sent, setSent] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const emailId = useId();
 
   useEffect(() => {
     const remaining = getRemainingCooldown();
@@ -67,17 +75,15 @@ export function LoginView({
       setCooldown(COOLDOWN_SECONDS);
       setSent(true);
     } catch (error) {
-      setErrorMessage(
-        isNetworkError(error)
-          ? NETWORK_ERROR_MESSAGE_JA
-          : error instanceof Error
-            ? error.message
-            : "ログインリンクの送信に失敗しました"
-      );
+      // Supabase の英語の文は画面に出さず、エラー報告に送る(#523)。回数の上限・通信エラーなどは次の行動を添えた日本語にする。
+      reportHandledError("auth/login-otp", error);
+      setErrorMessage(describeErrorForUser(error, "ログインリンクの送信に失敗しました"));
     } finally {
       setSending(false);
     }
   }
+
+  const noteText = <p className="text-xs leading-relaxed text-[var(--sub)]">{note}</p>;
 
   const submitLabel = sending
     ? "送信中..."
@@ -93,45 +99,60 @@ export function LoginView({
           メールアドレス宛にログイン用のリンクを送ります。パスワードは不要です。
         </p>
       </header>
+      {notePlacement === "top" && noteText}
 
       {sent ? (
         <div className="flex flex-col gap-3 rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--ink)]">
           <p>
-            <span className="font-semibold text-[var(--accent)]">{email}</span>{" "}
+            <span className="font-semibold text-[var(--accent-text)]">{email}</span>{" "}
             にログインリンクを送信しました。メール内のリンクを開いてください。
+          </p>
+          {/* 届かないときに自分で確かめられるように(#530)。 */}
+          <p className="text-xs leading-relaxed text-[var(--sub)]" data-testid="login-not-arrived">
+            届かないときは、迷惑メールのフォルダと、メールアドレスの打ち間違いを確かめてください。
+            {cooldown > 0 ? `${cooldown}秒後に送り直せます。` : "下のボタンから送り直せます。"}
           </p>
           <button
             type="button"
             onClick={() => setSent(false)}
             disabled={cooldown > 0}
-            className="self-start text-xs text-[var(--accent)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)] disabled:text-[var(--sub)] disabled:no-underline"
+            className="inline-flex min-h-11 items-center self-start text-xs text-[var(--accent-text)] underline underline-offset-2 disabled:text-[var(--sub)] disabled:no-underline"
           >
             別のメールアドレスで送り直す{cooldown > 0 && `（${cooldown}秒後）`}
           </button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <label htmlFor={emailId} className="text-sm font-bold text-[var(--ink)]">
+            メールアドレス
+          </label>
           <input
+            id={emailId}
             type="email"
-            aria-label="メールアドレス"
+            autoComplete="email"
+            inputMode="email"
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
-          {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
+          {errorMessage && (
+            <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
+              {errorMessage}
+            </p>
+          )}
           <button
             type="submit"
             disabled={sending || cooldown > 0}
-            className="rounded-full bg-[var(--accent)] py-4 text-base font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            className="rounded-full bg-[var(--accent-strong)] py-4 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {submitLabel}
           </button>
         </form>
       )}
 
-      <p className="text-xs text-[var(--sub)]">{note}</p>
+      {notePlacement === "bottom" && noteText}
     </main>
   );
 }

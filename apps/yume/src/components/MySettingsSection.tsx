@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { runAction } from "@note/core/family/group/runAction";
+import { useToast } from "@note/core/platform/components/Toast";
 import { MAX_DISPLAY_NAME_LENGTH, birthYearOptions, saveMyUserSettings, type UserSettings } from "@/lib/db/userSettings";
 
 // 「自分の情報」の区画(SPEC §6・§9.2)。呼び名と生まれ年。どちらも任意で、書けるのは本人だけ。
@@ -22,16 +23,16 @@ export function MySettingsSection({
   const [displayName, setDisplayName] = useState(initial.displayName ?? "");
   const [birthYear, setBirthYear] = useState<number | null>(initial.birthYear);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  // 保存できたことは、気づきやすい共通のトーストで知らせる(#524)。
+  const toast = useToast();
 
   async function save() {
     onError(null);
-    setSaved(false);
     setSaving(true);
     const input: UserSettings = { displayName: displayName.trim() || null, birthYear };
     const result = await runAction(() => saveMyUserSettings(userId, input, currentYear), "自分の情報の保存に失敗しました", onError);
     if (result.ok) {
-      setSaved(true);
+      toast("保存しました");
       onSaved(input);
     }
     setSaving(false);
@@ -47,10 +48,7 @@ export function MySettingsSection({
         <span className="text-xs font-normal text-[var(--sub)]">「自分」のゆめと、コメントを書いた人の名前に出ます(例: ママ、パパ)</span>
         <input
           value={displayName}
-          onChange={(event) => {
-            setDisplayName(event.target.value);
-            setSaved(false);
-          }}
+          onChange={(event) => setDisplayName(event.target.value)}
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           placeholder="呼び名(任意)"
           className="rounded-xl bg-[var(--surface)] px-3 py-2 text-base font-normal placeholder:text-[var(--sub)]"
@@ -61,10 +59,7 @@ export function MySettingsSection({
         <span className="text-xs font-normal text-[var(--sub)]">入れると、「自分が60歳になったら」のように、自分の年齢でゆめの時期を書けます</span>
         <select
           value={birthYear ?? ""}
-          onChange={(event) => {
-            setBirthYear(event.target.value ? Number(event.target.value) : null);
-            setSaved(false);
-          }}
+          onChange={(event) => setBirthYear(event.target.value ? Number(event.target.value) : null)}
           className="rounded-xl bg-[var(--surface)] px-3 py-2 text-base font-normal"
         >
           <option value="">入れない</option>
@@ -84,11 +79,6 @@ export function MySettingsSection({
         >
           {saving ? "保存中..." : "保存"}
         </button>
-        {saved && (
-          <p role="status" className="text-xs text-[var(--sub)]">
-            保存しました
-          </p>
-        )}
       </div>
     </section>
   );

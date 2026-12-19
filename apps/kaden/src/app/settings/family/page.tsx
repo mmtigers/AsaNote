@@ -9,6 +9,10 @@ import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { reload } from "@/lib/store";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// 家族のグループを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("kaden", { short: true }).join("・");
 
 // グループに入った・抜けたら、見える家が変わるので、サーバーの状態に読み直す。
 async function reloadHome() {
@@ -37,7 +41,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description="家族でグループに入ると、同じ家・家電・記録を見て、誰でもきろくやお手入れができます。グループは、ほかのノート(あさ・よる・かざる・ゆめ・ごはん・いえ)と共通です。"
+      description={`家族でグループに入ると、同じ家・家電・記録を見て、誰でもきろくやお手入れができます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}

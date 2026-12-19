@@ -7,11 +7,12 @@ vi.mock("../../platform/supabase/client", () => ({
 }));
 
 import { DeleteAccountSection } from "./DeleteAccountSection";
+import { noteApps, type NoteApp } from "../../platform/noteApps";
 
 function renderSection() {
   const prepare = vi.fn().mockResolvedValue(undefined);
   const clearLocal = vi.fn().mockResolvedValue(undefined);
-  render(<DeleteAccountSection appName="あさノート" otherAppName="よるノート" exportHref="/export" prepare={prepare} clearLocal={clearLocal} />);
+  render(<DeleteAccountSection appId="asa" exportHref="/export" prepare={prepare} clearLocal={clearLocal} />);
   return { prepare, clearLocal };
 }
 
@@ -29,16 +30,52 @@ describe("DeleteAccountSection(#290)", () => {
   });
   afterEach(cleanup);
 
-  it("消えるもの(もう一方のアプリの記録も)と、書き出しへの案内を示す", () => {
+  it("消えるもの(同じアカウントの全ノート)と、書き出しへの案内を示す", () => {
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
-    expect(screen.getByText("よるノートの記録(写真を含む)")).toBeTruthy();
+    expect(screen.getByText("あさノート、よるノート、かざるノート、ゆめノート、かでんノート、ごはんノート、いえノート、お酒ノート、えいがノート、たびノート")).toBeTruthy();
     expect(screen.getByText(/パートナーに引き継がれます/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "書き出し" }).getAttribute("href")).toBe("/export");
+    expect(screen.getByText(/ほかのノートの記録も残したいときは/)).toBeTruthy();
+  });
+
+  it("消えるノートは noteApps から作る: いま開いているノートが先頭で、おやノートは並ばない(#513)", () => {
+    render(<DeleteAccountSection appId="tabi" exportHref="/settings/data" clearLocal={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    const listed = screen.getByText(/^たびノート、/).textContent ?? "";
+    const expected = noteApps.filter((a) => a.id !== "oya").map((a) => a.title);
+    expect(listed.split("、").sort()).toEqual([...expected].sort());
+    expect(listed).not.toContain("おやノート");
+  });
+
+  it("noteApps にノートを足すと、アプリ側を変えずに一覧にも出る(#513)", () => {
+    // 一覧そのものに1つ足して描く(凍結していない配列なので、テストの間だけ足して戻す)。
+    const list = noteApps as unknown as NoteApp[];
+    list.push({ id: "hon" as NoteApp["id"], icon: "📕", title: "ほんノート", description: "", url: null });
+    try {
+      render(<DeleteAccountSection appId="asa" exportHref="/export" clearLocal={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+      expect(screen.getByText(/^あさノート、/).textContent).toMatch(/、ほんノート$/);
+    } finally {
+      list.pop();
+    }
+  });
+
+  it("書き出しの無いアプリは、手元に残す方法の案内を出す(#513)", () => {
+    render(<DeleteAccountSection appId="sakuhin" noExportNote="作品の写真は、先に端末に保存してください。" clearLocal={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    expect(screen.getByText("作品の写真は、先に端末に保存してください。")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "書き出し" })).toBeNull();
+  });
+
+  it("note を渡すと、消えるノートの一覧の下に補足として出す", () => {
+    render(<DeleteAccountSection appId="eiga" exportHref="/settings/data" note="家族が付けた記録は、家族に残ります" clearLocal={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
+    expect(screen.getByText("家族が付けた記録は、家族に残ります")).toBeTruthy();
   });
 
   it("details を渡すと、コメントの扱いの項目を差し替える(既定の文は出さない)", () => {
-    render(<DeleteAccountSection appName="ゆめノート" otherAppName="あさノート" details={<>コメントは家族の画面に残ります</>} clearLocal={vi.fn()} />);
+    render(<DeleteAccountSection appId="yume" exportHref="/settings/export" details={<>コメントは家族の画面に残ります</>} clearLocal={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
     expect(screen.getByText("コメントは家族の画面に残ります")).toBeTruthy();
     expect(screen.queryByText(/パートナーの画面からも見えなくなります/)).toBeNull();
@@ -96,20 +133,5 @@ describe("DeleteAccountSection(#290)", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
     vi.unstubAllGlobals();
-  });
-
-  it("消えるものの一覧の最初の項目を差し替えられ、書き出しの無いアプリでは書き出しの案内を出さない", () => {
-    cleanup();
-    render(
-      <DeleteAccountSection
-        appName="かざるノート"
-        otherAppName="あさノート・よるノート"
-        summary="かざるノートの作品(写真を含む)と、あさノート・よるノートの記録"
-        clearLocal={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }));
-    expect(screen.getByText("かざるノートの作品(写真を含む)と、あさノート・よるノートの記録")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "書き出し" })).toBeNull();
   });
 });

@@ -88,7 +88,7 @@ export default function Home() {
           >
             {state.member.role === "admin" ? "家族の管理(招待・メンバー)" : "家族のメンバー"}
           </Link>
-          <SignOutButton />
+          {/* ログアウトは毎日使うホームに置かず、「家族」の画面の最後に置く(#532)。 */}
         </section>
       )}
 

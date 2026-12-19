@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
@@ -237,12 +236,12 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
         >
           家族から抜ける
         </button>
-        <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
-          ← ホームに戻る
-        </Link>
       </section>
 
       <ConfirmDialog
+        title={pending?.kind === "remove" ? "家族から外しますか" : "家族から抜けますか"}
+        tone="danger"
+        size="base"
         open={pending !== null}
         message={
           pending?.kind === "remove"

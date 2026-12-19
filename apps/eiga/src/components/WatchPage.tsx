@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { FullPage, PlainButton } from "@/components/ui";
 import { KIDS_LABELS, RATING_LABELS } from "@/components/Ticket";
 import { deleteWatch, removeFromRanking } from "@/lib/db/store";
@@ -17,11 +18,13 @@ export function WatchPage({ watchId }: { watchId: string }) {
   const watch = data.watches.find((w) => w.id === watchId);
   const movie = watch ? data.movies.find((m) => m.id === watch.movieId) : undefined;
   const [problem, setProblem] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   if (!watch || !movie) return null;
 
   async function remove() {
-    if (!watch || !userId || !window.confirm("この記録を消しますか?")) return;
+    setConfirming(false);
+    if (!watch || !userId) return;
     try {
       await deleteWatch(watch.id);
       if (!data.watches.some((w) => w.movieId === watch.movieId && w.id !== watch.id)) await removeFromRanking(userId, watch.movieId);
@@ -35,13 +38,8 @@ export function WatchPage({ watchId }: { watchId: string }) {
   }
 
   return (
-    <FullPage onClose={close} action={{ label: "映画を見る", onClick: () => open({ kind: "movie", movieId: movie.id }) }}>
+    <FullPage title={`${movie.title}の観た記録`} onClose={close} error={problem} action={{ label: "映画を見る", onClick: () => open({ kind: "movie", movieId: movie.id }) }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie.title}</h3>
-      {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          {problem}
-        </p>
-      )}
       <dl className="grid grid-cols-[6rem_1fr] gap-y-2 text-[15px]">
         <dt className="text-[var(--sub)]">観た日</dt>
         <dd>{watch.watchedOn.replace(/-/g, ".")}</dd>
@@ -72,8 +70,17 @@ export function WatchPage({ watchId }: { watchId: string }) {
         )}
       </dl>
       <div className="mt-5">
-        <PlainButton onClick={() => void remove()}>この記録を消す</PlainButton>
+        <PlainButton onClick={() => setConfirming(true)}>この記録を消す</PlainButton>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        title="この記録を消しますか?"
+        message={`「${movie.title}」を${watch.watchedOn.replace(/-/g, ".")}に観た記録を消します。元に戻せません。`}
+        confirmLabel="記録を消す"
+        tone="danger"
+        onConfirm={() => void remove()}
+        onCancel={() => setConfirming(false)}
+      />
     </FullPage>
   );
 }

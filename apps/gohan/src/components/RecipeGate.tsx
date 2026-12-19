@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
-import { BackLink } from "@/components/BackLink";
+import { BackButton } from "@note/core/platform/components/BackHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import type { Recipe } from "@/lib/recipes";
@@ -28,7 +28,7 @@ export function RecipeGate({ book, recipe, children }: { book: Cookbook; recipe:
               <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
                 このレシピは見つかりませんでした。消されたか、見られなくなった可能性があります。
               </p>
-              <BackLink href="/" label="図鑑" />
+              <BackButton href="/" label="← 図鑑" />
             </>
           )}
         </main>

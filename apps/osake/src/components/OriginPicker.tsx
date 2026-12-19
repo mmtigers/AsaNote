@@ -26,9 +26,9 @@ export function OriginPicker({ kind, origin, onChange }: { kind: Kind; origin: O
       {country === JAPAN && (
         <>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="地方">
-            <button type="button" aria-pressed={area === null} onClick={() => setArea(null)} className={`rounded-full border px-2.5 py-1 text-xs ${area === null ? "border-[var(--ink)] font-bold" : "border-[var(--line)]"}`}>全国</button>
+            <button type="button" aria-pressed={area === null} onClick={() => setArea(null)} className={`min-h-11 rounded-full border px-3 text-xs ${area === null ? "border-[var(--ink)] font-bold" : "border-[var(--line)]"}`}>全国</button>
             {AREAS.map((a, i) => (
-              <button key={a.name} type="button" aria-pressed={area === i} onClick={() => setArea(i)} className={`rounded-full border px-2.5 py-1 text-xs ${area === i ? "border-[var(--ink)] font-bold" : "border-[var(--line)]"}`}>{a.name}</button>
+              <button key={a.name} type="button" aria-pressed={area === i} onClick={() => setArea(i)} className={`min-h-11 rounded-full border px-3 text-xs ${area === i ? "border-[var(--ink)] font-bold" : "border-[var(--line)]"}`}>{a.name}</button>
             ))}
           </div>
           <OriginMap

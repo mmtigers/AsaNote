@@ -38,6 +38,8 @@ function dream(patch: Partial<Dream>): Dream {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  // 「誰の夢か」は sessionStorage に覚える(#550)。テストごとに消す。
+  window.sessionStorage.clear();
   Object.assign(board, { loading: false, signedIn: false, dreams: [], people: [], names: new Map(), error: null });
 });
 
@@ -101,11 +103,32 @@ describe("ホーム", () => {
     render(<Home />);
     fireEvent.click(screen.getByRole("button", { name: "夫婦" }));
     expect(screen.getByRole("button", { name: "夫婦" }).getAttribute("aria-pressed")).toBe("true");
+    // 選んでいる絞り込みは、塗り色に加えて枠線でも分かる(#528)。
+    expect(screen.getByRole("button", { name: "夫婦" }).className).toContain("aria-pressed:border-[var(--ink)]");
     expect(screen.queryAllByRole("link", { name: /ハワイ/ })).toHaveLength(0);
     expect(screen.getAllByRole("link", { name: /スペイン/ })).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "自分" }));
     expect(screen.getByText("「自分」のゆめは、まだありません。")).toBeTruthy();
+  });
+
+  it("「誰の夢か」を選んでゆめを開き、戻ってくると、同じ絞り込みで一覧が出る(#550)", () => {
+    board.signedIn = true;
+    board.dreams = [
+      dream({ id: "a", title: "ハワイ", when: { ...UNDECIDED, kind: "year", year: 2030 } }),
+      dream({ id: "b", title: "スペイン", label: "couple", when: { ...UNDECIDED, kind: "year", year: 2040 } }),
+    ];
+    const first = render(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: "夫婦" }));
+    // ゆめの画面へ移ると、ホームの画面は作り直される(戻ったら新しく描く)。
+    first.unmount();
+    render(<Home />);
+    expect(screen.getByRole("button", { name: "夫婦" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryAllByRole("link", { name: /ハワイ/ })).toHaveLength(0);
+
+    // 「すべて」に戻すと、覚えた条件も消す(次に開いたときも「すべて」)。
+    fireEvent.click(screen.getByRole("button", { name: "すべて" }));
+    expect(window.sessionStorage.getItem("yume-note:home:filter")).toBeNull();
   });
 
   it("読み込みに失敗したら知らせる", () => {

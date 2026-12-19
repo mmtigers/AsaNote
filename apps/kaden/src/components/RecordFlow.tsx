@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { EventForm } from "./EventForm";
 import { KadenAvatar } from "./KadenAvatar";
 import { useShell } from "./shellContext";
@@ -53,6 +54,9 @@ function Record() {
   const params = useSearchParams();
   const router = useRouter();
   const shell = useShell();
+  // ③ 中身の入力途中に「えらびなおす」・下のタブで離れるときは確かめる(#514)。
+  const [dirty, setDirty] = useState(false);
+  const guard = useUnsavedChangesGuard(dirty);
   if (!state) return <Loading />;
   const t = today();
   const empId = params.get("emp");
@@ -74,14 +78,19 @@ function Record() {
             state={state}
             emp={emp}
             kind={kind}
-            onDone={() => router.push(kind === "disposed" ? "/appliances" : `/appliance?id=${emp.id}`)}
+            onDone={() => {
+              setDirty(false);
+              router.push(kind === "disposed" ? "/appliances" : `/appliance?id=${emp.id}`);
+            }}
+            onDirtyChange={setDirty}
           />
           <div className="stack">
-            <button className="btn block" type="button" onClick={() => router.push(`/?kind=${kind}`)}>
+            <button className="btn block" type="button" onClick={() => guard.confirmLeave(() => router.push(`/?kind=${kind}`))}>
               ‹ 家電をえらびなおす
             </button>
           </div>
         </section>
+        {guard.dialog}
       </main>
     );
   }

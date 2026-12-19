@@ -197,10 +197,12 @@ describe("CollectFlow", () => {
     expect((mocks.saveWork.mock.calls[0]![0] as { id: string }).id).toBe("work-old");
   });
 
-  it("入力途中の作品は、破棄できる", async () => {
+  it("入力途中の作品は、確かめてから破棄できる(#514)", async () => {
     mocks.loadDraft.mockResolvedValue({ userId: "me", form: { id: "x", childId: "c1", madeOn: "2026-11-01", title: "", kind: "drawing", memo: "", frame: "auto", isFeatured: false }, image: new Blob(["x"]), wasCorrected: true, savedAt: "x" });
     render(<CollectFlow profiles={[hana]} userId="me" />);
     fireEvent.click(await screen.findByRole("button", { name: "破棄する" }));
+    expect(mocks.clearDraft).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
     await waitFor(() => expect(mocks.clearDraft).toHaveBeenCalled());
     expect(screen.queryByText("入力途中の作品があります")).toBeNull();
   });

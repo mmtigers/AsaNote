@@ -1,14 +1,14 @@
 "use client";
 
-import { SettingsMenu } from "@note/core/platform/components/SettingsMenu";
+import { SettingsMenu, settingsDataItem } from "@note/core/platform/components/SettingsMenu";
 
-// 設定の入口(docs/SPEC.md §5)。カテゴリをカードで並べる(表示は core の SettingsMenu。ほかのノートと同じ形)。
+// 設定の入口(docs/SPEC.md §5)。カテゴリをカードで並べる(並び順は全ノート共通。#538。表示は core の SettingsMenu。ほかのノートと同じ形)。
 const items = [
   { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "グループ・招待" },
   { href: "/settings/me", icon: "🙂", title: "自分の情報", description: "呼び名" },
+  settingsDataItem("書き出し"),
   { href: "/settings/account", icon: "👤", title: "アカウント", description: "ログアウト・退会" },
   { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "シリーズのほかのアプリ" },
-  { href: "/settings/data", icon: "💾", title: "データ", description: "書き出し" },
   { href: "/updates", icon: "🆕", title: "更新履歴", description: "これまでの更新" },
 ] as const;
 

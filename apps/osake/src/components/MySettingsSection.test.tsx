@@ -8,6 +8,7 @@ vi.mock("@/lib/db/userSettings", async (importOriginal) => ({
 }));
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
+import { ToastProvider } from "@note/core/platform/components/Toast";
 import { MySettingsSection } from "./MySettingsSection";
 
 beforeEach(() => {
@@ -19,7 +20,7 @@ describe("MySettingsSection", () => {
   it("呼び名を保存できる(空なら null)", async () => {
     mocks.save.mockResolvedValue(undefined);
     const onSaved = vi.fn();
-    render(<MySettingsSection userId="u1" initial={{ displayName: "ママ" }} onSaved={onSaved} onError={vi.fn()} />);
+    render(<ToastProvider><MySettingsSection userId="u1" initial={{ displayName: "ママ" }} onSaved={onSaved} onError={vi.fn()} /></ToastProvider>);
     const input = screen.getByLabelText(/呼び名/) as HTMLInputElement;
     expect(input.value).toBe("ママ");
     fireEvent.change(input, { target: { value: "  " } });
@@ -34,7 +35,7 @@ describe("MySettingsSection", () => {
     mocks.save.mockRejectedValue(new Error("呼び名は20文字以内で入力してください"));
     const onError = vi.fn();
     const onSaved = vi.fn();
-    render(<MySettingsSection userId="u1" initial={{ displayName: null }} onSaved={onSaved} onError={onError} />);
+    render(<ToastProvider><MySettingsSection userId="u1" initial={{ displayName: null }} onSaved={onSaved} onError={onError} /></ToastProvider>);
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.stringContaining("呼び名は20文字以内")));
     expect(onSaved).not.toHaveBeenCalled();

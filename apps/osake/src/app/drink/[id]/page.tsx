@@ -3,7 +3,9 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -11,6 +13,7 @@ import { CUPS_LABEL, KIND_ICON, KIND_LABEL, RATING_LABEL, SCENE_LABEL, WINE_COLO
 import { signedPhotoUrls } from "@/lib/db/drinks";
 import { flag, originText } from "@/lib/origins";
 import { setPrefillDrink } from "@/lib/prefill";
+import { removeDrinkMessage, removeTastingMessage } from "@/lib/deleteMessages";
 import { useOsake } from "@/lib/useOsake";
 
 // お酒を開いた画面(docs/SPEC.md §5)。記録の一覧・もう一度飲んだ・家族への共有・消す。下のバーに 左「← もどる」・右「🍷 もう一度飲んだ」。
@@ -18,7 +21,10 @@ export default function DrinkPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const osake = useOsake();
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
+  // 消す前の確認(#516)。どの記録を消すかを持つ。
+  const [tastingToRemove, setTastingToRemove] = useState<string | null>(null);
 
   const back = () => (window.history.length > 1 ? router.back() : router.push("/log"));
   const drink = osake.drinks.find((d) => d.id === id) ?? null;
@@ -54,7 +60,11 @@ export default function DrinkPage() {
 
   const removeDrink = async () => {
     if (!drink) return;
-    if (await osake.removeDrink(drink.id)) router.replace("/log");
+    setConfirming(false);
+    if (await osake.removeDrink(drink.id)) {
+      toast("消しました");
+      router.replace("/log");
+    }
   };
 
   return (
@@ -108,7 +118,7 @@ export default function DrinkPage() {
                     )}
                     {t.memo && <p className="mt-1 text-sm whitespace-pre-wrap">{t.memo}</p>}
                     {t.createdBy === osake.me && (
-                      <button type="button" onClick={() => void osake.removeTasting(t.id)} className="mt-1 text-xs text-[var(--sub)] underline">この記録を消す</button>
+                      <button type="button" onClick={() => setTastingToRemove(t.id)} className="mt-1 inline-flex min-h-11 items-center text-xs text-[var(--sub)] underline">この記録を消す</button>
                     )}
                   </li>
                 ))}
@@ -118,26 +128,45 @@ export default function DrinkPage() {
             {mine && osake.inGroup && (
               <label className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm">
                 <span>家族にも見せる</span>
-                <input type="checkbox" checked={drink.shared} onChange={(e) => void osake.toggleShared(drink.id, e.target.checked)} className="h-5 w-5" />
+                <input type="checkbox" checked={drink.shared} onChange={async (e) => {
+                    const shared = e.target.checked;
+                    if (await osake.toggleShared(drink.id, shared)) toast(shared ? "家族に見せるようにしました" : "家族に見せるのをやめました");
+                  }} className="h-5 w-5" />
               </label>
             )}
 
             {mine && (
               <div>
-                {confirming ? (
-                  <div className="flex items-center gap-3 text-sm">
-                    <span>このお酒と記録を、すべて消します。</span>
-                    <button type="button" onClick={() => void removeDrink()} className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-[var(--danger-ink)]">消す</button>
-                    <button type="button" onClick={() => setConfirming(false)} className="text-[var(--sub)] underline">やめる</button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setConfirming(true)} className="text-sm text-[var(--sub)] underline">このお酒を消す</button>
-                )}
+                <button type="button" onClick={() => setConfirming(true)} className="inline-flex min-h-11 items-center text-sm text-[var(--sub)] underline">このお酒を消す</button>
               </div>
             )}
           </>
         )}
       </main>
+      {drink && (
+        <ConfirmDialog
+          open={confirming}
+          title={`「${drink.name}」を消しますか?`}
+          message={removeDrinkMessage(drink.name, tastings, osake.me)}
+          confirmLabel="お酒を消す"
+          tone="danger"
+          onConfirm={() => void removeDrink()}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+      <ConfirmDialog
+        open={tastingToRemove !== null}
+        title="この記録を消しますか?"
+        message={removeTastingMessage(tastings.find((t) => t.id === tastingToRemove) ?? null)}
+        confirmLabel="記録を消す"
+        tone="danger"
+        onConfirm={async () => {
+          const target = tastingToRemove;
+          setTastingToRemove(null);
+          if (target && (await osake.removeTasting(target))) toast("記録を消しました");
+        }}
+        onCancel={() => setTastingToRemove(null)}
+      />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] px-4 pt-2 pb-[max(env(safe-area-inset-bottom),8px)]">
         <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
           <button type="button" onClick={back} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">← もどる</button>

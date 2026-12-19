@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
-import { Sheet } from "@/components/Sheet";
+import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { drankNameSet, famousProgress, famousToConsider, type FamousDrink } from "@/lib/famous";
 import { KINDS, KIND_ICON, KIND_LABEL, WINE_COLOR_LABEL, tasteText, type Kind } from "@/lib/kinds";

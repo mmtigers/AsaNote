@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/notificationSettings";
 import { isPushSupported, requestPushSubscription, restorePushSubscription } from "@/lib/push";
 import { runAction, runSilently } from "@note/core/family/group/runAction";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 
 // 共有設定画面の「通知」まわりの状態と操作。use*Adminフック群と同じ形に揃え、
 // 画面(page.tsx)は表示の組み立てだけを持つ。
@@ -104,7 +105,9 @@ export function useNotificationSettings(
     if (!userId) return false;
     const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
     if (!vapidPublicKey) {
-      onError("通知機能が未設定です(NEXT_PUBLIC_VAPID_PUBLIC_KEY)。");
+      // 設定の不備(開発者向けの情報)は画面に出さず、エラー報告に送る(#523)。
+      reportHandledError("push/config", new Error("NEXT_PUBLIC_VAPID_PUBLIC_KEY が未設定です"));
+      onError("いまは通知を使えません。時間をおいてお試しください。");
       return false;
     }
     const subscribeResult = await runAction(

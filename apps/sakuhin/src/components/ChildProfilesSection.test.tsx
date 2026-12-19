@@ -48,7 +48,7 @@ describe("ChildProfilesSection", () => {
     const { onChanged } = setup();
 
     fireEvent.click(screen.getAllByRole("button", { name: "直す" })[1]!);
-    fireEvent.change(screen.getByLabelText(/誕生日/), { target: { value: "2019-06-03" } });
+    fireEvent.change(screen.getByLabelText(/^誕生日/), { target: { value: "2019-06-03" } });
     fireEvent.change(screen.getByLabelText(/館の名前/), { target: { value: "そうたくん美術館" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
@@ -79,7 +79,7 @@ describe("ChildProfilesSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "削除" }));
     expect(mocks.deleteChild).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog").getAttribute("aria-label")).toContain("あさノート・よるノートからも削除されます");
+    expect(screen.getByRole("alertdialog").textContent).toContain("ほかのノートからも削除されます");
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -105,5 +105,23 @@ describe("ChildProfilesSection", () => {
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mocks.createChild).toHaveBeenCalledWith("ゆい");
+  });
+
+  it("追加の欄で誕生日も入れると、追加と同時に保存する(#544)", async () => {
+    const created = { ...sota, id: "c3", name: "ゆい", birth_date: null, museum_name: null };
+    mocks.createChild.mockResolvedValue(created);
+    mocks.saveChildProfile.mockResolvedValue(undefined);
+    const { onChanged } = setup();
+
+    fireEvent.change(screen.getByLabelText("追加するお子さまの名前"), { target: { value: "ゆい" } });
+    fireEvent.change(screen.getByLabelText("追加するお子さまの誕生日(任意)"), { target: { value: "2022-04-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "＋追加" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(mocks.saveChildProfile).toHaveBeenCalledWith(
+      created,
+      { name: "ゆい", nickname: "", photo: undefined, birthDate: "2022-04-01", museumName: "" },
+      "2026-11-28",
+    );
   });
 });

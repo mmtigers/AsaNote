@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecipeArt } from "@/components/RecipeArt";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -20,7 +21,7 @@ const pad = (n: number) => String(n).padStart(3, "0");
 // 並び順はよく作る順(初期)・最近作った順・番号順。🔍で料理名を探せる。末尾の「？ 次の一品」から足す。
 export default function Zukan() {
   const lastSeenVersion = useLastSeenVersion();
-  const { loading, signedIn, recipes, logs, error } = useCookbook();
+  const { loading, signedIn, loadFailed, recipes, logs, error, reload } = useCookbook();
   const [order, setOrder] = useState<SortOrder>("count");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -36,7 +37,7 @@ export default function Zukan() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        <ErrorNote message={error} />
+        {!loadFailed && <ErrorNote message={error} onRetry={() => void reload()} />}
         {loading ? (
           <SkeletonGroup className="grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
@@ -45,6 +46,9 @@ export default function Zukan() {
           </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="ごはんノートは、作るたびの「ちょい変え」を家族で残して、わが家の味を育てるアプリです。使うにはログインしてください。" />
+        ) : loadFailed ? (
+          // まだ一度も読めていないときは、はじめの料理を「まだ記録なし」で並べない(#529)。
+          <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="並び順">

@@ -85,6 +85,7 @@ export function WorkGrid({
                     </Link>
                     <FavoriteStar
                       className="museum-star"
+                      workTitle={title}
                       on={work.isFeatured}
                       disabled={pendingIds?.has(work.id)}
                       onToggle={() => onToggleFavorite(work)}

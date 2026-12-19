@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren, useEffectiveChildId } from "@/lib/db/children";
 import { setSelectedChildId } from "@/lib/db/selectedChild";
 import { useRecordStatusForMonth } from "@/lib/db/queries";
+import { findLatestOwnRecordForDate } from "@/lib/db/records";
 import { RecordHeader } from "./_home/RecordHeader";
 import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
@@ -18,8 +19,14 @@ import { useStepNavigation } from "./_home/useStepNavigation";
 import { useRecordForm } from "./_home/useRecordForm";
 import { useIdleMeter } from "./_home/useIdleMeter";
 import { useDraftPersistence } from "./_home/useDraftPersistence";
+import { clearDraft, loadDraft } from "./_home/draftStorage";
+import { useHasDraft } from "@/lib/draft";
+import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
 import type { Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
+import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
+import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
 
@@ -28,11 +35,10 @@ const SWIPE_THRESHOLD = 50;
 
 export default function HomePage() {
   const { session } = useAuth();
-  const todayValue = useMemo(() => toDateInputValue(new Date()), []);
-  const [date, setDate] = useState(todayValue);
+  const [date, setDate] = useState(() => toDateInputValue(new Date()));
   // カレンダーに表示中の月。通常は選択中の日付(date)の月と一致するが、
   // カレンダーの◀▶で日付を変えずに月だけ閲覧できるよう別のstateにしている。
-  const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
+  const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(date));
 
   // 選択中の日付を変える(カレンダーのタップ・記録ボタンのスワイプ・「今日」ショートカット
   // から呼ぶ)。表示中の月も選択した日付に合わせて追従させる。
@@ -42,6 +48,21 @@ export default function HomePage() {
   }
 
   const { step, stepTransition, goToStep, restoreStep, goBack, goHome } = useStepNavigation();
+
+  // 「今日」は開いたまま 0 時をまたいだり、翌朝アプリに戻ったりしたときに更新する(#551)。
+  // 今日を見ていて入力していなければ選択中の日付も今日へ移し、入力途中なら今日へ移すかを聞く。
+  const formIdRef = useRef<string | null>(null);
+  const rolloverRef = useRef<{ userId: string | null; childId: string | null }>({ userId: null, childId: null });
+  const { today: todayValue, askToday, dismissAsk } = useSelectedDateRollover({
+    selectedDate: date,
+    editing: step === "form",
+    onFollow: changeDate,
+    isSavedRecord: async (previousToday) => {
+      const { userId, childId } = rolloverRef.current;
+      const saved = await findLatestOwnRecordForDate(previousToday, userId, childId);
+      return !!saved && saved.id === formIdRef.current;
+    },
+  });
 
   // タイムラインの「編集する」から日付指定で遷移してきた場合は、その日付(+子ども)を
   // 開いた上で記録内容に応じたステップまで自動で進める(一度きり)。
@@ -92,7 +113,6 @@ export default function HomePage() {
     setForm,
     loaded,
     setCustomReasonTags,
-    toast,
     saveError,
     reasonOptions,
     preview,
@@ -100,6 +120,9 @@ export default function HomePage() {
     selectOutcome,
     handleSave,
     justSavedRef,
+    isDirty,
+    resumeDraft,
+    carryInputToDate,
   } = useRecordForm({
     date,
     today: todayValue,
@@ -111,25 +134,47 @@ export default function HomePage() {
     getIdleSeconds,
   });
 
-  useDraftPersistence({ loaded, date, step, form });
+  useDraftPersistence({ loaded, date, step, form, childId: effectiveChildId, justSavedRef, isDirty });
 
-  // 記録フローの途中で下部ナビの「記録する」を押したときは、最初の画面へ戻す
-  // (既にホームにいるため、Linkだけでは画面が変わらない)。
+  useEffect(() => {
+    formIdRef.current = form.id;
+    rolloverRef.current = { userId: session?.user.id ?? null, childId: effectiveChildId };
+  });
+
+  // 入力途中に日付が変わって「今日にする」を選んだら、入力した内容のまま今日の記録にする。
+  function moveInputToToday() {
+    carryInputToDate(todayValue);
+    changeDate(todayValue);
+    dismissAsk();
+  }
+
+  // 記録フローの途中で下部ナビの「記録する」を押したときは、下書きを消さずにフォームの先頭へ戻す(#514)。
+  // (以前はホームへ戻していて、入力途中の印を押すほど入力が消えていた。)
   const pauseReasonRef = useRef<"bottom_nav_reset" | null>(null);
   const resetToHomeStep = useCallback(() => {
-    if (step !== "home") {
-      pauseReasonRef.current = "bottom_nav_reset";
-      goHome();
-    }
-  }, [step, goHome]);
+    if (step !== "home") window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
   useRecordFlowResetListener(resetToHomeStep);
 
+  // ホームでは、「もどる」で離れて残した下書きに「続ける/捨てる」を出す(#514)。
+  const hasDraft = useHasDraft();
+  const pausedDraft = step === "home" && hasDraft ? loadDraft() : null;
+  function handleResumeDraft() {
+    const draft = pausedDraft;
+    if (!draft) return;
+    if (resumeDraft()) {
+      track("record_flow_resumed", { resumed_step: "form" }, { userId: session?.user.id, recordId: draft.form.id });
+      goToStep("form", "forward");
+      return;
+    }
+    // 日付・子どもが違えば切り替える。切り替えた先の読み込みで、下書きを記録の画面へ戻す。
+    if (draft.childId !== undefined && draft.childId !== effectiveChildId) handleSelectChild(draft.childId);
+    if (draft.date !== date) changeDate(draft.date);
+  }
+
   // ステップ遷移の計測(record_step_viewed)と、保存を伴わずにhomeへ戻ったときの
-  // 離脱計測(record_flow_paused)。戻る/下部ナビでのリセットはuseDraftPersistence側で
-  // stepがhomeになった時点で下書きも消えるため、この経路での「中断」は実際には
-  // 入力内容が失われる離脱であり、その後に自動で再開されることはない。
-  // record_flow_resumedが対応するのは、アプリ/タブを閉じて(=step===homeを経由せず)
-  // 離れ、下書きが残ったまま後で再訪したケースのみ(このeffectでは検知できない)。
+  // 離脱計測(record_flow_paused)。入力を変えていれば下書きが残り(useDraftPersistence)、
+  // ホームの「続ける」(record_flow_resumed)から再開できる。
   const lastNonHomeStepRef = useRef<Step>("home");
   useEffect(() => {
     if (stepTransition.seq === 0 || !loaded) return;
@@ -181,6 +226,19 @@ export default function HomePage() {
     action();
   }
 
+  // 下書きを残したまま別の記録を始めるときは、下書きが1つしか残せないので、捨ててよいか確かめる
+  // (同じ日・同じ子なら、その下書きの続きから)。#514
+  const [startAfterDiscard, setStartAfterDiscard] = useState<(() => void) | null>(null);
+  function withPausedDraftCheck(targetDate: string, start: () => void) {
+    const draft = pausedDraft;
+    if (!draft || draft.step !== "home") return start();
+    if (draft.date === targetDate && (draft.childId === undefined || draft.childId === effectiveChildId)) return handleResumeDraft();
+    setStartAfterDiscard(() => () => {
+      clearDraft();
+      start();
+    });
+  }
+
   function startRecording(entryPoint: "home_start_button" | "in_app_reminder", dateOffsetDays: number) {
     track(
       "record_flow_started",
@@ -194,8 +252,10 @@ export default function HomePage() {
   // 見ていても、今日に切り替えてから記録画面へ進む)。dateはまだ更新前のためdiffInDaysを
   // 使わず0を直接渡す。
   function handleReminderStartRecording() {
-    changeDate(todayValue);
-    startRecording("in_app_reminder", 0);
+    withPausedDraftCheck(todayValue, () => {
+      changeDate(todayValue);
+      startRecording("in_app_reminder", 0);
+    });
   }
 
   // すでにその日の記録がある状態から「記録を編集する」を押したときの起点
@@ -218,7 +278,27 @@ export default function HomePage() {
       <RecordHeader step={step} dateLabel={formatDateLabel(date)} onBack={goBack} />
 
       <main className="flex min-h-[70vh] flex-col overflow-x-hidden px-4 py-5">
+        {step === "form" && askToday && <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />}
         {step === "home" && <ReleaseNotice />}
+        {pausedDraft?.step === "home" && (
+          <div className="mb-3">
+            <DraftResumeNotice
+              message={`${formatDateLabel(pausedDraft.date)}の入力途中があります`}
+              onResume={handleResumeDraft}
+              onDiscard={clearDraft}
+            />
+            <DiscardChangesDialog
+              open={startAfterDiscard !== null}
+              message={`${formatDateLabel(pausedDraft.date)}の入力途中の下書きは消えます。`}
+              onDiscard={() => {
+                const start = startAfterDiscard;
+                setStartAfterDiscard(null);
+                start?.();
+              }}
+              onCancel={() => setStartAfterDiscard(null)}
+            />
+          </div>
+        )}
         {step === "home" && <PartnerRecordStatus childId={effectiveChildId} />}
         {step === "home" && children && children.length > 1 && (
           <div className="mb-3">
@@ -259,8 +339,19 @@ export default function HomePage() {
               onPointerDown={handleRecordPointerDown}
               onPointerUp={handleRecordPointerUp}
               onRecordClick={handleRecordClick}
-              onEditRecord={startEditingExisting}
-              onStartRecording={() => startRecording("home_start_button", diffInDays(todayValue, date))}
+              onEditRecord={() => withPausedDraftCheck(date, startEditingExisting)}
+              onStartRecording={() => withPausedDraftCheck(date, () => startRecording("home_start_button", diffInDays(todayValue, date)))}
+            />
+          )}
+          {/* 初めて使う人向けの説明(#543)。記録ボタンを押し下げないよう、その下に置く。閉じると二度と出ない。 */}
+          {step === "home" && (
+            <FirstTimeTips
+              storageKey="asa-note:first-time-tips"
+              tips={[
+                "毎朝のようすを選ぶだけで記録できます。理由やメモは、書ける日だけで大丈夫です。",
+                "記録はあとから直せます。記録ボタンを左右にスワイプすると、前の日・次の日に切り替わります。",
+                "ログインすると、家族と記録を共有できます。ログインしないと、この端末の中だけに残ります。",
+              ]}
             />
           )}
 
@@ -289,15 +380,6 @@ export default function HomePage() {
         </div>
       </main>
 
-      <div
-        role="status"
-        aria-live="polite"
-        className={`fixed bottom-28 left-1/2 z-30 -translate-x-1/2 rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-medium text-[var(--bg)] transition-opacity ${
-          toast ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
-        {toast && "💐 保存しました"}
-      </div>
     </div>
   );
 }

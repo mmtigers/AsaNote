@@ -36,19 +36,20 @@ function RecordPageContent() {
   return (
     <>
       <header className="flex flex-col gap-3">
-        <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
+        <Link href="/" className="inline-flex min-h-12 items-center self-start text-base text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
         <h1 className="text-2xl font-bold">
           {formatDateLabel(date)}
           {date === today && <span className="ml-2 text-lg">(今日)</span>}
         </h1>
-        <nav aria-label="日付の切り替え" className="flex justify-between text-base">
-          <Link href={`/record?date=${prev}`} className="text-[var(--accent-text)] underline underline-offset-2">
+        {/* 前の日・次の日は、押せる高さ 48px のボタンの形(#527。おやノートは 48px 以上)。 */}
+        <nav aria-label="日付の切り替え" className="flex justify-between gap-3 text-base">
+          <Link href={`/record?date=${prev}`} className="inline-flex min-h-12 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 font-medium text-[var(--accent-text)]">
             ← 前の日
           </Link>
           {date < today && (
-            <Link href={`/record?date=${next}`} className="text-[var(--accent-text)] underline underline-offset-2">
+            <Link href={`/record?date=${next}`} className="inline-flex min-h-12 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 font-medium text-[var(--accent-text)]">
               次の日 →
             </Link>
           )}

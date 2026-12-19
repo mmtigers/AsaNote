@@ -9,7 +9,6 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { ItemSheet } from "@/components/ItemSheet";
 import { PresetPrompt } from "@/components/PresetPrompt";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { Toast } from "@/components/Toast";
 import { releases } from "@/data/releases";
 import { carriedOver, checksOf, formatDay, isComplete, lastYearDoneDate, progressOf, thisMonthItems, totalProgress } from "@/lib/progress";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
@@ -102,7 +101,6 @@ export default function Home() {
         )}
       </main>
       {opened && <ItemSheet key={opened.id} item={opened} ie={ie} onClose={() => setOpenId(null)} />}
-      <Toast message={ie.toast} />
     </>
   );
 }

@@ -8,13 +8,18 @@ vi.mock("@/lib/db/userSettings", async (importOriginal) => ({
 }));
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
+import { ToastProvider } from "@note/core/platform/components/Toast";
 import { MySettingsSection } from "./MySettingsSection";
 import { EMPTY_USER_SETTINGS, type UserSettings } from "@/lib/db/userSettings";
 
 function setup(initial: UserSettings = EMPTY_USER_SETTINGS) {
   const onSaved = vi.fn();
   const onError = vi.fn();
-  render(<MySettingsSection userId="u1" initial={initial} currentYear={2026} onSaved={onSaved} onError={onError} />);
+  render(
+    <ToastProvider>
+      <MySettingsSection userId="u1" initial={initial} currentYear={2026} onSaved={onSaved} onError={onError} />
+    </ToastProvider>
+  );
   return { onSaved, onError };
 }
 

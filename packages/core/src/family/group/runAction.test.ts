@@ -29,7 +29,7 @@ describe("runAction", () => {
     );
 
     expect(result).toEqual({ ok: false });
-    expect(onError).toHaveBeenCalledWith("処理に失敗しました(boom)");
+    expect(onError).toHaveBeenCalledWith("処理に失敗しました。時間をおいて、もう一度お試しください。");
     expect(reportHandledError).toHaveBeenCalledWith("group/action", expect.any(Error));
     warnSpy.mockRestore();
   });

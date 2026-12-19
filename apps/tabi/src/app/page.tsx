@@ -63,10 +63,18 @@ export default function WentPage() {
           {pref ? (
             <>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold">
-                  {prefName(pref)}・{counts[pref] ?? 0}回<span className="font-normal text-[var(--sub)]">・行った市区町村 {Object.keys(cities).length}</span>
-                </p>
-                <button type="button" onClick={() => { setPref(null); setCity(null); }} className="rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)]">
+                {/* 押した県・市区町村の名前と回数は、地図の塗りの濃さだけでなく文字でも出す(#528。読み上げにも伝える)。 */}
+                <div aria-live="polite">
+                  <p className="text-sm font-bold">
+                    {prefName(pref)}・{counts[pref] ?? 0}回<span className="font-normal text-[var(--sub)]">・行った市区町村 {Object.keys(cities).length}</span>
+                  </p>
+                  {city && (
+                    <p className="text-sm font-bold" data-testid="picked-city">
+                      {city}・{cities[city] ?? 0}回
+                    </p>
+                  )}
+                </div>
+                <button type="button" onClick={() => { setPref(null); setCity(null); }} className="min-h-11 flex-none rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--ink)]">
                   ← 全国
                 </button>
               </div>

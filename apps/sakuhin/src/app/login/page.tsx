@@ -8,7 +8,8 @@ export default function LoginPage() {
   return (
     <LoginView
       cooldown={otpCooldown}
-      note="かざるノートは、作品の写真をサーバーに保存するため、ログインして使います。あさノート・よるノートと同じアカウントで使えます。"
+      notePlacement="top"
+      note="かざるノートは、作品の写真をサーバーに保存するため、ログインして使います。ノートシリーズのほかのノートと同じアカウントで使えます。"
     />
   );
 }

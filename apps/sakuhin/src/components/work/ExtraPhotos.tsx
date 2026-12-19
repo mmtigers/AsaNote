@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useModalBehavior } from "@note/core/platform/components/Dialog";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import {
@@ -13,6 +14,7 @@ import {
   type WorkPhoto,
 } from "@/lib/db/works";
 import { ImageError, prepareExtraPhoto } from "@/lib/image/canvas";
+import { TAP_AREA_44 } from "@note/core/platform/tapTarget";
 
 // 作品の補足写真(最大3枚。docs/SPEC.md §5.10)。額縁に入れる写真とは別に、作品といっしょに残したい写真
 // (例: 絵を持った子どもの写真)。補正はせず、撮ったまま。タップで大きく見られる。
@@ -139,9 +141,10 @@ export function ExtraPhotos({ workId }: { workId: string }) {
           {photos?.map((photo, i) => {
             const url = urls.get(photo.imagePath);
             return (
-              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-xl bg-[var(--surface-2)]">
+              // 角の ✕ の当たり判定(44px)が写真の外へはみ出せるよう、角丸は中の写真に付けて、枠の overflow-hidden は付けない(#527)。
+              <li key={photo.id} className="relative aspect-square rounded-xl bg-[var(--surface-2)]">
                 {url ? (
-                  <button type="button" onClick={() => setViewing(photo)} aria-label={`補足写真 ${i + 1} を大きく見る`} className="block h-full w-full">
+                  <button type="button" onClick={() => setViewing(photo)} aria-label={`補足写真 ${i + 1} を大きく見る`} className="block h-full w-full overflow-hidden rounded-xl">
                     {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
                     <img src={url} alt={`補足写真 ${i + 1}`} className="h-full w-full object-cover" />
                   </button>
@@ -153,7 +156,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
                   disabled={busy}
                   onClick={() => setPendingDelete(photo)}
                   aria-label={`補足写真 ${i + 1} を削除`}
-                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-xs text-white disabled:opacity-60"
+                  className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-xs text-white disabled:opacity-60 ${TAP_AREA_44}`}
                 >
                   ✕
                 </button>
@@ -163,23 +166,11 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         </ul>
       )}
 
-      {viewing && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="補足写真"
-          onClick={() => setViewing(null)}
-          className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
-          <img src={urls.get(viewing.imagePath)} alt="補足写真(拡大)" className="max-h-full max-w-full object-contain" />
-          <button type="button" onClick={() => setViewing(null)} className="absolute right-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-bold text-black">
-            とじる
-          </button>
-        </div>
-      )}
+      {viewing && <PhotoZoom url={urls.get(viewing.imagePath)} onClose={() => setViewing(null)} />}
 
       <ConfirmDialog
+        title="補足写真を削除しますか"
+        tone="danger"
         open={pendingDelete !== null}
         message="この補足写真を削除しますか？元に戻せません。"
         confirmLabel="削除する"
@@ -187,5 +178,21 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         onCancel={() => setPendingDelete(null)}
       />
     </section>
+  );
+}
+
+/** 補足写真の拡大。どこを押しても閉じる。フォーカス・Esc・背面のスクロールの固定は core の土台(#525)。 */
+function PhotoZoom({ url, onClose }: { url: string | undefined; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalBehavior(ref, { onClose, initialFocusRef: closeRef });
+  return (
+    <div ref={ref} role="dialog" aria-modal="true" aria-label="補足写真" tabIndex={-1} onClick={onClose} className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 outline-none">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
+      <img src={url} alt="補足写真(拡大)" className="max-h-full max-w-full object-contain" />
+      <button ref={closeRef} type="button" onClick={onClose} className="absolute right-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-bold text-black">
+        とじる
+      </button>
+    </div>
   );
 }

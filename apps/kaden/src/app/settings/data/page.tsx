@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { copyText } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -114,28 +115,19 @@ function DataBody({ state }: { state: KadenState }) {
           <button className="btn block" type="button" onClick={() => setAskReset(true)} style={{ color: "var(--danger)" }}>
             記録をぜんぶ消す
           </button>
-          {askReset && (
-            <div className="confirm">
-              家電・履歴・写真がすべて消えます。家族の画面からも消えます。元に戻せません。
-              <div className="two">
-                <button className="btn small" type="button" onClick={() => setAskReset(false)}>
-                  やめる
-                </button>
-                <button
-                  className="btn small"
-                  type="button"
-                  style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
-                  onClick={() => {
-                    void resetState();
-                    setAskReset(false);
-                    shell.toast("消しました");
-                  }}
-                >
-                  ぜんぶ消す
-                </button>
-              </div>
-            </div>
-          )}
+          <ConfirmDialog
+            open={askReset}
+            title="記録をぜんぶ消しますか?"
+            message="家電・履歴・写真がすべて消えます。家族の画面からも消えます。元に戻せません。"
+            confirmLabel="ぜんぶ消す"
+            tone="danger"
+            onConfirm={() => {
+              void resetState();
+              setAskReset(false);
+              shell.toast("消しました");
+            }}
+            onCancel={() => setAskReset(false)}
+          />
         </div>
       </section>
   );

@@ -24,7 +24,8 @@ import {
 } from "@/lib/kinds";
 import { OriginPicker } from "@/components/OriginPicker";
 import { originText } from "@/lib/origins";
-import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, type RecordDraft } from "@/lib/record";
+import { FieldError } from "@note/core/platform/components/FormError";
+import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, type DraftField, type RecordDraft } from "@/lib/record";
 import type { Drink } from "@/lib/types";
 
 // 記録の入力(SPEC §4)。名前を入れると、登録済みのお酒が候補に出る。選ぶとそのお酒に記録を足す。
@@ -36,6 +37,7 @@ export function RecordForm({
   onChange,
   photo,
   onPhoto,
+  fieldError = null,
 }: {
   drinks: readonly Drink[];
   inGroup: boolean;
@@ -44,7 +46,11 @@ export function RecordForm({
   onChange: (draft: RecordDraft) => void;
   photo: File | null;
   onPhoto: (file: File | null) => void;
+  /** 入力の不足・誤り(その欄のすぐ下に出す。#515)。 */
+  fieldError?: { field: DraftField; message: string } | null;
 }) {
+  const errorOf = (field: DraftField) => (fieldError?.field === field ? <FieldError id={`${field}-error`} message={fieldError.message} /> : null);
+  const describedBy = (field: DraftField) => (fieldError?.field === field ? `${field}-error` : undefined);
   const [typed, setTyped] = useState(draft.name);
   const picked = draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) ?? null : null;
   const set = (patch: Partial<RecordDraft>) => onChange({ ...draft, ...patch });
@@ -60,8 +66,8 @@ export function RecordForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-2">
-        <label htmlFor="drink-name" className="text-sm font-bold">お酒の名前</label>
+      <section id="field-name" tabIndex={-1} className="flex flex-col gap-2">
+        <label htmlFor="drink-name" className="text-sm font-bold">お酒の名前 <span className="text-xs font-normal text-[var(--accent-text)]">必須</span></label>
         {picked ? (
           <div className="flex items-center gap-2 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5">
             <span aria-hidden>{KIND_ICON[picked.kind]}</span>
@@ -72,7 +78,7 @@ export function RecordForm({
                 {originText(picked.origin) && `・${originText(picked.origin)}`}・記録を足します
               </p>
             </div>
-            <button type="button" onClick={unpick} className="rounded-[10px] border border-[var(--line)] px-3 py-1.5 text-[13px]">
+            <button type="button" onClick={unpick} className="min-h-11 flex-none rounded-[10px] border border-[var(--line)] px-3 text-[13px]">
               変える
             </button>
           </div>
@@ -81,6 +87,7 @@ export function RecordForm({
             <input
               id="drink-name"
               value={typed}
+              aria-describedby={describedBy("name")}
               maxLength={MAX_NAME_LENGTH}
               onChange={(e) => {
                 setTyped(e.target.value);
@@ -108,6 +115,7 @@ export function RecordForm({
             )}
           </>
         )}
+        {errorOf("name")}
       </section>
 
       {!picked && (
@@ -137,30 +145,33 @@ export function RecordForm({
         </>
       )}
 
-      <section className="flex flex-col gap-2">
+      <section id="field-tastedOn" tabIndex={-1} className="flex flex-col gap-2">
         <label htmlFor="tasted-on" className="text-sm font-bold">飲んだ日</label>
         <input
           id="tasted-on"
           type="date"
           value={draft.tastedOn}
           max={today}
+          aria-describedby={describedBy("tastedOn")}
           onChange={(e) => set({ tastedOn: e.target.value })}
           className="rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base"
         />
+        {errorOf("tastedOn")}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <p className="text-sm font-bold">どうだった?</p>
+      <section id="field-rating" tabIndex={-1} className="flex flex-col gap-2">
+        <p className="text-sm font-bold">どうだった? <span className="text-xs font-normal text-[var(--accent-text)]">必須</span></p>
         <ChoiceRow<Rating>
           label="どうだった?"
           value={draft.rating}
           options={([1, 2, 3] as const).map((r) => ({ value: r, label: RATING_LABEL[r] }))}
           onChange={(r) => set({ rating: r })}
         />
+        {errorOf("rating")}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <p className="text-sm font-bold">{BODY.question}</p>
+      <section id="field-body" tabIndex={-1} className="flex flex-col gap-2">
+        <p className="text-sm font-bold">{BODY.question} <span className="text-xs font-normal text-[var(--accent-text)]">必須</span></p>
         <ChoiceRow<Step>
           label={BODY.question}
           value={draft.body}
@@ -168,10 +179,11 @@ export function RecordForm({
           options={STEPS.map((s) => ({ value: s, label: BODY.steps[s - 1] }))}
           onChange={(s) => set({ body: s })}
         />
+        {errorOf("body")}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <p className="text-sm font-bold">{axis.question}</p>
+      <section id="field-axis" tabIndex={-1} className="flex flex-col gap-2">
+        <p className="text-sm font-bold">{axis.question} <span className="text-xs font-normal text-[var(--accent-text)]">必須</span></p>
         <ChoiceRow<Step>
           label={axis.question}
           value={draft.axis}
@@ -179,6 +191,7 @@ export function RecordForm({
           options={STEPS.map((s) => ({ value: s, label: axis.steps[s - 1] }))}
           onChange={(s) => set({ axis: s })}
         />
+        {errorOf("axis")}
       </section>
 
       <section className="flex flex-col gap-2">
@@ -211,16 +224,18 @@ export function RecordForm({
           </p>
         )}
       </section>
-      <section className="flex flex-col gap-2">
+      <section id="field-memo" tabIndex={-1} className="flex flex-col gap-2">
         <label htmlFor="memo" className="text-sm font-bold">ひとこと <span className="text-xs font-normal text-[var(--sub)]">任意</span></label>
         <textarea
           id="memo"
           value={draft.memo}
           maxLength={MAX_MEMO_LENGTH}
+          aria-describedby={describedBy("memo")}
           onChange={(e) => set({ memo: e.target.value })}
           rows={3}
           className="rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-base"
         />
+        {errorOf("memo")}
       </section>
 
       {inGroup && !picked && (

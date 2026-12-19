@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
+import { ToastProvider } from "@note/core/platform/components/Toast";
 import { Shell } from "@/components/Shell";
 import { releases } from "@/data/releases";
 import { CLIENT_ERROR_APP } from "@/lib/appConfig";
@@ -48,7 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <div className="flex-1 pb-28">
           <AuthProvider>
-            <Shell>{children}</Shell>
+            <ToastProvider>
+              <Shell>{children}</Shell>
+            </ToastProvider>
           </AuthProvider>
         </div>
       </body>

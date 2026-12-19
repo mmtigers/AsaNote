@@ -75,7 +75,7 @@ interface Props {
   currentYear: number;
 }
 
-// 設定 › データの書き出し(SPEC §7.3)。文字だけを、この端末で作ってダウンロードする(サーバーには送らない)。
+// 設定 › データ(SPEC §7.3)。文字だけを、この端末で作ってダウンロードする(サーバーには送らない)。
 export function ExportSection({ dreams, people, names, me, today, currentYear }: Props) {
   const [format, setFormat] = useState<ExportFormat>("csv");
   const [filter, setFilter] = useState<ExportFilter>(ALL_EXPORT);

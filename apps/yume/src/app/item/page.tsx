@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
-import { BackHeader } from "@/components/BackHeader";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { CommentSection } from "@/components/CommentSection";
 import { DreamDetail } from "@/components/DreamDetail";
 import { DreamNotFound } from "@/components/DreamNotFound";
@@ -32,6 +33,7 @@ function ItemPageContent() {
   return (
     <>
       <BackHeader
+        frame={AppHeader}
         title={dream?.title ?? "ゆめ"}
         action={
           dream && !offline && (

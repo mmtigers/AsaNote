@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
-import { Sheet } from "@/components/Sheet";
+import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { TasteMap } from "@/components/TasteMap";
-import { Toast } from "@/components/Toast";
 import { releases } from "@/data/releases";
-import { takeFlash } from "@/lib/flash";
+import { takeRecordedKind } from "@/lib/flash";
 import { KINDS, KIND_ICON, KIND_LABEL, RATING_LABEL, tasteText, type Kind } from "@/lib/kinds";
 import { originText } from "@/lib/origins";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
@@ -25,18 +25,12 @@ export default function Home() {
   const [flashKind, setFlashKind] = useState<Kind | null>(null);
   const [whoId, setWhoId] = useState<string | null>(null);
   const [selected, setSelected] = useState<TastePoint | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
-  // 記録して戻ってきたら、「記録しました」と知らせ、記録したお酒の種類に切り替える(一度だけ)。
+  // 記録して戻ってきたら、記録したお酒の種類に切り替える(一度だけ)。「記録しました」は記録の画面が共通のトーストで出す(#524)。
   useEffect(() => {
-    const flash = takeFlash();
-    if (!flash) return;
-    /* eslint-disable react-hooks/set-state-in-effect -- 画面をまたいだ知らせを、戻ってきたときに一度だけ受け取る */
-    setToast(flash.message);
-    if (flash.kind) setFlashKind(flash.kind);
-    /* eslint-enable react-hooks/set-state-in-effect */
-    const timer = window.setTimeout(() => setToast(null), 2200);
-    return () => window.clearTimeout(timer);
+    const kind = takeRecordedKind();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 画面をまたいだ種類を、戻ってきたときに一度だけ受け取る
+    if (kind) setFlashKind(kind);
   }, []);
 
   const me = osake.me;
@@ -68,9 +62,12 @@ export default function Home() {
           </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="お酒ノートは、飲んだお酒を1杯ずつ残して、自分の好みが見えてくるアプリです。家族と共有できるよう、使うにはログインしてください。" />
+        ) : osake.loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧(「まだ記録がありません」)を出さない(#529)。
+          <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ErrorNote message={osake.error} />
+            <ErrorNote message={osake.error} onRetry={() => void osake.reload()} />
             <div role="tablist" aria-label="種類" className="grid grid-cols-4 gap-1.5">
               {KINDS.map((k) => (
                 <button
@@ -168,7 +165,6 @@ export default function Home() {
           </button>
         </Sheet>
       )}
-      <Toast message={toast} />
     </>
   );
 }

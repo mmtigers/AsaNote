@@ -26,13 +26,32 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// ログアウトを押し、確認(#532。未同期が0件でも出す)で「ログアウトする」を選ぶ。
+async function logoutAndConfirm() {
+  fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ログアウトする" }));
+}
+
 describe("AuthStatus のログアウト", () => {
+  it("未同期が0件でも、押しただけではログアウトせず確認を出す。やめるとログインしたまま、端末のデータも残る(#532)", async () => {
+    window.localStorage.setItem("yoru-note:selectedChildId", "c1");
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("メールのリンクでログインし直す");
+    expect(signOut).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(removePush).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("yoru-note:selectedChildId")).toBe("c1");
+  });
+
   it("入力途中の下書きと選択中の子どもも消す", async () => {
     window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ form: { id: "x", recordDate: "2026-10-05" } }));
     window.localStorage.setItem("yoru-note:selectedChildId", "c1");
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: /ログアウト/ }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOut).toHaveBeenCalled());
     await waitFor(() => expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull());
@@ -43,7 +62,7 @@ describe("AuthStatus のログアウト", () => {
     window.localStorage.setItem("yoru-note:reminderDismissedDate", "2026-10-07");
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: /ログアウト/ }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOut).toHaveBeenCalled());
     expect(removePush).toHaveBeenCalledTimes(1);
@@ -54,7 +73,7 @@ describe("AuthStatus のログアウト", () => {
 
   it("この端末(このノート)だけからログアウトする(scope: local。ほかの端末・ノートのログインは切らない。#486)", async () => {
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: /ログアウト/ }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: "local" }));
   });
@@ -66,7 +85,7 @@ describe("AuthStatus のログアウト", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: /ログアウト/ }));
+    await logoutAndConfirm();
 
     expect((await screen.findByRole("alert")).textContent).toContain("ログアウトできませんでした");
     expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).not.toBeNull();
@@ -77,7 +96,7 @@ describe("AuthStatus のログアウト", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: /ログアウト/ }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOut).toHaveBeenCalled());
   });

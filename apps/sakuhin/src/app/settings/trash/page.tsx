@@ -119,6 +119,8 @@ export default function TrashSettingsPage() {
         })}
       </ul>
       <ConfirmDialog
+        title="完全に削除しますか"
+        tone="danger"
         open={purging !== null}
         message={`『${purging?.title || "無題"}』を完全に削除しますか？写真も消え、元に戻せません。`}
         confirmLabel="完全に削除する"

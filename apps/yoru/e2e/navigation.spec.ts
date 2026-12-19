@@ -22,8 +22,22 @@ test("全ページが空の状態でも開ける", async ({ page }) => {
 
 test("現在地のタブに aria-current が付く", async ({ page }) => {
   await page.goto("/timeline");
-  await expect(page.getByRole("link", { name: /これまで/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
+  // 記録が無いときは画面の中にも「記録する」のボタンが出る(#542)ので、下部ナビの中で探す。
+  const nav = page.getByRole("navigation", { name: "メインメニュー" });
+  await expect(nav.getByRole("link", { name: /これまで/ })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
+});
+
+test("書き出しは 設定 › データ にあり、古い /export から移る。更新履歴とともに「設定」のタブが選ばれる", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "メインメニュー" });
+  // 古い /export は新しい画面へ移す(#538)。
+  await page.goto("/export");
+  await expect(page).toHaveURL(/\/settings\/data$/);
+  await expect(page.getByRole("heading", { name: "記録をエクスポート" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
+  // 更新履歴は設定の外のパスだが、「設定」のタブの中として扱う(#535)。
+  await page.goto("/updates");
+  await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
 });
 
 test("サービスワーカーが登録され、manifest が読める", async ({ page, request }) => {

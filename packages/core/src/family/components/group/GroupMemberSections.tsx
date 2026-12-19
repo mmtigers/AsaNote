@@ -3,14 +3,25 @@
 import type { GroupAdmin } from "../../group/useGroupAdmin";
 import { ConfirmDialog } from "../../../platform/components/ConfirmDialog";
 
+/** メンバー一覧に出す名前。呼び名があれば呼び名、無ければメールアドレス(#545)。 */
+export function memberLabel(member: { user_id: string; email: string | null }, displayNames?: ReadonlyMap<string, string>): string {
+  return displayNames?.get(member.user_id)?.trim() || member.email || "メンバー";
+}
+
 // グループに属しているときの表示(メンバー・招待コード・脱退)(#62)。
 export function GroupMemberSections({
   admin,
   currentUserId,
+  displayNames,
   leaveMessage = "グループを抜けますか？実行後は相手の記録がすぐに見えなくなります。この操作は取り消せません。",
 }: {
   admin: GroupAdmin;
   currentUserId: string;
+  /**
+   * メンバーの呼び名(user_id → 呼び名。#545)。呼び名を保存しているアプリ(ゆめ・ごはん・いえ・お酒・えいが・たび)が渡す。
+   * 呼び名がある人は呼び名で、無い人だけメールアドレスで並べる。
+   */
+  displayNames?: ReadonlyMap<string, string>;
   /** 「グループを抜ける」の確認の文言。アプリに合った文言を渡せる(既定はあさノート・よるノートの文言)。 */
   leaveMessage?: string;
 }) {
@@ -24,7 +35,7 @@ export function GroupMemberSections({
               key={member.user_id}
               className="flex items-center justify-between rounded-xl bg-[var(--surface)] px-4 py-3 text-sm"
             >
-              <span>{member.email ?? "メンバー"}</span>
+              <span>{memberLabel(member, displayNames)}</span>
               {member.user_id === currentUserId && (
                 <span className="text-xs text-[var(--accent-text)]">あなた</span>
               )}
@@ -84,6 +95,8 @@ export function GroupMemberSections({
       </button>
 
       <ConfirmDialog
+        title="グループを抜けますか"
+        tone="danger"
         open={admin.confirmingLeave}
         message={leaveMessage}
         confirmLabel="抜ける"

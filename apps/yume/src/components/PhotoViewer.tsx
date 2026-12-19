@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useModalBehavior } from "@note/core/platform/components/Dialog";
 
 /**
  * 写真を画面いっぱいに拡大して見る(docs/SPEC.md §8。§11 Y35)。暗い背景に1枚を大きく出し、
@@ -24,27 +25,28 @@ export function PhotoViewer({
   const hasPrev = index > 0;
   const hasNext = index < count - 1;
 
-  useEffect(() => {
-    closeButton.current?.focus();
-  }, []);
+  // 開いたら閉じるボタンへ。Tab の閉じ込め・閉じたら元の写真へ戻す・Esc・背面のスクロールの固定は core の土台(#525)。
+  const viewer = useRef<HTMLDivElement>(null);
+  useModalBehavior(viewer, { onClose, initialFocusRef: closeButton });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      else if (event.key === "ArrowLeft" && index > 0) onIndexChange(index - 1);
+      if (event.key === "ArrowLeft" && index > 0) onIndexChange(index - 1);
       else if (event.key === "ArrowRight" && index < count - 1) onIndexChange(index + 1);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [index, count, onClose, onIndexChange]);
+  }, [index, count, onIndexChange]);
 
   const url = urls[index];
   return (
     <div
+      ref={viewer}
       role="dialog"
       aria-modal="true"
       aria-label={`写真 ${index + 1}/${count}`}
-      className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white outline-none"
       onTouchStart={(e) => {
         touchStart.current = e.touches[0]?.clientX ?? null;
       }}

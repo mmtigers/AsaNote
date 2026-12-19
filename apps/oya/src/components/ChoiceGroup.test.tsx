@@ -19,4 +19,10 @@ describe("ChoiceGroup", () => {
     fireEvent.click(screen.getByRole("radio", { name: "食べていない" }));
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
+
+  it("選んだボタンにだけ ✓ を付ける(塗り色だけで伝えない。#528)", () => {
+    render(<ChoiceGroup label="朝食" choices={MEAL_CHOICES} value="none" onChange={vi.fn()} />);
+    expect(screen.getByRole("radio", { name: "食べていない" }).querySelector("[data-testid=choice-check]")).toBeTruthy();
+    expect(screen.getAllByTestId("choice-check")).toHaveLength(1);
+  });
 });

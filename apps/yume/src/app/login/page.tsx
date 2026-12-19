@@ -8,7 +8,8 @@ export default function LoginPage() {
   return (
     <LoginView
       cooldown={otpCooldown}
-      note="ゆめノートは、ゆめを家族で共有するためサーバーに保存するので、ログインして使います。あさノート・よるノート・かざるノートと同じアカウントで使えます。"
+      notePlacement="top"
+      note="ゆめノートは、ゆめを家族で共有するためサーバーに保存するので、ログインして使います。ノートシリーズのほかのノートと同じアカウントで使えます。"
     />
   );
 }
