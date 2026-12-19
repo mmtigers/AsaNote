@@ -318,6 +318,26 @@ select common_t.eq('消す予定の表は RLS が有効で、ポリシーが無�
   (select relrowsecurity from pg_class where oid = 'storage_cleanup_queue'::regclass)
   and not exists (select 1 from pg_policies where tablename = 'storage_cleanup_queue'), true);
 
+-- ログインの引き継ぎのコード(#489): サーバー専用。利用者・未ログインからは読めない・書けない。
+:as_postgres
+insert into session_handoff_codes (code_hash, user_id, expires_at)
+values ('0000000000000000000000000000000000000000000000000000000000000001', '22222222-2222-2222-2222-222222222222', now() + interval '2 minutes');
+:as_dad
+select common_t.denied('利用者は、引き継ぎのコードの表を読めない(自分の行も)', 'select * from session_handoff_codes');
+select common_t.raises('利用者は、引き継ぎのコードを作れない',
+  $$insert into session_handoff_codes (code_hash, user_id, expires_at) values ('x', auth.uid(), now() + interval '1 hour')$$, 'permission denied');
+select common_t.raises('利用者は、引き継ぎのコードを使用済みから戻せない', $$update session_handoff_codes set used_at = null$$, 'permission denied');
+select common_t.raises('利用者は、引き継ぎのコードを消せない', $$delete from session_handoff_codes$$, 'permission denied');
+:as_anon
+select common_t.denied('未ログインは、引き継ぎのコードの表を読めない', 'select * from session_handoff_codes');
+select common_t.raises('未ログインは、引き継ぎのコードを作れない',
+  $$insert into session_handoff_codes (code_hash, user_id, expires_at) values ('y', '22222222-2222-2222-2222-222222222222', now() + interval '1 hour')$$, 'permission denied');
+:as_postgres
+select common_t.eq('引き継ぎのコードの表は RLS が有効で、ポリシーが無い(サーバー専用)',
+  (select relrowsecurity from pg_class where oid = 'session_handoff_codes'::regclass)
+  and not exists (select 1 from pg_policies where tablename = 'session_handoff_codes'), true);
+delete from session_handoff_codes;
+
 -- =====================================================================
 -- 7. 朝の記録(records)と「読んだ」・ひとこと
 -- =====================================================================
