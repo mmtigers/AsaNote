@@ -22,8 +22,10 @@ test("全ページが空の状態でも開ける", async ({ page }) => {
 
 test("現在地のタブに aria-current が付く", async ({ page }) => {
   await page.goto("/timeline");
-  await expect(page.getByRole("link", { name: /これまで/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
+  // 記録が無いときは画面の中にも「記録する」のボタンが出る(#542)ので、下部ナビの中で探す。
+  const nav = page.getByRole("navigation", { name: "メインメニュー" });
+  await expect(nav.getByRole("link", { name: /これまで/ })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
 });
 
 test("書き出しは 設定 › データ にあり、古い /export から移る。更新履歴とともに「設定」のタブが選ばれる", async ({ page }) => {
