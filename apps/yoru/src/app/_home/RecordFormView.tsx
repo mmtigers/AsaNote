@@ -16,12 +16,13 @@ import {
 import { ChildName } from "@note/core/family/components/ChildName";
 import { formatDateLabel } from "@note/core/platform/date";
 import { ActionError } from "@note/core/platform/components/FormError";
+import { useToast } from "@note/core/platform/components/Toast";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
 import { countTagUsage, rankTagOptions } from "@/lib/tagOptions";
 import { collectMilestoneHistory, rankTimeCandidates, timeMenuOptions } from "@/lib/timeCandidates";
-import { formFromRecord, type FormState } from "./formState";
+import { carryOverFromPrevious, type FormState } from "./formState";
 import { BandRow } from "./BandRow";
 import { MilestoneRow } from "./MilestoneRow";
 import { PhotoStrip } from "./PhotoStrip";
@@ -32,7 +33,7 @@ interface RecordFormViewProps {
   onChange: (patch: Partial<FormState>) => void;
   /** 選択肢・時刻候補を使用頻度順にするための、自分の過去の記録(この子の分)。 */
   history: LocalRecord[];
-  /** 前日の記録。あれば「昨日と同じにする」を出す。 */
+  /** 前日の記録。あれば「前日と同じにする」を出す。 */
   yesterday: LocalRecord | null;
   childName: string | null;
   childAvatarUrl?: string | null;
@@ -74,6 +75,7 @@ export function RecordFormView({
   onBack,
 }: RecordFormViewProps) {
   const photos = useRecordPhotos(form.id);
+  const showToast = useToast();
 
   // 時刻で選ぶ節目(夕食)の候補ボタン。時間帯で選ぶ節目には要らない。
   const dinnerMilestone = MILESTONES.find((m) => m.key === "dinner");
@@ -127,9 +129,12 @@ export function RecordFormView({
   const rough = isRoughOutcome(form.outcome);
   const preview = buildRecordPreview({ ...form, photoCount: (photos ?? []).filter((p) => !form.removedPhotoIds?.includes(p.id)).length });
 
+  // 前日の値は、まだ入れていない節目・自由時間にだけ入れる(入力済みは残す。#566)。
   function carryOverFromYesterday() {
     if (!yesterday) return;
-    onChange({ times: formFromRecord(yesterday).times, free: yesterday.free });
+    const patch = carryOverFromPrevious(form, yesterday);
+    if (patch) onChange(patch);
+    else showToast("入力済みの項目はそのままにしました");
   }
 
   return (
@@ -170,13 +175,13 @@ export function RecordFormView({
 
       {yesterday && (
         <div className="flex items-center justify-between px-0.5 text-xs text-[var(--sub)]">
-          <span>前日の時刻・自由時間を引き継げます</span>
+          <span>前日の時刻・自由時間を、まだ入れていない項目に入れます</span>
           <button
             type="button"
             onClick={carryOverFromYesterday}
-            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
+            className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
           >
-            昨日と同じにする
+            前日と同じにする
           </button>
         </div>
       )}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEMO_MAX_LENGTH } from "@/constants/choices";
 import type { LocalRecord } from "@/lib/db/localDb";
-import { emptyForm, formFromRecord, formToInput } from "./formState";
+import { carryOverFromPrevious, emptyForm, formFromRecord, formToInput } from "./formState";
 
 describe("formState", () => {
   it("新しいフォームは日付と子どもだけを持ち、idは毎回違う", () => {
@@ -58,5 +58,46 @@ describe("formState", () => {
   it("メモは上限で切り詰める", () => {
     const form = { ...emptyForm("2026-10-05", null), memo: "あ".repeat(MEMO_MAX_LENGTH + 10) };
     expect(formToInput(form, null).memo).toHaveLength(MEMO_MAX_LENGTH);
+  });
+});
+
+describe("carryOverFromPrevious(前日と同じにする。#566)", () => {
+  const previous: LocalRecord = {
+    ...formToInput(
+      { ...emptyForm("2026-10-04", null), outcome: "calm", times: { arrive: "early", hwStart: "mid", dinner: "18:00", bath: "late", bed: "mid" }, free: ["TV"] },
+      "u1"
+    ),
+    createdAt: "x",
+    updatedAt: "x",
+    syncStatus: "synced",
+  };
+
+  it("何も入れていなければ、前日の節目と自由時間がすべて入る", () => {
+    expect(carryOverFromPrevious(emptyForm("2026-10-05", null), previous)).toEqual({
+      times: { arrive: "early", hwStart: "mid", dinner: "18:00", bath: "late", bed: "mid" },
+      free: ["TV"],
+    });
+  });
+
+  it("入れた節目は残し、ほかの節目と自由時間に前日の値を入れる", () => {
+    const form = { ...emptyForm("2026-10-05", null), times: { arrive: "late" } };
+    expect(carryOverFromPrevious(form, previous)).toEqual({
+      times: { arrive: "late", hwStart: "mid", dinner: "18:00", bath: "late", bed: "mid" },
+      free: ["TV"],
+    });
+  });
+
+  it("自由時間を入れていれば自由時間は変えない", () => {
+    const form = { ...emptyForm("2026-10-05", null), free: ["読書"] };
+    expect(carryOverFromPrevious(form, previous)?.free).toBeUndefined();
+  });
+
+  it("すべて入力済みなら null(何も変えない)", () => {
+    const form = {
+      ...emptyForm("2026-10-05", null),
+      times: { arrive: "mid", hwStart: "late", dinner: "17:30", bath: "early", bed: "late" },
+      free: ["読書"],
+    };
+    expect(carryOverFromPrevious(form, previous)).toBeNull();
   });
 });

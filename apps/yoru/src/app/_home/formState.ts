@@ -102,3 +102,24 @@ export function formToInput(form: FormState, userId: string | null): RecordFormI
     memo: form.memo.slice(0, MEMO_MAX_LENGTH),
   };
 }
+
+/**
+ * 「前日と同じにする」: 前日の節目の時刻・自由時間を、今のフォームでまだ入れていない項目にだけ入れる
+ * (入れたばかりの値を前日の値で消さない。#566)。変える項目が無ければ null。
+ */
+export function carryOverFromPrevious(form: FormState, previous: LocalRecord): Partial<FormState> | null {
+  const prevTimes = formFromRecord(previous).times;
+  const times = { ...form.times };
+  let changed = false;
+  for (const m of MILESTONES) {
+    const value = prevTimes[m.key];
+    if (value && !form.times[m.key]) {
+      times[m.key] = value;
+      changed = true;
+    }
+  }
+  const patch: Partial<FormState> = {};
+  if (changed) patch.times = times;
+  if (form.free.length === 0 && previous.free.length > 0) patch.free = [...previous.free];
+  return Object.keys(patch).length > 0 ? patch : null;
+}
