@@ -51,6 +51,18 @@ describe("FamilyView(家族管理者)", () => {
     expect(mocks.createInvite).toHaveBeenCalledWith("parent", "母");
   });
 
+  it("発行したコードと、発行済みの一覧の各行に「コピー」がある(#574)", async () => {
+    mocks.fetchActiveInvites.mockResolvedValue([
+      { id: "i1", code: "WXYZ6789", role: "viewer", displayName: "次女", expiresAt: "2026-10-18T05:00:00Z", usedAt: null },
+    ]);
+    render(<FamilyView me={admin} onChanged={vi.fn()} />);
+    await screen.findByText("WXYZ6789");
+    expect(screen.getByRole("button", { name: "招待コード WXYZ6789 をコピー" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/呼び名/), { target: { value: "母" } });
+    fireEvent.click(screen.getByRole("button", { name: "招待コードを発行する" }));
+    expect(await screen.findByRole("button", { name: "招待コード ABCD2345 をコピー" })).toBeTruthy();
+  });
+
   it("ほかのメンバーの役割は、確かめてから変え、変えたことを知らせる(#575)", async () => {
     render(<FamilyView me={admin} onChanged={vi.fn()} />);
     fireEvent.change(await screen.findByLabelText("長女さんの役割"), { target: { value: "admin" } });

@@ -15,6 +15,7 @@ import {
   type Member,
   type Role,
 } from "@/lib/db/family";
+import { InviteCodeActions } from "@/components/InviteCodeActions";
 import { describeServerError } from "@/lib/errors";
 
 const ROLES: Role[] = ["parent", "admin", "viewer"];
@@ -64,6 +65,10 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  // 発行したコードの期限(一覧を読み直したあとに分かる。共有の本文に入れる)。
+  const issuedInvite = issuedCode ? invites.find((invite) => invite.code === issuedCode) : undefined;
+  const issuedExpiry = issuedInvite ? formatExpiry(issuedInvite.expiresAt) : null;
 
   const reload = useCallback(async () => {
     const [nextMembers, nextInvites] = await Promise.all([fetchFamilyMembers(), isAdmin ? fetchActiveInvites() : Promise.resolve([])]);
@@ -228,27 +233,34 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
               <p className="text-base">招待コード(24時間有効・1回だけ使えます)</p>
               <p className="mt-2 font-mono text-3xl font-bold tracking-[0.2em]">{issuedCode}</p>
               <p className="mt-2 text-sm text-[var(--sub)]">招待する人に伝え、おやノートにログインしてから入力してもらってください。</p>
+              {/* 書き写さずに渡せるよう、コピーと共有(LINE・メールなど)を付ける(#574)。 */}
+              <div className="mt-3">
+                <InviteCodeActions code={issuedCode} expiry={issuedExpiry} />
+              </div>
             </div>
           )}
 
           {invites.length > 0 && (
             <ul className="flex flex-col gap-2">
               {invites.map((invite) => (
-                <li key={invite.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] p-4">
-                  <span className="text-base">
-                    <span className="font-mono font-bold tracking-widest">{invite.code}</span>
-                    <span className="block text-sm text-[var(--sub)]">
-                      {invite.displayName}({ROLE_LABELS[invite.role]})・{formatExpiry(invite.expiresAt)}まで
+                <li key={invite.id} className="flex flex-col gap-3 rounded-2xl bg-[var(--surface)] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-base">
+                      <span className="font-mono font-bold tracking-widest">{invite.code}</span>
+                      <span className="block text-sm text-[var(--sub)]">
+                        {invite.displayName}({ROLE_LABELS[invite.role]})・{formatExpiry(invite.expiresAt)}まで
+                      </span>
                     </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void run(() => deleteInvite(invite.id), "招待コードを取り消せませんでした。もう一度お試しください。")}
-                    className="shrink-0 text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
-                  >
-                    取り消す
-                  </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void run(() => deleteInvite(invite.id), "招待コードを取り消せませんでした。もう一度お試しください。")}
+                      className="min-h-12 shrink-0 text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
+                    >
+                      取り消す
+                    </button>
+                  </div>
+                  <InviteCodeActions code={invite.code} expiry={formatExpiry(invite.expiresAt)} showShare={false} />
                 </li>
               ))}
             </ul>
