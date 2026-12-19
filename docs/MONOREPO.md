@@ -216,8 +216,11 @@
 - ブラウザは、別オリジンのアプリを自動では入れられない(インストールのダイアログは、そのオリジンのページが、ユーザーの操作で出す)。そこで、選んだノートを**1つずつ開き**、開いた先で「ホーム画面に入れる」を1回押してもらい、押したら次のノートへ進む。最後は始めたノートの設定へ戻り、結果を出す。
 - 開かれたノートは URL に `?install=1&back=<始めたノート>&queue=<残り>&done=<入れた>&skip=<飛ばした>` を持つ。各アプリの `layout.tsx` に置いた `<InstallBridge appId="…" />`(`@note/core/platform/components/InstallBridge`)が、この query があるときだけ全画面の案内を出す。途中の状態は URL にだけ持つ(別オリジンは端末内のデータを共有できないため)。
 - **行き先の URL は、必ず `noteApps`(本番 URL の一覧)から組み立てる。** query は ID としてだけ読み、一覧にない値は捨てる(任意の URL へ飛ばされない。`installFlow.test.ts`)。
-- ノート間のログインは、`sessionHandoff.ts`(URL の `#handoff=`)で引き継ぐ。次のノートへ進むときも同じ(`handoffLink.ts`)。
-  同じ refresh token を2つのノートが持つため、片方の更新でログアウトされうる(#489)。方式の見直しの案は `docs/session-handoff-design.md`(設計メモ。未実装)。
+- ノート間のログインは、1回だけ使える引き継ぎのコード(URL の `#handoff-code=`。期限2分)で引き継ぐ。次のノートへ進むときも同じ(`handoffLink.ts`)。
+  開く側が Edge Function `session-handoff` にコードを作ってもらい、開いた先がそれを交換して自分の新しいセッションを作る(`handoffExchange.ts`・`auth.tsx`)。
+  ノートごとに別のセッションになるので、片方の更新・ログアウトがもう片方を巻き込まない(#489)。前提は、表 `session_handoff_codes`(ルートの schema.sql)と
+  関数のデプロイ(`apps/asa/docs/push-notifications-setup.md`)。古い形(`#handoff=` に token そのもの)は、古い版のノートから開かれたときのために受け取りだけ残している。
+  設計は `docs/session-handoff-design.md`。
 - **入口のページ(未ログインでも開ける)**: あさノートの `/install`(`InstallEntry`)。ログインなしで、ノートを選んで入れられる。ここから始めたときは `entry=1` が途中のノートに引き継がれ、終わったら `/install`(`INSTALL_ENTRY_PATH`)へ戻る。人にノートを知らせるときは、このページの URL を渡す。独自ドメインにしたあと、ルートのドメインへ移す想定(そのときは、このページを置くノートと `INSTALL_ENTRY_PATH` を見直す)。
 - おやノートは対象外(`INSTALL_EXCLUDED`・`HANDOFF_EXCLUDED`。別 DB・別アカウント)。iPhone・iPad は、インストールのダイアログを出せないので、まとめては入れられない(手順だけ案内する)。
 - **新しいアプリを足したら**: `noteApps.ts` に足し、その `layout.tsx` に `InstallBridge` を置く。本番 URL を変えると、入れた PWA は別のサイト扱いになる(上の「Vercel の設定」)。

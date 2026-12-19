@@ -1,12 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ session: null as unknown, refreshSession: vi.fn(), getSession: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: null as unknown, refreshSession: vi.fn(), getSession: vi.fn(), invoke: vi.fn() }));
 
 vi.mock("next/link", () => ({ default: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
 vi.mock("../auth", () => ({ useAuth: () => ({ session: mocks.session, loading: false }) }));
 vi.mock("../supabase/client", () => ({
-  getSupabaseClient: () => ({ auth: { refreshSession: mocks.refreshSession, getSession: mocks.getSession } }),
+  getSupabaseClient: () => ({
+    auth: { refreshSession: mocks.refreshSession, getSession: mocks.getSession },
+    functions: { invoke: mocks.invoke },
+  }),
 }));
 
 import { OtherNotes } from "./OtherNotes";
@@ -24,16 +27,17 @@ describe("OtherNotes", () => {
     expect(screen.getByText("よるノート").closest("a")?.getAttribute("href")).toBe("https://yorunote-mm.vercel.app");
   });
 
-  it("ログイン中は、押すと更新したトークンを # に載せて開く", async () => {
+  it("ログイン中は、押すと1回だけ使える引き継ぎのコードを # に載せて開く(token は載せない。#489)", async () => {
     mocks.session = { access_token: "old", refresh_token: "old" };
-    mocks.refreshSession.mockResolvedValue({ data: { session: { access_token: "new", refresh_token: "newr" } } });
+    mocks.invoke.mockResolvedValue({ data: { code: "c".repeat(43) }, error: null });
     const tab = { opener: {}, location: { href: "" } };
     vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
 
     render(<OtherNotes current="asa" />);
     fireEvent.click(screen.getByText("よるノート"));
 
-    await waitFor(() => expect(tab.location.href).toContain("https://yorunote-mm.vercel.app#handoff="));
+    await waitFor(() => expect(tab.location.href).toBe(`https://yorunote-mm.vercel.app#handoff-code=${"c".repeat(43)}`));
+    expect(mocks.refreshSession).not.toHaveBeenCalled();
   });
 
   it("「まとめてホーム画面に入れる」で選んで押すと、最初のノートを install=1 つきで開く", async () => {
