@@ -353,10 +353,35 @@ select tabi_t.raises('利用者は、消す予定の表に書けない(#492)', $
 select tabi_t.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 -- =====================================================================
--- 8. 退会
+-- 8. 場所の検索の回数の上限(tabi_take_places_api_quota)
+-- =====================================================================
+:as_dad
+select tabi_t.eq('パパは、1分に60回まで使える', (select count(*) filter (where ok) from (select tabi_take_places_api_quota() as ok from generate_series(1, 60)) t), 60::bigint);
+select tabi_t.eq('61回目は上限', tabi_take_places_api_quota(), false);
+select tabi_t.eq('上限のあとも上限のまま', tabi_take_places_api_quota(), false);
+:as_mom
+select tabi_t.eq('ママの数は、パパの数と別に数える', tabi_take_places_api_quota(), true);
+:as_postgres
+select tabi_t.eq('数は上限+1で止まる', (select hits from tabi_places_api_quota where user_id = :dad), 61);
+update tabi_places_api_quota set window_started_at = now() - interval '61 seconds' where user_id = :dad;
+:as_dad
+select tabi_t.eq('1分たてば、また使える', tabi_take_places_api_quota(), true);
+:as_postgres
+select tabi_t.eq('区切りを始め直すと、数は1から', (select hits from tabi_places_api_quota where user_id = :dad), 1);
+:as_dad
+select tabi_t.denied('利用者は、回数の表を読めない', 'select * from tabi_places_api_quota');
+select tabi_t.raises('利用者は、回数の表に書けない', $$insert into tabi_places_api_quota (user_id, hits) values ('22222222-2222-2222-2222-222222222222', 0)$$, 'permission denied');
+select tabi_t.raises('利用者は、回数の表を直せない', $$update tabi_places_api_quota set hits = 0$$, 'permission denied');
+select tabi_t.raises('利用者は、回数の表の行を消せない', $$delete from tabi_places_api_quota$$, 'permission denied');
+:as_anon
+select tabi_t.raises('未ログインは、回数の関数を呼べない', $$select tabi_take_places_api_quota()$$, 'permission denied');
+
+-- =====================================================================
+-- 9. 退会
 -- =====================================================================
 :as_postgres
 delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
+select tabi_t.eq('退会した人の、場所の検索の回数の行も消える', (select count(*) from tabi_places_api_quota where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select tabi_t.eq('退会した人の呼び名は消える', (select count(*) from tabi_user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select tabi_t.eq('退会した人の場所は消える', (select count(*) from tabi_places where created_by = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select tabi_t.eq('退会した人の記録は消える', (select count(*) from tabi_visits where created_by = '11111111-1111-1111-1111-111111111111'), 0::bigint);

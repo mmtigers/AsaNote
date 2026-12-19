@@ -711,6 +711,24 @@ export type Database = {
         }
         Relationships: []
       }
+      tabi_places_api_quota: {
+        Row: {
+          hits: number
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          hits?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          hits?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       tabi_ratings: {
         Row: {
           created_at: string
@@ -1016,6 +1034,7 @@ export type Database = {
       }
       tabi_owns_visit: { Args: { p_visit: string }; Returns: boolean }
       tabi_storage_path_in_use: { Args: { p_name: string }; Returns: boolean }
+      tabi_take_places_api_quota: { Args: never; Returns: boolean }
       uuid_generate_v1: { Args: never; Returns: string }
       uuid_generate_v1mc: { Args: never; Returns: string }
       uuid_generate_v3: {

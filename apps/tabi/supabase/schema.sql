@@ -516,6 +516,60 @@ create policy "tabi photos are deletable by author or unused own"
   );
 
 -- ---------------------------------------------------------------------
+-- 場所の検索(地図サービス)の回数の上限(docs/SPEC.md §9.3)
+-- ---------------------------------------------------------------------
+-- サーバーの実体が複数あっても同じ数を数えるため、回数は DB で数える(1人1分60回)。
+-- 1人1行(区切りの始まりと、その中の回数)。表は端末からは読めず・書けず(RLS あり・ポリシーなし・権限なし)、
+-- 下の関数だけが触れる。退会すると行も消える。
+create table if not exists tabi_places_api_quota (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  hits integer not null default 0 check (hits >= 0)
+);
+
+alter table tabi_places_api_quota enable row level security;
+
+revoke all on tabi_places_api_quota from anon, authenticated;
+
+-- 呼んだ人(auth.uid())の回数を1つ増やし、上限の内なら真を返す。数えるのは呼んだ本人の分だけ
+-- (ほかの人の数には触れない)。上限や区切りの長さは引数で受けない(呼ぶ側に変えさせない)。
+-- 1分たつと区切りを始め直す。上限を超えたあとは、数を上限+1で止める。
+create or replace function tabi_take_places_api_quota()
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hits integer;
+begin
+  if v_uid is null then
+    return false;
+  end if;
+
+  insert into tabi_places_api_quota as q (user_id, window_started_at, hits)
+  values (v_uid, now(), 1)
+  on conflict (user_id) do update
+    set window_started_at = case
+          when q.window_started_at <= now() - interval '60 seconds' then now()
+          else q.window_started_at
+        end,
+        hits = case
+          when q.window_started_at <= now() - interval '60 seconds' then 1
+          else least(q.hits + 1, 61)
+        end
+  returning hits into v_hits;
+
+  return v_hits <= 60;
+end;
+$$;
+
+revoke all on function tabi_take_places_api_quota() from public;
+revoke all on function tabi_take_places_api_quota() from anon;
+grant execute on function tabi_take_places_api_quota() to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 退会のとき、家族の記録を残す
 -- ---------------------------------------------------------------------
 -- tabi_visits.place_id と tabi_places.created_by は、どちらも連鎖して消える。そのまま退会すると、
