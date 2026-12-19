@@ -6,8 +6,10 @@ import { GroupMemberSections } from "@note/core/family/components/group/GroupMem
 import { GroupOnboardingSections } from "@note/core/family/components/group/GroupOnboardingSections";
 import { runAction } from "@note/core/family/group/runAction";
 import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
+import { useMemberDisplayNames } from "@note/core/family/group/useMemberDisplayNames";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { listDisplayNames } from "@/lib/db/recipes";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
 
@@ -26,6 +28,8 @@ export default function FamilySettingsPage() {
 
   const groupAdmin = useGroupAdmin({ appName: APP_NAME, pullFromCloud: nothingToPull, onError: setErrorMessage, onJoined: reload });
   const refreshGroup = groupAdmin.refresh;
+  // メンバー一覧は、呼び名を保存した人は呼び名で出す(#545)。グループが変わったら読み直す。
+  const displayNames = useMemberDisplayNames(listDisplayNames, session && groupAdmin.group ? `${session.user.id}:${groupAdmin.group.id}` : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -55,6 +59,7 @@ export default function FamilySettingsPage() {
           <GroupMemberSections
             admin={groupAdmin}
             currentUserId={session.user.id}
+            displayNames={displayNames}
             leaveMessage="グループを抜けますか？あなたが足したレシピと記録は家族に残り、あなたからは見えなくなります。ほかのノートでもグループから抜けます。この操作は取り消せません。"
           />
         ) : (
