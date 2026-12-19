@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckLine } from "@/components/CheckLine";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, checksOf, progressOf, yearsOf, type Item } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 
@@ -126,6 +127,8 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
         </label>
       )}
 
+      {/* シートの中の操作の失敗は、シートの中(ボタンの近く)に出す(背面の画面の上は、シートに隠れる。#515)。 */}
+      <ActionError message={ie.error} className="mt-4" />
       <div className="mt-5 flex items-center gap-3">
         <button type="button" onClick={onClose} className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
           とじる

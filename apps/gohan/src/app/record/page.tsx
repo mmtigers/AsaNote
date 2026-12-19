@@ -8,8 +8,8 @@ import { useFormDraft } from "@note/core/platform/formDraft";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
 import { RecipeGate } from "@/components/RecipeGate";
 import { ensureRecipeRow, saveRecord } from "@/lib/db/recipes";
@@ -146,7 +146,6 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
       {/* 戻るは画面の上にも置く(#537)。下の「やめる」も残す。 */}
       <BackHeader frame={AppHeader} title={`${recipe.name}を記録`} href={backHref} replace />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <ErrorNote message={error} />
         {draft.restored && (
           <DraftResumeNotice
             message="前回の入力途中から再開しました(写真は選び直してください)。"
@@ -226,6 +225,8 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element -- 端末で選んだ写真の確認用(blob URL) */}
           {photoUrl && <img src={photoUrl} alt="選んだ写真" className="w-full rounded" />}
+          {/* 保存の失敗・入力の不足は、押したボタンのすぐ上に出す(#515)。 */}
+          <ActionError message={error} />
           <button type="button" className="nb-button" disabled={saving} onClick={() => void save()}>
             {saving ? "記録しています…" : "記録する"}
           </button>

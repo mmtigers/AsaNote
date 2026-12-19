@@ -6,13 +6,13 @@ import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton
 import { useToast } from "@note/core/platform/components/Toast";
 import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { useFormDraft } from "@note/core/platform/formDraft";
+import { ActionError, focusField } from "@note/core/platform/components/FormError";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
 import { RecordForm } from "@/components/RecordForm";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { setRecordedKind } from "@/lib/flash";
 import { takePrefillDrink, takePrefillFamous } from "@/lib/prefill";
-import { newDraft, type RecordDraft } from "@/lib/record";
+import { newDraft, validateDraftField, type DraftField, type RecordDraft } from "@/lib/record";
 import { useOsake } from "@/lib/useOsake";
 
 // 記録のシート(docs/SPEC.md §4・§5)。下に固定したバーに 左「← もどる」・右「保存する」。
@@ -24,6 +24,8 @@ export default function RecordPage() {
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
+  // 入力の不足は、その欄のすぐ下に出し、その欄へ移る(#515)。
+  const [fieldError, setFieldError] = useState<{ field: DraftField; message: string } | null>(null);
   // 「もう一度飲んだ」から来たら、そのお酒を選んだ状態で始める(一度だけ受け取る)。
   const [prefillId] = useState(() => takePrefillDrink());
   const [famous] = useState(() => takePrefillFamous());
@@ -48,6 +50,12 @@ export default function RecordPage() {
 
   const save = async () => {
     if (saving) return;
+    const problem = validateDraftField(current, osake.today);
+    setFieldError(problem);
+    if (problem) {
+      focusField(`field-${problem.field}`);
+      return;
+    }
     setSaving(true);
     const saved = await osake.record(current, photo);
     setSaving(false);
@@ -71,7 +79,6 @@ export default function RecordPage() {
           <SignInPrompt message="記録するには、ログインしてください。" />
         ) : (
           <>
-            <ErrorNote message={osake.error} />
             {formDraft.restored && (
               <DraftResumeNotice
                 message="前回の入力途中から再開しました(写真は選び直してください)。"
@@ -81,11 +88,16 @@ export default function RecordPage() {
                 }}
               />
             )}
-            <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={setDraft} photo={photo} onPhoto={setPhoto} />
+            <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={(next) => {
+              setDraft(next);
+              setFieldError(null);
+            }} photo={photo} onPhoto={setPhoto} fieldError={fieldError} />
           </>
         )}
       </main>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] px-4 pt-2 pb-[max(env(safe-area-inset-bottom),8px)]">
+        {/* 保存の失敗は、押したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
+        <ActionError message={osake.error} className="mx-auto mb-2 max-w-md" />
         <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
           <button type="button" onClick={() => guard.confirmLeave(back)} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">
             ← もどる

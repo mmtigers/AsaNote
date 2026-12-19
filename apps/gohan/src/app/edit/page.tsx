@@ -7,11 +7,11 @@ import { describeErrorForUser } from "@note/core/platform/errors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useToast } from "@note/core/platform/components/Toast";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
 import { RecipeGate } from "@/components/RecipeGate";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -154,7 +154,6 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
     <>
       <BackHeader frame={AppHeader} title={recipe ? "レシピを直す" : "レシピをふやす"} href={back} />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <ErrorNote message={error} />
         {draft.restored && (
           <DraftResumeNotice
             message="前回の入力途中から再開しました(スクショは貼り直してください)。"
@@ -223,6 +222,8 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
           ))}
           <h3 className="nb-heading">本の名前など</h3>
           <input className="nb-input" aria-label="本の名前など" placeholder="本の名前とページ/自己流" maxLength={MAX_SOURCE_LENGTH} value={input.source} onChange={(e) => set("source", e.target.value)} />
+          {/* 保存の失敗・入力の不足は、押したボタンのすぐ上に出す(#515)。 */}
+          <ActionError message={error} />
           <button type="button" className="nb-button" disabled={saving} onClick={save}>
             {saving ? "保存しています…" : recipe ? "保存する" : "ふやす"}
           </button>

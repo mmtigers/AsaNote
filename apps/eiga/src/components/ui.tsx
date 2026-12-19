@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { BottomSheet, useModalBehavior } from "@note/core/platform/components/Dialog";
 import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 
 // 小さな共通部品(docs/SPEC.md §5.3・§5.4)。角は控えめ(カード12・ボタン10・チップ8・札4)、押せる所は高さ44px以上。
 
@@ -85,6 +86,7 @@ export function FullPage({
   onClose,
   action,
   dirty = false,
+  error = null,
 }: {
   title: string;
   children: ReactNode;
@@ -92,6 +94,8 @@ export function FullPage({
   action?: { label: string; onClick: () => void; disabled?: boolean };
   /** 入力が変わっているか。変わっていれば、もどる・Esc・端末の「戻る」で閉じる前に確かめる(#514)。 */
   dirty?: boolean;
+  /** 保存などの失敗。下のバーのボタンのすぐ上に出す(#515)。 */
+  error?: string | null;
 }) {
   const guard = useUnsavedChangesGuard(dirty);
   const requestClose = () => guard.confirmLeave(onClose);
@@ -140,6 +144,7 @@ export function FullPage({
     <div ref={pageRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="fixed inset-0 z-[15] overflow-auto bg-[var(--bg)] outline-none">
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">{children}</div>
       <div className="fixed inset-x-0 bottom-0 z-[16] border-t border-[var(--line)] bg-[var(--surface)] px-3.5 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <ActionError message={error} className="mx-auto mb-2.5 max-w-md" />
         <div className="mx-auto flex max-w-md gap-2.5">
           <button type="button" onClick={requestClose} className="h-[52px] flex-1 rounded-[10px] bg-transparent text-[17px] font-bold text-[var(--ink)] shadow-[inset_0_0_0_1px_var(--line)]">
             ← もどる

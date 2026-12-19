@@ -15,6 +15,7 @@ import {
 } from "@/constants/choices";
 import { ChildName } from "@note/core/family/components/ChildName";
 import { formatDateLabel } from "@note/core/platform/date";
+import { ActionError } from "@note/core/platform/components/FormError";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
@@ -287,10 +288,10 @@ export function RecordFormView({
         </p>
       </Section>
 
-      {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
-
       <div className="fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-30 px-4">
         <div className="mx-auto max-w-md">
+          {/* 保存の失敗は、押したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
+          <ActionError message={error} className="mb-2 shadow-lg" />
           <button
             type="button"
             disabled={!form.outcome || saving}

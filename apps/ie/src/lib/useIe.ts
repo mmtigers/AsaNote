@@ -56,6 +56,8 @@ export function useIe() {
   // 書き込みの共通の形: 失敗したらエラーを出し、サーバーの状態に読み直す。
   const run = useCallback(
     async (fn: () => Promise<void>, fallback: string): Promise<boolean> => {
+      // 前の失敗の知らせは、次の操作で消す(シートの中に古い失敗が残らないように。#515)。
+      setError(null);
       try {
         await fn();
         return true;

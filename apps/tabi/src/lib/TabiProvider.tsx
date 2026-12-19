@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToday } from "@note/core/platform/useToday";
@@ -84,6 +85,13 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
   const me = session?.user.id ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 画面を移ったら、前の画面の失敗の知らせは消す(移った先に残らないように。#515)。
+  const pathname = usePathname();
+  const [errorPath, setErrorPath] = useState(pathname);
+  if (pathname !== errorPath) {
+    setErrorPath(pathname);
+    setError(null);
+  }
   const loadedRef = useRef<Loaded | null>(null);
   useEffect(() => {
     loadedRef.current = loaded;

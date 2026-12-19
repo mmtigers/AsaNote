@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
@@ -182,7 +183,8 @@ export function WorkDetail({
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
-      {error && (
+      {/* 「情報を直す」の間は、失敗を「保存」のすぐ上に出す(#515)。 */}
+      {error && !editing && (
         <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
@@ -284,6 +286,7 @@ export function WorkDetail({
               className="min-h-[70px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal"
             />
           </label>
+          <ActionError message={error} />
           <div className="flex gap-2">
             <button
               type="button"

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { AppHeader } from "@/components/AppHeader";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FramedImage } from "@/components/FramedImage";
@@ -109,6 +110,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
 
+  const bottomNotices = step === "crop" || step === "info";
   const previewUrl = useMemo(() => corrected?.toDataURL("image/jpeg", 0.85) ?? null, [corrected]);
 
   useEffect(() => {
@@ -358,12 +360,13 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           </div>
         )}
 
-        {error && (
+        {/* 四隅・情報の画面では、失敗と「保存しています…」を下に固定したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
+        {!bottomNotices && error && (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
             {error}
           </p>
         )}
-        {busy && (
+        {!bottomNotices && busy && (
           <p role="status" className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--sub)]">
             {busy}
           </p>
@@ -454,6 +457,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             </div>
             {/* 小さい画面でも、スクロールせずに押せるよう、下のタブの上に固定する。 */}
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
+              <ActionError message={error} className="mb-2 shadow-lg" />
+              {busy && (
+                <p role="status" className="mb-2 rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--sub)] shadow-lg">
+                  {busy}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => finishCrop(true)}
@@ -587,6 +596,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             </fieldset>
 
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
+              <ActionError message={error} className="mb-2 shadow-lg" />
+              {busy && (
+                <p role="status" className="mb-2 rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--sub)] shadow-lg">
+                  {busy}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => void save()}

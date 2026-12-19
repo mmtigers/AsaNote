@@ -7,7 +7,6 @@ import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/c
 import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
-import { ErrorNote } from "@/components/ErrorNote";
 import { PlaceFields } from "@/components/PlaceFields";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -83,7 +82,6 @@ function RecordInner() {
         ) : (
           <>
             <h2 className="hand text-[21px]">{d.placeId ? "行った日を足す" : d.wantedId ? "行ってきた!" : "行った場所を記録"}</h2>
-            <ErrorNote message={tabi.error} />
             {formDraft.restored && (
               <DraftResumeNotice
                 message="前回の入力途中から再開しました(写真は選び直してください)。"
@@ -209,7 +207,7 @@ function RecordInner() {
         )}
       </main>
       {tabi.ready && tabi.signedIn && !result && (
-        <BackBar onBack={() => guard.confirmLeave(back)}>
+        <BackBar onBack={() => guard.confirmLeave(back)} error={tabi.error}>
           <PrimaryButton onClick={() => void save()} disabled={saving}>{saving ? "保存中…" : "保存する"}</PrimaryButton>
         </BackBar>
       )}

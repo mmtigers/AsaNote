@@ -108,13 +108,8 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   };
 
   return (
-    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
+    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} error={problem} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
-      {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          {problem}
-        </p>
-      )}
       <label className="mt-1.5 block text-[13px] text-[var(--sub)]">題名</label>
       <input
         value={form.title}

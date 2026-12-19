@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { MAX_CHECK_LENGTH, MAX_TITLE_LENGTH } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 
@@ -64,6 +65,8 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
           className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
         />
       </label>
+      {/* 足すのに失敗したら、シートの中(ボタンの近く)に出す(#515)。 */}
+      <ActionError message={ie.error} className="mt-4" />
       <div className="mt-5 flex items-center gap-3">
         <button
           type="button"
