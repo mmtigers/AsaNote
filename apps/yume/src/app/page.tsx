@@ -70,7 +70,8 @@ export default function Home() {
                 type="button"
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
-                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
+                // 選んでいる絞り込みは、塗り色に加えて濃い枠線でも分かるようにする(#528)。押せる高さは 44px(#527)。
+                className="inline-flex min-h-11 flex-none items-center rounded-full border-2 border-transparent bg-[var(--surface-2)] px-3.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
               >
                 {f.name}
               </button>

@@ -111,16 +111,19 @@ export default function TimelinePage() {
         />
       )}
 
+      {/* 選んでいる絞り込みは、色に加えて ✓ と aria-pressed でも伝える(#528)。押せる高さは 44px(#527)。 */}
       <div className="flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setFilterOutcome(null)}
-          className={`flex-none rounded-full px-3 py-1.5 text-[13px] font-semibold ${
+          aria-pressed={filterOutcome === null}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3 text-[13px] font-semibold ${
             filterOutcome === null
               ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
+          {filterOutcome === null && <span aria-hidden="true" className="mr-1">✓</span>}
           すべて
         </button>
         {OUTCOME_OPTIONS.map((o) => (
@@ -128,10 +131,12 @@ export default function TimelinePage() {
             key={o.value}
             type="button"
             onClick={() => setFilterOutcome(o.value)}
-            className={`flex-none whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold ${
+            aria-pressed={filterOutcome === o.value}
+            className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold ${
               filterOutcome === o.value ? OUTCOME_BADGE_STYLES[o.color] : "bg-[var(--surface-2)] text-[var(--sub)]"
             }`}
           >
+            {filterOutcome === o.value && <span aria-hidden="true" className="mr-1">✓</span>}
             {o.emoji} {OUTCOME_FILTER_LABELS[o.value]}
           </button>
         ))}

@@ -227,4 +227,12 @@ describe("RecordFeedback", () => {
     }
     expect(screen.getByLabelText("コメントを編集する").parentElement?.className).toContain("gap-2");
   });
+
+  it("未読の ✅ は点線の丸で囲み、既読のしるしは囲まない(色だけで区別しない。#528)", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "読んだ" }).querySelector("[data-testid=unread-mark]")?.className).toContain("border-dashed");
+    cleanup();
+    setup({ reads: [{ recordId: "r1", userId: ME, readAt: "2026-09-14T00:00:00Z" }] });
+    expect(screen.getByRole("img", { name: "読みました" }).className).not.toContain("border");
+  });
 });

@@ -101,6 +101,8 @@ describe("ホーム", () => {
     render(<Home />);
     fireEvent.click(screen.getByRole("button", { name: "夫婦" }));
     expect(screen.getByRole("button", { name: "夫婦" }).getAttribute("aria-pressed")).toBe("true");
+    // 選んでいる絞り込みは、塗り色に加えて枠線でも分かる(#528)。
+    expect(screen.getByRole("button", { name: "夫婦" }).className).toContain("aria-pressed:border-[var(--ink)]");
     expect(screen.queryAllByRole("link", { name: /ハワイ/ })).toHaveLength(0);
     expect(screen.getAllByRole("link", { name: /スペイン/ })).toHaveLength(2);
 

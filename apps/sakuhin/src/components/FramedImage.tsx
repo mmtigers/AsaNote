@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import type { FrameStyle } from "@/constants/works";
 
-type FavoriteProps = { on: boolean; onToggle: () => void; disabled?: boolean };
+type FavoriteProps = { on: boolean; onToggle: () => void; disabled?: boolean; workTitle?: string };
 
 // 額縁(docs/SPEC.md §6.1)。見た目は globals.css の .frame-*。画像に焼き込まず、表示で付ける。
 // 額縁は外側の縁・くぼみ・玉縁の3段、その内側に台紙(面取りの窓)と作品。作品には紙の質感とガラスの映り込みを重ねる。

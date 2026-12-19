@@ -48,8 +48,9 @@ function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
 
 const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
 const INPUT = `w-full ${FIELD}`;
+// 選んでいるピルは、塗り色に加えて濃い枠線でも分かるようにする(#528。色の差が分かりにくくても形で見分けられる)。押せる高さは 44px(#527)。
 const PILL =
-  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
+  "inline-flex min-h-11 flex-none items-center rounded-full border-2 border-transparent bg-[var(--surface-2)] px-3.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
 
 const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
   { value: "year", name: "年" },

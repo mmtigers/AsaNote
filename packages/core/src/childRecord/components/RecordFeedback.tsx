@@ -103,9 +103,12 @@ export function RecordFeedbackActions() {
           disabled={busy}
           onClick={() => void run(onMarkRead)}
           aria-label="読んだ"
-          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none opacity-40 grayscale disabled:opacity-20"
+          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none disabled:opacity-40"
         >
-          ✅
+          {/* 未読は点線の丸で囲み、既読(囲みなし・色つき)と形でも見分けられるようにする(#528)。 */}
+          <span data-testid="unread-mark" className="grid h-8 w-8 place-items-center rounded-full border border-dashed border-[var(--sub)]">
+            <span className="opacity-40 grayscale">✅</span>
+          </span>
         </button>
       )}
       <button

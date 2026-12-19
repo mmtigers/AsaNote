@@ -39,10 +39,17 @@ export function ChoiceGroup<T extends string | boolean>({
               aria-label={choice.label}
               disabled={disabled}
               onClick={() => onChange(selected ? null : choice.value)}
-              className={`min-h-14 rounded-2xl px-1 py-3 text-base font-bold leading-tight [word-break:auto-phrase] disabled:opacity-60 ${
+              className={`relative min-h-14 rounded-2xl px-1 py-3 text-base font-bold leading-tight [word-break:auto-phrase] disabled:opacity-60 ${
                 selected ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
               }`}
             >
+              {/* 選んだボタンは、塗り色に加えて左上の ✓ でも分かるようにする(#528。色の差が分かりにくくても見分けられる)。
+                  読み上げは role="radio" と aria-checked で伝わるので、✓ は読ませない。 */}
+              {selected && (
+                <span aria-hidden="true" data-testid="choice-check" className="absolute left-2 top-1.5 text-sm leading-none">
+                  ✓
+                </span>
+              )}
               {choice.lines
                 ? choice.lines.map((line) => (
                     <span key={line} className="block">

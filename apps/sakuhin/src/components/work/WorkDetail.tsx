@@ -178,7 +178,7 @@ export function WorkDetail({
   }
 
   const frame = work.frame;
-  const favorite = { on: work.isFeatured, disabled: saving, onToggle: () => void save({ isFeatured: !work.isFeatured }) };
+  const favorite = { on: work.isFeatured, disabled: saving, workTitle: work.title || "無題", onToggle: () => void save({ isFeatured: !work.isFeatured }) };
   const isLandscape = work.width >= work.height;
 
   return (

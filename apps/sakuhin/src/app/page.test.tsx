@@ -106,7 +106,9 @@ describe("ホーム(美術館)", () => {
   it("額縁の右上の☆で、お気に入りをオン・オフできる(作品は開かない)", async () => {
     render(<Home />);
     // 2026年度の部屋の作品(w1・w2)それぞれに☆がある。w1 はオン。
-    const star = screen.getAllByRole("button", { name: "お気に入り" })[0]!;
+    // 読み上げの名前に作品名が入る(#528。題の無い作品は「無題」)。
+    const star = screen.getByRole("button", { name: "『ママとうさぎ』をお気に入り" });
+    expect(screen.getByRole("button", { name: "『無題』をお気に入り" })).toBeTruthy();
     expect(star.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(star);
     await waitFor(() => expect(mocks.updateWork).toHaveBeenCalledWith("w1", { isFeatured: false }));
