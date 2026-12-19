@@ -74,3 +74,30 @@ describe("写真の「×」(#516)", () => {
     expect(removePhoto).toHaveBeenCalledWith("new");
   });
 });
+
+describe("PhotoStrip の写真の追加をキーボード・読み上げから(#569)", () => {
+  it("写真を追加の入力は hidden でなく、名前つきでフォーカスを受けられる", () => {
+    render(<PhotoStrip recordId="r1" />);
+    const input = screen.getByLabelText("📷 写真を追加(カメラ / アルバム)") as HTMLInputElement;
+    expect(input.type).toBe("file");
+    expect(input.hidden).toBe(false);
+    expect(input.disabled).toBe(false);
+    input.focus();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("処理中は選ぶ画面を開かず、処理中であることを読み上げる", async () => {
+    let finish: () => void = () => {};
+    addPhoto.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { container } = render(<PhotoStrip recordId="r1" />);
+    pick(container);
+    const input = await screen.findByLabelText("処理しています…");
+    expect(input.getAttribute("aria-disabled")).toBe("true");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    input.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("写真を処理しています");
+    finish();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(""));
+  });
+});
