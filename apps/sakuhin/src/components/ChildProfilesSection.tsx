@@ -5,7 +5,6 @@ import { ChildAvatar } from "@note/core/family/components/ChildAvatar";
 import { ChildPhotoField, type ChildPhotoChoice } from "@note/core/family/components/ChildPhotoField";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
-import { saveChildProfile as saveCoreChildProfile } from "@note/core/family/db/childProfile";
 import { MAX_NICKNAME_LENGTH, createChild, deleteChild } from "@note/core/family/db/children";
 import { runAction } from "@note/core/family/group/runAction";
 import { formatAge } from "@/lib/age";
@@ -15,6 +14,7 @@ import {
   defaultMuseumName,
   museumNameOf,
   saveChildProfile,
+  validateChildProfile,
   type ChildProfile,
   type ChildProfileInput,
 } from "@/lib/db/childProfiles";
@@ -25,7 +25,8 @@ import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
 const OTHER_NOTES = otherSharedNoteTitles("sakuhin", { short: true }).join("・");
 
 // 「お子さま」の区画(SPEC §4)。名前・ニックネーム・顔写真・誕生日・館の名前を、家族の誰でも直せる(§11 D10)。
-// 削除は登録した人だけ(RLS)。お子さまは、あさノート・よるノートと共通(同じ children 表)。
+// 削除は登録した人だけ(RLS)。お子さまは、ほかのノートと共通(同じ children 表)。
+// 館の名前があるので core の ChildProfilesSection は使わず自前で持つ。欄・ボタンの大きさ・削除の色は core とそろえる(#544)。
 export function ChildProfilesSection({
   profiles,
   currentUserId,
@@ -45,6 +46,7 @@ export function ChildProfilesSection({
   const [nameInput, setNameInput] = useState("");
   const [nicknameInput, setNicknameInput] = useState("");
   const [photoInput, setPhotoInput] = useState<ChildPhotoChoice>(undefined);
+  const [birthDateInput, setBirthDateInput] = useState("");
   const avatarUrls = useChildAvatarUrls(profiles);
   const urlOf = (profile: ChildProfile) => (profile.avatar_path ? avatarUrls.get(profile.avatar_path) : undefined);
   const [adding, setAdding] = useState(false);
@@ -75,18 +77,26 @@ export function ChildProfilesSection({
 
   async function add() {
     onError(null);
+    // 館の名前は、追加したあと「直す」から入れる(空なら「〇〇の美術館」)。
+    const input: ChildProfileInput = { name: nameInput, nickname: nicknameInput, photo: photoInput, birthDate: birthDateInput, museumName: "" };
+    // 誕生日などの誤りは、登録の前に伝える(#544)。
+    const problem = validateChildProfile(input, today);
+    if (problem) {
+      onError(problem);
+      return;
+    }
     setAdding(true);
     await runAction(
       async () => {
         const created = await createChild(nameInput);
         try {
-          // ニックネーム・顔写真は、登録のあとに保存する(失敗しても、お子さまの登録は済んでいる。「直す」からやり直せる)。
-          if (nicknameInput.trim() || photoInput instanceof File) {
+          // ニックネーム・顔写真・誕生日は、登録のあとに保存する(失敗しても、お子さまの登録は済んでいる。「直す」からやり直せる)。
+          if (nicknameInput.trim() || photoInput instanceof File || birthDateInput) {
             try {
-              await saveCoreChildProfile(created, { name: created.name, nickname: nicknameInput, photo: photoInput });
+              await saveChildProfile(created, { ...input, name: created.name }, today);
             } catch (e) {
               console.error(e);
-              throw new Error("お子さまは登録しましたが、ニックネームか顔写真を保存できませんでした。「直す」からもう一度お試しください");
+              throw new Error("お子さまは登録しましたが、ニックネーム・顔写真・誕生日を保存できませんでした。「直す」からもう一度お試しください");
             }
           }
         } finally {
@@ -94,6 +104,7 @@ export function ChildProfilesSection({
           setNameInput("");
           setNicknameInput("");
           setPhotoInput(undefined);
+          setBirthDateInput("");
           await onChanged();
         }
       },
@@ -239,6 +250,20 @@ export function ChildProfilesSection({
             maxLength={MAX_NICKNAME_LENGTH}
             className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
+          {/* 誕生日(任意)も、追加と同時に入れられる(#544。core の ChildProfilesSection と同じ形)。 */}
+          <div className="flex flex-col gap-1 text-[13px] font-bold">
+            <span aria-hidden="true">
+              誕生日<span className="ml-1.5 text-xs font-normal text-[var(--sub)]">任意。年齢と学年の表示に使います</span>
+            </span>
+            <input
+              aria-label="追加するお子さまの誕生日(任意)"
+              type="date"
+              value={birthDateInput}
+              max={today}
+              onChange={(event) => setBirthDateInput(event.target.value)}
+              className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base font-normal"
+            />
+          </div>
           <button
             type="button"
             onClick={() => void add()}

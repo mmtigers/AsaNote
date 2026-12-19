@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   updateChild: vi.fn(),
   deleteChild: vi.fn(),
   pullFromCloud: vi.fn(),
+  saveChildProfileForm: vi.fn(),
 }));
 
 vi.mock("@note/core/platform/auth", () => ({ useAuth: mocks.useAuth }));
@@ -35,8 +36,14 @@ vi.mock("@note/core/family/db/children", () => ({
   updateChild: mocks.updateChild,
   deleteChild: mocks.deleteChild,
   clearChildrenCache: vi.fn(),
+  MAX_NICKNAME_LENGTH: 30,
 }));
 vi.mock("@/lib/db/sync", () => ({ pullFromCloud: mocks.pullFromCloud }));
+// 名前・ニックネーム・顔写真・誕生日の保存(core の ChildProfilesSection が使う。#544)。
+vi.mock("@note/core/family/db/childProfileForm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@note/core/family/db/childProfileForm")>()),
+  saveChildProfileForm: mocks.saveChildProfileForm,
+}));
 
 import ChildrenSettingsPage from "./page";
 
@@ -44,11 +51,12 @@ const ME = "user-me";
 const SESSION = { user: { id: ME } } as never;
 
 const GROUP = { id: "g1", name: null, created_by: ME, created_at: "2026-09-01T00:00:00Z" };
-const child = (id: string, name: string) => ({
+const child = (id: string, name: string, birth_date: string | null = null) => ({
   id,
   name,
   created_by: ME,
   created_at: "2026-09-01T00:00:00Z",
+  birth_date,
 });
 
 // 画面が期待する既定の応答。個々のテストで必要な分だけ上書きする。
@@ -98,6 +106,8 @@ describe("設定 › お子さま", () => {
   it("追加すると一覧に反映され、入力欄が空に戻る", async () => {
     setupSignedIn();
     mocks.createChild.mockResolvedValue(child("c1", "はなこ"));
+    // 追加したあとは一覧を読み直す。
+    mocks.getChildren.mockResolvedValueOnce([]).mockResolvedValue([child("c1", "はなこ")]);
 
     render(<ChildrenSettingsPage />);
     await waitFor(() => expect(screen.getByPlaceholderText("お子さまの名前")).toBeTruthy());
@@ -139,18 +149,41 @@ describe("設定 › お子さま", () => {
 
   it("名前を変えると一覧が更新され、編集欄が閉じる", async () => {
     setupSignedIn({ children: [child("c1", "はなこ")] });
-    mocks.updateChild.mockResolvedValue(child("c1", "花子"));
+    mocks.saveChildProfileForm.mockResolvedValue(undefined);
 
     render(<ChildrenSettingsPage />);
     await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: "直す" }));
-    fireEvent.change(screen.getByLabelText("お子さまの名前"), { target: { value: "花子" } });
+    fireEvent.change(screen.getByLabelText("名前"), { target: { value: "花子" } });
+    mocks.getChildren.mockResolvedValue([child("c1", "花子")]);
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(screen.getByText("花子")).toBeTruthy());
-    expect(mocks.updateChild).toHaveBeenCalledWith("c1", "花子", { nickname: "", avatarPath: undefined });
+    expect(mocks.saveChildProfileForm).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "c1" }),
+      expect.objectContaining({ name: "花子", nickname: "", birthDate: "" }),
+      expect.any(String),
+    );
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
+  });
+
+  it("誕生日を見て直せる(ほかのノートと共通の値。#544)", async () => {
+    setupSignedIn({ children: [child("c1", "はなこ", "2020-03-01")] });
+    mocks.saveChildProfileForm.mockResolvedValue(undefined);
+
+    render(<ChildrenSettingsPage />);
+    await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
+    expect(screen.getByText(/^いま\d+歳$/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "直す" }));
+    const birthday = screen.getByLabelText(/^誕生日/) as HTMLInputElement;
+    expect(birthday.value).toBe("2020-03-01");
+    fireEvent.change(birthday, { target: { value: "2020-04-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+
+    await waitFor(() => expect(mocks.saveChildProfileForm).toHaveBeenCalled());
+    expect(mocks.saveChildProfileForm.mock.calls[0]![1]).toMatchObject({ birthDate: "2020-04-02" });
   });
 
   it("他の人が登録した子どもは、名前を変えられるが、削除のボタンは出さない(#128)", async () => {
@@ -171,11 +204,11 @@ describe("設定 › お子さま", () => {
     await waitFor(() => expect(screen.getByText("はなこ")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: "直す" }));
-    fireEvent.change(screen.getByLabelText("お子さまの名前"), { target: { value: "花子" } });
+    fireEvent.change(screen.getByLabelText("名前"), { target: { value: "花子" } });
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
 
     expect(screen.getByText("はなこ")).toBeTruthy();
-    expect(mocks.updateChild).not.toHaveBeenCalled();
+    expect(mocks.saveChildProfileForm).not.toHaveBeenCalled();
   });
 
   it("削除は確認ダイアログを経てから実行される", async () => {
@@ -189,6 +222,7 @@ describe("設定 › お子さま", () => {
     expect(mocks.deleteChild).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog").textContent).toContain("はなこさんを削除");
 
+    mocks.getChildren.mockResolvedValue([]);
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 
     await waitFor(() => expect(screen.queryByText("はなこ")).toBeNull());
