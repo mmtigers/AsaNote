@@ -44,18 +44,23 @@ export function JoinFamilyView() {
       <form onSubmit={onJoin} className="flex flex-col gap-3 rounded-2xl bg-[var(--surface)] p-4">
         <h2 className="text-lg font-bold">招待コードで参加する</h2>
         <p className="text-base leading-relaxed text-[var(--sub)]">家族管理者から受け取った8桁のコードを入力してください。</p>
-        <input
-          type="text"
-          aria-label="招待コード"
-          required
-          autoCapitalize="characters"
-          autoComplete="off"
-          maxLength={12}
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          placeholder="ABCD2345"
-          className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.2em] uppercase placeholder:text-[var(--sub)]"
-        />
+        {/* 例の文字(placeholder)は入力を始めると消えるので、欄の上に見えるラベルを置く(#579)。 */}
+        <label className="flex flex-col gap-2">
+          <span className="text-base font-bold">招待コード(8桁)</span>
+          <input
+            type="text"
+            required
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={12}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            placeholder="ABCD2345"
+            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.2em] uppercase placeholder:text-[var(--sub)]"
+          />
+        </label>
         <button
           type="submit"
           disabled={busy}

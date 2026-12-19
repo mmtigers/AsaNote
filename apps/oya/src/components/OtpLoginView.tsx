@@ -92,16 +92,19 @@ export function OtpLoginView() {
 
       {step === "email" ? (
         <form onSubmit={sendCode} className="flex flex-col gap-3">
-          <input
-            type="email"
-            aria-label="メールアドレス"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg placeholder:text-[var(--sub)]"
-          />
+          {/* 例の文字(placeholder)は入力を始めると消えるので、欄の上に見えるラベルを置く(#579)。 */}
+          <label className="flex flex-col gap-2">
+            <span className="text-base font-bold">メールアドレス</span>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg placeholder:text-[var(--sub)]"
+            />
+          </label>
           {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
@@ -113,18 +116,20 @@ export function OtpLoginView() {
         </form>
       ) : (
         <form onSubmit={verifyCode} className="flex flex-col gap-3">
-          <input
-            type="text"
-            aria-label="メールに届いた数字"
-            required
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={12}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            placeholder="123456"
-            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.3em] placeholder:text-[var(--sub)]"
-          />
+          <label className="flex flex-col gap-2">
+            <span className="text-base font-bold">メールに届いた数字</span>
+            <input
+              type="text"
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={12}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              placeholder="123456"
+              className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.3em] placeholder:text-[var(--sub)]"
+            />
+          </label>
           {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
