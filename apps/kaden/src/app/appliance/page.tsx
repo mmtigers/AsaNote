@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { BackButton } from "@note/core/platform/components/BackHeader";
 import { KadenAvatar } from "@/components/KadenAvatar";
 import { EventRow, Loading, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
+import { useDoCare } from "@/components/useDoCare";
 import { careItems, CARE_LABEL } from "@/lib/care";
 import { CATALOG, EVENT_KINDS, EVENT_KIND_ORDER, MOOD } from "@/lib/catalog";
 import { daysBetween, ds, mdLabel } from "@/lib/dates";
 import { ageYears, displayName, eventsOf, repairCount, sinceYear, STATUS_LABEL, statusOf, totalCost, warrantyOf } from "@/lib/events";
-import { addEvent } from "@/lib/state";
-import { updateState, useKadenState } from "@/lib/store";
+import { useKadenState } from "@/lib/store";
 import { badgeOf, fmtH, monthOf, yen } from "@/lib/work";
 
 // 家電のくわしい画面(?id=<家電の id>): 経歴・お手入れ・履歴(docs/SPEC.md v0.3)。
@@ -27,6 +28,7 @@ function Detail() {
   const state = useKadenState();
   const params = useSearchParams();
   const shell = useShell();
+  const doCare = useDoCare();
   if (!state) return <Loading />;
   const t = today();
   const emp = state.emps.find((e) => e.id === params.get("id"));
@@ -54,13 +56,10 @@ function Detail() {
   const always = "alwaysOn" in CATALOG[emp.key];
   const sub = [emp.maker, emp.model].filter(Boolean).join(" ");
 
-  const doCare = (careKey: string, label: string) => {
-    updateState((s) => addEvent(s, { emp: emp.id, kind: "care", date: ds(t), memo: null, amount: null, shop: null, careKey, warrantyUntil: null }).state);
-    shell.toast(`${label}、残しました`);
-  };
-
   return (
     <main className="view">
+      {/* 戻り先は、どこから来ても家電の一覧(記録のあとにブラウザで戻ると、記録のフォームに戻ってしまうため。#592)。 */}
+      <BackButton href="/appliances" label="← 家電の一覧" />
       <section className="card enter">
         <div className="hero">
           <KadenAvatar kind={emp.key} mood={st === "gone" ? "off" : MOOD[b.kind]} size={84} className={st === "using" ? "bob" : ""} />
@@ -120,7 +119,7 @@ function Detail() {
                 <small>{it.last ? `前回 ${mdLabel(it.last)}（${it.since}日前）` : "まだ記録なし"}・目安 {it.every}日ごと</small>
               </span>
               <span className={`tag ${it.status === "due" ? "t-zangyo" : it.status === "soon" ? "t-futsu" : "t-kaikin"}`}>{CARE_LABEL[it.status]}</span>
-              <button className="btn small" type="button" onClick={() => doCare(it.k, it.label)}>
+              <button className="btn small" type="button" onClick={() => doCare(emp.id, it.k, it.label)}>
                 やった
               </button>
             </div>

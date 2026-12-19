@@ -50,7 +50,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description={`家族でグループに入ると、同じ家・家電・記録を見て、誰でもきろくやお手入れができます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
+      description={`家族でグループに入ると、同じ家・家電・記録を見て、誰でも記録やお手入れができます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}

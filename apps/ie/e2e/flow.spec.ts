@@ -37,7 +37,8 @@ test("毎年のことを足して、チェックを全部そろえられる", as
   await page.getByRole("button", { name: "＋ 毎年のことを足す" }).click();
 
   const sheet = page.getByRole("dialog", { name: "毎年のことを足す" });
-  await sheet.getByLabel("題名", { exact: true }).fill("エアコンの掃除");
+  // 題名のラベルには見た目だけの「(必須)」が付く(#598)ので、読み上げの名前で探す。
+  await sheet.getByRole("textbox", { name: "題名", exact: true }).fill("エアコンの掃除");
   await sheet.getByLabel(/チェック/).fill("フィルター\n室外機");
   await sheet.getByRole("button", { name: "足す", exact: true }).click();
 

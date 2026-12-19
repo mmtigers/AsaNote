@@ -8,8 +8,8 @@ import { shortRank, yearsOf } from "@/lib/company";
 import { ds } from "@/lib/dates";
 import { currentEmps, displayName, goneEmps } from "@/lib/events";
 import { EVENT_DATE, inDateRange, rangeLabel } from "@/lib/limits";
-import { addEmp, addEvent, editEmp, removeEmp, removeEvent, startState, type Emp, type KadenState } from "@/lib/state";
-import { saveState, updateState } from "@/lib/store";
+import { addEmp, addEvent, editEmp, randomId, removeEmp, removeEvent, startState, type Emp, type KadenState } from "@/lib/state";
+import { commitState, saveState, updateState } from "@/lib/store";
 import { EventForm } from "./EventForm";
 import { KadenAvatar } from "./KadenAvatar";
 import { Sheet, today } from "./parts";
@@ -60,8 +60,16 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
   );
 }
 
-function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v: { key: CatalogKey; name: string; maker: string; model: string; year: number; usage: Usage; room: Room; boughtOn: string }) => void; label: string; extra?: boolean }) {
+type EmpValues = { key: CatalogKey; name: string; maker: string; model: string; year: number; usage: Usage; room: Room; boughtOn: string };
+
+/**
+ * 家電の欄。onSubmit はサーバーに保存し終えてから、送れなかったときの理由(送れたら null)を返す(#588)。
+ * 送れなかったら、シートを閉じずに入れた内容を残し、理由と「もう一度送る」を出す。
+ */
+function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v: EmpValues) => Promise<string | null>; label: string; extra?: boolean }) {
   const shell = useShell();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const now = new Date().getFullYear();
   const [key, setKey] = useState<CatalogKey | null>(init?.key ?? null);
   const [name, setName] = useState(init?.name ?? "");
@@ -140,21 +148,35 @@ function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v:
         </div>
       )}
       <div className="stack">
+        {failed && (
+          <p role="alert" className="notice" id="empFailed" style={{ display: "block" }}>
+            {failed}
+            <br />
+            入れた内容は残っています。通信を確かめて、「もう一度送る」を押してください。
+          </p>
+        )}
         <button
           className="btn primary block"
           type="button"
-          disabled={!key}
-          onClick={() => {
+          disabled={!key || busy}
+          aria-describedby={failed ? "empFailed" : undefined}
+          onClick={async () => {
             if (!key) return;
             // サーバーが受け付けない日付は、送る前に止める(入れた内容は残す。#482)。
             if (extra && boughtOn && !inDateRange(boughtOn, EVENT_DATE)) {
               shell.toast(`買った日は${rangeLabel(EVENT_DATE)}の間で入れてください`);
               return;
             }
-            onSubmit({ key, name, maker, model, year, usage, room, boughtOn });
+            setBusy(true);
+            setFailed(null);
+            try {
+              setFailed(await onSubmit({ key, name, maker, model, year, usage, room, boughtOn }));
+            } finally {
+              setBusy(false);
+            }
           }}
         >
-          {key ? label : "家電をえらんでください"}
+          {!key ? "家電をえらんでください" : busy ? "保存しています…" : failed ? "もう一度送る" : label}
         </button>
       </div>
     </>
@@ -164,25 +186,32 @@ function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v:
 export function HireSheet({ forBought }: { forBought?: boolean }) {
   const shell = useShell();
   const router = useRouter();
+  // 足す家電・「買った」の id。もう一度送るときも同じ id を使い、前の送信が届いていたら二重に足さない(#588)。
+  const [ids] = useState(() => ({ emp: randomId(), bought: randomId() }));
   return (
     <Sheet title="家電をふやす">
       <EmpFields
         extra={!forBought}
         label="家電をふやす"
-        onSubmit={(v) => {
-          let created: Emp | null = null;
-          updateState((s) => {
-            const r = addEmp(s, v);
-            created = r.emp;
-            let next = r.state;
-            if (v.boughtOn) next = addEvent(next, { emp: r.emp.id, kind: "bought", date: v.boughtOn, memo: null, amount: null, shop: null, careKey: null, warrantyUntil: null }).state;
+        onSubmit={async (v) => {
+          let createdName = "家電";
+          const result = await commitState((s) => {
+            let next = s;
+            if (!next.emps.some((e) => e.id === ids.emp)) next = addEmp(next, v, () => ids.emp).state;
+            const created = next.emps.find((e) => e.id === ids.emp);
+            if (created) createdName = displayName(created);
+            if (v.boughtOn && !next.events.some((e) => e.id === ids.bought)) {
+              next = addEvent(next, { emp: ids.emp, kind: "bought", date: v.boughtOn, memo: null, amount: null, shop: null, careKey: null, warrantyUntil: null }, () => ids.bought).state;
+            }
             return next;
           });
+          if (!result.ok) return result.message;
           shell.close();
           shell.confetti();
-          shell.toast(`${created ? displayName(created) : "家電"}をふやしました`);
-          // きろくする「買った」から来たときは、そのまま「買った」の中身へ。
-          if (forBought && created) router.push(`/?kind=bought&emp=${(created as Emp).id}`);
+          shell.toast(`${createdName}をふやしました`);
+          // 記録する「買った」から来たときは、保存し終えてから「買った」の中身へ。
+          if (forBought) router.push(`/?kind=bought&emp=${ids.emp}`);
+          return null;
         }}
       />
     </Sheet>
@@ -202,10 +231,12 @@ export function EmpEditSheet({ state, id }: { state: KadenState; id: string }) {
       <EmpFields
         init={emp}
         label="直す"
-        onSubmit={(v) => {
-          updateState((s) => editEmp(s, emp.id, { name: v.name.trim() || null, maker: v.maker.trim() || null, model: v.model.trim() || null, year: v.year, usage: v.usage, room: v.room }));
+        onSubmit={async (v) => {
+          const result = await commitState((s) => editEmp(s, emp.id, { name: v.name.trim() || null, maker: v.maker.trim() || null, model: v.model.trim() || null, year: v.year, usage: v.usage, room: v.room }));
+          if (!result.ok) return result.message;
           shell.close();
           shell.toast("直しました");
+          return null;
         }}
       />
       <div className="stack">

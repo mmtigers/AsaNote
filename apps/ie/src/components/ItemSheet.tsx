@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckLine } from "@/components/CheckLine";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
@@ -29,22 +29,38 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
     setMemo(item.memos[y] ?? "");
   }
 
+  // 足し終わるまでは、「足す」も Enter も受け付けない(二度押しで同じ並び順を2回送り、失敗にならないように。#596)。
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
   async function add() {
-    if (!newCheck.trim()) return;
-    if (await ie.actions.addCheck(item, newCheck)) setNewCheck("");
+    if (!newCheck.trim() || addingRef.current) return;
+    addingRef.current = true;
+    setAdding(true);
+    try {
+      if (await ie.actions.addCheck(item, newCheck)) setNewCheck("");
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
   }
 
   return (
     <Sheet title={item.title} onClose={onClose}>
       {editable ? (
-        <input
-          aria-label="題名"
-          value={title}
-          maxLength={MAX_TITLE_LENGTH}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title.trim() && title.trim() !== item.title && void ie.actions.changeItem(item, { title, month: item.month })}
-          className="hand w-full rounded-xl bg-transparent px-1 text-2xl"
-        />
+        // 直せる題名は、下線と ✏️ で入力欄だと分かるようにする(見出しと同じ見た目にしない。#597)。
+        <div className="flex items-center gap-2 border-b-2 border-dashed border-[var(--line)]">
+          <input
+            aria-label="題名"
+            value={title}
+            maxLength={MAX_TITLE_LENGTH}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => title.trim() && title.trim() !== item.title && void ie.actions.changeItem(item, { title, month: item.month })}
+            className="hand min-w-0 flex-1 rounded-xl bg-transparent px-1 text-2xl"
+          />
+          <span aria-hidden="true" className="flex-none text-base">
+            ✏️
+          </span>
+        </div>
       ) : (
         <h2 className="hand px-1 text-2xl">{item.title}</h2>
       )}
@@ -63,12 +79,18 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
         ))}
       </div>
 
+      {!editable && (
+        <p className="mb-1 px-1 text-[13px] text-[var(--sub)]" role="note">
+          過去の年は見るだけです
+        </p>
+      )}
       <div className="grid-paper">
         {list.length === 0 && <p className="min-h-12 py-3 text-sm text-[var(--sub)]">この年の記録はありません</p>}
         {list.map((c) => (
           <CheckLine
             key={c.id}
             check={c}
+            readOnly={!editable}
             onToggle={() => editable && void ie.actions.toggle(c)}
             onRemove={editable ? () => ie.actions.removeCheck(c) : undefined}
           />
@@ -84,8 +106,13 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void add()}
               className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base"
             />
-            <button type="button" onClick={() => void add()} className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">
-              足す
+            <button
+              type="button"
+              disabled={adding}
+              onClick={() => void add()}
+              className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
+            >
+              {adding ? "足しています..." : "足す"}
             </button>
           </div>
         )}
@@ -106,7 +133,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
           placeholder={editable ? "今年のメモ(場所・気づいたこと)" : ""}
           onChange={(e) => setMemo(e.target.value)}
           onBlur={() => editable && memo.trim() !== (item.memos[viewYear] ?? "") && void ie.actions.saveMemo(item, viewYear, memo)}
-          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
+          className={`rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] ${editable ? "" : "border-dashed opacity-60"}`}
         />
       </label>
 

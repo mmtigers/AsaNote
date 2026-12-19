@@ -28,7 +28,7 @@ async function start(page: Page, fake: FakeSupabase) {
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
 }
 
 async function record(page: Page, empName: string, kind: string) {
@@ -59,11 +59,11 @@ test("ログインして家が無ければ、はじめるから家を作れる�
   const dialog = page.getByRole("dialog", { name: "かでんノートをはじめる" });
   await dialog.getByLabel("苗字").fill("佐藤");
   await dialog.getByRole("button", { name: "はじめる" }).click();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
   await expect.poll(() => fake.rows("kaden_homes").map((h) => h.name)).toEqual(["佐藤家"]);
   await expect.poll(() => fake.rows("kaden_appliances").length).toBe(3);
   await page.reload();
-  await expect(page.getByRole("heading", { name: /きろくする/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /記録する/ })).toBeVisible();
 });
 
 test("前のバージョンの記録は、家電だけ取り込み、端末の記録は消さない", async ({ page }) => {
@@ -107,7 +107,7 @@ test("買ったを残すと、履歴と家電のくわしい画面に出て、�
   await expect(page.getByText("冷蔵庫を買った")).toBeVisible();
 });
 
-test("きろくする: やること→家電→中身の順。買ったからは新しい家電もふやせる", async ({ page }) => {
+test("記録する: やること→家電→中身の順。買ったからは新しい家電もふやせる", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
   await page.getByRole("link", { name: "記録する" }).click();
@@ -199,6 +199,27 @@ test("できごとを直して、消せる", async ({ page }) => {
   await expect.poll(() => fake.rows("kaden_events").length).toBe(0);
 });
 
+test("記録を送れなかったら「残しました」を出さず、入力を残して「もう一度送る」を出す(#588)", async ({ page }) => {
+  const fake = new FakeSupabase();
+  await start(page, fake);
+  const url = "https://placeholder.supabase.co/rest/v1/kaden_events*";
+  await page.route(url, (route) =>
+    route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"boom"}' }) : route.fallback(),
+  );
+  await record(page, "冷蔵庫", "こわれた");
+  await page.getByLabel("メモ").fill("電源が入らない");
+  await page.getByRole("button", { name: "こわれたを残す" }).click();
+  await expect(page.getByRole("button", { name: "もう一度送る" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /③ 中身/ })).toBeVisible();
+  await expect(page.getByLabel("メモ")).toHaveValue("電源が入らない");
+  expect(fake.rows("kaden_events")).toHaveLength(0);
+
+  await page.unroute(url);
+  await page.getByRole("button", { name: "もう一度送る" }).click();
+  await expect(page.getByRole("status")).toHaveText("こわれたを残しました");
+  await expect.poll(() => fake.rows("kaden_events").length).toBe(1);
+});
+
 test("保存に失敗したら知らせを出し、サーバーの状態に戻す", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
@@ -217,8 +238,17 @@ test("下のタブに押せない枠は無い。最初の画面は「記録す�
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
   // 押しても何も起きない「検討中」の枠は置かない(#531)。
   await expect(nav.getByText("検討中")).toHaveCount(0);
-  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(nav.getByRole("link")).toHaveCount(4);
   await expect(nav.getByRole("link", { name: /記録する/ })).toHaveAttribute("aria-current", "page");
+  // 「家電」のタブから家電の一覧へ。家電の詳しい画面でも「家電」が選ばれた状態(#591)。上の「← 家電の一覧」で戻れる(#592)。
+  await nav.getByRole("link", { name: /家電/ }).click();
+  await expect(page).toHaveURL(/\/appliances$/);
+  await expect(nav.getByRole("link", { name: /家電/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: /冷蔵庫/ }).first().click();
+  await expect(page).toHaveURL(/\/appliance\?id=/);
+  await expect(nav.getByRole("link", { name: /家電/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "← 家電の一覧" }).click();
+  await expect(page).toHaveURL(/\/appliances$/);
 });
 
 test("/record は、ホーム（記録する）へ引き継ぐ", async ({ page }) => {

@@ -185,7 +185,7 @@ export function currentState(): KadenState {
   return snap.state;
 }
 
-/** 操作: すぐ画面に出し、変わった行をサーバーへ送る。 */
+/** 操作: すぐ画面に出し、変わった行をサーバーへ送る(送り終わりは待たない。失敗は画面の上の帯で知らせる)。結果を待って知らせる操作は commitState。 */
 export function updateState(fn: (s: KadenState) => KadenState): KadenState {
   const prev = currentState();
   const next = fn(prev);
@@ -198,7 +198,35 @@ export function updateState(fn: (s: KadenState) => KadenState): KadenState {
   return next;
 }
 
-/** 写真を送り、できごとに付ける。実体を先に送り、送れたら行を足す(行は、できごとの行のあとに送られる)。 */
+export type SaveResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * 操作: 画面に出し、変わった行をサーバーへ送り、送り終わってから結果を返す(#588)。
+ * 記録のフォームは、これを待ってから「残しました」を出す。失敗したら、サーバーの状態に読み直して失敗を返す
+ * (画面の上の帯は出さない。入れた内容を残したフォームが、ボタンの近くに理由と「もう一度送る」を出す)。
+ * もう一度送るときに同じ記録が二重にならないよう、呼び出し元は足す行の id を決めておき、読み直したあとの状態にその行があれば足さない。
+ */
+export function commitState(fn: (s: KadenState) => KadenState, fallback = "保存できませんでした"): Promise<SaveResult> {
+  const prev = currentState();
+  const next = fn(prev);
+  const id = homeId;
+  set({ state: next });
+  const ops = id ? diffState(id, prev, next) : [];
+  if (!id || !ops.length) return Promise.resolve({ ok: true });
+  return runQueued(async (): Promise<SaveResult> => {
+    try {
+      await applyOps(id, ops);
+      return { ok: true };
+    } catch (e) {
+      console.error(e);
+      reportHandledError("kaden/write", e);
+      await reload();
+      return { ok: false, message: describeErrorForUser(e, fallback) };
+    }
+  });
+}
+
+/** 写真を送り、できごとに付ける。実体を先に送り、送れたら行を足す(行は、できごとの行のあとに送られる)。行まで送り終えてから結果を返す。 */
 export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean> {
   if (!userId) return false;
   const photoId = newId();
@@ -211,11 +239,13 @@ export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean>
     set({ notice: describeErrorForUser(e, "写真を送れませんでした") });
     return false;
   }
-  updateState((s) => addPhoto(s, { id: photoId, event: eventId, path }));
+  const saved = await commitState((s) => addPhoto(s, { id: photoId, event: eventId, path }), "写真を送れませんでした");
+  if (!saved.ok) {
+    set({ notice: saved.message });
+    return false;
+  }
   return true;
 }
-
-export type SaveResult = { ok: true } | { ok: false; message: string };
 
 /** 自分のフォルダの写真の実体だけを消す(家族が送った写真は、行が消えたあとは消せない。Storage の権限)。失敗は知らせない。 */
 async function removeOwnPhotoFiles(paths: readonly string[]): Promise<void> {
@@ -290,6 +320,11 @@ export function resetState(): Promise<void> {
     await deleteHome(oldId);
     await removeOwnPhotoFiles(oldPhotos);
   }, "消せませんでした");
+}
+
+/** テスト用: 画面の上の帯の知らせ。 */
+export function getNoticeForTest(): string | null {
+  return snap.notice;
 }
 
 /** テスト用: 状態を初期に戻す。 */

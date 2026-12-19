@@ -111,3 +111,20 @@ describe("図鑑", () => {
     expect(book.reload).toHaveBeenCalled();
   });
 });
+
+// 図鑑の「？」から、Lv. と回数の違いと、金色になる条件を読める(#595)。
+describe("図鑑のレベルの説明", () => {
+  it("「レベルの説明」を押すと、Lv. と回数の違いと金色の条件を出す", () => {
+    render(<Zukan />);
+    const help = screen.getByRole("button", { name: "レベルの説明" });
+    expect(help.className).toContain("min-h-11");
+    expect(help.className).toContain("min-w-11");
+    expect(help.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(help);
+    expect(help.getAttribute("aria-expanded")).toBe("true");
+    const text = document.getElementById("zukan-level-help")?.textContent ?? "";
+    expect(text).toContain("「また作る」を付けた回数");
+    expect(text).toContain("Lv.3 になると金色");
+    expect(text).toContain("作った回数");
+  });
+});
