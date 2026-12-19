@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.6.2",
+    date: "2026-12-19",
+    title: "記録が多くなっても、一覧から欠けないようにしました",
+    summary: "記録が多くなったとき、読み込みのたびに一部の記録が重なったり抜けたりすることがないようにしました。",
+    details: [
+      "記録が1000件を超えたとき、読み込みの順番が決まらず、一部が重なったり抜けたりすることがある不具合を直しました",
+    ],
+  },
+  {
     version: "0.6.1",
     date: "2026-12-19",
     title: "記録の保存で通信が切れても、同じ場所が2つにならないようにしました",

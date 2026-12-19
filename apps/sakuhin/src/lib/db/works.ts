@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, type FrameStyle, type WorkKind, normalizeFrame } from "@/constants/works";
 import type { PreparedImages } from "@/lib/image/canvas";
@@ -166,25 +167,24 @@ const WORK_COLUMNS =
 
 /** 見られる作品をすべて読む(ゴミ箱の作品は除く)。見られる範囲は RLS が決める: 見られる子どもの作品。制作日の新しい順。 */
 export async function listWorks(): Promise<Work[]> {
-  const { data, error } = await getSupabaseClient()
-    .from("sakuhin_works")
-    .select(WORK_COLUMNS)
-    .is("deleted_at", null)
-    .order("made_on", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as WorkRow[]).map(toWork);
+  // 1回に返る行数の上限を超えても欠けないよう、ページに分けて全部読む(#490)。
+  const supabase = getSupabaseClient();
+  const rows = await fetchAllRows(() => supabase.from("sakuhin_works").select(WORK_COLUMNS).is("deleted_at", null), {
+    order: [
+      { column: "made_on", ascending: false },
+      { column: "created_at", ascending: false },
+    ],
+  });
+  return (rows as WorkRow[]).map(toWork);
 }
 
 /** ゴミ箱の作品。入れた日時の新しい順。 */
 export async function listTrashedWorks(): Promise<Work[]> {
-  const { data, error } = await getSupabaseClient()
-    .from("sakuhin_works")
-    .select(WORK_COLUMNS)
-    .not("deleted_at", "is", null)
-    .order("deleted_at", { ascending: false });
-  if (error) throw error;
-  return ((data ?? []) as WorkRow[]).map(toWork);
+  const supabase = getSupabaseClient();
+  const rows = await fetchAllRows(() => supabase.from("sakuhin_works").select(WORK_COLUMNS).not("deleted_at", "is", null), {
+    order: [{ column: "deleted_at", ascending: false }],
+  });
+  return (rows as WorkRow[]).map(toWork);
 }
 
 /** 署名付き URL の有効期限。URL を知っていれば期限内は誰でも開けるため、短くする(おやノートと同じ考え方)。 */

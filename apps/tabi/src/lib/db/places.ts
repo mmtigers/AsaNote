@@ -1,6 +1,7 @@
 "use client";
 
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
 import type { Place, Rating, Visit, WithWhom } from "@/lib/types";
@@ -47,25 +48,14 @@ export interface PhotoRow {
 const PLACE_COLUMNS = "id, created_by, name, country, pref, city, city_code, g_place_id, wanted, want_note, shared, created_at";
 const VISIT_COLUMNS = "id, place_id, created_by, visited_on, with_whom, memo";
 
-const PAGE = 1000;
-
 type TableName = "tabi_places" | "tabi_visits" | "tabi_ratings" | "tabi_visit_children" | "tabi_visit_photos";
 
 // Supabase は1回に返す行数に上限(既定 1000)があるので、ページに分けて全部読む。
-async function readAll<T>(table: TableName, columns: string, order: string): Promise<T[]> {
+// 並び順の最後に一意な列(主キー)を入れる(入れないと、ページの境目で行が重なったり抜けたりする。#490)。
+async function readAll<T>(table: TableName, columns: string, order: string, unique: string | string[] = "id"): Promise<T[]> {
   const supabase = getSupabaseClient();
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .order(order, { ascending: false })
-      .range(from, from + PAGE - 1);
-    if (error) throw error;
-    const page = (data ?? []) as unknown as T[];
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
+  const rows = await fetchAllRows(() => supabase.from(table).select(columns), { order: [{ column: order, ascending: false }], unique });
+  return rows as unknown as T[];
 }
 
 /** 行の集まりを、場所ごとに記録をぶら下げた形にする(純粋関数)。 */
@@ -119,8 +109,8 @@ export async function listPlaces(): Promise<Place[]> {
   const [places, visits, ratings, children, photos] = await Promise.all([
     readAll<PlaceRow>("tabi_places", PLACE_COLUMNS, "created_at"),
     readAll<VisitRow>("tabi_visits", VISIT_COLUMNS, "visited_on"),
-    readAll<RatingRow>("tabi_ratings", "visit_id, user_id, rating", "created_at"),
-    readAll<VisitChildRow>("tabi_visit_children", "visit_id, child_id", "visit_id"),
+    readAll<RatingRow>("tabi_ratings", "visit_id, user_id, rating", "created_at", ["visit_id", "user_id"]),
+    readAll<VisitChildRow>("tabi_visit_children", "visit_id, child_id", "visit_id", ["visit_id", "child_id"]),
     readAll<PhotoRow>("tabi_visit_photos", "visit_id, path, position", "created_at"),
   ]);
   return assemblePlaces(places, visits, ratings, children, photos);
