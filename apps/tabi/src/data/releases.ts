@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.6.1",
+    date: "2026-12-19",
+    title: "記録の保存で通信が切れても、同じ場所が2つにならないようにしました",
+    summary: "新しい場所の記録の途中で失敗してもう一度保存したとき、同じ場所や記録が二重にできないようにしました。",
+    details: [
+      "保存が途中で失敗したら、作りかけの場所や記録を取り消します",
+      "もう一度保存すると、場所も記録も1つずつ入ります",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "2026-12-19",
     title: "スタンプ帳に県のイラストが入り、記録と地方の選択が使いやすくなりました",

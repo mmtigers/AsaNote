@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
 import type { Place, Rating, Visit, WithWhom } from "@/lib/types";
@@ -149,24 +150,37 @@ export interface NewPlace {
   shared: boolean;
 }
 
+/** 重なり(同じ id の行がすでにある)の誤り。やり直しで、前の試行の行が入っていたときに起きる。 */
+const isDuplicate = (error: { code?: string } | null) => error?.code === "23505";
+
+function placeValues(input: NewPlace) {
+  return {
+    name: input.name.trim(),
+    country: input.country,
+    pref: input.country === "JP" ? input.pref : null,
+    city: input.city,
+    city_code: input.cityCode ?? null,
+    g_place_id: input.gPlaceId ?? null,
+    wanted: input.wanted ?? false,
+    want_note: input.wanted ? input.wantNote?.trim() || null : null,
+    // 行きたい場所は、いつも家族に見せる(DB の制約)。
+    shared: input.wanted ? true : input.shared,
+  };
+}
+
+/**
+ * 場所を足す。id を渡せば、やり直しても同じ行になる(前の試行で入っていれば、いまの入力に直す。#487)。
+ */
 export async function createPlace(input: NewPlace): Promise<string> {
+  const supabase = getSupabaseClient();
   const id = input.id ?? crypto.randomUUID();
-  const { error } = await getSupabaseClient()
-    .from("tabi_places")
-    .insert({
-      id,
-      name: input.name.trim(),
-      country: input.country,
-      pref: input.country === "JP" ? input.pref : null,
-      city: input.city,
-      city_code: input.cityCode ?? null,
-      g_place_id: input.gPlaceId ?? null,
-      wanted: input.wanted ?? false,
-      want_note: input.wanted ? input.wantNote?.trim() || null : null,
-      // 行きたい場所は、いつも家族に見せる(DB の制約)。
-      shared: input.wanted ? true : input.shared,
-    });
-  if (error) throw error;
+  const values = placeValues(input);
+  const { error } = await supabase.from("tabi_places").insert({ id, ...values });
+  if (!error) return id;
+  if (!isDuplicate(error)) throw error;
+  const { data, error: updateError } = await supabase.from("tabi_places").update(values).eq("id", id).select("id");
+  if (updateError) throw updateError;
+  if ((data ?? []).length === 0) throw error;
   return id;
 }
 
@@ -180,23 +194,61 @@ export interface NewVisit {
   rating: Rating;
 }
 
+/**
+ * 行った日の記録を足す(記録・一緒に行った子ども・自分の評価の3つの表)。
+ * id を渡せば、やり直しても同じ記録になる。途中で失敗したら記録を消して戻す(子ども・評価は連鎖で消える。#487)。
+ */
 export async function createVisit(input: NewVisit): Promise<string> {
   const supabase = getSupabaseClient();
   const id = input.id ?? crypto.randomUUID();
-  const { error } = await supabase.from("tabi_visits").insert({
-    id,
-    place_id: input.placeId,
-    visited_on: input.visitedOn,
-    with_whom: input.withWhom,
-    memo: input.memo.trim() || null,
-  });
-  if (error) throw error;
-  if (input.childIds.length > 0) {
-    const { error: e2 } = await supabase.from("tabi_visit_children").insert(input.childIds.map((child_id) => ({ visit_id: id, child_id })));
-    if (e2) throw e2;
+  const values = { visited_on: input.visitedOn, with_whom: input.withWhom, memo: input.memo.trim() || null };
+  const insertVisit = () => supabase.from("tabi_visits").insert({ id, place_id: input.placeId, ...values });
+  let { error } = await insertVisit();
+  // 前の試行の記録が残っていた(やり直し)。同じ場所なら、いまの入力に直して続ける。
+  let retried = false;
+  if (isDuplicate(error)) {
+    retried = true;
+    const { data, error: updateError } = await supabase.from("tabi_visits").update(values).eq("id", id).eq("place_id", input.placeId).select("id");
+    if (updateError) throw updateError;
+    if ((data ?? []).length > 0) error = null;
+    else {
+      // 別の場所の記録として残っていた(入力で場所を選び直した)。消して入れ直す。
+      await deleteVisit(id);
+      ({ error } = await insertVisit());
+    }
   }
-  await setMyRating(id, input.rating);
+  if (error) throw error;
+  try {
+    if (retried) {
+      const { error: clearError } = await supabase.from("tabi_visit_children").delete().eq("visit_id", id);
+      if (clearError) throw clearError;
+    }
+    if (input.childIds.length > 0) {
+      const { error: e2 } = await supabase.from("tabi_visit_children").insert(input.childIds.map((child_id) => ({ visit_id: id, child_id })));
+      if (e2) throw e2;
+    }
+    await setMyRating(id, input.rating);
+  } catch (e) {
+    await deleteVisit(id).catch((undoError) => reportHandledError("tabi/visit-undo", undoError));
+    throw e;
+  }
   return id;
+}
+
+/**
+ * 行った場所を記録する。新しい場所なら場所も足す(newPlace)。
+ * 場所を足したあとに記録で失敗したら、足した場所も消して戻す(記録の無い場所を残さない。#487)。
+ * id は呼ぶ側が入力の画面ごとに決めておく(やり直しで同じ行になる)。
+ */
+export async function recordVisit(newPlace: (NewPlace & { id: string }) | null, visit: NewVisit & { id: string }): Promise<{ placeId: string; visitId: string }> {
+  const placeId = newPlace ? await createPlace(newPlace) : visit.placeId;
+  try {
+    const visitId = await createVisit({ ...visit, placeId });
+    return { placeId, visitId };
+  } catch (e) {
+    if (newPlace) await deletePlace(placeId).catch((undoError) => reportHandledError("tabi/place-undo", undoError));
+    throw e;
+  }
 }
 
 /** 行きたい → 行った(1つのDB関数。家族の誰でも呼べる)。記録の id を返す。 */

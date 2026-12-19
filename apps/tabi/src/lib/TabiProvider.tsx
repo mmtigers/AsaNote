@@ -9,7 +9,7 @@ import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
 import type { Child, GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import {
-  addPhotoRow, createPlace, createVisit, deletePlace, deleteVisit, listDisplayNames, listPlaces, markVisited,
+  addPhotoRow, createPlace, deletePlace, deleteVisit, listDisplayNames, listPlaces, markVisited, recordVisit,
   removePhotos, setMyRating, setPlaceShared, updatePlace, uploadPhoto,
 } from "@/lib/db/places";
 import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";
@@ -20,6 +20,12 @@ import type { Place, Rating } from "@/lib/types";
 export interface Person {
   id: string;
   name: string;
+}
+
+/** 新しい場所・記録に使う id。入力の画面を開いたときに決める。 */
+export interface RecordIds {
+  placeId: string;
+  visitId: string;
 }
 
 export interface RecordResult {
@@ -54,7 +60,8 @@ interface TabiValue {
   inGroup: boolean;
   nameOf: (userId: string) => string;
   reload: () => Promise<Place[]>;
-  record: (draft: RecordDraft, photos: Blob[]) => Promise<RecordResult | null>;
+  /** ids は入力の画面ごとに1回決める(保存をやり直しても同じ行になる)。 */
+  record: (draft: RecordDraft, photos: Blob[], ids: RecordIds) => Promise<RecordResult | null>;
   addWant: (input: { name: string; gPlaceId?: string | null; country: string; pref: string | null; city: string | null; note: string }) => Promise<boolean>;
   rate: (visitId: string, rating: Rating) => Promise<boolean>;
   toggleShared: (placeId: string, shared: boolean) => Promise<boolean>;
@@ -140,7 +147,7 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
   );
 
   const record = useCallback(
-    async (draft: RecordDraft, photos: Blob[]): Promise<RecordResult | null> => {
+    async (draft: RecordDraft, photos: Blob[], ids: RecordIds): Promise<RecordResult | null> => {
       const problem = validateDraft(draft, today);
       if (problem) {
         setError(problem);
@@ -158,15 +165,14 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
             placeId, visitedOn: draft.visitedOn, withWhom: draft.withWhom, childIds: draft.childIds, memo: draft.memo, rating: draft.rating,
           });
         } else {
-          if (draft.placeId) {
-            placeId = draft.placeId;
-          } else {
-            placeId = await createPlace({ name: draft.name, gPlaceId: draft.gPlaceId, country: draft.country, pref: draft.pref, city: draft.city, shared: draft.shared });
-            isNewPlace = true;
-          }
-          visitId = await createVisit({
-            placeId, visitedOn: draft.visitedOn, withWhom: draft.withWhom, childIds: draft.childIds, memo: draft.memo, rating: draft.rating,
-          });
+          // id は入力の画面ごとに決めたもの(やり直しても同じ行になり、二重にならない。#487)。
+          const newPlace = draft.placeId
+            ? null
+            : { id: ids.placeId, name: draft.name, gPlaceId: draft.gPlaceId, country: draft.country, pref: draft.pref, city: draft.city, shared: draft.shared };
+          ({ placeId, visitId } = await recordVisit(newPlace, {
+            id: ids.visitId, placeId: draft.placeId ?? ids.placeId, visitedOn: draft.visitedOn, withWhom: draft.withWhom, childIds: draft.childIds, memo: draft.memo, rating: draft.rating,
+          }));
+          isNewPlace = !draft.placeId;
         }
         // 写真は、先に端末で縮小して置いてから行を足す(行があるのに写真が無い、を作らない)。失敗しても記録は残す。
         let photoFailed = false;

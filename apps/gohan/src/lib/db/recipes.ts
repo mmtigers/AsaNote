@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { Database, Json } from "@/lib/db/database.types";
 import { BUILTINS, type Builtin } from "@/lib/builtins";
@@ -18,6 +19,7 @@ import {
   type RecipeInput,
   type RecordPlan,
   type Shot,
+  type Version,
 } from "@/lib/recipes";
 
 // レシピ・版・記録・スクショの読み書き(docs/SPEC.md §4)。見られる・直せる範囲はサーバー(RLS)が決める。
@@ -249,9 +251,38 @@ export interface RecordValues {
   photo: File | null;
 }
 
+/** 変えた点の並びを、比べられる形にする(DB の jsonb はキーの順を保たない)。 */
+function editsKey(edits: readonly Edit[]): string {
+  return JSON.stringify(edits.map((e) => [e.item ?? "", e.from ?? "", e.to]));
+}
+
+/**
+ * 版の番号が重なったとき、その版が「この記録の前の試行で自分が作った版」か。
+ * 通信が切れて、版だけ入って記録が入らなかったあとのやり直しなら true(続けて記録してよい)。
+ * 家族が同時に作った版なら false。
+ */
+async function isOwnEarlierVersion(recipeId: string, v: Version): Promise<boolean> {
+  const me = await requireUserId();
+  const { data, error } = await getSupabaseClient()
+    .from("gohan_versions")
+    .select("base, change, edits, created_by")
+    .eq("recipe_id", recipeId)
+    .eq("n", v.n)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  return data.created_by === me && data.base === v.base && data.change === v.change && editsKey(asEdits(data.edits)) === editsKey(asEdits(v.edits as unknown as Json));
+}
+
 /**
  * 記録する(SPEC §4)。変えた点があれば先に新しい版を作り、記録・次への一言・(また作るなら)定番を保存する。
  * 家族が同時に記録して版の番号が重なったら、読み直してもう一度押してもらう。
+ *
+ * 複数の行を順に書くので、途中で失敗してもやり直せるようにする(docs/MONOREPO.md「複数行の保存」。#487):
+ * - 記録の id(`values.id`)と写真のパスは端末で決めてあり、やり直しで同じ行・同じファイルになる(重なりは成功とみなす)。
+ * - 版が重なったときは、前の試行で自分が作った同じ版なら、そのまま続ける(「ほかの家族が…」と出さない)。
+ * - 版を作ったあとに写真・記録で失敗したら、作った版を消して戻す(記録の無い版を残さない)。
+ *   記録がすでに入っていれば、外部キーが版の削除を止めるので、記録の指す版は消えない。
  */
 export async function saveRecord(recipeId: string, plan: RecordPlan, values: RecordValues): Promise<void> {
   const problem = validateRecordEdits(values.edits);
@@ -262,31 +293,49 @@ export async function saveRecord(recipeId: string, plan: RecordPlan, values: Rec
     const { error } = await supabase
       .from("gohan_versions")
       .insert({ recipe_id: recipeId, n: v.n, base: v.base, change: v.change, edits: v.edits as unknown as Json });
-    if (isDuplicate(error)) throw new Error("ほかの家族が同時に記録しました。画面を開き直して、もう一度記録してください。");
-    if (error) throw error;
+    if (isDuplicate(error) && !(await isOwnEarlierVersion(recipeId, v))) {
+      throw new Error("ほかの家族が同時に記録しました。画面を開き直して、もう一度記録してください。");
+    }
+    if (error && !isDuplicate(error)) throw error;
   }
   let photoPath: string | null = null;
-  if (values.photo) {
-    const me = await requireUserId();
-    const image = await resizeImage(values.photo, PHOTO_MAX_SIDE);
-    photoPath = `${me}/${recipeId}/${values.id}.jpg`;
-    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(photoPath, image.blob, { contentType: "image/jpeg", upsert: false });
-    if (error && !String(error.message).includes("exists")) throw error;
-  }
-  const { error: logError } = await supabase.from("gohan_logs").insert({
-    id: values.id,
-    recipe_id: recipeId,
-    version: plan.version,
-    made_on: values.madeOn,
-    ratings: values.ratings,
-    reactions: values.reactions,
-    photo_path: photoPath,
-  });
-  if (logError && !isDuplicate(logError)) {
-    if (photoPath) await removeFiles([photoPath]).catch(() => undefined);
-    throw logError;
+  try {
+    if (values.photo) {
+      const me = await requireUserId();
+      const image = await resizeImage(values.photo, PHOTO_MAX_SIDE);
+      photoPath = `${me}/${recipeId}/${values.id}.jpg`;
+      const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(photoPath, image.blob, { contentType: "image/jpeg", upsert: false });
+      if (error && !String(error.message).includes("exists")) throw error;
+    }
+    const { error: logError } = await supabase.from("gohan_logs").insert({
+      id: values.id,
+      recipe_id: recipeId,
+      version: plan.version,
+      made_on: values.madeOn,
+      ratings: values.ratings,
+      reactions: values.reactions,
+      photo_path: photoPath,
+    });
+    if (logError && !isDuplicate(logError)) {
+      if (photoPath) await removeFiles([photoPath]).catch((e) => reportHandledError("record/gohan-log-photo-undo", e));
+      throw logError;
+    }
+  } catch (e) {
+    if (plan.newVersion) await removeUnusedVersion(recipeId, plan.newVersion.n);
+    throw e;
   }
   await updateRecipeRow(recipeId, { next_note: values.next.trim(), ...(plan.promote && plan.newVersion ? { best_version: plan.newVersion.n } : {}) });
+}
+
+/** 記録の保存に失敗したとき、この記録のために作った版を消す(できなくても、やり直しで同じ版を使うので、失敗は報告だけ)。 */
+async function removeUnusedVersion(recipeId: string, n: number): Promise<void> {
+  try {
+    const me = await requireUserId();
+    const { error } = await getSupabaseClient().from("gohan_versions").delete().eq("recipe_id", recipeId).eq("n", n).eq("created_by", me);
+    if (error) reportHandledError("record/gohan-version-undo", error);
+  } catch (e) {
+    reportHandledError("record/gohan-version-undo", e);
+  }
 }
 
 /** 記録を取り消す。写真の実体→記録→(その記録で作られた版)の順に消す。定番だった版は DB が元の版に戻す。 */
