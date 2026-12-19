@@ -9,6 +9,10 @@ import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildProfiles } from "@/lib/useChildProfiles";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// 家族のグループを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("yume", { short: true }).join("・");
 
 // 端末内に記録を持たないので、グループに参加した後にクラウドから取り込むものは無い。
 async function nothingToPull() {}
@@ -36,7 +40,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description="家族でグループに入ると、同じゆめの一覧を見て、誰でもゆめを足したり直したりできます。グループは、ほかのノート(あさ・よる・さくひん)と共通です。"
+      description={`家族でグループに入ると、同じゆめの一覧を見て、誰でもゆめを足したり直したりできます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}

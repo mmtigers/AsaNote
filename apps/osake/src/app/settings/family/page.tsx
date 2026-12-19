@@ -8,6 +8,10 @@ import { runAction } from "@note/core/family/group/runAction";
 import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// 家族のグループを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("osake", { short: true }).join("・");
 
 // 端末内に記録を持たないので、グループに参加した後にクラウドから取り込むものは無い。
 async function nothingToPull() {}
@@ -34,7 +38,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description="家族でグループに入ると、お酒を1本ずつ「家族にも見せる」にでき、見せたお酒には家族も自分の評価を残せます。グループは、ほかのノート(あさ・よる・さくひん・ゆめ・ごはん)と共通です。"
+      description={`家族でグループに入ると、お酒を1本ずつ「家族にも見せる」にでき、見せたお酒には家族も自分の評価を残せます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}

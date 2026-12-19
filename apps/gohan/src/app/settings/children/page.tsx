@@ -4,6 +4,10 @@ import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { ChildProfilesSection } from "@note/core/family/components/ChildProfilesSection";
 import { useChildProfiles } from "@/lib/useChildProfiles";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// お子さまを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("gohan", { short: true }).join("・");
 
 // 設定 › お子さま。名前・誕生日の登録と変更、削除(SPEC §5・§6)。お子さまは、ほかのノートと共通。
 export default function ChildrenSettingsPage() {
@@ -27,7 +31,7 @@ export default function ChildrenSettingsPage() {
           intro={
             <>
               お子さまは、記録表の「子どもの反応」の行に出ます。
-              名前・誕生日の変更は家族の誰でもできます。お子さまは、ほかのノート(あさ・よる・さくひん・ゆめ)と共通です。
+              名前・誕生日の変更は家族の誰でもできます。お子さまは、ほかのノート({OTHER_NOTES})と共通です。
             </>
           }
           birthdayHint="任意。ほかのノートで使います"

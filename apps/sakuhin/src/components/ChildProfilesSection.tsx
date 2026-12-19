@@ -19,6 +19,10 @@ import {
   type ChildProfileInput,
 } from "@/lib/db/childProfiles";
 import { todayString } from "@/lib/today";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// お子さまを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("sakuhin", { short: true }).join("・");
 
 // 「お子さま」の区画(SPEC §4)。名前・ニックネーム・顔写真・誕生日・館の名前を、家族の誰でも直せる(§11 D10)。
 // 削除は登録した人だけ(RLS)。お子さまは、あさノート・よるノートと共通(同じ children 表)。
@@ -114,7 +118,7 @@ export function ChildProfilesSection({
         <h2 className="text-sm font-semibold text-[var(--sub)]">お子さま</h2>
         <p className="text-xs leading-relaxed text-[var(--sub)]">
           お子さまごとに美術館ができます。誕生日を入れると、作品を作ったときの年齢と学年(年中の部屋・1年生の部屋など)がわかります。
-          お子さまは、あさノート・よるノートと共通です。
+          お子さまは、ほかのノート({OTHER_NOTES})と共通です。
         </p>
 
         {profiles.length > 0 && (
@@ -250,7 +254,7 @@ export function ChildProfilesSection({
         title="お子さまを削除しますか"
         tone="danger"
         open={pendingDelete !== null}
-        message={`${pendingDelete?.name ?? ""}さんを削除しますか？あさノート・よるノートからも削除されます(記録は残りますが、お子さまの割り当ては外れます)。`}
+        message={`${pendingDelete?.name ?? ""}さんを削除しますか？ほかのノートからも削除されます(記録は残りますが、お子さまの割り当ては外れます)。`}
         confirmLabel="削除する"
         onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}
