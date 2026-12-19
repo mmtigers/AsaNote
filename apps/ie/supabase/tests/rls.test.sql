@@ -122,6 +122,21 @@ insert into group_members (group_id, user_id, joined_at) values
 \pset format unaligned
 \o /dev/null
 
+-- =====================================================================
+-- 関数の実行権限・search_path(共通表の正とこのアプリの schema.sql を合わせて。#495・#496)
+-- =====================================================================
+:as_postgres
+select ie_t.eq('public の security definer 関数は、どれも未ログイン(anon)から実行できない',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')), '');
+select ie_t.eq('public の関数(拡張のものを除く)は、どれも search_path を固定している',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '');
+
 
 
 \set I1 '''bbbbbbbb-0000-0000-0000-000000000001'''
@@ -170,6 +185,19 @@ select ie_t.raises('別の家族の項目にはチェックを足せない(RLS)'
 :as_dad
 select ie_t.eq('パパは、チェックを済ませにできる', ie_t.count(format($$update ie_checks set done_on = '2025-12-20', done_by = %L where item_id = %L and sort = 0 returning 1$$, :dad, :I1)), 1::bigint);
 select ie_t.raises('チェックの項目は付け替えられない(列の権限)', format($$update ie_checks set item_id = %L$$, :I1), 'permission denied');
+-- 済ませた人は、済みにした本人に固定する(ほかの家族の名前にはできない。#495)。
+select ie_t.eq('済ませた人は、済みにしたパパになる', (select done_by::text from ie_checks where item_id = :I1 and sort = 0), '22222222-2222-2222-2222-222222222222');
+select ie_t.eq('(パパが、ママの名前で「窓」を済みにしようとする)', ie_t.count(format($$update ie_checks set done_on = '2025-12-21', done_by = %L where item_id = %L and sort = 1 returning 1$$, :mom, :I1)), 1::bigint);
+select ie_t.eq('ほかの人の名前を送っても、済ませた人は済みにした本人になる', (select done_by::text from ie_checks where item_id = :I1 and sort = 1), '22222222-2222-2222-2222-222222222222');
+:as_mom
+select ie_t.eq('(ママが、済んだ「換気扇」の文言を直し、済ませた人を自分にしようとする)', ie_t.count(format($$update ie_checks set text = '換気扇の油', done_by = %L where item_id = %L and sort = 0 returning 1$$, :mom, :I1)), 1::bigint);
+select ie_t.eq('済みのまま直しても、済ませた人は変わらない', (select done_by::text from ie_checks where item_id = :I1 and sort = 0), '22222222-2222-2222-2222-222222222222');
+select ie_t.eq('(ママが、「窓」をまだに戻す)', ie_t.count(format($$update ie_checks set done_on = null, done_by = %L where item_id = %L and sort = 1 returning 1$$, :dad, :I1)), 1::bigint);
+select ie_t.eq('まだに戻すと、済ませた人も空になる', (select done_by from ie_checks where item_id = :I1 and sort = 1), null::uuid);
+select ie_t.eq('(ママが、済みのチェックを、パパの名前で足そうとする)', ie_t.count(format($$insert into ie_checks (item_id, year, text, sort, done_on, done_by) values (%L, 2024, '去年の分', 0, '2024-12-20', %L) returning 1$$, :I1, :dad)), 1::bigint);
+select ie_t.eq('済みで足しても、済ませた人は足した本人になる', (select done_by::text from ie_checks where item_id = :I1 and year = 2024), '11111111-1111-1111-1111-111111111111');
+select ie_t.eq('(足したチェックを消す)', ie_t.count(format($$delete from ie_checks where item_id = %L and year = 2024 returning 1$$, :I1)), 1::bigint);
+:as_dad
 select ie_t.eq('パパは、メモを書ける', ie_t.count(format($$insert into ie_memos (item_id, year, body) values (%L, 2025, '窓は雨の日に') returning 1$$, :I1)), 1::bigint);
 :as_mom
 select ie_t.eq('ママは、パパのメモを見られ、直せる', ie_t.count(format($$update ie_memos set body = '窓は曇りの日に' where item_id = %L returning 1$$, :I1)), 1::bigint);

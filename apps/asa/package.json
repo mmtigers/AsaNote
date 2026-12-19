@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:supabase": "playwright test -c playwright.supabase.config.ts",
-    "db:types": "bash scripts/gen-db-types.sh"
+    "db:types": "bash scripts/gen-db-types.sh",
+    "test:db": "bash scripts/test-db.sh"
   },
   "dependencies": {
     "@note/core": "*",
