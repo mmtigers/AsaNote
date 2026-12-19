@@ -39,6 +39,8 @@ export default function RecordPage() {
   const showToast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 記録を開けなかったとき、ホームの記録ボタンの上に出す文(#568。以前は window.alert)。
+  const [openError, setOpenError] = useState<string | null>(null);
 
   // popstate など非同期の経路から最新値を読むための参照。
   const formRef = useRef<FormState | null>(null);
@@ -107,11 +109,12 @@ export default function RecordPage() {
   }
 
   async function openForm(date: string, forChildId: string | null, entryPoint: "home" | "link" = "home") {
+    setOpenError(null);
     try {
       await openFormUnsafe(date, forChildId, entryPoint);
     } catch (e) {
       console.error(e);
-      window.alert(describeErrorForUser(e, "記録を開けませんでした"));
+      setOpenError(describeErrorForUser(e, "記録を開けませんでした"));
     }
   }
 
@@ -344,6 +347,7 @@ export default function RecordPage() {
       onSelectChild={setSelectedChildId}
       ownRecord={ownRecord}
       onStart={() => startForm(selectedDate, childId)}
+      openError={openError}
       draftNotice={
         pausedDraft?.step === "home" ? (
           <>

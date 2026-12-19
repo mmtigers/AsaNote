@@ -11,6 +11,7 @@ import { MonthCalendar } from "@/components/MonthCalendar";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { formatDateLabel, toMonthOf } from "@note/core/platform/date";
 import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
+import { ActionError } from "@note/core/platform/components/FormError";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
@@ -30,6 +31,8 @@ interface HomeStepViewProps {
   onStart: () => void;
   /** 「もどる」で離れて残した下書きの知らせ(#514)。 */
   draftNotice?: ReactNode;
+  /** 記録を開けなかったときの文。記録ボタンのすぐ上に出す(#568)。 */
+  openError?: string | null;
 }
 
 function RecordSummary({ record, onEdit }: { record: LocalRecord; onEdit: () => void }) {
@@ -65,6 +68,7 @@ export function HomeStepView({
   ownRecord,
   onStart,
   draftNotice,
+  openError,
 }: HomeStepViewProps) {
   const isToday = selectedDate === today;
   const hasRecord = !!ownRecord?.outcome;
@@ -101,6 +105,8 @@ export function HomeStepView({
           if (year !== viewMonth.year || month !== viewMonth.month) onMonthChange(year, month);
         }}
       />
+
+      <ActionError message={openError} className="-mb-2" />
 
       {ownRecord && hasRecord ? (
         <RecordSummary record={ownRecord} onEdit={onStart} />
