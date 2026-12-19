@@ -20,7 +20,7 @@ export default function AccountSettingsPage() {
       <DeleteAccountSection
         appName={APP_NAME}
         otherAppName="あさノート・よるノート・かざるノート・ごはんノート"
-        exportHref="/settings/export"
+        exportHref="/settings/data"
         summary={
           <>
             あなたが作ったゆめ(写真・リンクを含む。家族のいる人は家族に引き継がれ、残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます

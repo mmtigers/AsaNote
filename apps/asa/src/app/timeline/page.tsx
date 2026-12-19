@@ -97,8 +97,8 @@ export default function TimelinePage() {
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-lg font-bold">これまでの記録</h1>
         <Link
-          href="/export"
-          className="mt-0.5 flex-none whitespace-nowrap text-xs text-[var(--accent-text)] underline underline-offset-2"
+          href="/settings/data"
+          className="-my-2.5 inline-flex min-h-11 flex-none items-center whitespace-nowrap text-xs text-[var(--accent-text)] underline underline-offset-2"
         >
           📄 エクスポート
         </Link>

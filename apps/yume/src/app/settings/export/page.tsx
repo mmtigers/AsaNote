@@ -1,21 +1,9 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
-import { ExportSection } from "@/components/ExportSection";
-import { useDreamBoard } from "@/lib/useDreamBoard";
-
-// 設定 › データの書き出し(SPEC §7.3)。
-export default function ExportSettingsPage() {
-  const { loading, signedIn, me, dreams, people, names, today, currentYear, error } = useDreamBoard();
-
-  return (
-    <SettingsPage title="データの書き出し" requireLogin signedIn={signedIn} loading={loading}>
-      {error && (
-        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          {error}
-        </p>
-      )}
-      {signedIn && <ExportSection dreams={dreams} people={people} names={names} me={me} today={today} currentYear={currentYear} />}
-    </SettingsPage>
-  );
+// データの書き出しの画面は、ほかのノートとそろえて 設定 › データ(/settings/data)へ移した(#538)。
+// 古いリンク・ブックマークのために、新しい画面へ移す。
+// next.config の redirects ではなく、ページの redirect() で移す。ビルドのときに転送のページとして書き出されるので、
+// 静的に書き出しても動き、Service Worker が覚えた画面からでも新しい画面へ移る。
+export default function OldExportSettingsPage() {
+  redirect("/settings/data");
 }

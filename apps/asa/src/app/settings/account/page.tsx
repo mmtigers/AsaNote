@@ -27,7 +27,7 @@ export default function AccountSettingsPage() {
             {APP_NAME}の記録と、<strong>よるノートの記録(写真を含む)・かざるノートの作品(写真を含む)</strong>。同じアカウントなので、すべて消えます
           </>
         }
-        exportHref="/export"
+        exportHref="/settings/data"
         prepare={removeThisDevicePushSubscription}
         clearLocal={clearThisDevice}
       />

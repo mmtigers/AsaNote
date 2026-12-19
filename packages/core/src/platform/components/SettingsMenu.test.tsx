@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { SettingsMenu, SettingsPage } from "./SettingsMenu";
+import { orderSettingsItems, SettingsMenu, SettingsPage, settingsDataItem } from "./SettingsMenu";
 
 afterEach(cleanup);
 
@@ -11,7 +11,7 @@ describe("SettingsMenu", () => {
       <SettingsMenu
         items={[
           { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "グループ・招待" },
-          { href: "/export", icon: "💾", title: "データ", description: "書き出し(PDF・CSV)" },
+          settingsDataItem("書き出し(PDF・CSV)"),
         ]}
       />
     );
@@ -19,7 +19,51 @@ describe("SettingsMenu", () => {
     const family = screen.getByRole("link", { name: /家族/ });
     expect(family.getAttribute("href")).toBe("/settings/family");
     expect(family.textContent).toContain("グループ・招待");
-    expect(screen.getByRole("link", { name: /データ/ }).getAttribute("href")).toBe("/export");
+    const data = screen.getByRole("link", { name: /データ/ });
+    expect(data.getAttribute("href")).toBe("/settings/data");
+    expect(data.textContent).toContain("💾");
+  });
+
+  it("渡した順にかかわらず、共通のカードは共通の順に並べ、そのノートだけのカードは「通知」と「データ」の間に置く(#538)", () => {
+    render(
+      <SettingsMenu
+        items={[
+          { href: "/settings/me", icon: "🏠", title: "うちのこと", description: "" },
+          { href: "/updates", icon: "🆕", title: "更新履歴", description: "" },
+          { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "" },
+          settingsDataItem("書き出し"),
+          { href: "/settings/company", icon: "🏢", title: "うちの会社をのぞく", description: "" },
+          { href: "/settings/account", icon: "👤", title: "アカウント", description: "" },
+          { href: "/settings/trash", icon: "🗑️", title: "ゴミ箱", description: "" },
+          { href: "/settings/notifications", icon: "🔔", title: "通知", description: "" },
+          { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "" },
+          { href: "/settings/children", icon: "🧒", title: "お子さま", description: "" },
+        ]}
+      />
+    );
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/settings/family",
+      "/settings/children",
+      "/settings/me",
+      "/settings/notifications",
+      "/settings/company",
+      "/settings/trash",
+      "/settings/data",
+      "/settings/account",
+      "/settings/apps",
+      "/updates",
+    ]);
+  });
+});
+
+describe("orderSettingsItems", () => {
+  it("並べ替えても、渡した配列は変えない", () => {
+    const items = [
+      { href: "/updates", icon: "🆕", title: "更新履歴", description: "" },
+      { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "" },
+    ] as const;
+    expect(orderSettingsItems(items).map((i) => i.href)).toEqual(["/settings/family", "/updates"]);
+    expect(items[0].href).toBe("/updates");
   });
 });
 

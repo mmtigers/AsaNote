@@ -135,7 +135,7 @@ export default function TimelinePage() {
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold">これまでの記録</h1>
-        <Link href="/export" className="text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
+        <Link href="/settings/data" className="-my-2.5 inline-flex min-h-11 items-center text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
           エクスポート
         </Link>
       </div>
