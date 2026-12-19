@@ -5,6 +5,7 @@ const { signOut, getSession } = vi.hoisted(() => ({ signOut: vi.fn(), getSession
 vi.mock("@/lib/supabase", () => ({ db: () => ({ auth: { signOut, getSession } }) }));
 
 import { EMPTY_INPUT } from "@/lib/db/records";
+import { loadLastMembership, saveLastMembership } from "@/lib/membershipCache";
 import { loadDraft, saveDraft } from "@/lib/recordDraft";
 import { SignOutButton } from "./SignOutButton";
 
@@ -28,6 +29,15 @@ describe("SignOutButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
     fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await vi.waitFor(() => expect(loadDraft("u1", "2026-10-17")).toBeNull());
+  });
+
+  it("ログアウトしたら、前回読み込めた所属の控えも消す(#571)", async () => {
+    signOut.mockResolvedValue({ error: null });
+    saveLastMembership({ userId: "u1", familyId: "f1", role: "parent" });
+    render(<SignOutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
+    await vi.waitFor(() => expect(loadLastMembership("u1")).toBeNull());
   });
 
   it("この端末だけからログアウトする(scope: local。ほかの端末のログインは切らない。#486)", async () => {

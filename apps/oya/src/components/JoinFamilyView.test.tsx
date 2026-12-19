@@ -24,16 +24,25 @@ afterEach(() => {
 describe("JoinFamilyView", () => {
   it("招待コードで参加し、所属を読み直す", async () => {
     render(<JoinFamilyView />);
-    fireEvent.change(screen.getByLabelText("招待コード"), { target: { value: "abcd2345" } });
+    fireEvent.change(screen.getByLabelText("招待コード(8桁)"), { target: { value: "abcd2345" } });
     fireEvent.click(screen.getByRole("button", { name: "参加する" }));
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(redeemInvite).toHaveBeenCalledWith("abcd2345");
   });
 
+  it("招待コードの欄には見えるラベルがあり、英字を自動修正しない(#579)", () => {
+    render(<JoinFamilyView />);
+    const input = screen.getByLabelText("招待コード(8桁)") as HTMLInputElement;
+    expect(input.closest("label")?.textContent).toContain("招待コード(8桁)");
+    expect(input.getAttribute("aria-label")).toBeNull();
+    expect(input.getAttribute("autocorrect")).toBe("off");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+  });
+
   it("コードが使えないときは案内を出し、所属は変えない", async () => {
     redeemInvite.mockRejectedValue({ message: "invite_invalid" });
     render(<JoinFamilyView />);
-    fireEvent.change(screen.getByLabelText("招待コード"), { target: { value: "XXXXXXXX" } });
+    fireEvent.change(screen.getByLabelText("招待コード(8桁)"), { target: { value: "XXXXXXXX" } });
     fireEvent.click(screen.getByRole("button", { name: "参加する" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/招待コードが正しくないか/);
     expect(refresh).not.toHaveBeenCalled();

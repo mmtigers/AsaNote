@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import {
-  ACTIVITY_CHOICES,
+  ACTIVITY_CHOICES_BY_KEY,
   ACTIVITY_KEYS,
   ACTIVITY_LABELS,
   CONDITION_CHOICES,
@@ -22,6 +23,8 @@ import { RecordValidationError, saveDailyRecord } from "@/lib/saveRecord";
 type Message = { kind: "info" | "error"; text: string } | null;
 
 const SAVE_FAILED = "保存できませんでした。入力はこの端末に残っています。電波の良いところで、もう一度押してください。";
+// 通信できなかったとき(いちばん多い失敗)も、入力が残っていることと、次にすることを伝える(#572)。
+const SAVE_FAILED_NETWORK = "通信できず、保存できませんでした。入力はこの端末に残っています。電波の良いところで、もう一度押してください。";
 
 /**
  * 1日の記録の入力画面(SPEC §4)。1画面でまとめて入力し、「途中で保存」か「記録を完了する」を押す。
@@ -38,6 +41,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
   const [message, setMessage] = useState<Message>(null);
   const [completion, setCompletion] = useState<{ photo: RevealedPhoto | null } | null>(null);
   const [needsCompleteRetry, setNeedsCompleteRetry] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +106,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
         setMessage({ kind: "info", text: "保存しました。" });
       }
     } catch (error) {
-      setMessage({ kind: "error", text: error instanceof RecordValidationError ? error.message : describeServerError(error, SAVE_FAILED) });
+      setMessage({ kind: "error", text: error instanceof RecordValidationError ? error.message : describeServerError(error, SAVE_FAILED, { network: SAVE_FAILED_NETWORK }) });
     } finally {
       setBusy(false);
     }
@@ -116,7 +120,9 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       const { photo } = await completeOwnRecord(recordDate);
       setCompletion({ photo });
     } catch (error) {
-      setMessage({ kind: "error", text: describeServerError(error, "写真を表示できませんでした。もう一度お試しください。") });
+      setMessage({ kind: "error", text: describeServerError(error, "写真を表示できませんでした。もう一度お試しください。", {
+          network: "通信できず、写真を表示できませんでした。記録は保存されています。電波の良いところで、もう一度押してください。",
+        }) });
     } finally {
       setBusy(false);
     }
@@ -125,7 +131,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
   if (!loaded) return <p className="text-base text-[var(--sub)]">読み込み中...</p>;
 
   if (completion) {
-    return <CompletionPanel photo={completion.photo} onClose={() => setCompletion(null)} />;
+    return <CompletionPanel photo={completion.photo} onReview={() => setCompletion(null)} />;
   }
 
   const completed = Boolean(record?.completedAt);
@@ -135,6 +141,11 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        // 何も選ばずに完了しようとしたときだけ、一言確かめる(誤って押して、空の記録が家族に「完了」と見えないように。#577)。
+        if (!completed && isEmptyInput(input)) {
+          setConfirmEmpty(true);
+          return;
+        }
         void save(!completed);
       }}
     >
@@ -146,9 +157,15 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
         {completed ? "✓ この日の記録は完了しています(修正できます)" : record ? "途中まで保存しています" : "まだ記録していません"}
       </p>
 
+      {/* 選んだボタンをもう一度押すと選択が外れることを、先に知らせておく(#573)。 */}
+      <p className="text-base leading-relaxed text-[var(--sub)]">
+        選び直すときは、別のボタンを押します。同じボタンをもう一度押すと、選んでいない状態に戻ります。
+      </p>
+
       {loadError !== null && (
         <p role="alert" className="text-base text-[var(--danger)]">
-          {describeServerError(loadError, "保存済みの記録を読み込めませんでした。")} 入力して保存することはできます。
+          {describeServerError(loadError, "保存済みの記録を読み込めませんでした。", { network: "通信できず、保存済みの記録を読み込めませんでした。" })}{" "}
+          入力して保存することはできます。
         </p>
       )}
 
@@ -166,7 +183,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       <section className="flex flex-col gap-5 rounded-2xl bg-[var(--surface)] p-4">
         <h2 className="text-xl font-bold">今日したこと</h2>
         {ACTIVITY_KEYS.map((key) => (
-          <ChoiceGroup key={key} label={ACTIVITY_LABELS[key]} choices={ACTIVITY_CHOICES} value={input[key]} onChange={(value) => update({ [key]: value })} disabled={busy} />
+          <ChoiceGroup key={key} label={ACTIVITY_LABELS[key]} choices={ACTIVITY_CHOICES_BY_KEY[key]} value={input[key]} onChange={(value) => update({ [key]: value })} disabled={busy} />
         ))}
       </section>
 
@@ -234,7 +251,29 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmEmpty}
+        title="何も選ばれていません"
+        message="何も選ばれていません。このまま完了しますか?"
+        confirmLabel="完了する"
+        cancelLabel="入力に戻る"
+        tone="primary"
+        size="base"
+        onConfirm={() => {
+          setConfirmEmpty(false);
+          void save(true);
+        }}
+        onCancel={() => setConfirmEmpty(false)}
+      />
     </form>
+  );
+}
+
+/** 食事・お薬・今日したこと・体調がすべて未入力で、メモも空か。 */
+export function isEmptyInput(input: DailyRecordInput): boolean {
+  return (Object.keys(EMPTY_INPUT) as (keyof DailyRecordInput)[]).every((key) =>
+    key === "memo" ? input.memo.trim() === "" : input[key] === null
   );
 }
 

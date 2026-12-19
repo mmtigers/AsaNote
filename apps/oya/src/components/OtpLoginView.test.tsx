@@ -38,6 +38,17 @@ describe("OtpLoginView", () => {
     expect(screen.getByText(/a@example.com に送った数字/)).toBeTruthy();
   });
 
+  it("メールアドレスと数字の欄には、見えるラベルがある(押すと欄に移る。#579)", async () => {
+    render(<OtpLoginView />);
+    const email = screen.getByLabelText("メールアドレス");
+    expect(email.closest("label")?.querySelector("span")?.textContent).toBe("メールアドレス");
+    expect(email.getAttribute("aria-label")).toBeNull();
+    await sendCodeTo("a@example.com");
+    const code = screen.getByLabelText("メールに届いた数字");
+    expect(code.closest("label")?.querySelector("span")?.textContent).toBe("メールに届いた数字");
+    expect(code.getAttribute("aria-label")).toBeNull();
+  });
+
   it("コードを確かめてログインし、ホームへ戻る", async () => {
     render(<OtpLoginView />);
     await sendCodeTo("a@example.com");

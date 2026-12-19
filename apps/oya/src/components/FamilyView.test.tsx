@@ -22,7 +22,7 @@ vi.mock("@/lib/db/family", async (importOriginal) => ({
   setMemberRole: mocks.setMemberRole,
 }));
 
-import { FamilyView } from "./FamilyView";
+import { FamilyView, roleChangeMessage } from "./FamilyView";
 
 const admin: Member = { userId: "a", familyId: "f", role: "admin", displayName: "長男", joinedAt: "1" };
 const father: Member = { userId: "p", familyId: "f", role: "parent", displayName: "父", joinedAt: "2" };
@@ -51,10 +51,39 @@ describe("FamilyView(家族管理者)", () => {
     expect(mocks.createInvite).toHaveBeenCalledWith("parent", "母");
   });
 
-  it("ほかのメンバーの役割を変えられる", async () => {
+  it("発行したコードと、発行済みの一覧の各行に「コピー」がある(#574)", async () => {
+    mocks.fetchActiveInvites.mockResolvedValue([
+      { id: "i1", code: "WXYZ6789", role: "viewer", displayName: "次女", expiresAt: "2026-10-18T05:00:00Z", usedAt: null },
+    ]);
+    render(<FamilyView me={admin} onChanged={vi.fn()} />);
+    await screen.findByText("WXYZ6789");
+    expect(screen.getByRole("button", { name: "招待コード WXYZ6789 をコピー" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/呼び名/), { target: { value: "母" } });
+    fireEvent.click(screen.getByRole("button", { name: "招待コードを発行する" }));
+    expect(await screen.findByRole("button", { name: "招待コード ABCD2345 をコピー" })).toBeTruthy();
+  });
+
+  it("ほかのメンバーの役割は、確かめてから変え、変えたことを知らせる(#575)", async () => {
     render(<FamilyView me={admin} onChanged={vi.fn()} />);
     fireEvent.change(await screen.findByLabelText("長女さんの役割"), { target: { value: "admin" } });
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toMatch(/長女さんを家族管理者にしますか\?長女さんは、招待や写真の管理ができるようになります。/);
+    expect(mocks.setMemberRole).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "変える" }));
     await vi.waitFor(() => expect(mocks.setMemberRole).toHaveBeenCalledWith("v", "admin"));
+    expect((await screen.findByRole("status")).textContent).toBe("長女さんの役割を「家族管理者」に変えました。");
+  });
+
+  it("役割の確認で「やめる」を押すと保存せず、選択は元の役割のまま(#575)", async () => {
+    render(<FamilyView me={admin} onChanged={vi.fn()} />);
+    const select = (await screen.findByLabelText("父さんの役割")) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "viewer" } });
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toMatch(/父さんを家族閲覧者にしますか\?父さんは、毎日の記録をつけることができなくなります。/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "やめる" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(mocks.setMemberRole).not.toHaveBeenCalled();
+    expect(select.value).toBe("parent");
   });
 
   it("メンバーを外すときは確認してから", async () => {
@@ -96,5 +125,15 @@ describe("FamilyView(親・閲覧者)", () => {
     await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
     expect(mocks.removeMember).toHaveBeenCalledWith("p");
     expect(onChanged).toHaveBeenCalled();
+  });
+});
+
+describe("roleChangeMessage(#575)", () => {
+  it("変えると何ができなくなり、何ができるようになるかを書く", () => {
+    expect(roleChangeMessage(admin, "parent")).toBe(
+      "長男さんを親(記録する人)にしますか?長男さんは、招待や写真の管理ができなくなります。毎日の記録をつけることができるようになります。"
+    );
+    expect(roleChangeMessage(admin, "viewer")).toBe("長男さんを家族閲覧者にしますか?長男さんは、招待や写真の管理ができなくなります。");
+    expect(roleChangeMessage(viewer, "parent")).toBe("長女さんを親(記録する人)にしますか?長女さんは、毎日の記録をつけることができるようになります。");
   });
 });

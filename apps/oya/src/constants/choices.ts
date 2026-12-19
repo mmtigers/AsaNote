@@ -32,10 +32,16 @@ export const CONDITION_CHOICES: readonly Choice<Condition>[] = [
   { value: "bad", label: "わるい" },
 ];
 
-/** 外出・買い物・病院(した/しなかった)。 */
+/** 外出・買い物(した/しなかった)。 */
 export const ACTIVITY_CHOICES: readonly Choice<boolean>[] = [
   { value: true, label: "した" },
   { value: false, label: "しなかった" },
+];
+
+/** 病院(行った/行かなかった。SPEC §4.1。#576)。値は外出・買い物と同じ true/false で、DB も変えない。 */
+export const HOSPITAL_CHOICES: readonly Choice<boolean>[] = [
+  { value: true, label: "行った" },
+  { value: false, label: "行かなかった" },
 ];
 
 export const MEMO_MAX_LENGTH = 2000;
@@ -47,6 +53,12 @@ export const MEAL_LABELS: Record<MealKey, string> = { breakfast: "朝食", lunch
 export const ACTIVITY_KEYS = ["wentOut", "shopping", "hospital"] as const;
 export type ActivityKey = (typeof ACTIVITY_KEYS)[number];
 export const ACTIVITY_LABELS: Record<ActivityKey, string> = { wentOut: "外出", shopping: "買い物", hospital: "病院" };
+/** 項目ごとの選択肢(記録の画面と、家族が読む画面の両方で使う。#576)。 */
+export const ACTIVITY_CHOICES_BY_KEY: Record<ActivityKey, readonly Choice<boolean>[]> = {
+  wentOut: ACTIVITY_CHOICES,
+  shopping: ACTIVITY_CHOICES,
+  hospital: HOSPITAL_CHOICES,
+};
 
 /** 選んだ値の文言。null は「未入力」(家族向けの閲覧で、選んだ値と区別して出す)。 */
 export function choiceLabel<T>(choices: readonly Choice<T>[], value: T | null): string {

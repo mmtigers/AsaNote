@@ -4,11 +4,11 @@ import Link from "next/link";
 import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { FamilyHome } from "@/components/FamilyHome";
 import { JoinFamilyView } from "@/components/JoinFamilyView";
+import { MembershipLoadError } from "@/components/MembershipLoadError";
 import { ParentHome } from "@/components/ParentHome";
 import { SignOutButton } from "@/components/SignOutButton";
 import { releases } from "@/data/releases";
 import { ROLE_LABELS } from "@/lib/db/family";
-import { describeServerError } from "@/lib/errors";
 import { useMembership } from "@/lib/membership";
 
 // ホーム。ログイン・家族への参加の状態で出し分ける。親には記録への入口と直近7日の状況、
@@ -48,19 +48,10 @@ export default function Home() {
       )}
 
       {state.status === "error" && (
-        <section className="flex flex-col gap-3">
-          <p role="alert" className="rounded-2xl bg-[var(--danger-soft)] px-4 py-6 text-base leading-relaxed text-[var(--danger)]">
-            {describeServerError(state.error, "家族の情報を読み込めませんでした。")}
-          </p>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)]"
-          >
-            もう一度読み込む
-          </button>
+        <>
+          <MembershipLoadError error={state.error} onRetry={refresh} />
           <SignOutButton />
-        </section>
+        </>
       )}
 
       {state.status === "member" && (
@@ -70,7 +61,7 @@ export default function Home() {
             <span className="mt-1 block text-base text-[var(--sub)]">{ROLE_LABELS[state.member.role]}</span>
           </p>
           {state.member.role === "parent" ? (
-            <ParentHome userId={state.userId} />
+            <ParentHome userId={state.userId} joinedAt={state.member.joinedAt} />
           ) : (
             <FamilyHome />
           )}

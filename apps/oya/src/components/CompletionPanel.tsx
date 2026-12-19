@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { RevealedPhoto } from "@/lib/db/records";
 import { getPhotoUrl } from "@/lib/photos";
@@ -7,8 +8,9 @@ import { getPhotoUrl } from "@/lib/photos";
 /**
  * 記録を完了した後に出す画面。その日の孫の写真を1枚表示する(写真の選択はサーバーが1日1回だけ行う)。
  * 写真が無い日・写真を読み込めないときも、記録は保存・完了済みであることを伝える(記録は失われない)。
+ * 見終わったら、主なボタン「ホームへ」で戻れる。「記録を見直す」は、同じ日の記録のフォームに戻る(#577)。
  */
-export function CompletionPanel({ photo, onClose }: { photo: RevealedPhoto | null; onClose: () => void }) {
+export function CompletionPanel({ photo, onReview }: { photo: RevealedPhoto | null; onReview: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -47,12 +49,18 @@ export function CompletionPanel({ photo, onClose }: { photo: RevealedPhoto | nul
         </p>
       )}
       {!photo && <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base">今日の写真はありません。記録は保存されています。</p>}
+      <Link
+        href="/"
+        className="min-h-14 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)]"
+      >
+        ホームへ
+      </Link>
       <button
         type="button"
-        onClick={onClose}
+        onClick={onReview}
         className="min-h-12 rounded-full bg-[var(--surface-2)] py-3 text-lg font-bold text-[var(--ink)]"
       >
-        閉じる
+        記録を見直す
       </button>
     </section>
   );

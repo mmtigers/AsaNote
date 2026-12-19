@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { describeServerError } from "./errors";
+import { describeServerError, NETWORK_ERROR_MESSAGE } from "./errors";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -30,8 +30,24 @@ describe("describeServerError", () => {
     expect(describeServerError(new Error("Token has expired or is invalid"), "失敗")).toMatch(/コードが正しくないか/);
   });
 
-  it("通信エラーは通信エラーの案内にする", () => {
-    expect(describeServerError(new TypeError("Failed to fetch"), "失敗")).toMatch(/通信エラー/);
+  it("通信エラーは、電波の良いところでもう一度、と案内する(#572)", () => {
+    expect(describeServerError(new TypeError("Failed to fetch"), "失敗")).toBe(NETWORK_ERROR_MESSAGE);
+    expect(NETWORK_ERROR_MESSAGE).toMatch(/電波の良いところで、もう一度/);
+  });
+
+  it("通信エラーで画面ごとの文(options.network)を渡すと、その文にする(#572)", () => {
+    const network = "通信できず、保存できませんでした。入力はこの端末に残っています。";
+    expect(describeServerError(new TypeError("Failed to fetch"), "失敗", { network })).toBe(network);
+    expect(describeServerError(new TypeError("Load failed"), "失敗", { network })).toBe(network);
+  });
+
+  it("端末がオフラインなら、エラーの文に関係なく通信エラーの文にする(#572)", () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(describeServerError({ message: "something" }, "失敗", { network: "通信できず" })).toBe("通信できず");
+  });
+
+  it("通信以外の既知の失敗は、options.network を渡していても、これまでどおりの文にする(#572)", () => {
+    expect(describeServerError({ message: "future_date" }, "失敗", { network: "通信できず" })).toMatch(/未来の日付/);
   });
 
   it("知らないエラーは、渡した文言にする(内部の詳細は出さない)", () => {

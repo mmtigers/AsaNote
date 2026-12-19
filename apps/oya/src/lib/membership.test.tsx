@@ -14,10 +14,17 @@ vi.mock("@/lib/db/family", () => ({
 }));
 
 import { MembershipProvider, useMembership } from "./membership";
+import { loadLastMembership, saveLastMembership } from "./membershipCache";
 
 function Probe() {
   const { state } = useMembership();
-  return <p data-testid="state">{state.status === "member" ? `member:${state.member.role}` : state.status}</p>;
+  const text =
+    state.status === "member"
+      ? `member:${state.member.role}`
+      : state.status === "error"
+        ? `error:${state.lastKnown ? `${state.lastKnown.familyId}:${state.lastKnown.role}` : "none"}`
+        : state.status;
+  return <p data-testid="state">{text}</p>;
 }
 
 function renderWith() {
@@ -32,7 +39,10 @@ beforeEach(() => {
   fetchMyMembership.mockReset();
   rejectWith.error = null;
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe("MembershipProvider", () => {
   it("ログイン状態の確認中は loading", () => {
@@ -67,6 +77,36 @@ describe("MembershipProvider", () => {
     useAuthMock.mockReturnValue({ session: { user: { id: "u1" } }, loading: false });
     rejectWith.error = new TypeError("Failed to fetch");
     renderWith();
-    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("error"));
+    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("error:none"));
+  });
+
+  it("読み込めたら所属を端末に控え、次に読み込みに失敗したら、その控えを error と一緒に渡す(#571)", async () => {
+    useAuthMock.mockReturnValue({ session: { user: { id: "u1" } }, loading: false });
+    fetchMyMembership.mockResolvedValue({ userId: "u1", familyId: "f1", role: "parent", displayName: "父", joinedAt: "" });
+    renderWith();
+    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("member:parent"));
+    expect(loadLastMembership("u1")).toEqual({ userId: "u1", familyId: "f1", role: "parent" });
+    cleanup();
+
+    rejectWith.error = new TypeError("Failed to fetch");
+    renderWith();
+    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("error:f1:parent"));
+  });
+
+  it("家族に属していないと分かったら、控えを消す(#571)", async () => {
+    saveLastMembership({ userId: "u1", familyId: "f1", role: "parent" });
+    useAuthMock.mockReturnValue({ session: { user: { id: "u1" } }, loading: false });
+    fetchMyMembership.mockResolvedValue(null);
+    renderWith();
+    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("no-family"));
+    expect(loadLastMembership("u1")).toBeNull();
+  });
+
+  it("ほかの人の控えは使わない(共有の端末。#571)", async () => {
+    saveLastMembership({ userId: "u2", familyId: "f2", role: "parent" });
+    useAuthMock.mockReturnValue({ session: { user: { id: "u1" } }, loading: false });
+    rejectWith.error = new TypeError("Failed to fetch");
+    renderWith();
+    await vi.waitFor(() => expect(screen.getByTestId("state").textContent).toBe("error:none"));
   });
 });

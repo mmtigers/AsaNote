@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { APP_ID } from "./appConfig";
+import { LAST_MEMBERSHIP_KEY } from "./membershipCache";
 import { markVersionSeen } from "./releaseSeen";
 
 // 公開後は、ユーザーの端末にこれらのキー・イベント名で値が保存される。
@@ -20,5 +21,9 @@ describe("localStorage のキーとイベント名(変更禁止)", () => {
 
     expect(window.localStorage.getItem("oya-note:lastSeenReleaseVersion")).toBe("1.2.3");
     expect(notified).toBe(1);
+  });
+
+  it("前回読み込めた所属の控え(#571)", () => {
+    expect(LAST_MEMBERSHIP_KEY).toBe("oya-note:lastMembership");
   });
 });
