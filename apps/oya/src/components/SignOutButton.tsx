@@ -5,8 +5,24 @@ import { describeServerError } from "@/lib/errors";
 import { clearAllDrafts } from "@/lib/recordDraft";
 import { db } from "@/lib/supabase";
 
+// この端末のログイン(セッション)が消えたか。確かめられないときは「残っている」とみなす(ログインしたまま進めないため)。
+async function deviceSessionIsGone(): Promise<boolean> {
+  try {
+    const { data, error } = await db().auth.getSession();
+    return !error && !data.session;
+  } catch {
+    return false;
+  }
+}
+
 // ログアウト。共有の端末で、前の人のログインや入力途中の記録(下書き)が、次の人に残らないようにする。
 // 記録の正はサーバーなので、端末に残るのは下書きだけ。
+//
+// この端末だけからログアウトする(scope: "local"。#486)。既定の global は、同じ人のほかの端末のログインも切るうえ、
+// 通信できないと端末のログインを残したまま error を返す。local は通信の前に端末のログインを消す
+// (@supabase/auth-js 2.120 の GoTrueClient._signOut)ので、通信できなくても、この端末からはログアウトできる。
+// サーバー側の取り消しだけ失敗した(error が返った)ときも、端末のログインが消えていれば、成功として下書きを消す。
+// 端末のログインが残っている(ログインしたまま)ときだけ、下書きは消さずに失敗を出す。
 export function SignOutButton() {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -15,8 +31,14 @@ export function SignOutButton() {
     setBusy(true);
     setErrorMessage(null);
     try {
-      const { error } = await db().auth.signOut();
-      if (error) throw error;
+      let error: unknown = null;
+      try {
+        ({ error } = await db().auth.signOut({ scope: "local" }));
+      } catch (thrown) {
+        error = thrown;
+      }
+      if (error && !(await deviceSessionIsGone())) throw error;
+      if (error) console.error(error);
       clearAllDrafts();
     } catch (error) {
       setErrorMessage(describeServerError(error, "ログアウトできませんでした。もう一度お試しください。"));
