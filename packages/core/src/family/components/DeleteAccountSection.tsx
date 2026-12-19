@@ -6,36 +6,39 @@ import { DELETE_CONFIRM_PHRASE, deleteMyAccount } from "../db/account";
 import { getSupabaseClient } from "../../platform/supabase/client";
 import { reportHandledError } from "../../platform/clientErrors";
 import { userMessageOf } from "../../platform/errors";
+import { notesDeletedWithAccount, type NoteAppId } from "../../platform/noteApps";
 
-// 「退会」セクション(#290。あさノート・よるノートの「共有」画面の最後)。アカウントと、両アプリの記録をすべて消す。
-// 元に戻せないので、消えるものを一覧で示し、確認の文言を入力してから押してもらう。
+// 「退会」セクション(#290。各ノートの設定 › アカウントの最後)。アカウントと、同じアカウントで使う全ノートの記録をすべて消す。
+// 元に戻せないので、消えるものを一覧で示し(消えるノートは名前を挙げて全部。#513)、確認の文言を入力してから押してもらう。
 //
 // 退会できたら、まずこの端末のデータ(IndexedDB・localStorage など。ログアウトと同じ)を消してから完了を伝える。
 // 完了の表示を閉じずに画面を離れても、端末に記録が残らないようにするため。閉じたらサインアウトして最初の画面へ戻る。
-interface Props {
-  // このアプリと、同じアカウントを使うもう一方のアプリの名前(「よるノートの記録も消えます」の表示)。
-  appName: string;
-  otherAppName: string;
-  // 退会の前に書き出してもらうための、エクスポート画面のパス。書き出しの無いアプリ(かざるノート)は渡さない。
-  exportHref?: string;
-  // 消えるものの一覧の最初の項目。既定は「{appName}の記録と、{otherAppName}の記録(写真を含む)」。
-  // 記録ではなく作品を持つアプリ(かざるノート)が、自分に合った書き方で渡す。
-  summary?: ReactNode;
-  // 消えるものの一覧の2番目の項目(既定は「あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります」)。
+
+// 退会の前の書き出しの案内。付け忘れを型で防ぐため、どちらか一方を必ず渡す(#513)。
+// 書き出しの画面があるアプリは exportHref、無いアプリ(かざるノート)は noExportNote で、手元に残す方法を案内する。
+type ExportGuide = { exportHref: string; noExportNote?: never } | { exportHref?: never; noExportNote: ReactNode };
+
+type Props = ExportGuide & {
+  // いま開いているノート。消えるノートの一覧(noteApps から作る。おやノートは別のアカウントなので除く)の先頭に出す(#513)。
+  appId: NoteAppId;
+  // 消えるノートの一覧の下に出す、このノートの補足(家族に残るもの・引き継がれるものなど)。無ければ出さない。
+  note?: ReactNode;
+  // 消えるものの一覧の項目(既定は「あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります」)。
   // コメントが家族に残るアプリ(ゆめノート)が、実際の扱いに合わせて渡す。
   details?: ReactNode;
   // 退会の前に行う、この端末の準備(Push 購読の解除など。サーバーの行は退会で消えるので、失敗しても続ける)。
   prepare?: () => Promise<void>;
   // 退会できたあとに、この端末のデータを消す(ログアウトと同じ手順)。
   clearLocal: () => Promise<void>;
-}
+};
 
-export function DeleteAccountSection({ appName, otherAppName, exportHref, summary, details, prepare, clearLocal }: Props) {
+export function DeleteAccountSection({ appId, note, exportHref, noExportNote, details, prepare, clearLocal }: Props) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const deletedNotes = notesDeletedWithAccount(appId);
 
   async function remove() {
     setError(null);
@@ -109,11 +112,8 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
           <p className="font-semibold text-[var(--danger)]">退会すると、次のものがすべて削除され、元に戻せません。</p>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             <li>
-              {summary ?? (
-                <>
-                  {appName}の記録と、<strong>{otherAppName}の記録(写真を含む)</strong>。同じアカウントなので、両方とも消えます
-                </>
-              )}
+              このアカウントで使っている、次のノートの記録と写真がすべて消えます: <strong>{deletedNotes.join("、")}</strong>
+              {note && <p className="mt-1 text-[var(--sub)]">{note}</p>}
             </li>
             <li>{details ?? <>あなたが書いた記録とコメントは、パートナーの画面からも見えなくなります</>}</li>
             <li>通知の設定と、ログインのためのアカウント</li>
@@ -122,15 +122,20 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
             あなたが登録したお子さまは、同じグループのパートナーがいれば、パートナーに引き継がれます(パートナーの記録も残ります)。
             グループに1人だけのときは、お子さまも削除されます。
           </p>
-          {exportHref && (
-            <p className="text-xs">
-              残しておきたい記録は、先に
-              <Link href={exportHref} className="underline underline-offset-2">
-                書き出し
-              </Link>
-              で保存してください。
-            </p>
-          )}
+          <div className="flex flex-col gap-1 text-xs">
+            {exportHref ? (
+              <p>
+                残しておきたい記録は、先に
+                <Link href={exportHref} className="underline underline-offset-2">
+                  書き出し
+                </Link>
+                で保存してください。
+              </p>
+            ) : (
+              <p>{noExportNote}</p>
+            )}
+            <p>ほかのノートの記録も残したいときは、それぞれのノートの設定から書き出してください。</p>
+          </div>
           <label className="flex flex-col gap-1 text-xs">
             <span>確認のため「{DELETE_CONFIRM_PHRASE}」と入力してください</span>
             <input

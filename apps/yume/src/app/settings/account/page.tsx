@@ -18,14 +18,9 @@ export default function AccountSettingsPage() {
       <SignOutSection description="ゆめはサーバーに残ります。この端末に残っている入力途中の内容は消えます。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート・よるノート・かざるノート・ごはんノート"
+        appId="yume"
+        note={<>{APP_NAME}の、あなたが作ったゆめ(写真・リンクを含む)は、家族のいる人は家族に引き継がれ、残ります。</>}
         exportHref="/settings/data"
-        summary={
-          <>
-            あなたが作ったゆめ(写真・リンクを含む。家族のいる人は家族に引き継がれ、残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
         details={<>あなたが書いたコメントは、家族の画面に「元メンバー」として残ります(家族がいないときは、ゆめと一緒に消えます)</>}
         clearLocal={clearThisDevice}
       />

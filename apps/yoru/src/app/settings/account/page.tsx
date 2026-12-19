@@ -5,7 +5,6 @@ import { DeleteAccountSection } from "@note/core/family/components/DeleteAccount
 import { AuthStatus } from "@/components/AuthStatus";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
-import { APP_NAME } from "@/lib/appConfig";
 import { removeThisDevicePushSubscription } from "@/lib/db/notificationSettings";
 
 // 設定 › アカウント。ログイン中のメールアドレスとログアウト(ホームの AuthStatus と同じもの)、退会(#290)。
@@ -20,13 +19,7 @@ export default function AccountSettingsPage() {
       </section>
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート"
-        summary={
-          <>
-            {APP_NAME}の記録と、<strong>あさノートの記録(写真を含む)・かざるノートの作品(写真を含む)</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
+        appId="yoru"
         exportHref="/settings/data"
         prepare={removeThisDevicePushSubscription}
         clearLocal={clearThisDevice}

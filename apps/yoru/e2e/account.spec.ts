@@ -13,7 +13,9 @@ test("退会: 確認の文言を入れて退会すると、関数を呼び、こ
   await page.goto("/settings/account");
   const section = page.getByRole("region", { name: "退会" });
   await section.getByRole("button", { name: "退会する(アカウントと記録をすべて削除)" }).click();
-  await expect(section).toContainText("あさノートの記録(写真を含む)");
+  // 同じアカウントで消えるノートを、名前を挙げて全部並べる(#513)。
+  await expect(section).toContainText("よるノート、あさノート、かざるノート");
+  await expect(section.getByRole("link", { name: "書き出し" })).toHaveAttribute("href", "/export");
 
   const submit = section.getByRole("button", { name: "退会する", exact: true });
   await expect(submit).toBeDisabled();
