@@ -3,7 +3,8 @@
 import { createContext, useContext } from "react";
 
 export interface ShellApi {
-  openEmp: (id: string, fresh?: boolean) => void;
+  openEvent: (id: string) => void;
+  openEmpEdit: (id: string) => void;
   openHire: () => void;
   openStart: () => void;
   openCompany: () => void;

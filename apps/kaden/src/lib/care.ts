@@ -2,8 +2,8 @@
 
 import { CATALOG } from "./catalog";
 import { daysBetween, ds } from "./dates";
+import { currentEmps, lastCare, statusOf } from "./events";
 import type { Emp, KadenState } from "./state";
-import { activeEmps } from "./work";
 
 export type CareStatus = "done" | "due" | "soon" | "ok";
 
@@ -33,16 +33,16 @@ export function careStatus(since: number | null, ratio: number): CareStatus {
   return "ok";
 }
 
-/** 使っている家電(季節おやすみ・修理中などを除く)のお手入れを、急ぐ順に。 */
+/** 使っている家電(季節おやすみ・故障中などを除く)のお手入れを、急ぐ順に。 */
 export function careItems(s: KadenState, today: Date): CareItem[] {
   const todayS = ds(today);
   const out: CareItem[] = [];
-  for (const e of activeEmps(s)) {
+  for (const e of currentEmps(s)) {
     const c = CATALOG[e.key];
-    if (e.status !== "active") continue;
+    if (statusOf(s, e.id) !== "using") continue;
     if ("seasonal" in c && c.seasonal && c.season[today.getMonth()] === 0) continue;
     for (const task of c.care) {
-      const last = s.care[`${e.id}:${task.k}`] ?? null;
+      const last = lastCare(s, e.id, task.k);
       const since = last ? daysBetween(last, todayS) : null;
       const ratio = since === null ? 0.8 : since / task.every;
       out.push({ e, k: task.k, label: task.label, every: task.every, last, since, ratio, status: careStatus(since, ratio) });

@@ -1,6 +1,7 @@
 // 裏の設定「株式会社〇〇家」(docs/SPEC.md §7)。社員証とうらメニューでだけ使う。
 
 import { CATALOG, DEPT } from "./catalog";
+import { displayName } from "./events";
 import type { Emp } from "./state";
 
 export function yearsOf(e: Emp, today: Date): number {
@@ -29,7 +30,7 @@ export function shortRank(e: Emp, today: Date): string {
 }
 
 export function nameOf(e: Emp): string {
-  return `${CATALOG[e.key].name}さん`;
+  return `${displayName(e)}さん`;
 }
 
 export function employeeNo(e: Emp): string {

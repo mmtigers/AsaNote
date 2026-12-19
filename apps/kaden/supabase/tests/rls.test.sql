@@ -114,6 +114,19 @@ insert into group_members (group_id, user_id, joined_at) values
 \set A1 '''bbbbbbbb-0000-0000-0000-000000000001'''
 \set A2 '''bbbbbbbb-0000-0000-0000-000000000002'''
 \set A3 '''bbbbbbbb-0000-0000-0000-000000000003'''
+\set E1 '''cccccccc-0000-0000-0000-000000000001'''
+\set E2 '''cccccccc-0000-0000-0000-000000000002'''
+\set E3 '''cccccccc-0000-0000-0000-000000000003'''
+\set E1_s 'cccccccc-0000-0000-0000-000000000001'
+\set E2_s 'cccccccc-0000-0000-0000-000000000002'
+\set P1_s 'dddddddd-0000-0000-0000-000000000001'
+\set P2_s 'dddddddd-0000-0000-0000-000000000002'
+\set P3_s 'dddddddd-0000-0000-0000-000000000003'
+\set P4_s 'dddddddd-0000-0000-0000-000000000004'
+\set H1_s 'aaaaaaaa-0000-0000-0000-000000000001'
+\set mom_s '11111111-1111-1111-1111-111111111111'
+\set dad_s '22222222-2222-2222-2222-222222222222'
+\set outsider_s '44444444-4444-4444-4444-444444444444'
 
 -- =====================================================================
 -- 1. 家
@@ -140,12 +153,13 @@ select kaden_t.raises('未ログインは家を作れない', $$insert into kade
 -- 2. 家電
 -- =====================================================================
 :as_mom
-select kaden_t.eq('ママは、家電を足せる', kaden_t.count(format($$insert into kaden_appliances (id, home_id, no, kind, year, room) values (%L, %L, 1, 'fridge', 2019, 'kitchen'), (%L, %L, 2, 'washer', 2018, 'bath') returning 1$$, :A1, :H1, :A2, :H1)), 2::bigint);
+select kaden_t.eq('ママは、家電を足せる', kaden_t.count(format($$insert into kaden_appliances (id, home_id, no, kind, name, maker, model, year, room) values (%L, %L, 1, 'fridge', null, null, null, 2019, 'kitchen'), (%L, %L, 2, 'washer', '洗濯機', '○○社', 'XX-1234', 2018, 'bath') returning 1$$, :A1, :H1, :A2, :H1)), 2::bigint);
 select kaden_t.raises('別の家族の家には家電を足せない(RLS)', format($$insert into kaden_appliances (home_id, no, kind, year, room) values (%L, 3, 'tv', 2020, 'living')$$, :H2), 'row-level security');
 select kaden_t.raises('場所はきまったものだけ', format($$insert into kaden_appliances (home_id, no, kind, year, room) values (%L, 3, 'tv', 2020, 'garage')$$, :H1), 'room_check');
-select kaden_t.raises('修理中なら日付が要る', format($$update kaden_appliances set status = 'hospital' where id = %L$$, :A1), 'since_with_status');
+select kaden_t.raises('呼び名は20字まで', format($$insert into kaden_appliances (home_id, no, kind, name, year, room) values (%L, 3, 'tv', %L, 2020, 'living')$$, :H1, repeat('あ', 21)), 'name_check');
+select kaden_t.raises('型番は40字まで', format($$insert into kaden_appliances (home_id, no, kind, model, year, room) values (%L, 3, 'tv', %L, 2020, 'living')$$, :H1, repeat('x', 41)), 'model_check');
 :as_dad
-select kaden_t.eq('パパは、家電を修理中にできる', kaden_t.count(format($$update kaden_appliances set status = 'hospital', since = '2026-12-01' where id = %L returning 1$$, :A1)), 1::bigint);
+select kaden_t.eq('パパは、呼び名・メーカー・型番を直せる', kaden_t.count(format($$update kaden_appliances set name = 'リビングの冷蔵庫', maker = '△△社', model = 'R-1' where id = %L returning 1$$, :A1)), 1::bigint);
 select kaden_t.raises('家電の家は付け替えられない(列の権限)', format($$update kaden_appliances set home_id = %L$$, :H2), 'permission denied');
 select kaden_t.raises('家電の種類は直せない(列の権限)', $$update kaden_appliances set kind = 'tv'$$, 'permission denied');
 :as_outsider
@@ -154,40 +168,67 @@ select kaden_t.denied('別の家族の人は、家電を直せない', $$update 
 select kaden_t.eq('別の家族の人は、自分の家に家電を足せる', kaden_t.count(format($$insert into kaden_appliances (id, home_id, no, kind, year, room) values (%L, %L, 1, 'tv', 2020, 'living') returning 1$$, :A3, :H2)), 1::bigint);
 
 -- =====================================================================
--- 3. きろく・できごと・旅行・ありがとう・お手入れ
+-- 3. できごと
 -- =====================================================================
 :as_dad
-select kaden_t.eq('パパは、きろくを足せる', kaden_t.count(format($$insert into kaden_reports (home_id, appliance_id, date, kind) values (%L, %L, '2026-12-04', 'extra') returning 1$$, :H1, :A2)), 1::bigint);
-select kaden_t.eq('ひとことには種類が要る', kaden_t.count(format($$insert into kaden_reports (home_id, appliance_id, date, kind, tk) values (%L, %L, '2026-12-04', 'tattle', 'fridge_door') returning 1$$, :H1, :A1)), 1::bigint);
-select kaden_t.raises('ひとこと以外に種類は付けない', format($$insert into kaden_reports (home_id, appliance_id, date, kind, tk) values (%L, %L, '2026-12-04', 'extra', 'x_y')$$, :H1, :A1), 'tk_with_kind');
-select kaden_t.raises('ほかの家の家電は指せない(外部キー)', format($$insert into kaden_reports (home_id, appliance_id, date, kind) values (%L, %L, '2026-12-04', 'off')$$, :H1, :A3), 'foreign key|row-level security');
-select kaden_t.raises('ほかの人の名前ではきろくできない', format($$insert into kaden_reports (home_id, appliance_id, date, kind, created_by) values (%L, %L, '2026-12-04', 'off', %L)$$, :H1, :A2, :mom), 'row-level security');
-select kaden_t.raises('きろくは直せない(足すか消すだけ)', $$update kaden_reports set date = '2026-12-05'$$, 'permission denied');
-select kaden_t.eq('パパは、できごとを起こせる', kaden_t.count(format($$insert into kaden_incidents (home_id, appliance_id, tpl, date) values (%L, %L, 'door', '2026-12-04') returning 1$$, :H1, :A1)), 1::bigint);
+select kaden_t.eq('パパは、「買った」を残せる(金額・お店・保証つき)', kaden_t.count(format($$insert into kaden_events (id, home_id, appliance_id, kind, date, amount, shop, warranty_until, memo) values (%L, %L, %L, 'bought', '2024-08-30', 98000, '○○電器', '2027-06-14', '新築のとき') returning 1$$, :E1, :H1, :A2)), 1::bigint);
+select kaden_t.eq('パパは、「お手入れ」を残せる', kaden_t.count(format($$insert into kaden_events (id, home_id, appliance_id, kind, date, care_key) values (%L, %L, %L, 'care', '2026-12-01', 'tub') returning 1$$, :E2, :H1, :A2)), 1::bigint);
+select kaden_t.raises('種類はきまったものだけ', format($$insert into kaden_events (home_id, appliance_id, kind, date) values (%L, %L, 'sold', '2026-12-01')$$, :H1, :A2), 'kind_check');
+select kaden_t.raises('金額は、買った・直したのときだけ', format($$insert into kaden_events (home_id, appliance_id, kind, date, amount) values (%L, %L, 'care', '2026-12-01', 100)$$, :H1, :A2), 'amount_kind');
+select kaden_t.raises('金額はマイナスにできない', format($$insert into kaden_events (home_id, appliance_id, kind, date, amount) values (%L, %L, 'repaired', '2026-12-01', -1)$$, :H1, :A2), 'amount_check');
+select kaden_t.raises('お手入れの項目は、お手入れのときだけ', format($$insert into kaden_events (home_id, appliance_id, kind, date, care_key) values (%L, %L, 'bought', '2026-12-01', 'tub')$$, :H1, :A2), 'care_key_kind');
+select kaden_t.raises('保証の期限は、買ったのときだけ', format($$insert into kaden_events (home_id, appliance_id, kind, date, warranty_until) values (%L, %L, 'repaired', '2026-12-01', '2027-01-01')$$, :H1, :A2), 'warranty_kind');
+select kaden_t.raises('メモは500字まで', format($$insert into kaden_events (home_id, appliance_id, kind, date, memo) values (%L, %L, 'broke', '2026-12-01', %L)$$, :H1, :A2, repeat('あ', 501)), 'memo_check');
+select kaden_t.raises('日付はおかしな値にできない', format($$insert into kaden_events (home_id, appliance_id, kind, date) values (%L, %L, 'broke', '1900-01-01')$$, :H1, :A2), 'date_check');
+select kaden_t.raises('ほかの家の家電は指せない(外部キー)', format($$insert into kaden_events (home_id, appliance_id, kind, date) values (%L, %L, 'broke', '2026-12-01')$$, :H1, :A3), 'foreign key|row-level security');
+select kaden_t.raises('ほかの人の名前ではできごとを残せない', format($$insert into kaden_events (home_id, appliance_id, kind, date, created_by) values (%L, %L, 'broke', '2026-12-01', %L)$$, :H1, :A2, :mom), 'row-level security');
 :as_mom
-select kaden_t.eq('ママは、パパが起こしたできごとを決められる', kaden_t.count($$update kaden_incidents set pick = 3 returning 1$$), 1::bigint);
-select kaden_t.raises('選択肢は0〜3', $$update kaden_incidents set pick = 4$$, 'pick_check');
-select kaden_t.raises('できごとの種類は直せない(列の権限)', $$update kaden_incidents set tpl = 'egg'$$, 'permission denied');
-select kaden_t.eq('ママは、旅行を登録できる', kaden_t.count(format($$insert into kaden_holidays (home_id, from_date, to_date) values (%L, '2026-12-28', '2026-12-30') returning 1$$, :H1)), 1::bigint);
-select kaden_t.raises('帰る日は出発の日より前にできない', format($$insert into kaden_holidays (home_id, from_date, to_date) values (%L, '2026-12-30', '2026-12-28')$$, :H1), 'kaden_holidays_range');
-select kaden_t.eq('ママは、ありがとうを伝えられる', kaden_t.count(format($$insert into kaden_thanks (home_id, month) values (%L, '2026-12') returning 1$$, :H1)), 1::bigint);
-select kaden_t.raises('同じ月は二重にできない', format($$insert into kaden_thanks (home_id, month) values (%L, '2026-12')$$, :H1), 'duplicate key');
-select kaden_t.eq('ママは、お手入れを記録できる', kaden_t.count(format($$insert into kaden_care (appliance_id, care_key, home_id, last_done) values (%L, 'tub', %L, '2026-12-01') returning 1$$, :A2, :H1)), 1::bigint);
-:as_dad
-select kaden_t.eq('パパは、お手入れの日を直せる', kaden_t.count($$update kaden_care set last_done = '2026-12-04' returning 1$$), 1::bigint);
-select kaden_t.raises('お手入れの家電は付け替えられない(列の権限)', format($$update kaden_care set appliance_id = %L$$, :A1), 'permission denied');
+select kaden_t.eq('ママは、パパが残したできごとが見える', kaden_t.count('select * from kaden_events'), 2::bigint);
+select kaden_t.eq('ママは、パパが残したできごとの中身を直せる', kaden_t.count($$update kaden_events set memo = '直したメモ', amount = 98500, shop = '△△電器' where kind = 'bought' returning 1$$), 1::bigint);
+select kaden_t.raises('できごとの種類は直せない(列の権限)', $$update kaden_events set kind = 'broke'$$, 'permission denied');
+select kaden_t.raises('できごとの家電は付け替えられない(列の権限)', format($$update kaden_events set appliance_id = %L$$, :A1), 'permission denied');
+select kaden_t.eq('ママは、「直した」を残せる(金額つき)', kaden_t.count(format($$insert into kaden_events (id, home_id, appliance_id, kind, date, amount, shop) values (%L, %L, %L, 'repaired', '2026-12-10', 3300, 'ホームセンター') returning 1$$, :E3, :H1, :A2)), 1::bigint);
+select kaden_t.eq('ママは、できごとを消せる(家族のだれでも)', kaden_t.count(format($$delete from kaden_events where id = %L returning 1$$, :E3)), 1::bigint);
 :as_outsider
-select kaden_t.eq('別の家族の人から、家の下の記録は見えない',
-  kaden_t.count('select * from kaden_reports') + kaden_t.count('select * from kaden_incidents') + kaden_t.count('select * from kaden_holidays')
-  + kaden_t.count('select * from kaden_thanks') + kaden_t.count('select * from kaden_care'), 0::bigint);
-select kaden_t.denied('別の家族の人は、きろくを消せない', $$delete from kaden_reports returning 1$$);
-select kaden_t.denied('別の家族の人は、できごとを決められない', $$update kaden_incidents set pick = 0 returning 1$$);
-select kaden_t.raises('別の家族の家には、きろくを足せない', format($$insert into kaden_reports (home_id, appliance_id, date, kind) values (%L, %L, '2026-12-04', 'off')$$, :H1, :A1), 'row-level security');
+select kaden_t.eq('別の家族の人から、できごとは見えない', kaden_t.count('select * from kaden_events'), 0::bigint);
+select kaden_t.denied('別の家族の人は、できごとを直せない', $$update kaden_events set memo = 'x' returning 1$$);
+select kaden_t.denied('別の家族の人は、できごとを消せない', $$delete from kaden_events returning 1$$);
+select kaden_t.raises('別の家族の家には、できごとを残せない', format($$insert into kaden_events (home_id, appliance_id, kind, date) values (%L, %L, 'broke', '2026-12-01')$$, :H1, :A1), 'row-level security');
 :as_anon
-select kaden_t.eq('未ログインから、きろくは見えない', kaden_t.count('select * from kaden_reports'), 0::bigint);
+select kaden_t.eq('未ログインから、できごとは見えない', kaden_t.count('select * from kaden_events'), 0::bigint);
 
 -- =====================================================================
--- 4. 退会・家族を抜ける
+-- 4. できごとの写真(行と Storage)
+-- =====================================================================
+:as_mom
+select kaden_t.eq('ママは、自分のフォルダへ写真を送れる', kaden_t.count(format($$insert into storage.objects (bucket_id, name) values
+  ('kaden-photos', %L), ('kaden-photos', %L), ('kaden-photos', %L), ('kaden-photos', %L), ('kaden-photos', %L) returning 1$$,
+  :'mom_s' || '/' || :'E1_s' || '/' || :'P1_s' || '.jpg', :'mom_s' || '/' || :'E1_s' || '/' || :'P2_s' || '.jpg', :'mom_s' || '/' || :'E1_s' || '/' || :'P3_s' || '.jpg',
+  :'mom_s' || '/' || :'E1_s' || '/' || :'P4_s' || '.jpg', :'mom_s' || '/unused.jpg')), 5::bigint);
+select kaden_t.raises('ほかの人のフォルダへは送れない', format($$insert into storage.objects (bucket_id, name) values ('kaden-photos', %L)$$, :'dad_s' || '/x.jpg'), 'row-level security');
+select kaden_t.eq('ママは、パパのできごとに写真を付けられる(3枚まで)', kaden_t.count(format($$insert into kaden_event_photos (id, home_id, event_id, path) values
+  (%L, %L, %L, %L), (%L, %L, %L, %L), (%L, %L, %L, %L) returning 1$$,
+  :'P1_s', :'H1_s', :'E1_s', :'mom_s' || '/' || :'E1_s' || '/' || :'P1_s' || '.jpg',
+  :'P2_s', :'H1_s', :'E1_s', :'mom_s' || '/' || :'E1_s' || '/' || :'P2_s' || '.jpg',
+  :'P3_s', :'H1_s', :'E1_s', :'mom_s' || '/' || :'E1_s' || '/' || :'P3_s' || '.jpg')), 3::bigint);
+select kaden_t.raises('4枚目は付けられない', format($$insert into kaden_event_photos (id, home_id, event_id, path) values (%L, %L, %L, %L)$$, :'P4_s', :'H1_s', :'E1_s', :'mom_s' || '/' || :'E1_s' || '/' || :'P4_s' || '.jpg'), '3枚まで');
+select kaden_t.raises('写真の置き場所は決まった形だけ', format($$insert into kaden_event_photos (home_id, event_id, path) values (%L, %L, 'x/y.jpg')$$, :'H1_s', :'E2_s'), 'path_shape');
+select kaden_t.raises('写真の行は直せない', $$update kaden_event_photos set path = 'x'$$, 'permission denied');
+:as_dad
+select kaden_t.eq('パパには、ママが送った写真のうち、使われているものが見える', kaden_t.count($$select * from storage.objects where bucket_id = 'kaden-photos'$$), 3::bigint);
+select kaden_t.eq('パパには、写真の行が3つ見える', kaden_t.count('select * from kaden_event_photos'), 3::bigint);
+select kaden_t.denied('パパは、ママのフォルダの使われていない写真を消せない', format($$delete from storage.objects where name = %L returning 1$$, :'mom_s' || '/unused.jpg'));
+:as_mom
+select kaden_t.eq('ママは、自分の使われていない写真を消せる', kaden_t.count(format($$delete from storage.objects where name = %L returning 1$$, :'mom_s' || '/unused.jpg')), 1::bigint);
+:as_outsider
+select kaden_t.eq('別の家族の人には、家族Aの写真の実体は見えない', kaden_t.count($$select * from storage.objects where bucket_id = 'kaden-photos'$$), 0::bigint);
+select kaden_t.eq('別の家族の人には、写真の行は見えない', kaden_t.count('select * from kaden_event_photos'), 0::bigint);
+select kaden_t.raises('別の家族の人は、家族Aのできごとに写真を付けられない', format($$insert into kaden_event_photos (home_id, event_id, path) values (%L, %L, %L)$$, :'H1_s', :'E2_s', :'outsider_s' || '/' || :'E2_s' || '/' || '99999999-0000-0000-0000-000000000009.jpg'), 'row-level security|foreign key|path_shape');
+:as_anon
+select kaden_t.eq('未ログインでは、写真は見えない', kaden_t.count($$select * from storage.objects where bucket_id = 'kaden-photos'$$) + kaden_t.count('select * from kaden_event_photos'), 0::bigint);
+
+-- =====================================================================
+-- 5. 退会・家族を抜ける
 -- =====================================================================
 :as_postgres
 insert into kaden_homes (id, created_by, name, president) values (:H3, :solo, '鈴木家', '鈴木');
@@ -195,7 +236,7 @@ delete from auth.users where id = :solo;
 select kaden_t.eq('ひとりで使っていた人が退会すると、家も消える', (select count(*) from kaden_homes where id = :H3), 0::bigint);
 delete from group_members where user_id = :mom;
 select kaden_t.eq('ママが家族を抜けると、家は残るおばあちゃんへ移る', (select created_by::text from kaden_homes where id = :H1), '55555555-5555-5555-5555-555555555555');
-select kaden_t.eq('家の家電・きろくは残る', (select count(*) from kaden_appliances where home_id = :H1) + (select count(*) from kaden_reports where home_id = :H1), 4::bigint);
+select kaden_t.eq('家の家電・できごと・写真は残る', (select count(*) from kaden_appliances where home_id = :H1) + (select count(*) from kaden_events where home_id = :H1) + (select count(*) from kaden_event_photos where home_id = :H1), 7::bigint);
 :as_mom
 select kaden_t.eq('抜けたママからは、家は見えなくなる', kaden_t.count('select * from kaden_homes'), 0::bigint);
 :as_dad
@@ -203,8 +244,8 @@ select kaden_t.eq('残ったパパからは、家が見え続ける', kaden_t.co
 :as_postgres
 delete from kaden_homes where id = :H1;
 select kaden_t.eq('家を消すと、家の下の行もすべて消える',
-  (select count(*) from kaden_appliances where home_id = :H1) + (select count(*) from kaden_reports where home_id = :H1)
-  + (select count(*) from kaden_incidents where home_id = :H1) + (select count(*) from kaden_care where home_id = :H1), 0::bigint);
+  (select count(*) from kaden_appliances where home_id = :H1) + (select count(*) from kaden_events where home_id = :H1)
+  + (select count(*) from kaden_event_photos where home_id = :H1), 0::bigint);
 
 \o
 \echo 'kaden RLS tests: all passed'

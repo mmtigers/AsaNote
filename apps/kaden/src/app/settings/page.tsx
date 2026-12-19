@@ -3,54 +3,39 @@
 import Link from "next/link";
 import { useState } from "react";
 import { noteApps } from "@note/core/platform/noteApps";
-import { copyText, Loading, SampleBanner, today } from "@/components/parts";
+import { copyText, Loading } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
-import { addDays, ds } from "@/lib/dates";
-import { addHoliday, parseState, updateCompany, type KadenState } from "@/lib/state";
-import { leftoverLocalRecords, resetState, saveState, updateState, useKadenState } from "@/lib/store";
+import { parseState, updateCompany, type KadenState } from "@/lib/state";
+import { clearLocalRecords, leftoverLocalRecords, resetState, saveState, updateState, useKadenState } from "@/lib/store";
 
-// 設定: うちのこと・家族旅行・データ・うらメニュー(docs/SPEC.md §6・§7)。
+// 設定: うちのこと・家族とアカウント・データ・うらメニュー(docs/SPEC.md v0.3)。
 export default function SettingsPage() {
   const state = useKadenState();
   if (!state) return <Loading />;
   // 保存し直したとき(読み込み・リセット)に入力欄を作り直すため、内容で key を変える。
-  return <Settings key={`${state.company.name}|${state.company.president}|${state.company.family}|${state.company.wage}`} state={state} />;
+  return <Settings key={`${state.company.name}|${state.company.president}|${state.company.family}`} state={state} />;
 }
 
 function Settings({ state }: { state: KadenState }) {
   const shell = useShell();
-  const t = today();
   const c = state.company;
   const [name, setName] = useState(c.name);
   const [president, setPresident] = useState(c.president);
   const [family, setFamily] = useState(c.family);
-  const [wage, setWage] = useState(String(c.wage));
-  const [from, setFrom] = useState(ds(t));
-  const [to, setTo] = useState(ds(addDays(t, 2)));
   const [data, setData] = useState<{ mode: "export" | "import"; text: string } | null>(null);
   const [askReset, setAskReset] = useState(false);
   // 引き継がずに端末に残った v0.1 の記録(docs/SPEC.md §9.5)。最初の描画のときに1回だけ読む。
   const [leftover] = useState(() => leftoverLocalRecords());
 
   const save = () => {
-    const w = Number(wage);
     updateState((s) =>
       updateCompany(s, {
         name: name.trim() || s.company.name,
         president: president.trim() || s.company.president,
         family,
-        wage: Number.isFinite(w) && w >= 0 ? Math.round(w) : s.company.wage,
       }),
     );
     shell.toast("保存しました");
-  };
-  const addTrip = () => {
-    if (!from || !to || to < from) {
-      shell.toast("日付を確かめてください");
-      return;
-    }
-    updateState((s) => addHoliday(s, from, to));
-    shell.toast("旅行中は、みんなおやすみです");
   };
   const doImport = () => {
     const s = parseState(data?.text ?? "");
@@ -65,7 +50,6 @@ function Settings({ state }: { state: KadenState }) {
 
   return (
     <main className="view">
-      <SampleBanner state={state} />
       <section className="card">
         <h2>🏠 うちのこと</h2>
         <div className="two">
@@ -78,51 +62,19 @@ function Settings({ state }: { state: KadenState }) {
             <input id="sPres" value={president} onChange={(e) => setPresident(e.target.value)} />
           </div>
         </div>
-        <div className="two">
-          <div className="field">
-            <label htmlFor="sFam">家族の人数</label>
-            <select id="sFam" value={family} onChange={(e) => setFamily(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="sWage">家事の時給（円）</label>
-            <input id="sWage" type="number" inputMode="numeric" min={0} step={10} value={wage} onChange={(e) => setWage(e.target.value)} />
-          </div>
+        <div className="field">
+          <label htmlFor="sFam">家族の人数（今月のはたらきの目安に使います）</label>
+          <select id="sFam" value={family} onChange={(e) => setFamily(Number(e.target.value))}>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
         </div>
         <div className="stack">
           <button className="btn primary block" type="button" onClick={save}>
             保存する
           </button>
         </div>
-      </section>
-
-      <section className="card">
-        <h2>
-          🧳 家族旅行<small>その間はみんなおやすみ</small>
-        </h2>
-        <div className="two">
-          <div className="field">
-            <label htmlFor="hFrom">出発の日</label>
-            <input id="hFrom" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="hTo">帰る日</label>
-            <input id="hTo" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
-        </div>
-        <div className="stack">
-          <button className="btn block" type="button" onClick={addTrip}>
-            旅行を登録する
-          </button>
-        </div>
-        {state.holidays.length > 0 && (
-          <p className="note" style={{ marginTop: 8 }}>
-            登録ずみ：{state.holidays.map((h) => `${h.from.slice(5).replace("-", "/")}〜${h.to.slice(5).replace("-", "/")}`).join("、")}
-          </p>
-        )}
       </section>
 
       <section className="card">
@@ -144,9 +96,20 @@ function Settings({ state }: { state: KadenState }) {
         </p>
         {leftover && (
           <p className="note" style={{ marginBottom: 10 }}>
-            この端末に、引き継がなかった前の記録が残っています（家族の家がすでにあったため）。
+            この端末に、前のバージョンの記録が残っています（家電だけ引き継ぎました。ほかの記録は書き出せます）。
             <button className="btn small" type="button" style={{ marginLeft: 6 }} onClick={() => setData({ mode: "export", text: JSON.stringify(leftover) })}>
               前の記録を書き出す
+            </button>
+            <button
+              className="btn small"
+              type="button"
+              style={{ marginLeft: 6, color: "var(--hot)" }}
+              onClick={() => {
+                clearLocalRecords();
+                shell.toast("この端末の前の記録を消しました");
+              }}
+            >
+              この端末から消す
             </button>
           </p>
         )}
@@ -190,7 +153,7 @@ function Settings({ state }: { state: KadenState }) {
           </button>
           {askReset && (
             <div className="confirm">
-              家電・きろく・できごとがすべて消えます。家族の画面からも消えます。元に戻せません。
+              家電・履歴・写真がすべて消えます。家族の画面からも消えます。元に戻せません。
               <div className="two">
                 <button className="btn small" type="button" onClick={() => setAskReset(false)}>
                   やめる

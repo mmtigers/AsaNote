@@ -1,11 +1,10 @@
-"use client";
-
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
-import { isCatalogKey, isIncidentKey, type Pick } from "@/lib/catalog";
+import { isCatalogKey, isEventKind } from "@/lib/catalog";
 import type { Emp, KadenState } from "@/lib/state";
 import { diffState, emptyLike, type Op } from "@/lib/sync";
+import { removePhotoFiles } from "./photos";
 
-// 家と、その下の行の読み書き(docs/SPEC.md §9.3)。見られる・直せる範囲はサーバー(RLS)が決める。
+// 家と、その下の行の読み書き(docs/SPEC.md v0.3)。見られる・直せる範囲はサーバー(RLS)が決める。
 
 export interface LoadedHome {
   homeId: string;
@@ -26,48 +25,26 @@ export async function loadHome(): Promise<LoadedHome | null> {
   const home = homes?.[0];
   if (!home) return null;
   const id = home.id;
-  const [apps, reports, incidents, holidays, thanks, care] = await Promise.all([
-    supabase.from("kaden_appliances").select("id, no, kind, year, usage, room, status, since").eq("home_id", id).order("no"),
-    supabase.from("kaden_reports").select("id, appliance_id, date, kind, tk").eq("home_id", id).order("created_at"),
-    supabase.from("kaden_incidents").select("id, appliance_id, tpl, date, pick").eq("home_id", id).order("created_at"),
-    supabase.from("kaden_holidays").select("id, from_date, to_date").eq("home_id", id).order("from_date"),
-    supabase.from("kaden_thanks").select("month").eq("home_id", id),
-    supabase.from("kaden_care").select("appliance_id, care_key, last_done").eq("home_id", id),
+  const [apps, events, photos] = await Promise.all([
+    supabase.from("kaden_appliances").select("id, no, kind, name, maker, model, year, usage, room").eq("home_id", id).order("no"),
+    supabase.from("kaden_events").select("id, appliance_id, kind, date, memo, amount, shop, care_key, warranty_until").eq("home_id", id).order("created_at"),
+    supabase.from("kaden_event_photos").select("id, event_id, path").eq("home_id", id).order("created_at"),
   ]);
   const emps: Emp[] = check(apps).flatMap((a): Emp[] =>
     isCatalogKey(a.kind)
-      ? [
-          {
-            id: a.id,
-            no: a.no,
-            key: a.kind,
-            year: a.year,
-            usage: a.usage as Emp["usage"],
-            room: a.room as Emp["room"],
-            status: a.status as Emp["status"],
-            since: a.since,
-          },
-        ]
+      ? [{ id: a.id, no: a.no, key: a.kind, name: a.name, maker: a.maker, model: a.model, year: a.year, usage: a.usage as Emp["usage"], room: a.room as Emp["room"] }]
       : [],
   );
   const state: KadenState = {
-    v: 2,
-    sample: false,
+    v: 3,
     company: { name: home.name, president: home.president, family: home.family, wage: home.wage },
     emps,
-    reports: check(reports).map((r) => ({
-      id: r.id,
-      emp: r.appliance_id,
-      date: r.date,
-      kind: r.kind as "extra" | "off" | "tattle",
-      ...(r.tk ? { tk: r.tk } : {}),
-    })),
-    incidents: check(incidents).flatMap((i) =>
-      isIncidentKey(i.tpl) ? [{ id: i.id, emp: i.appliance_id, tpl: i.tpl, date: i.date, pick: (i.pick ?? null) as Pick | null }] : [],
+    events: check(events).flatMap((e) =>
+      isEventKind(e.kind)
+        ? [{ id: e.id, emp: e.appliance_id, kind: e.kind, date: e.date, memo: e.memo, amount: e.amount, shop: e.shop, careKey: e.care_key, warrantyUntil: e.warranty_until }]
+        : [],
     ),
-    holidays: check(holidays).map((h) => ({ id: h.id, from: h.from_date, to: h.to_date })),
-    thanks: Object.fromEntries(check(thanks).map((t) => [t.month, true as const])),
-    care: Object.fromEntries(check(care).map((c) => [`${c.appliance_id}:${c.care_key}`, c.last_done])),
+    photos: check(photos).map((p) => ({ id: p.id, event: p.event_id, path: p.path })),
   };
   return { homeId: id, state };
 }
@@ -76,6 +53,11 @@ export async function loadHome(): Promise<LoadedHome | null> {
 export async function applyOps(homeId: string, ops: readonly Op[]): Promise<void> {
   const supabase = getSupabaseClient();
   for (const op of ops) {
+    if (op.kind === "removeFiles") {
+      // 実体が消せなくても、行の削除は続ける(家族が送った写真など、権限が無いものは残る)。
+      await removePhotoFiles(op.paths).catch((e: unknown) => console.warn("写真の実体を消せませんでした", e));
+      continue;
+    }
     if (op.kind === "updateHome") {
       const { error } = await supabase.from("kaden_homes").update(op.values).eq("id", homeId);
       if (error) throw error;

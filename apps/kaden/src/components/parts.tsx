@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { INCIDENTS, OPTIONS, PICK_MOOD, type Pick } from "@/lib/catalog";
-import { nameOf } from "@/lib/company";
+import { CATALOG, EVENT_KINDS } from "@/lib/catalog";
 import { mdLabel, noon } from "@/lib/dates";
-import { decideIncident, type Incident, type KadenState } from "@/lib/state";
-import { updateState } from "@/lib/store";
-import { KadenAvatar } from "./KadenAvatar";
+import { displayName } from "@/lib/events";
+import type { KadenEvent, KadenState } from "@/lib/state";
+import { usePhotoUrls } from "@/lib/usePhotoUrls";
+import { yen } from "@/lib/work";
 import { useShell } from "./shellContext";
 
 /** 端末の今日(正午)。描画のたびに作り直す(日付をまたいで開きっぱなしでも追いつく)。 */
@@ -22,19 +22,6 @@ export function Loading() {
         <p className="note">読み込み中…</p>
       </section>
     </main>
-  );
-}
-
-export function SampleBanner({ state }: { state: KadenState }) {
-  const shell = useShell();
-  if (!state.sample) return null;
-  return (
-    <div className="sample">
-      <span>いまは見本の家を表示しています。</span>
-      <button className="btn small primary" type="button" onClick={shell.openStart}>
-        うちの家で始める
-      </button>
-    </div>
   );
 }
 
@@ -65,48 +52,60 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-export function IncidentCard({ state, incident }: { state: KadenState; incident: Incident }) {
-  const shell = useShell();
-  const emp = state.emps.find((e) => e.id === incident.emp);
-  const name = emp ? nameOf(emp) : "前にいた家電";
-  const tpl = INCIDENTS[incident.tpl];
-  const done = incident.pick !== null;
-  const decide = (pick: Pick) => {
-    updateState((s) => decideIncident(s, incident.id, pick));
-    shell.toast(pick === 2 ? "ボーナスなし…しょんぼり" : "決めました");
-    if (pick === 0 || pick === 3) shell.confetti();
-  };
+/** 写真のサムネイル(タップで大きく開く)。 */
+export function PhotoThumbs({ paths, onRemove }: { paths: readonly string[]; onRemove?: (path: string) => void }) {
+  const urls = usePhotoUrls(paths);
+  if (!paths.length) return null;
   return (
-    <section className={`ev enter${done ? " done" : ""}`} aria-label={`できごと：${tpl.title}`}>
-      <div className="head">
-        <KadenAvatar kind={emp?.key ?? "fridge"} mood={done ? PICK_MOOD[incident.pick!] : "busy"} size={54} className={done ? "" : "bob"} />
-        <div style={{ minWidth: 0 }}>
-          <div className="meta">{mdLabel(incident.date)}のできごと</div>
-          <h3>
-            {done ? "" : "⚡ "}
-            {tpl.title}
-          </h3>
-        </div>
-      </div>
-      <p>{tpl.body.replaceAll("{n}", name)}</p>
-      {done ? (
-        <div className="after">
-          <b>{OPTIONS[incident.pick!]}にしました</b>
-          {tpl.after[incident.pick!]}
-        </div>
-      ) : (
-        <>
-          <p className="q">どうする？</p>
-          <div className="opts">
-            {OPTIONS.map((o, k) => (
-              <button key={o} className={`btn${k === 3 ? " primary" : ""}`} type="button" onClick={() => decide(k as Pick)}>
-                {o}
+    <div className="thumbs">
+      {paths.map((p) => {
+        const url = urls.get(p);
+        return (
+          <span className="th" key={p}>
+            {url ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" aria-label="写真を大きく見る">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="できごとの写真" loading="lazy" />
+              </a>
+            ) : (
+              <span className="ph" aria-hidden="true" />
+            )}
+            {onRemove && (
+              <button type="button" className="rm" aria-label="この写真を外す" onClick={() => onRemove(p)}>
+                ×
               </button>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** できごとの1行(履歴・きょう・家電のくわしい画面で共通)。タップで直せる。 */
+export function EventRow({ state, ev, showEmp = true }: { state: KadenState; ev: KadenEvent; showEmp?: boolean }) {
+  const shell = useShell();
+  const emp = state.emps.find((e) => e.id === ev.emp);
+  const kind = EVENT_KINDS[ev.kind];
+  const paths = state.photos.filter((p) => p.event === ev.id).map((p) => p.path);
+  const detail = [ev.kind === "care" && ev.careKey && emp ? CATALOG[emp.key].care.find((c) => c.k === ev.careKey)?.label : null, ev.shop, ev.amount !== null ? yen(ev.amount) : null]
+    .filter(Boolean)
+    .join(" ・ ");
+  return (
+    <button type="button" className="evrow" onClick={() => shell.openEvent(ev.id)}>
+      <span className={`kdot k-${kind.tone}`} aria-hidden="true">
+        {kind.icon}
+      </span>
+      <span className="body">
+        <span className="top">
+          <b>{showEmp && emp ? `${displayName(emp)}${ev.kind === "broke" ? "が" : "を"}${kind.label}` : kind.label}</b>
+          <small>{mdLabel(ev.date)}</small>
+        </span>
+        {detail && <span className="sub">{detail}</span>}
+        {ev.memo && <span className="memo">{ev.memo}</span>}
+        {paths.length > 0 && <span className="sub">📷 写真{paths.length}枚</span>}
+      </span>
+    </button>
   );
 }
 

@@ -235,3 +235,39 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 
 /* Tailwind のユーティリティ .block(display:block)が、ボタン型のリンク(<a class="btn block">)の中央寄せを消すので、上書きする。 */
 .btn.block{display:flex;text-decoration:none}
+
+/* ---- v0.3 履歴帳 ---- */
+.kdot{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.k-buy{background:#fdedbf}.k-care{background:var(--calm-soft)}.k-broke{background:var(--hot-soft)}.k-fix{background:#dbe9fb}.k-bye{background:var(--surface-2)}
+.evrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font:inherit;color:inherit}
+.evrow:first-child{border-top:0}
+.evrow .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.evrow .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.evrow .top b{font-size:14px}.evrow .top small{font-size:11px;color:var(--sub);white-space:nowrap}
+.evrow .sub{font-size:12px;color:var(--sub)}
+.evrow .memo{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs .th{position:relative;width:76px;height:76px;border-radius:14px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);display:block}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .ph{display:block;width:100%;height:100%}
+.thumbs .rm{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.kinds{display:grid;gap:8px}
+.kinds button{min-height:60px;border-radius:20px;border:1px solid var(--line);background:var(--surface);display:flex;gap:12px;align-items:center;padding:0 14px;font:inherit;font-size:15px;font-weight:700;color:inherit;cursor:pointer;text-align:left}
+.kinds button small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
+.kinds button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
+.field textarea{min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;font:inherit;color:inherit;resize:vertical}
+.hero{display:flex;gap:14px;align-items:center}
+.hero .t{flex:1;min-width:0}
+.hero h2{display:block;margin:0 0 4px;font-size:18px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.facts div{border-radius:16px;background:var(--surface-2);padding:8px 6px;text-align:center}
+.facts b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.facts small{font-size:10.5px;color:var(--sub)}
+.carerow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.carerow:first-of-type{border-top:0}
+.carerow .l{flex:1;min-width:0;font-size:14px;font-weight:700}.carerow small{display:block;font-weight:500;font-size:11.5px;color:var(--sub)}
+.apcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:24px;padding:12px 14px;text-decoration:none;color:inherit}
+.apcard .t{flex:1;min-width:0}.apcard b{font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.apcard small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.t-nyuin{background:var(--hot-soft);color:var(--hot)}
+.chips2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chips2 .chip{flex-shrink:0}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}

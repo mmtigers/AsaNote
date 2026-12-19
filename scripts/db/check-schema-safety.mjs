@@ -55,7 +55,7 @@ export const APPS = {
   kaden: {
     label: "かでんノート",
     prefix: "kaden",
-    // 写真は持たないので bucket は無い(storage.buckets への書き込みは、すべて違反になる)。
+    bucket: "kaden-photos",
     // 家族を抜けたときに家を残るメンバーへ移すトリガー(apps/kaden/docs/SPEC.md §9.3)。
     trigger: { name: "kaden_transfer_homes_on_group_leave", table: "group_members" },
     docs: "apps/kaden/docs/SPEC.md",

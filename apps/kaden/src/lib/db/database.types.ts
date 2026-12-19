@@ -229,10 +229,11 @@ export type Database = {
           home_id: string
           id: string
           kind: string
+          maker: string | null
+          model: string | null
+          name: string | null
           no: number
           room: string
-          since: string | null
-          status: string
           usage: string
           year: number
         }
@@ -241,10 +242,11 @@ export type Database = {
           home_id: string
           id?: string
           kind: string
+          maker?: string | null
+          model?: string | null
+          name?: string | null
           no: number
           room: string
-          since?: string | null
-          status?: string
           usage?: string
           year: number
         }
@@ -253,10 +255,11 @@ export type Database = {
           home_id?: string
           id?: string
           kind?: string
+          maker?: string | null
+          model?: string | null
+          name?: string | null
           no?: number
           room?: string
-          since?: string | null
-          status?: string
           usage?: string
           year?: number
         }
@@ -270,63 +273,101 @@ export type Database = {
           },
         ]
       }
-      kaden_care: {
+      kaden_event_photos: {
         Row: {
-          appliance_id: string
-          care_key: string
+          created_at: string
+          created_by: string | null
+          event_id: string
           home_id: string
-          last_done: string
-          updated_at: string
+          id: string
+          path: string
         }
         Insert: {
-          appliance_id: string
-          care_key: string
+          created_at?: string
+          created_by?: string | null
+          event_id: string
           home_id: string
-          last_done: string
-          updated_at?: string
+          id?: string
+          path: string
         }
         Update: {
-          appliance_id?: string
-          care_key?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
           home_id?: string
-          last_done?: string
-          updated_at?: string
+          id?: string
+          path?: string
         }
         Relationships: [
           {
-            foreignKeyName: "kaden_care_appliance"
+            foreignKeyName: "kaden_event_photos_event"
+            columns: ["event_id", "home_id"]
+            isOneToOne: false
+            referencedRelation: "kaden_events"
+            referencedColumns: ["id", "home_id"]
+          },
+          {
+            foreignKeyName: "kaden_event_photos_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "kaden_homes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kaden_events: {
+        Row: {
+          amount: number | null
+          appliance_id: string
+          care_key: string | null
+          created_at: string
+          created_by: string | null
+          date: string
+          home_id: string
+          id: string
+          kind: string
+          memo: string | null
+          shop: string | null
+          warranty_until: string | null
+        }
+        Insert: {
+          amount?: number | null
+          appliance_id: string
+          care_key?: string | null
+          created_at?: string
+          created_by?: string | null
+          date: string
+          home_id: string
+          id?: string
+          kind: string
+          memo?: string | null
+          shop?: string | null
+          warranty_until?: string | null
+        }
+        Update: {
+          amount?: number | null
+          appliance_id?: string
+          care_key?: string | null
+          created_at?: string
+          created_by?: string | null
+          date?: string
+          home_id?: string
+          id?: string
+          kind?: string
+          memo?: string | null
+          shop?: string | null
+          warranty_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kaden_events_appliance"
             columns: ["appliance_id", "home_id"]
             isOneToOne: false
             referencedRelation: "kaden_appliances"
             referencedColumns: ["id", "home_id"]
           },
-        ]
-      }
-      kaden_holidays: {
-        Row: {
-          created_at: string
-          from_date: string
-          home_id: string
-          id: string
-          to_date: string
-        }
-        Insert: {
-          created_at?: string
-          from_date: string
-          home_id: string
-          id?: string
-          to_date: string
-        }
-        Update: {
-          created_at?: string
-          from_date?: string
-          home_id?: string
-          id?: string
-          to_date?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "kaden_holidays_home_id_fkey"
+            foreignKeyName: "kaden_events_home_id_fkey"
             columns: ["home_id"]
             isOneToOne: false
             referencedRelation: "kaden_homes"
@@ -366,125 +407,6 @@ export type Database = {
           wage?: number
         }
         Relationships: []
-      }
-      kaden_incidents: {
-        Row: {
-          appliance_id: string
-          created_at: string
-          date: string
-          home_id: string
-          id: string
-          pick: number | null
-          tpl: string
-        }
-        Insert: {
-          appliance_id: string
-          created_at?: string
-          date: string
-          home_id: string
-          id?: string
-          pick?: number | null
-          tpl: string
-        }
-        Update: {
-          appliance_id?: string
-          created_at?: string
-          date?: string
-          home_id?: string
-          id?: string
-          pick?: number | null
-          tpl?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "kaden_incidents_appliance"
-            columns: ["appliance_id", "home_id"]
-            isOneToOne: false
-            referencedRelation: "kaden_appliances"
-            referencedColumns: ["id", "home_id"]
-          },
-          {
-            foreignKeyName: "kaden_incidents_home_id_fkey"
-            columns: ["home_id"]
-            isOneToOne: false
-            referencedRelation: "kaden_homes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      kaden_reports: {
-        Row: {
-          appliance_id: string
-          created_at: string
-          created_by: string | null
-          date: string
-          home_id: string
-          id: string
-          kind: string
-          tk: string | null
-        }
-        Insert: {
-          appliance_id: string
-          created_at?: string
-          created_by?: string | null
-          date: string
-          home_id: string
-          id?: string
-          kind: string
-          tk?: string | null
-        }
-        Update: {
-          appliance_id?: string
-          created_at?: string
-          created_by?: string | null
-          date?: string
-          home_id?: string
-          id?: string
-          kind?: string
-          tk?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "kaden_reports_appliance"
-            columns: ["appliance_id", "home_id"]
-            isOneToOne: false
-            referencedRelation: "kaden_appliances"
-            referencedColumns: ["id", "home_id"]
-          },
-          {
-            foreignKeyName: "kaden_reports_home_id_fkey"
-            columns: ["home_id"]
-            isOneToOne: false
-            referencedRelation: "kaden_homes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      kaden_thanks: {
-        Row: {
-          created_at: string
-          home_id: string
-          month: string
-        }
-        Insert: {
-          created_at?: string
-          home_id: string
-          month: string
-        }
-        Update: {
-          created_at?: string
-          home_id?: string
-          month?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "kaden_thanks_home_id_fkey"
-            columns: ["home_id"]
-            isOneToOne: false
-            referencedRelation: "kaden_homes"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       liaison_memo_settings: {
         Row: {
@@ -1010,6 +932,7 @@ export type Database = {
       }
       is_fellow_group_member: { Args: { p_group_id: string }; Returns: boolean }
       kaden_can_see_owner: { Args: { p_owner: string }; Returns: boolean }
+      kaden_storage_path_in_use: { Args: { p_name: string }; Returns: boolean }
       redeem_group_invite: { Args: { p_code: string }; Returns: string }
       uuid_generate_v1: { Args: never; Returns: string }
       uuid_generate_v1mc: { Args: never; Returns: string }
