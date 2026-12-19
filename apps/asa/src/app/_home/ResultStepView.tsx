@@ -3,7 +3,7 @@
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 
 const OUTCOME_STYLES: Record<Outcome, string> = {
-  smooth: "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]",
+  smooth: "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]",
   reluctant: "border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--amber)]",
   absent: "border-[var(--calm)] bg-[var(--calm-soft)] text-[var(--calm)]",
 };

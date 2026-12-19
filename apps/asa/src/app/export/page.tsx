@@ -89,7 +89,7 @@ export default function ExportPage() {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-10 print:max-w-none print:gap-3 print:p-0">
       <header className="print:hidden">
-        <Link href="/timeline" className="text-xs text-[var(--accent)] underline underline-offset-2">
+        <Link href="/timeline" className="text-xs text-[var(--accent-text)] underline underline-offset-2">
           ← これまでの記録に戻る
         </Link>
         <h1 className="mt-1 text-lg font-bold">記録をエクスポート</h1>
@@ -158,7 +158,7 @@ export default function ExportPage() {
           type="button"
           onClick={handleDownloadCsv}
           disabled={entries.length === 0}
-          className="rounded-full border border-[var(--accent)] py-3 text-sm font-bold text-[var(--accent)] disabled:opacity-60"
+          className="rounded-full border border-[var(--accent)] py-3 text-sm font-bold text-[var(--accent-text)] disabled:opacity-60"
         >
           📊 CSVでダウンロード
         </button>

@@ -90,7 +90,7 @@ function RecordCard({
         {preview && <p className="mt-1.5 text-[13px] leading-relaxed">{preview}</p>}
         {editable && (
           <div className="mt-2 flex gap-3 text-xs">
-            <Link href={editHref} className="font-semibold text-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]">
+            <Link href={editHref} className="font-semibold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]">
               ✏️ 編集
             </Link>
             <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]">
@@ -129,7 +129,7 @@ export default function TimelinePage() {
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold">これまでの記録</h1>
-        <Link href="/export" className="text-xs font-semibold text-[var(--accent)] underline underline-offset-2">
+        <Link href="/export" className="text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
           エクスポート
         </Link>
       </div>
@@ -172,7 +172,7 @@ export default function TimelinePage() {
       )}
 
       {feedback.error && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
           {feedback.error}
         </p>
       )}

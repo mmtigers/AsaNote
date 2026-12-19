@@ -10,7 +10,7 @@ export function PartnerAvatar({ email }: { email: string | null | undefined }) {
     <span
       title={trimmed || "パートナーの記録"}
       aria-label={trimmed ? `${trimmed}の記録` : "パートナーの記録"}
-      className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10px] font-bold text-[var(--accent)]"
+      className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10px] font-bold text-[var(--accent-text)]"
     >
       {initial}
     </span>

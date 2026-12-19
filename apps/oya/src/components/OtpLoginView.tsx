@@ -138,7 +138,7 @@ export function OtpLoginView() {
               type="button"
               onClick={() => void sendCode()}
               disabled={busy || cooldown > 0}
-              className="text-[var(--accent)] underline underline-offset-2 disabled:text-[var(--sub)] disabled:no-underline"
+              className="text-[var(--accent-text)] underline underline-offset-2 disabled:text-[var(--sub)] disabled:no-underline"
             >
               {cooldown > 0 ? `コードを送り直す(${cooldown}秒後)` : "コードを送り直す"}
             </button>
@@ -148,7 +148,7 @@ export function OtpLoginView() {
                 setStep("email");
                 setErrorMessage(null);
               }}
-              className="text-[var(--accent)] underline underline-offset-2"
+              className="text-[var(--accent-text)] underline underline-offset-2"
             >
               メールアドレスを変える
             </button>

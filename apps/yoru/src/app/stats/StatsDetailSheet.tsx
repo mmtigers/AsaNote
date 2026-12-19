@@ -11,7 +11,7 @@ import { formatDateShort } from "@note/core/platform/date";
 import { computeDetailStats, groupRecordsByPeriod, type PeriodUnit } from "@note/core/childRecord/stats/detail";
 
 const OUTCOME_BADGE_STYLES = {
-  accent: "bg-[var(--accent-soft)] text-[var(--accent)]",
+  accent: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
   amber: "bg-[var(--amber-soft)] text-[var(--amber)]",
   calm: "bg-[var(--calm-soft)] text-[var(--calm)]",
 } as const;
@@ -171,7 +171,7 @@ export function StatsDetailSheet({
                           </span>
                         )}
                         {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
-                        {canEdit && <span className="ml-auto text-[11px] text-[var(--accent)]">編集する →</span>}
+                        {canEdit && <span className="ml-auto text-[11px] text-[var(--accent-text)]">編集する →</span>}
                       </div>
                     );
                     return (

@@ -88,7 +88,7 @@ export function LiaisonMemoNotice() {
         <Link
           href="/memo"
           role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent)]"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent-text)]"
         >
           <span>
             📝 {many ? `${nameOf(memo.childId)}の` : ""}

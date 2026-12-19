@@ -60,7 +60,7 @@ export function AppBottomNav() {
             <button
               type="button"
               onClick={() => { setChoosing(false); setAdding(true); }}
-              className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-[var(--accent)] bg-[var(--surface)] text-lg font-bold text-[var(--accent)]"
+              className="flex h-16 items-center justify-center gap-2 rounded-2xl border-2 border-[var(--accent)] bg-[var(--surface)] text-lg font-bold text-[var(--accent-text)]"
             >
               <span aria-hidden="true">🚩</span> 行きたい
             </button>

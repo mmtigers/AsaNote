@@ -495,7 +495,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal"
               />
               {child?.birth_date && form.madeOn && (
-                <span className="text-xs text-[var(--accent)]">
+                <span className="text-xs text-[var(--accent-text)]">
                   {formatAge(child.birth_date, form.madeOn)}のとき ・ {museumNameOf(child)}の{roomName(child.birth_date, fiscalYear(form.madeOn))}に飾ります
                 </span>
               )}

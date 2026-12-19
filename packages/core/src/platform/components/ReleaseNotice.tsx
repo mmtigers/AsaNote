@@ -21,7 +21,7 @@ export function ReleaseNotice({
   return (
     <Link
       href="/updates"
-      className="mb-3 flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[12px] font-semibold text-[var(--accent)]"
+      className="mb-3 flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[12px] font-semibold text-[var(--accent-text)]"
     >
       <span className="flex-none">{isNew ? "🆕" : "📋"}</span>
       <span className="min-w-0 flex-1 truncate">

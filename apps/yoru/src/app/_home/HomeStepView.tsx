@@ -43,7 +43,7 @@ function RecordSummary({ record, onEdit }: { record: LocalRecord; onEdit: () => 
         {outcome?.emoji} {outcome?.label}
       </p>
       {preview && <p className="mt-1 line-clamp-3 text-[13px] text-[var(--sub)]">{preview}</p>}
-      <p className="mt-2 text-xs font-semibold text-[var(--accent)]">✏️ 記録を編集する</p>
+      <p className="mt-2 text-xs font-semibold text-[var(--accent-text)]">✏️ 記録を編集する</p>
     </button>
   );
 }

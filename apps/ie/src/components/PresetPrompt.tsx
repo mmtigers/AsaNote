@@ -13,7 +13,7 @@ export function PresetPrompt({ ie }: { ie: Ie }) {
       <ul className="hand flex flex-wrap gap-x-4 gap-y-1 text-base">
         {PRESETS.map((p) => (
           <li key={p.title}>
-            <span className="text-[var(--accent)]">{p.month}月</span> {p.title}
+            <span className="text-[var(--accent-text)]">{p.month}月</span> {p.title}
           </li>
         ))}
       </ul>

@@ -113,7 +113,7 @@ export function InstallBridge({ appId }: { appId: NoteAppId }) {
           {message}
         </p>
         {phase === "ready" ? (
-          <button type="button" onClick={() => void install()} className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white focus:ring-2 focus:ring-[var(--accent)]">
+          <button type="button" onClick={() => void install()} className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]">
             ホーム画面に入れる
           </button>
         ) : null}

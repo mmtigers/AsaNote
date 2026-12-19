@@ -92,7 +92,7 @@ export default function Home() {
         </section>
       )}
 
-      <Link href="/updates" className="self-start text-sm text-[var(--accent)] underline underline-offset-2">
+      <Link href="/updates" className="self-start text-sm text-[var(--accent-text)] underline underline-offset-2">
         更新履歴(v{releases[0]?.version})
       </Link>
     </main>

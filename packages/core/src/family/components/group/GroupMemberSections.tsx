@@ -26,7 +26,7 @@ export function GroupMemberSections({
             >
               <span>{member.email ?? "メンバー"}</span>
               {member.user_id === currentUserId && (
-                <span className="text-xs text-[var(--accent)]">あなた</span>
+                <span className="text-xs text-[var(--accent-text)]">あなた</span>
               )}
             </li>
           ))}
@@ -59,7 +59,7 @@ export function GroupMemberSections({
               </button>
             </div>
             {admin.shareCopied && (
-              <span className="text-center text-xs text-[var(--accent)]">コピーしました</span>
+              <span className="text-center text-xs text-[var(--accent-text)]">コピーしました</span>
             )}
           </>
         ) : (

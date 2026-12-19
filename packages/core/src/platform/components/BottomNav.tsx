@@ -75,7 +75,7 @@ export function BottomNav({
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] focus:ring-2 focus:ring-[var(--accent)] ${
                   isPrimary ? "pb-2" : "py-2"
-                } ${active ? `font-semibold text-[var(--accent)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
+                } ${active ? `font-semibold text-[var(--accent-text)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
               >
                 {isPrimary ? (
                   // 外側の白い縁(ring)でバーの線と切り離し、記録画面にいるときはさらに外側にアクセント色の輪(outline)を付ける。

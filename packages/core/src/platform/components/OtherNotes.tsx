@@ -79,7 +79,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
             setSelecting((v) => !v);
             setSelected(new Set());
           }}
-          className="self-start rounded-full border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="self-start rounded-full border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]"
         >
           {selecting ? "選ぶのをやめる" : "まとめてホーム画面に入れる"}
         </button>
@@ -105,7 +105,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
               type="button"
               disabled={selected.size === 0 || starting}
               onClick={() => void startInstall()}
-              className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+              className="rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
             >
               {selected.size === 0 ? "入れるノートを選んでください" : `選んだ${selected.size}個を入れる`}
             </button>
@@ -149,7 +149,7 @@ function OtherNoteCard({
     return (
       <div className={`${cardClass} bg-[var(--surface-2)]`} aria-current="page">
         {body}
-        <span className="mt-1 text-xs font-bold text-[var(--accent)]">いま開いているノート</span>
+        <span className="mt-1 text-xs font-bold text-[var(--accent-text)]">いま開いているノート</span>
       </div>
     );
   }
@@ -172,7 +172,7 @@ function OtherNoteCard({
       className={`${cardClass} focus:ring-2 focus:ring-[var(--accent)] active:bg-[var(--surface-2)]`}
     >
       {body}
-      <span className="mt-1 text-xs font-bold text-[var(--accent)]">開く ↗</span>
+      <span className="mt-1 text-xs font-bold text-[var(--accent-text)]">開く ↗</span>
     </a>
   );
 }

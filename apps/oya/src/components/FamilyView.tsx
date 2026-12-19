@@ -237,7 +237,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
         >
           家族から抜ける
         </button>
-        <Link href="/" className="self-start text-base text-[var(--accent)] underline underline-offset-2">
+        <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
       </section>

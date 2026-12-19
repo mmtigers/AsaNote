@@ -341,7 +341,7 @@ export function WorkDetail({
       <button type="button" onClick={() => setConfirmingDelete(true)} disabled={saving} className="self-center px-2 py-2 text-[13px] font-bold text-[var(--holiday)]">
         この作品をゴミ箱に入れる
       </button>
-      <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent)] underline underline-offset-2">
+      <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent-text)] underline underline-offset-2">
         {"美術館へもどる"}
       </Link>
 

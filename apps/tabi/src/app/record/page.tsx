@@ -17,7 +17,7 @@ import { RATING_LABELS, WITH_WHOM_LABELS, type Rating, type WithWhom } from "@/l
 
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
 const chipCls = (on: boolean) =>
-  `rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
+  `rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
 
 // 記録(登録のシート。docs/SPEC.md §5.3)。下に固定したバーに 左「← もどる」・右「保存する」。
 function RecordInner() {
@@ -166,7 +166,7 @@ function RecordInner() {
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-[13px] text-[var(--sub)]">どうだった? <small className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] text-[var(--accent)]">必須</small></legend>
+              <legend className="text-[13px] text-[var(--sub)]">どうだった? <small className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] text-[var(--accent-text)]">必須</small></legend>
               <div className="grid grid-cols-3 gap-2">
                 {([1, 2, 3] as Rating[]).map((r) => (
                   <button key={r} type="button" aria-pressed={d.rating === r} className={`${chipCls(d.rating === r)} h-12`} onClick={() => set({ rating: r })}>

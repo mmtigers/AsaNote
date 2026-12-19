@@ -86,7 +86,7 @@ export default function Zukan() {
             {shown.length === 0 && q ? (
               <div className="flex flex-col items-start gap-2 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-sm">
                 <p>「{q}」は見つかりません。</p>
-                <Link href={`/edit?name=${encodeURIComponent(q)}`} className="font-bold text-[var(--accent)] underline">
+                <Link href={`/edit?name=${encodeURIComponent(q)}`} className="font-bold text-[var(--accent-text)] underline">
                   「{q}」をふやす
                 </Link>
               </div>

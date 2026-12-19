@@ -123,7 +123,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
         ))}
       </div>
       <details open={!!movie && (!!movie.releaseOn || !!movie.memo)} className="my-2">
-        <summary className="flex min-h-8 cursor-pointer items-center text-[13px] text-[var(--accent)]">くわしく(公開日・メモ)</summary>
+        <summary className="flex min-h-8 cursor-pointer items-center text-[13px] text-[var(--accent-text)]">くわしく(公開日・メモ)</summary>
         <label className="mt-1.5 block text-[13px] text-[var(--sub)]">公開日(映画館で観たいとき)</label>
         <input type="date" value={form.releaseOn ?? ""} onChange={(e) => setForm({ ...form, releaseOn: e.target.value || null })} className="mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" />
         <label className="mt-1.5 block text-[13px] text-[var(--sub)]">メモ</label>

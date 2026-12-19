@@ -37,7 +37,7 @@ export function ChoiceRow<T extends string | number>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[10px] border px-1 py-1.5 text-center text-[13px] leading-tight ${
-              on ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)]"
+              on ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)]"
             }`}
           >
             {grow && (

@@ -41,7 +41,7 @@ export default function ItemsPage() {
                   return (
                     <li key={item.id}>
                       <button type="button" onClick={() => setOpenId(item.id)} className="flex min-h-12 w-full items-baseline gap-2 py-3 text-left">
-                        <span className="hand w-10 flex-none text-lg text-[var(--accent)]">{item.month}月</span>
+                        <span className="hand w-10 flex-none text-lg text-[var(--accent-text)]">{item.month}月</span>
                         <span className="hand min-w-0 flex-1 text-lg">{item.title}</span>
                         <span className="flex-none text-[12.5px] text-[var(--sub)]">
                           {p.done}/{p.total}

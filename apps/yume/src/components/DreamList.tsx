@@ -14,7 +14,7 @@ import {
 } from "@/lib/dreams";
 
 function LabelTag({ dream, names }: { dream: Dream; names: ReadonlyMap<string, string> }) {
-  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
+  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
   return <span className={`rounded-full px-2 py-px text-[11px] font-bold ${tone}`}>{labelText(dream, names)}</span>;
 }
 
@@ -93,7 +93,7 @@ export function DreamList({
               <li key={dream.id}>
                 <Link href={`/item?id=${dream.id}`} className="block rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-3">
                   <span className="block text-base leading-snug font-bold break-words">
-                    <span className="text-[var(--accent)]">✓ </span>
+                    <span className="text-[var(--accent-text)]">✓ </span>
                     {dream.title}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sub)]">

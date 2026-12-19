@@ -127,12 +127,12 @@ export function FamilyHome() {
       </div>
 
       <nav aria-label="期間の切り替え" className="flex items-center justify-between gap-2 text-base">
-        <button type="button" onClick={() => setOffset(offset + 1)} className="min-h-12 text-[var(--accent)] underline underline-offset-2">
+        <button type="button" onClick={() => setOffset(offset + 1)} className="min-h-12 text-[var(--accent-text)] underline underline-offset-2">
           ← 前{kind === "week" ? "の週" : "の月"}
         </button>
         <h2 className="text-lg font-bold">{period.label}</h2>
         {offset > 0 ? (
-          <button type="button" onClick={() => setOffset(offset - 1)} className="min-h-12 text-[var(--accent)] underline underline-offset-2">
+          <button type="button" onClick={() => setOffset(offset - 1)} className="min-h-12 text-[var(--accent-text)] underline underline-offset-2">
             次{kind === "week" ? "の週" : "の月"} →
           </button>
         ) : (

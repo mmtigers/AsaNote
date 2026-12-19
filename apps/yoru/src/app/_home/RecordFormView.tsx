@@ -169,7 +169,7 @@ export function RecordFormView({
           <button
             type="button"
             onClick={carryOverFromYesterday}
-            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]"
           >
             昨日と同じにする
           </button>

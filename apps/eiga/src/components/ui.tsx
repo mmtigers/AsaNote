@@ -34,13 +34,13 @@ export function FilterRow<T extends string | number>({ label, options, value, on
 }
 
 export function Tag({ tone = "accent", children }: { tone?: "accent" | "gray" | "warn"; children: ReactNode }) {
-  const cls = tone === "warn" ? "bg-[var(--amber-soft)] text-[var(--amber)]" : tone === "gray" ? "bg-[var(--line)] text-[var(--sub)]" : "bg-[var(--accent-soft)] text-[var(--accent)]";
+  const cls = tone === "warn" ? "bg-[var(--amber-soft)] text-[var(--amber)]" : tone === "gray" ? "bg-[var(--line)] text-[var(--sub)]" : "bg-[var(--accent-soft)] text-[var(--accent-text)]";
   return <span className={`mr-1 mt-1 inline-block rounded-[4px] px-[7px] text-[12px] leading-[21px] ${cls}`}>{children}</span>;
 }
 
 export function PrimaryButton({ children, onClick, ghost, small, disabled, className = "" }: { children: ReactNode; onClick: () => void; ghost?: boolean; small?: boolean; disabled?: boolean; className?: string }) {
   const base = small ? "min-h-9 px-3.5 text-[13px]" : "min-h-11 px-4";
-  const look = ghost ? "bg-transparent text-[var(--accent)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--accent)] text-[var(--accent-ink)]";
+  const look = ghost ? "bg-transparent text-[var(--accent-text)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--accent)] text-[var(--accent-ink)]";
   return (
     <button type="button" disabled={disabled} onClick={onClick} className={`rounded-[10px] font-bold disabled:opacity-50 ${base} ${look} ${className}`}>
       {children}

@@ -67,7 +67,7 @@ export function HomeStepView({
           className="flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-[var(--accent)] bg-[var(--accent-soft)] px-6 py-10 text-center shadow-sm active:scale-[0.98]"
         >
           <span className="text-5xl">📝</span>
-          <span className="text-base font-bold text-[var(--accent)]">
+          <span className="text-base font-bold text-[var(--accent-text)]">
             {isTodaySelected ? "今日の様子を記録する" : "この日の様子を記録する"}
           </span>
         </button>

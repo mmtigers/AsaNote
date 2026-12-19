@@ -133,7 +133,7 @@ export function DreamDetail({
     router.replace("/");
   }
 
-  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
+  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
@@ -192,7 +192,7 @@ export function DreamDetail({
                 <ul className="flex flex-col gap-1">
                   {media.links.map((link) => (
                     <li key={link.id}>
-                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline">
+                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent-text)] underline">
                         {linkLabel(link)}
                       </a>
                     </li>

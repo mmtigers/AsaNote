@@ -142,7 +142,7 @@ export default function PlacePage() {
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="self-start text-sm text-[var(--accent)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
+                  <button type="button" className="self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
                     名前・場所を直す
                   </button>
                 )}

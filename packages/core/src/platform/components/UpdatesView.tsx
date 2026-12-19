@@ -31,7 +31,7 @@ export function UpdatesView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-10">
       <header>
-        <Link href="/" className="text-xs text-[var(--accent)] underline underline-offset-2">
+        <Link href="/" className="text-xs text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
         <h1 className="mt-1 text-lg font-bold">更新履歴</h1>

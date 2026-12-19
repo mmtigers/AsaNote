@@ -120,7 +120,7 @@ export function RecordFormView({
         <p className="text-center text-[12px] text-[var(--sub)]">「{isTodaySelected ? "今日" : "この日"}はどうだった？」を選ぶと保存できます</p>
       )}
       {saveError && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
           {saveError}
         </p>
       )}

@@ -100,7 +100,7 @@ export default function TrashSettingsPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void run(work, () => restoreWork(work.id), "元に戻せませんでした")}
-                    className="text-[13px] font-bold text-[var(--accent)] disabled:opacity-50"
+                    className="text-[13px] font-bold text-[var(--accent-text)] disabled:opacity-50"
                   >
                     元に戻す
                   </button>

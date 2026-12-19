@@ -45,7 +45,7 @@ export default function RankPage() {
       <FilterRow label="どこで" options={[["all", "すべて"], ...(Object.keys(PLACE_LABELS) as Place[]).map((p) => [p, PLACE_LABELS[p]] as const)]} value={f.place} onChange={(v) => setF({ ...f, place: v as Place | "all" })} />
       <FilterRow label="誰と" options={[["all", "すべて"], ...(Object.keys(WITH_LABELS) as With[]).map((w) => [w, WITH_LABELS[w]] as const)]} value={f.with} onChange={(v) => setF({ ...f, with: v as With | "all" })} />
       {!plain && (
-        <button type="button" className="self-start text-sm text-[var(--accent)] underline" onClick={() => setF(NO_FILTER)}>
+        <button type="button" className="self-start text-sm text-[var(--accent-text)] underline" onClick={() => setF(NO_FILTER)}>
           絞り込みをやめる
         </button>
       )}

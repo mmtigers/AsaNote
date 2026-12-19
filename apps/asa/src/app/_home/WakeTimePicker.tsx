@@ -25,7 +25,7 @@ export function WakeTimePicker({ value, onChange }: WakeTimePickerProps) {
               onClick={() => onChange(isSelected ? "" : slot.value)}
               className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
                 isSelected
-                  ? "border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  ? "border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
                   : "border border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)]"
               }`}
             >

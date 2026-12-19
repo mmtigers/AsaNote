@@ -26,7 +26,7 @@ import { wakeTimeLabel } from "@/lib/wakeTime";
 const FEEDBACK_TABLES = { reads: "record_reads", comments: "record_comments" } as const;
 
 const OUTCOME_BADGE_STYLES = {
-  accent: "bg-[var(--accent-soft)] text-[var(--accent)]",
+  accent: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
   amber: "bg-[var(--amber-soft)] text-[var(--amber)]",
   calm: "bg-[var(--calm-soft)] text-[var(--calm)]",
 } as const;
@@ -91,7 +91,7 @@ export default function TimelinePage() {
         <h1 className="text-lg font-bold">これまでの記録</h1>
         <Link
           href="/export"
-          className="mt-0.5 flex-none whitespace-nowrap text-xs text-[var(--accent)] underline underline-offset-2"
+          className="mt-0.5 flex-none whitespace-nowrap text-xs text-[var(--accent-text)] underline underline-offset-2"
         >
           📄 エクスポート
         </Link>
@@ -251,13 +251,13 @@ export default function TimelinePage() {
       )}
 
       {feedback.error && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
           {feedback.error}
         </p>
       )}
 
       {deleteError && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
           削除できませんでした。もう一度お試しください。
         </p>
       )}

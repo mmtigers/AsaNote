@@ -72,7 +72,7 @@ export default function Home() {
             <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-7 text-center text-sm leading-loose text-[var(--sub)]">
               まだゆめがありません。
               <br />
-              下の <b className="text-[var(--accent)]">＋ 足す</b> から、いつかやりたいことを
+              下の <b className="text-[var(--accent-text)]">＋ 足す</b> から、いつかやりたいことを
               <br />
               ひとつ書いてみましょう。
             </p>

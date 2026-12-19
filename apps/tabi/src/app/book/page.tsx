@@ -25,7 +25,7 @@ const bar = (pct: number) => (
 );
 
 const chipCls = (on: boolean, done = false) =>
-  `flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : done ? "border-[var(--amber)] bg-[var(--amber-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
+  `flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : done ? "border-[var(--amber)] bg-[var(--amber-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
 
 // スタンプ帳(1番目のタブ。docs/SPEC.md §5.6): 行く前から枠が並んでいて、行くと埋まる帳面。
 export default function BookPage() {

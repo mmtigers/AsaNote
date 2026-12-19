@@ -95,7 +95,7 @@ export function JoinFamilyView() {
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="self-start text-base text-[var(--accent)] underline underline-offset-2"
+          className="self-start text-base text-[var(--accent-text)] underline underline-offset-2"
         >
           招待コードが無い(最初の1人として家族を作る)
         </button>

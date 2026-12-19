@@ -38,7 +38,7 @@ export function RecordReminderNotice({ childId, onStartRecording }: RecordRemind
   return (
     <div
       role="status"
-      className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent)]"
+      className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent-text)]"
     >
       <span>🔔 今夜の記録がまだのようです</span>
       <div className="flex flex-none items-center gap-3">

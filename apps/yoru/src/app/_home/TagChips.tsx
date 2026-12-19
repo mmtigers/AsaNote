@@ -65,7 +65,7 @@ export function TagChips({ options, selected, onToggle, onAdd, segmented }: TagC
               placeholder="タグ名"
               className="w-28 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px]"
             />
-            <button type="button" onClick={commit} className="rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent)]">
+            <button type="button" onClick={commit} className="rounded-full bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent-text)]">
               追加
             </button>
           </span>

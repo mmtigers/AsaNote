@@ -47,7 +47,7 @@ export default function Home() {
         ) : (
           <>
             <div>
-              <p className="hand text-[64px] leading-none text-[var(--accent)]">
+              <p className="hand text-[64px] leading-none text-[var(--accent-text)]">
                 {month}
                 <small className="ml-0.5 text-[22px] text-[var(--sub)]">月</small>
               </p>
