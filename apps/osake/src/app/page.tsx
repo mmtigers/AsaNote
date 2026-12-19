@@ -8,7 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { TasteMap } from "@/components/TasteMap";
+import { TasteLegend, TasteMap } from "@/components/TasteMap";
 import { releases } from "@/data/releases";
 import { takeRecordedKind } from "@/lib/flash";
 import { KINDS, KIND_ICON, KIND_LABEL, RATING_LABEL, tasteText, type Kind } from "@/lib/kinds";
@@ -123,7 +123,10 @@ export default function Home() {
 
             <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3">
               <TasteMap kind={kind} points={points} pref={pref} onSelect={setSelected} />
-              <p className="px-1 pt-1 text-[12px] text-[var(--sub)]">点をタップすると、そのお酒が見えます。 ● また飲みたい　● ふつう　○ もういい</p>
+              <div className="flex flex-col gap-1 px-1 pt-1">
+                <p className="text-[12px] text-[var(--sub)]">点をタップすると、そのお酒が見えます。</p>
+                <TasteLegend />
+              </div>
             </section>
 
             {nearest.length > 0 && (
