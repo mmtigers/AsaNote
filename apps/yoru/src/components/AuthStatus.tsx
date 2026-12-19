@@ -84,7 +84,7 @@ export function AuthStatus() {
         ログアウト
       </button>
       {signOutError && (
-        <span role="alert" className="basis-full text-right text-red-600">
+        <span role="alert" className="basis-full text-right text-[var(--danger)]">
           {signOutError}
         </span>
       )}
