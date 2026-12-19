@@ -396,7 +396,7 @@ ON/OFFと時刻の設定。仕様は §4。
 
 ### 4.2 通知設定（`/settings/notifications`）
 
-- ブラウザが Service Worker・Push API・Notification に対応していなければ「お使いのブラウザはプッシュ通知に対応していません。」のみ表示する（`@note/core/childRecord/push` の `isPushSupported`。`src/lib/push.ts` は再 export）。
+- ブラウザが Service Worker・Push API・Notification に対応していなければ「このブラウザではプッシュ通知を使えません。iPhone・iPad では、Safari の共有メニューから「ホーム画面に追加」したアプリで開くと設定できます。」と、ノートシリーズの入口（`/install`）へのリンク「ホーム画面に追加する方法」だけを表示する（#559）（`@note/core/childRecord/push` の `isPushSupported`。`src/lib/push.ts` は再 export）。
 - 項目: 「未入力日のリマインド通知」スイッチ、「パートナーがきろくを追加したとき」スイッチ、「パートナーがコメントしたとき」スイッチ、「連絡メモの下書きができたとき」スイッチ（既定ON。行が無い人にも送る。`notify_liaison_memo`）、「通知時刻」（既定21:00。変更は即保存）。
 - どちらかのスイッチをONにすると、この端末にまだPush購読が無ければブラウザの通知許可を求め、購読を作成して `push_subscriptions` へ登録（同じ `endpoint` なら上書き）し、続けて設定を `notification_settings` へ保存する。次の場合はエラー文を出して保存しない: 公開鍵 `NEXT_PUBLIC_VAPID_PUBLIC_KEY` 未設定、許可が得られない、購読の保存に失敗。
 - OFFにしても購読は残し、フラグだけ倒す（送信側がフラグを見てスキップするため）。

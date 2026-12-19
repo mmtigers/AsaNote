@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { NotificationSettingsAdmin } from "./useNotificationSettings";
 
 // 「通知」セクションの表示専用コンポーネント(#3-2)。
@@ -9,9 +10,13 @@ export function NotificationSection({ admin }: { admin: NotificationSettingsAdmi
     return (
       <section className="flex flex-col gap-2 rounded-2xl bg-[var(--surface-2)] p-4">
         <h2 className="text-sm font-semibold text-[var(--sub)]">通知</h2>
-        <p className="text-xs text-[var(--sub)]">
-          お使いのブラウザはプッシュ通知に対応していません。
+        {/* iPhone の Safari では、ホーム画面に追加したアプリから開くと使える。あきらめずに済むよう、その方法を添える(#559)。 */}
+        <p className="text-xs leading-relaxed text-[var(--sub)]">
+          このブラウザではプッシュ通知を使えません。iPhone・iPad では、Safari の共有メニューから「ホーム画面に追加」したアプリで開くと設定できます。
         </p>
+        <Link href="/install" className="self-start text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
+          ホーム画面に追加する方法
+        </Link>
       </section>
     );
   }
