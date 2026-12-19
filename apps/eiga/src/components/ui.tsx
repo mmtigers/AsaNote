@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { BottomSheet, useModalBehavior } from "@note/core/platform/components/Dialog";
+import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 
 // 小さな共通部品(docs/SPEC.md §5.3・§5.4)。角は控えめ(カード12・ボタン10・チップ8・札4)、押せる所は高さ44px以上。
 
@@ -78,13 +79,32 @@ const hasPageEntry = () => !!(window.history.state as { eigaPage?: number } | nu
  * 全画面の画面(映画・観た記録)。もどるは親指の届く下のバーの左、主な操作は右(docs/SPEC.md §5)。
  * 端末の「戻る」でも閉じられるよう、開くときに履歴を1つ積む。
  */
-export function FullPage({ title, children, onClose, action }: { title: string; children: ReactNode; onClose: () => void; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
+export function FullPage({
+  title,
+  children,
+  onClose,
+  action,
+  dirty = false,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  action?: { label: string; onClick: () => void; disabled?: boolean };
+  /** 入力が変わっているか。変わっていれば、もどる・Esc・端末の「戻る」で閉じる前に確かめる(#514)。 */
+  dirty?: boolean;
+}) {
+  const guard = useUnsavedChangesGuard(dirty);
+  const requestClose = () => guard.confirmLeave(onClose);
   // 開いたら画面そのものへフォーカスを移し(名前が読まれる)、Tab を中に閉じ込め、Esc で閉じる。閉じたら開く前のボタンへ戻す(#525)。
   const pageRef = useRef<HTMLDivElement>(null);
-  useModalBehavior(pageRef, { onClose });
+  useModalBehavior(pageRef, { onClose: requestClose });
   const closeRef = useRef(onClose);
+  const dirtyRef = useRef(dirty);
+  const confirmRef = useRef(guard.confirmLeave);
   useEffect(() => {
     closeRef.current = onClose;
+    dirtyRef.current = dirty;
+    confirmRef.current = guard.confirmLeave;
   });
   useEffect(() => {
     openFullPages += 1;
@@ -96,7 +116,16 @@ export function FullPage({ title, children, onClose, action }: { title: string; 
         // 履歴を積めなくても、もどるボタンで閉じられる
       }
     }
-    const onPop = () => closeRef.current();
+    const onPop = () => {
+      if (!dirtyRef.current) return closeRef.current();
+      // 入力途中なら、閉じずに履歴を積み直して確かめる。「捨てる」なら閉じる(閉じたあと、積み直した履歴を戻す)。
+      try {
+        window.history.pushState({ eigaPage: 1 }, "");
+      } catch {
+        // 積めなくても、確かめてから閉じる
+      }
+      confirmRef.current(() => closeRef.current());
+    };
     window.addEventListener("popstate", onPop);
     return () => {
       openFullPages -= 1;
@@ -112,7 +141,7 @@ export function FullPage({ title, children, onClose, action }: { title: string; 
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">{children}</div>
       <div className="fixed inset-x-0 bottom-0 z-[16] border-t border-[var(--line)] bg-[var(--surface)] px-3.5 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
         <div className="mx-auto flex max-w-md gap-2.5">
-          <button type="button" onClick={onClose} className="h-[52px] flex-1 rounded-[10px] bg-transparent text-[17px] font-bold text-[var(--ink)] shadow-[inset_0_0_0_1px_var(--line)]">
+          <button type="button" onClick={requestClose} className="h-[52px] flex-1 rounded-[10px] bg-transparent text-[17px] font-bold text-[var(--ink)] shadow-[inset_0_0_0_1px_var(--line)]">
             ← もどる
           </button>
           {action && (
@@ -122,6 +151,7 @@ export function FullPage({ title, children, onClose, action }: { title: string; 
           )}
         </div>
       </div>
+      {guard.dialog}
     </div>
   );
 }

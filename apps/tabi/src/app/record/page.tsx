@@ -3,6 +3,8 @@
 import { Suspense, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -48,12 +50,19 @@ function RecordInner() {
   const suggestions = fixedPlace ? [] : suggestPlaces(tabi.places, d.name);
   const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
 
+  // 入力途中で「← もどる」・下のタブで離れるときは確かめ、端末の「戻る」で離れても続きから再開できるよう下書きを残す(#514。写真は残せない)。
+  const valuesDirty = edit !== null && JSON.stringify(edit) !== JSON.stringify(initial);
+  const guard = useUnsavedChangesGuard(!saving && !result && (valuesDirty || photos.length > 0));
+  const draftKey = tabi.ready && tabi.signedIn ? `tabi:record-draft:${placeParam ? `place:${placeParam}` : fromParam ? `from:${fromParam}` : "new"}` : null;
+  const formDraft = useFormDraft(draftKey, d, { dirty: valuesDirty, isValid: isRecordDraft, onRestore: setEdit });
+
   const save = async () => {
     if (saving) return;
     setSaving(true);
     const r = await tabi.record(d, photos, ids);
     setSaving(false);
     if (r) {
+      formDraft.clear();
       setResult(r);
       try { navigator.vibrate?.(30); } catch { /* 振動できない端末では何もしない */ }
     }
@@ -75,6 +84,15 @@ function RecordInner() {
           <>
             <h2 className="hand text-[21px]">{d.placeId ? "行った日を足す" : d.wantedId ? "行ってきた!" : "行った場所を記録"}</h2>
             <ErrorNote message={tabi.error} />
+            {formDraft.restored && (
+              <DraftResumeNotice
+                message="前回の入力途中から再開しました(写真は選び直してください)。"
+                onDiscard={() => {
+                  setEdit(null);
+                  formDraft.clear();
+                }}
+              />
+            )}
 
             <section className="flex flex-col gap-2">
               {!fixedPlace && (
@@ -191,7 +209,7 @@ function RecordInner() {
         )}
       </main>
       {tabi.ready && tabi.signedIn && !result && (
-        <BackBar onBack={back}>
+        <BackBar onBack={() => guard.confirmLeave(back)}>
           <PrimaryButton onClick={() => void save()} disabled={saving}>{saving ? "保存中…" : "保存する"}</PrimaryButton>
         </BackBar>
       )}
@@ -203,8 +221,14 @@ function RecordInner() {
           onClose={() => router.replace("/")}
         />
       )}
+      {guard.dialog}
     </>
   );
+}
+
+function isRecordDraft(v: unknown): v is RecordDraft {
+  const d = v as Partial<RecordDraft> | null;
+  return !!d && typeof d.name === "string" && typeof d.visitedOn === "string" && typeof d.memo === "string" && Array.isArray(d.withWhom) && Array.isArray(d.childIds);
 }
 
 export default function RecordPage() {

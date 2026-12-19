@@ -20,7 +20,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   const toast = useToast();
   const movie = movieId ? data.movies.find((m) => m.id === movieId) : null;
   const mine = !movie || movie.createdBy === userId;
-  const [form, setForm] = useState<MovieInput>(() => ({
+  const [initial] = useState<MovieInput>(() => ({
     title: movie?.title ?? initialTitle ?? "",
     genres: movie?.genres ?? [],
     releaseOn: movie?.releaseOn ?? null,
@@ -30,6 +30,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   }));
   // 新しく足す映画の id(保存をやり直しても同じ映画になり、二重にならない。#487)。
   const [newId] = useState(() => crypto.randomUUID());
+  const [form, setForm] = useState<MovieInput>(initial);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -107,7 +108,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   };
 
   return (
-    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
+    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
       {problem && (
         <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">

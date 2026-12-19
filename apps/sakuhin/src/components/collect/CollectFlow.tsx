@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
 import { AppHeader } from "@/components/AppHeader";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FramedImage } from "@/components/FramedImage";
@@ -98,6 +99,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const completedRef = useRef(0);
   const [photoDate, setPhotoDate] = useState<string | null>(null);
   const [draft, setDraft] = useState<CollectDraft | null>(null);
+  // 入力途中の作品の「破棄する」は、確かめてから消す(#514)。
+  const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
   const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
   const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
   const [extras, setExtras] = useState<ExtraDraft[]>([]);
@@ -383,7 +386,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                   >
                     続きから収蔵する
                   </button>
-                  <button type="button" onClick={() => void discardDraft()} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
+                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
                     破棄する
                   </button>
                 </div>
@@ -631,6 +634,15 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           </>
         )}
       </main>
+      <DiscardChangesDialog
+        open={confirmDiscardDraft}
+        message={draft ? `「${draft.form.title.trim() || "無題"}」(${draft.form.madeOn.replace(/-/g, "/")})の入力途中の作品を消します。` : undefined}
+        onDiscard={() => {
+          setConfirmDiscardDraft(false);
+          void discardDraft();
+        }}
+        onCancel={() => setConfirmDiscardDraft(false)}
+      />
     </>
   );
 }

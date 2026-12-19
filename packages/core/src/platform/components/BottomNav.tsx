@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { usePathname } from "next/navigation";
+import { guardLinkNavigate } from "./UnsavedChanges";
 
 export interface BottomNavItem {
   href: string;
@@ -43,6 +45,8 @@ export function BottomNav({
   onHomeReselect: () => void;
 }) {
   const pathname = usePathname();
+  // 押したタブ(onNavigate は押した要素を渡さないので、先に来る onClick で覚える)。
+  const clicked = useRef<HTMLAnchorElement | null>(null);
 
   return (
     <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] print:hidden">
@@ -72,7 +76,12 @@ export function BottomNav({
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                onClick={resetRecordFlow}
+                onClick={(e) => {
+                  clicked.current = e.currentTarget;
+                  resetRecordFlow?.();
+                }}
+                // 入力途中の画面があれば、移る前に確認する(#514)。「捨てる」を選んだら移る。
+                onNavigate={(e) => guardLinkNavigate(e, clicked.current)}
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] ${
                   isPrimary ? "pb-2" : "py-2"

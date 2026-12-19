@@ -280,9 +280,15 @@ function CurrentMemo({
   const [copied, setCopied] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 待っている保存(まだ送っていない最後の編集)。
+  const pendingSave = useRef<(() => Promise<void>) | null>(null);
 
+  // タブ・子どもを切り替えて画面から外れるときは、待っている保存をすぐ送る(#514。以前は取り消して最後の編集が消えていた)。
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
+    const save = pendingSave.current;
+    pendingSave.current = null;
+    if (save) void save();
   }, []);
 
   // 編集は少し待ってから自動で保存する(夫婦で同時に編集したら、後から保存したほうが残る)。
@@ -291,13 +297,17 @@ function CurrentMemo({
     setContact(nextContact);
     if (timer.current) clearTimeout(timer.current);
     setSaveState("saving");
-    timer.current = setTimeout(() => {
+    const save = () =>
       saveMemoEdits(memo.id, nextText, nextContact)
         .then(() => setSaveState("saved"))
         .catch((e) => {
           setSaveState("idle");
           onError(describeErrorForUser(e, "編集を保存できませんでした"));
         });
+    pendingSave.current = save;
+    timer.current = setTimeout(() => {
+      pendingSave.current = null;
+      void save();
     }, SAVE_DELAY_MS);
   }
 

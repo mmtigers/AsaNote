@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AuthStatus } from "@/components/AuthStatus";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
@@ -26,6 +27,8 @@ interface HomeStepViewProps {
   onSelectChild: (id: string | null) => void;
   ownRecord: LocalRecord | null | undefined;
   onStart: () => void;
+  /** 「もどる」で離れて残した下書きの知らせ(#514)。 */
+  draftNotice?: ReactNode;
 }
 
 function RecordSummary({ record, onEdit }: { record: LocalRecord; onEdit: () => void }) {
@@ -60,6 +63,7 @@ export function HomeStepView({
   onSelectChild,
   ownRecord,
   onStart,
+  draftNotice,
 }: HomeStepViewProps) {
   const isToday = selectedDate === today;
   const hasRecord = !!ownRecord?.outcome;
@@ -74,6 +78,8 @@ export function HomeStepView({
       </header>
 
       <ReleaseNotice />
+
+      {draftNotice}
 
       {isToday && <PartnerRecordStatus childId={childId} />}
       {isToday && <RecordReminderNotice childId={childId} onStartRecording={onStart} />}

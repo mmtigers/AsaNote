@@ -8,6 +8,8 @@ import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton
 import { useToast } from "@note/core/platform/components/Toast";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
@@ -43,13 +45,14 @@ interface Pending {
 function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recipe | null; initialName: string }) {
   const router = useRouter();
   const toast = useToast();
-  const [input, setInput] = useState<RecipeInput>({
+  const [initialInput] = useState<RecipeInput>(() => ({
     name: recipe?.name ?? initialName,
     category: recipe?.category ?? "main",
     body: recipe?.body ?? "",
     url: recipe?.url ?? "",
     source: recipe?.source ?? "",
-  });
+  }));
+  const [input, setInput] = useState<RecipeInput>(initialInput);
   const [removed, setRemoved] = useState<Shot[]>([]);
   const [pending, setPending] = useState<Pending[]>([]);
   const [saving, setSaving] = useState(false);
@@ -59,6 +62,11 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
   const kept = (recipe?.shots ?? []).filter((s) => !removed.some((r) => r.id === s.id));
   const urls = usePhotoUrls(kept.map((s) => s.path));
   const count = kept.length + pending.length;
+
+  // 入力途中で「← もどる」・下のタブで離れるときは確かめ、端末の「戻る」で離れても続きから再開できるよう下書きを残す(#514)。
+  const inputDirty = JSON.stringify(input) !== JSON.stringify(initialInput);
+  const guard = useUnsavedChangesGuard(!saving && (inputDirty || removed.length > 0 || pending.length > 0));
+  const draft = useFormDraft(`gohan:edit-draft:${recipe?.id ?? "new"}`, input, { dirty: inputDirty, isValid: isRecipeInput, onRestore: setInput });
 
   const set = <K extends keyof RecipeInput>(key: K, value: RecipeInput[K]) => setInput((prev) => ({ ...prev, [key]: value }));
 
@@ -116,6 +124,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
       }
       for (const s of removed) await removeShot(s);
       await addShots(id, kept.length, pending.map((p) => p.file));
+      draft.clear();
       return `/recipe?id=${encodeURIComponent(id)}`;
     }, recipe ? "update" : "create", "保存しました");
   }
@@ -134,6 +143,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
     setConfirmDelete(false);
     void run(async () => {
       await deleteRecipe(recipe, book.logs);
+      draft.clear();
       return "/";
     }, "delete", "消しました");
   }
@@ -145,6 +155,15 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
       <BackHeader frame={AppHeader} title={recipe ? "レシピを直す" : "レシピをふやす"} href={back} />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
         <ErrorNote message={error} />
+        {draft.restored && (
+          <DraftResumeNotice
+            message="前回の入力途中から再開しました(スクショは貼り直してください)。"
+            onDiscard={() => {
+              setInput(initialInput);
+              draft.clear();
+            }}
+          />
+        )}
         <Notebook label={recipe ? "レシピを直す" : "レシピをふやす"}>
           <h2 className="nb-title">{recipe ? "レシピを直す" : "レシピをふやす"}</h2>
           {!recipe && <p className="nb-sub">料理名だけでOK。ほかは分かるところだけ</p>}
@@ -221,6 +240,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
           )}
         </Notebook>
       </main>
+      {guard.dialog}
       {recipe && (
         <ConfirmDialog
           open={confirmDelete}
@@ -234,6 +254,11 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
       )}
     </>
   );
+}
+
+function isRecipeInput(v: unknown): v is RecipeInput {
+  const d = v as Partial<RecipeInput> | null;
+  return !!d && typeof d.name === "string" && typeof d.category === "string" && typeof d.body === "string" && typeof d.source === "string" && typeof d.url === "string";
 }
 
 function EditPageContent() {

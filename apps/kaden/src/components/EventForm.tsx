@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
+import { useFormDraft } from "@note/core/platform/formDraft";
 import { CATALOG, EVENT_KINDS, type EventKind } from "@/lib/catalog";
 import { ds } from "@/lib/dates";
 import { PHOTO_MAX_SIDE, imageFiles, resizeImage } from "@/lib/images";
@@ -29,22 +31,66 @@ const MEMO_PLACEHOLDER: Record<EventKind, string> = {
   disposed: "例：新しいものに買い替え。リサイクルに出した",
 };
 
+type Fields = { date: string; memo: string; amount: string; shop: string; careKey: string; warranty: string };
+
+const isFields = (v: unknown): v is Fields =>
+  typeof v === "object" && v !== null && (["date", "memo", "amount", "shop", "careKey", "warranty"] as const).every((k) => typeof (v as Record<string, unknown>)[k] === "string");
+
 /** できごとを残す・直すフォーム。新規は emp と kind を、直すときは event を渡す。 */
-export function EventForm({ state, emp, kind, event, onDone }: { state: KadenState; emp: Emp; kind: EventKind; event?: KadenEvent; onDone: () => void }) {
+export function EventForm({
+  state,
+  emp,
+  kind,
+  event,
+  onDone,
+  onDirtyChange,
+}: {
+  state: KadenState;
+  emp: Emp;
+  kind: EventKind;
+  event?: KadenEvent;
+  onDone: () => void;
+  /** 入力が初めの状態から変わったか(離れる前の確認に使う。#514)。 */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const shell = useShell();
   const t = today();
-  const [date, setDate] = useState(event?.date ?? ds(t));
-  const [memo, setMemo] = useState(event?.memo ?? "");
-  const [amount, setAmount] = useState(event?.amount != null ? String(event.amount) : "");
-  const [shop, setShop] = useState(event?.shop ?? "");
-  const [careKey, setCareKey] = useState(event?.careKey ?? CATALOG[emp.key].care[0]?.k ?? "");
-  const [warranty, setWarranty] = useState(event?.warrantyUntil ?? "");
+  const [initial] = useState<Fields>(() => ({
+    date: event?.date ?? ds(t),
+    memo: event?.memo ?? "",
+    amount: event?.amount != null ? String(event.amount) : "",
+    shop: event?.shop ?? "",
+    careKey: event?.careKey ?? CATALOG[emp.key].care[0]?.k ?? "",
+    warranty: event?.warrantyUntil ?? "",
+  }));
+  const [date, setDate] = useState(initial.date);
+  const [memo, setMemo] = useState(initial.memo);
+  const [amount, setAmount] = useState(initial.amount);
+  const [shop, setShop] = useState(initial.shop);
+  const [careKey, setCareKey] = useState(initial.careKey);
+  const [warranty, setWarranty] = useState(initial.warranty);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   // 外す印を付けた保存済みの写真。「直す」を押したときに消す(押さずに閉じれば残る。#516)。
   const [removedPaths, setRemovedPaths] = useState<ReadonlySet<string>>(new Set());
   const fileRef = useRef<HTMLInputElement>(null);
   const hasMoney = kind === "bought" || kind === "repaired";
+
+  const fields = useMemo<Fields>(() => ({ date, memo, amount, shop, careKey, warranty }), [date, memo, amount, shop, careKey, warranty]);
+  const fieldsDirty = (Object.keys(initial) as (keyof Fields)[]).some((k) => initial[k] !== fields[k]);
+  const dirty = fieldsDirty || files.length > 0 || removedPaths.size > 0;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  const setFields = (v: Fields) => {
+    setDate(v.date);
+    setMemo(v.memo);
+    setAmount(v.amount);
+    setShop(v.shop);
+    setCareKey(v.careKey);
+    setWarranty(v.warranty);
+  };
+  // 新しく残すときは、入力途中の内容を端末に残し、端末の「戻る」で離れても続きから再開できるようにする(#514。写真は残せない)。
+  const draft = useFormDraft(event ? null : `kaden:event-draft:${emp.id}:${kind}`, fields, { dirty: fieldsDirty, isValid: isFields, onRestore: setFields });
 
   const saved = event ? state.photos.filter((p) => p.event === event.id) : [];
   const room = MAX_PHOTOS - saved.filter((p) => !removedPaths.has(p.path)).length - files.length;
@@ -113,6 +159,7 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
           return r.state;
         });
         await send(id);
+        draft.clear();
         shell.toast(`${EVENT_KINDS[kind].label}を残しました`);
         if (kind === "repaired") shell.confetti();
       }
@@ -124,6 +171,17 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
 
   return (
     <div>
+      {draft.restored && (
+        <div style={{ marginBottom: 8 }}>
+          <DraftResumeNotice
+            message="前回の入力途中から再開しました。"
+            onDiscard={() => {
+              setFields(initial);
+              draft.clear();
+            }}
+          />
+        </div>
+      )}
       <p className="hint" style={{ margin: "0 0 4px" }}>{KIND_HINT[kind]}</p>
       <div className="two">
         <div className="field">

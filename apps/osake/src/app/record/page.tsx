@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useToast } from "@note/core/platform/components/Toast";
+import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecordForm } from "@/components/RecordForm";
@@ -36,12 +38,21 @@ export default function RecordPage() {
 
   const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
 
+  // 入力途中で「← もどる」・下のタブで離れるときは確かめ、端末の「戻る」で離れても続きから再開できるよう下書きを残す(#514。写真は残せない)。
+  const [initialJson, setInitialJson] = useState<string | null>(null);
+  if (initialJson === null && !osake.loading && draft === null) setInitialJson(JSON.stringify(current));
+  const valuesDirty = initialJson !== null && JSON.stringify(current) !== initialJson;
+  const guard = useUnsavedChangesGuard(!saving && (valuesDirty || photo !== null));
+  const draftKey = osake.loading || !osake.signedIn ? null : `osake:record-draft:${famous ? `famous:${famous.name}` : prefillId ? `drink:${prefillId}` : "new"}`;
+  const formDraft = useFormDraft(draftKey, current, { dirty: valuesDirty, isValid: isRecordDraft, onRestore: setDraft });
+
   const save = async () => {
     if (saving) return;
     setSaving(true);
     const saved = await osake.record(current, photo);
     setSaving(false);
     if (!saved) return;
+    formDraft.clear();
     // 知らせはレイアウトの共通のトーストで出すので、どの画面に戻っても出る(#524)。
     toast("記録しました");
     setRecordedKind(saved.kind);
@@ -61,13 +72,22 @@ export default function RecordPage() {
         ) : (
           <>
             <ErrorNote message={osake.error} />
+            {formDraft.restored && (
+              <DraftResumeNotice
+                message="前回の入力途中から再開しました(写真は選び直してください)。"
+                onDiscard={() => {
+                  setDraft(null);
+                  formDraft.clear();
+                }}
+              />
+            )}
             <RecordForm drinks={osake.drinks} inGroup={osake.inGroup} today={osake.today} draft={current} onChange={setDraft} photo={photo} onPhoto={setPhoto} />
           </>
         )}
       </main>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] px-4 pt-2 pb-[max(env(safe-area-inset-bottom),8px)]">
         <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
-          <button type="button" onClick={back} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">
+          <button type="button" onClick={() => guard.confirmLeave(back)} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">
             ← もどる
           </button>
           <button
@@ -80,6 +100,12 @@ export default function RecordPage() {
           </button>
         </div>
       </div>
+      {guard.dialog}
     </>
   );
+}
+
+function isRecordDraft(v: unknown): v is RecordDraft {
+  const d = v as Partial<RecordDraft> | null;
+  return !!d && typeof d.kind === "string" && typeof d.name === "string" && typeof d.tastedOn === "string" && typeof d.memo === "string" && typeof d.origin === "object" && d.origin !== null;
 }

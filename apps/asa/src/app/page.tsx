@@ -18,6 +18,9 @@ import { useStepNavigation } from "./_home/useStepNavigation";
 import { useRecordForm } from "./_home/useRecordForm";
 import { useIdleMeter } from "./_home/useIdleMeter";
 import { useDraftPersistence } from "./_home/useDraftPersistence";
+import { clearDraft, loadDraft } from "./_home/draftStorage";
+import { useHasDraft } from "@/lib/draft";
+import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
 import type { Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
@@ -99,6 +102,8 @@ export default function HomePage() {
     selectOutcome,
     handleSave,
     justSavedRef,
+    isDirty,
+    resumeDraft,
   } = useRecordForm({
     date,
     today: todayValue,
@@ -110,25 +115,35 @@ export default function HomePage() {
     getIdleSeconds,
   });
 
-  useDraftPersistence({ loaded, date, step, form });
+  useDraftPersistence({ loaded, date, step, form, childId: effectiveChildId, justSavedRef, isDirty });
 
-  // 記録フローの途中で下部ナビの「記録する」を押したときは、最初の画面へ戻す
-  // (既にホームにいるため、Linkだけでは画面が変わらない)。
+  // 記録フローの途中で下部ナビの「記録する」を押したときは、下書きを消さずにフォームの先頭へ戻す(#514)。
+  // (以前はホームへ戻していて、入力途中の印を押すほど入力が消えていた。)
   const pauseReasonRef = useRef<"bottom_nav_reset" | null>(null);
   const resetToHomeStep = useCallback(() => {
-    if (step !== "home") {
-      pauseReasonRef.current = "bottom_nav_reset";
-      goHome();
-    }
-  }, [step, goHome]);
+    if (step !== "home") window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
   useRecordFlowResetListener(resetToHomeStep);
 
+  // ホームでは、「もどる」で離れて残した下書きに「続ける/捨てる」を出す(#514)。
+  const hasDraft = useHasDraft();
+  const pausedDraft = step === "home" && hasDraft ? loadDraft() : null;
+  function handleResumeDraft() {
+    const draft = pausedDraft;
+    if (!draft) return;
+    if (resumeDraft()) {
+      track("record_flow_resumed", { resumed_step: "form" }, { userId: session?.user.id, recordId: draft.form.id });
+      goToStep("form", "forward");
+      return;
+    }
+    // 日付・子どもが違えば切り替える。切り替えた先の読み込みで、下書きを記録の画面へ戻す。
+    if (draft.childId !== undefined && draft.childId !== effectiveChildId) handleSelectChild(draft.childId);
+    if (draft.date !== date) changeDate(draft.date);
+  }
+
   // ステップ遷移の計測(record_step_viewed)と、保存を伴わずにhomeへ戻ったときの
-  // 離脱計測(record_flow_paused)。戻る/下部ナビでのリセットはuseDraftPersistence側で
-  // stepがhomeになった時点で下書きも消えるため、この経路での「中断」は実際には
-  // 入力内容が失われる離脱であり、その後に自動で再開されることはない。
-  // record_flow_resumedが対応するのは、アプリ/タブを閉じて(=step===homeを経由せず)
-  // 離れ、下書きが残ったまま後で再訪したケースのみ(このeffectでは検知できない)。
+  // 離脱計測(record_flow_paused)。入力を変えていれば下書きが残り(useDraftPersistence)、
+  // ホームの「続ける」(record_flow_resumed)から再開できる。
   const lastNonHomeStepRef = useRef<Step>("home");
   useEffect(() => {
     if (stepTransition.seq === 0 || !loaded) return;
@@ -180,6 +195,19 @@ export default function HomePage() {
     action();
   }
 
+  // 下書きを残したまま別の記録を始めるときは、下書きが1つしか残せないので、捨ててよいか確かめる
+  // (同じ日・同じ子なら、その下書きの続きから)。#514
+  const [startAfterDiscard, setStartAfterDiscard] = useState<(() => void) | null>(null);
+  function withPausedDraftCheck(targetDate: string, start: () => void) {
+    const draft = pausedDraft;
+    if (!draft || draft.step !== "home") return start();
+    if (draft.date === targetDate && (draft.childId === undefined || draft.childId === effectiveChildId)) return handleResumeDraft();
+    setStartAfterDiscard(() => () => {
+      clearDraft();
+      start();
+    });
+  }
+
   function startRecording(entryPoint: "home_start_button" | "in_app_reminder", dateOffsetDays: number) {
     track(
       "record_flow_started",
@@ -193,8 +221,10 @@ export default function HomePage() {
   // 見ていても、今日に切り替えてから記録画面へ進む)。dateはまだ更新前のためdiffInDaysを
   // 使わず0を直接渡す。
   function handleReminderStartRecording() {
-    changeDate(todayValue);
-    startRecording("in_app_reminder", 0);
+    withPausedDraftCheck(todayValue, () => {
+      changeDate(todayValue);
+      startRecording("in_app_reminder", 0);
+    });
   }
 
   // すでにその日の記録がある状態から「記録を編集する」を押したときの起点
@@ -218,6 +248,25 @@ export default function HomePage() {
 
       <main className="flex min-h-[70vh] flex-col overflow-x-hidden px-4 py-5">
         {step === "home" && <ReleaseNotice />}
+        {pausedDraft?.step === "home" && (
+          <div className="mb-3">
+            <DraftResumeNotice
+              message={`${formatDateLabel(pausedDraft.date)}の入力途中があります`}
+              onResume={handleResumeDraft}
+              onDiscard={clearDraft}
+            />
+            <DiscardChangesDialog
+              open={startAfterDiscard !== null}
+              message={`${formatDateLabel(pausedDraft.date)}の入力途中の下書きは消えます。`}
+              onDiscard={() => {
+                const start = startAfterDiscard;
+                setStartAfterDiscard(null);
+                start?.();
+              }}
+              onCancel={() => setStartAfterDiscard(null)}
+            />
+          </div>
+        )}
         {step === "home" && <PartnerRecordStatus childId={effectiveChildId} />}
         {step === "home" && children && children.length > 1 && (
           <div className="mb-3">
@@ -258,8 +307,8 @@ export default function HomePage() {
               onPointerDown={handleRecordPointerDown}
               onPointerUp={handleRecordPointerUp}
               onRecordClick={handleRecordClick}
-              onEditRecord={startEditingExisting}
-              onStartRecording={() => startRecording("home_start_button", diffInDays(todayValue, date))}
+              onEditRecord={() => withPausedDraftCheck(date, startEditingExisting)}
+              onStartRecording={() => withPausedDraftCheck(date, () => startRecording("home_start_button", diffInDays(todayValue, date)))}
             />
           )}
 

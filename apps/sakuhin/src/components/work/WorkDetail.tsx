@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
@@ -102,8 +103,18 @@ export function WorkDetail({
     };
   }, [work.imagePath, fallbackUrl]);
 
+  // 「情報を直す」の途中で前後の作品へ移る(ボタン・スワイプ)・戻る・下のタブのときは、確かめる(#514)。
+  const editDirty =
+    editing !== null &&
+    (editing.childId !== work.childId || editing.madeOn !== work.madeOn || editing.title !== work.title || editing.kind !== work.kind || editing.memo !== work.memo);
+  const guard = useUnsavedChangesGuard(!saving && editDirty);
+
   function go(target: Work | undefined) {
-    if (target) router.replace(workHref(target.id, context));
+    if (!target) return;
+    guard.confirmLeave(() => {
+      setEditing(null);
+      router.replace(workHref(target.id, context));
+    });
   }
 
   async function save(patch: WorkPatch, after?: () => void) {
@@ -282,7 +293,7 @@ export function WorkDetail({
             >
               {saving ? "保存中..." : "保存"}
             </button>
-            <button type="button" onClick={() => setEditing(null)} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
+            <button type="button" onClick={() => guard.confirmLeave(() => setEditing(null))} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
               キャンセル
             </button>
           </div>
@@ -354,6 +365,7 @@ export function WorkDetail({
         onConfirm={() => void remove()}
         onCancel={() => setConfirmingDelete(false)}
       />
+      {guard.dialog}
     </main>
   );
 }
