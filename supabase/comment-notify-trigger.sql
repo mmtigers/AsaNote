@@ -41,6 +41,10 @@ begin
 end;
 $$;
 
+-- トリガー専用の関数。anon / authenticated などから直接呼べる状態にしない(#496。ルートの supabase/schema.sql も、
+-- 作られていれば同じく外す)。トリガーとしての実行には、記録した人の実行権は要らない。
+revoke all on function notify_partner_on_new_comment() from public, anon, authenticated;
+
 drop trigger if exists trg_notify_partner_on_comment_insert on record_comments;
 create trigger trg_notify_partner_on_comment_insert
   after insert on record_comments

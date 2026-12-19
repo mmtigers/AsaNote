@@ -34,6 +34,12 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
 - [ ] **共通表**(`groups` / `group_members` / `group_invites` / `children` など)は、ルートの `supabase/schema.sql` が正。**アプリの `schema.sql` から共通表を変更しない**(安全検査が止める)。
 - [ ] アプリ固有の表・関数は `<prefix>_*` で `apps/<name>/supabase/schema.sql` に置く。何度流しても同じ結果になる(冪等)ように書く。
 - [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。関数も `<prefix>_` で始まる名前にする(始まらない関数は検査が止める。#494)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
+- [ ] **DB の保護の標準**(#495・#496。古いアプリにも、この形でそろえてある):
+      - 作成者・操作した人の列(`created_by`・`updated_by`・`done_by` など)は、利用者に任意の値を入れさせない(既定値 `auth.uid()` と RLS の `with check`、または before トリガーで `auth.uid()` に固定する)。更新できる列は、列の権限(`revoke update` → `grant update (列…)`)で絞る。
+      - 子どもを指す列(`child_id`)は、見られる子どもだけにする(`children` の RLS を通す確認。例: あさノートの `records_check_child_access`)。
+      - 枚数・件数の上限のトリガーは、親の行を `for no key update` でロックしてから数える(同時に足されても超えないように)。
+      - `security definer` の関数は `set search_path = public` を付け、`revoke all on function … from public` と `… from anon` をする(Supabase は新しい関数に anon にも実行権を付ける)。トリガー専用なら `authenticated` からも外す(トリガーとしての実行には、呼んだ人の実行権は要らない)。`security invoker` の関数(トリガー関数を含む)にも `set search_path = public` を付ける。
+      - 各アプリの `rls.test.sql` の冒頭で、「anon が実行できる security definer 関数が無い」「search_path を固定していない関数が無い」を確かめる(ほかのアプリの書き方をそのまま使う)。
 - [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
       CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
 - [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。

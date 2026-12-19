@@ -127,6 +127,30 @@ insert into children (id, created_by, name) values
 \o /dev/null
 
 -- =====================================================================
+-- 関数の実行権限・search_path(共通表の正とこのアプリの schema.sql を合わせて。#495・#496)
+-- =====================================================================
+:as_postgres
+select sk_test.eq('public の security definer 関数は、どれも未ログイン(anon)から実行できない',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')), '');
+select sk_test.eq('public の関数(拡張のものを除く)は、どれも search_path を固定している',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '');
+select sk_test.eq('写真が使われているかの判定は、ログインした利用者が使える(Storage のポリシーの中で使う)',
+  has_function_privilege('authenticated', 'sakuhin_storage_path_in_use(text)', 'execute'), true);
+select sk_test.eq('写真が使われているかの判定は、未ログインからは使えない',
+  has_function_privilege('anon', 'sakuhin_storage_path_in_use(text)', 'execute'), false);
+select sk_test.eq('子どもの削除を止めるトリガー関数は、利用者も直接は呼べない(トリガーとしては動く。下の 6.)',
+  has_function_privilege('authenticated', 'sakuhin_prevent_child_delete_with_works()', 'execute'), false);
+-- 補足写真の枚数の上限は、同時に足されても超えないよう、親の作品をロックしてから数える(ほかのアプリと同じ形。#495)。
+select sk_test.eq('補足写真の枚数の上限のトリガーは、親の作品をロックしてから数える',
+  pg_get_functiondef('sakuhin_limit_work_photos()'::regprocedure) ~* 'from sakuhin_works where id = new\.work_id for no key update', true);
+
+-- =====================================================================
 -- 1. 共通表 children(誕生日・家族による更新・列の権限)
 -- =====================================================================
 :as_dad

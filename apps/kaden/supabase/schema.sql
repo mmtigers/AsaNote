@@ -44,6 +44,7 @@ grant execute on function kaden_can_see_owner(uuid) to authenticated;
 create or replace function kaden_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();

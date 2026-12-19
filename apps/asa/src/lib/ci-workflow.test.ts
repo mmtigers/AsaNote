@@ -361,9 +361,10 @@ describe("E2E・DB テストの共通化(#364)", () => {
     }
   });
 
-  it("DB の権限テストは _db-rls-test.yml の1か所にあり、oya・sakuhin・yume が呼ぶ", () => {
+  it("DB の権限テストは _db-rls-test.yml の1か所にあり、asa(共通表の正)・yoru・oya・sakuhin・yume が呼ぶ", () => {
     expect(read("_db-rls-test.yml")).toContain("bash scripts/test-db.sh");
-    for (const name of ["ci-oya.yml", "ci-sakuhin.yml", "ci-yume.yml"]) {
+    // あさノート・よるノートは #491 で足した(それまでは共通表とよるノートの表に DB の権限テストが無かった)。
+    for (const name of ["ci.yml", "ci-yoru.yml", "ci-oya.yml", "ci-sakuhin.yml", "ci-yume.yml"]) {
       const yaml = read(name);
       expect(yaml, name).toContain("uses: ./.github/workflows/_db-rls-test.yml");
       expect(yaml, name).not.toContain("services:");
@@ -427,6 +428,14 @@ describe("DB の検査・テストの共通化(#366)", () => {
       expect(existsSync(`${ROOT}apps/${app}/supabase/ci/supabase-stub.sql`), app).toBe(false);
       expect(read(`apps/${app}/scripts/test-db.sh`), app).toContain("scripts/db/test-db.sh");
       expect(read(`apps/${app}/scripts/gen-db-types.sh`), app).toContain("../../supabase/ci/supabase-stub.sql");
+    }
+    // 共通表の正(あさノート)とよるノートも、同じ手順で動かす(#491)。共通表の正のテストはルートの supabase/tests にある。
+    expect(read("apps/asa/scripts/test-db.sh")).toMatch(/scripts\/db\/test-db\.sh" asa \d+ --root$/m);
+    expect(read("apps/yoru/scripts/test-db.sh")).toMatch(/scripts\/db\/test-db\.sh" yoru \d+ --common$/m);
+    expect(existsSync(`${ROOT}supabase/tests/rls.test.sql`)).toBe(true);
+    expect(existsSync(`${ROOT}apps/yoru/supabase/tests/rls.test.sql`)).toBe(true);
+    for (const app of ["asa", "yoru"]) {
+      expect(JSON.parse(read(`apps/${app}/package.json`)).scripts["test:db"], app).toBe("bash scripts/test-db.sh");
     }
   });
 });

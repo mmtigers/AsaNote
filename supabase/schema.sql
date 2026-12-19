@@ -331,6 +331,27 @@ $$;
 
 grant execute on function get_group_members() to authenticated;
 
+-- 上の4つの関数(同じグループかの判定・グループの作成・招待コードでの参加・メンバー一覧)を使うのは、
+-- ログインした利用者だけ(画面の rpc と、group_members のポリシー(to authenticated)の中)。
+-- Postgres は新しい関数の実行権を public(全ロール)に、Supabase はさらに anon にも自動で付けるため、
+-- authenticated だけに絞る(#496)。関数の中でも本人を確かめているが、それだけに頼らない。
+-- ロールが無い環境(CI の素のPostgres)でも失敗しないよう、存在するロールだけを対象にする。
+revoke all on function is_fellow_group_member(uuid) from public;
+revoke all on function create_group() from public;
+revoke all on function redeem_group_invite(text) from public;
+revoke all on function get_group_members() from public;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function is_fellow_group_member(uuid) from anon;
+    revoke all on function create_group() from anon;
+    revoke all on function redeem_group_invite(text) from anon;
+    revoke all on function get_group_members() from anon;
+  end if;
+end
+$$;
+
 -- 空グループと、期限切れで未使用の招待コードの掃除(Issue #128)。
 -- 最後のメンバーが脱退しても groups 行と有効期限内の招待コードが残るため、定期的に消す。
 --
@@ -1159,6 +1180,7 @@ alter table morning_concerns enable row level security;
 create or replace function morning_prevent_owner_change()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if new.user_id is distinct from old.user_id then
@@ -1305,6 +1327,22 @@ drop trigger if exists client_errors_enforce_cap on client_errors;
 create trigger client_errors_enforce_cap
   before insert on client_errors
   for each row execute function client_errors_enforce_cap();
+
+-- トリガー専用の関数。anon / authenticated などから直接呼べる状態にしない(#496)。
+-- トリガーとしての実行には、呼んだ人の実行権は要らない(未ログインの insert でも上限の確認は動く)。
+revoke all on function client_errors_enforce_cap() from public;
+
+do $$
+declare
+  v_role text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = v_role) then
+      execute format('revoke all on function client_errors_enforce_cap() from %I', v_role);
+    end if;
+  end loop;
+end
+$$;
 
 -- 古いログの掃除(#199・#216)。保管期間: client_errors は 90 日、reminder_deliveries は 7 日
 -- (send-reminders が使うのは当日の行だけで、残りは調査用)、analytics_events は 365 日(あさノート・
@@ -1504,6 +1542,36 @@ begin
         'analytics_pause_resume_daily'
       ] loop
         execute format('revoke all on table %I from %I', v_view, v_role);
+      end loop;
+    end if;
+  end loop;
+end
+$$;
+
+-- 通知のトリガー関数(パートナーの記録・コメントの Push。security definer)は、URL・合言葉を埋め込むため
+-- schema.sql ではなく手動の SQL(supabase/partner-notify-trigger.sql・comment-notify-trigger.sql と、よるノートの
+-- apps/yoru/supabase/evening-partner-notify-trigger.sql・evening-comment-notify-trigger.sql)で作る。
+-- どれもトリガー専用なので、作られていれば、anon / authenticated などから直接呼べる状態にしない(#496)。
+-- 本文には触れない(権限を外すだけ)。まだ作られていない環境(CI の素のPostgres など)では何もしない。
+-- よるノートの2つもここで扱うのは、アプリの schema.sql には「有れば」の分岐(do ブロック)を書けないため
+-- (scripts/db/check-schema-safety.mjs の許可リスト)。
+do $$
+declare
+  v_fn text;
+  v_role text;
+begin
+  foreach v_fn in array array[
+    'public.notify_partner_on_new_record()',
+    'public.notify_partner_on_new_comment()',
+    'public.evening_notify_partner_on_new_record()',
+    'public.evening_notify_partner_on_new_comment()'
+  ] loop
+    if to_regprocedure(v_fn) is not null then
+      execute format('revoke all on function %s from public', v_fn);
+      foreach v_role in array array['anon', 'authenticated'] loop
+        if exists (select 1 from pg_roles where rolname = v_role) then
+          execute format('revoke all on function %s from %I', v_fn, v_role);
+        end if;
       end loop;
     end if;
   end loop;

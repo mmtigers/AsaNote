@@ -261,29 +261,40 @@ async function runSyncPendingChanges() {
   }
 }
 
+// やり直しで、前回すでに送れていた写真(同じパス)・行(同じ id)は、送れたものとして扱う。
+// Storage の上書き(upsert: true)や行の upsert は、写真のバケットと evening_photos に更新のポリシーが無いため、
+// すでにあると失敗し続ける(#495)。写真は id ごとに中身が変わらないので、あれば送り直さなくてよい。
+export function isAlreadyUploaded(error: { message?: string; statusCode?: string | number } | null): boolean {
+  if (!error) return false;
+  return String(error.statusCode) === "409" || /already exists|Duplicate/i.test(error.message ?? "");
+}
+
+export function isDuplicateRow(error: { code?: string } | null): boolean {
+  return error?.code === "23505";
+}
+
 async function uploadPhoto(photo: LocalPhoto, userId: string): Promise<boolean> {
   const supabase = getSupabaseClient();
   const path = photoStoragePath(userId, photo.recordId, photo.id);
 
-  // 同じ id のやり直しでも壊れないよう upsert: true。アップロード後に行の追加が失敗しても、
-  // 次回は同じパスへ上書きするだけで済む。
+  // 上書きはしない(upsert: false)。アップロード後に行の追加が失敗しても、次回は「もうある」として行の追加へ進む。
   const { error: uploadError } = await supabase.storage
     .from(PHOTO_BUCKET)
-    .upload(path, photo.blob!, { contentType: "image/jpeg", upsert: true });
-  if (uploadError) {
+    .upload(path, photo.blob!, { contentType: "image/jpeg", upsert: false });
+  if (uploadError && !isAlreadyUploaded(uploadError)) {
     console.warn(`写真のアップロードに失敗しました(id=${photo.id}):`, uploadError);
     reportSyncFailure("push-photo-upload", uploadError);
     return false;
   }
 
-  const { error: rowError } = await supabase.from("evening_photos").upsert({
+  const { error: rowError } = await supabase.from("evening_photos").insert({
     id: photo.id,
     record_id: photo.recordId,
     user_id: userId,
     storage_path: path,
     created_at: photo.createdAt,
   });
-  if (rowError) {
+  if (rowError && !isDuplicateRow(rowError)) {
     console.warn(`写真の登録に失敗しました(id=${photo.id}):`, rowError);
     reportSyncFailure("push-photo-row", rowError);
     return false;

@@ -43,6 +43,7 @@ grant execute on function tabi_can_see_owner(uuid) to authenticated;
 create or replace function tabi_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
