@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Zen+Old+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
 @import "tailwindcss";
+/* キーボードで操作したときのフォーカスの見え方(全アプリ共通。#536) */
+@import "../../../../packages/core/src/platform/focus.css";
 
 /* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
    core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
@@ -268,7 +270,7 @@ h3 {
   opacity: 0.6;
 }
 .frame-star:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -768,7 +770,7 @@ h3 {
   border-radius: 8px;
 }
 .museum-caption-link:focus-visible::after {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 .museum-caption-title {

@@ -80,7 +80,7 @@ export default function Zukan() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="料理名でさがす"
                 aria-label="料理名"
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-base"
               />
             )}
             {shown.length === 0 && q ? (

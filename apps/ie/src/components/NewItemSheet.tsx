@@ -34,7 +34,7 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
           maxLength={MAX_TITLE_LENGTH}
           placeholder="例 エアコンの掃除"
           onChange={(e) => setTitle(e.target.value)}
-          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
         />
       </label>
       <label className="mt-3 flex flex-col gap-1 text-[13px] text-[var(--sub)]">
@@ -57,7 +57,7 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
           rows={4}
           value={lines}
           onChange={(e) => setLines(e.target.value)}
-          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
         />
       </label>
       <div className="mt-5 flex items-center gap-3">

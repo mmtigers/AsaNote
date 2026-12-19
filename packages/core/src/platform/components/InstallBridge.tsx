@@ -113,7 +113,7 @@ export function InstallBridge({ appId }: { appId: NoteAppId }) {
           {message}
         </p>
         {phase === "ready" ? (
-          <button type="button" onClick={() => void install()} className="rounded-2xl bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]">
+          <button type="button" onClick={() => void install()} className="rounded-2xl bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)]">
             ホーム画面に入れる
           </button>
         ) : null}
@@ -121,7 +121,7 @@ export function InstallBridge({ appId }: { appId: NoteAppId }) {
           type="button"
           onClick={() => void advance(phase === "standalone" ? "done" : "skip")}
           disabled={phase === "moving"}
-          className="rounded-2xl border border-[var(--line)] px-4 py-3 text-sm font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+          className="rounded-2xl border border-[var(--line)] px-4 py-3 text-sm font-bold text-[var(--ink)] disabled:opacity-50"
         >
           {phase === "ready" || phase === "waiting" ? "入れずに次へ" : last ? "終わる" : "次へ"}
         </button>

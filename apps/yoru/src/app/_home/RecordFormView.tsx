@@ -131,7 +131,7 @@ export function RecordFormView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-38 pt-4">
       <header className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]">
+        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)]">
           ← もどる
         </button>
         <h1 className="text-center text-base font-bold">
@@ -151,7 +151,7 @@ export function RecordFormView({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ outcome: on ? null : o.value })}
-                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-3 text-[13px] font-bold focus:ring-2 focus:ring-[var(--accent)] ${
+                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-3 text-[13px] font-bold ${
                   on ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"
                 }`}
               >
@@ -169,7 +169,7 @@ export function RecordFormView({
           <button
             type="button"
             onClick={carryOverFromYesterday}
-            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
           >
             昨日と同じにする
           </button>
@@ -287,7 +287,7 @@ export function RecordFormView({
             type="button"
             disabled={!form.outcome || saving}
             onClick={onSave}
-            className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-40"
+            className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-40"
           >
             ✓ この日の記録を保存する
           </button>

@@ -99,7 +99,7 @@ export function PhotoManager({ familyId }: { familyId: string }) {
           type="button"
           disabled={busy}
           onClick={() => fileInput.current?.click()}
-          className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+          className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {progress ? "追加しています..." : "写真を追加する"}
         </button>

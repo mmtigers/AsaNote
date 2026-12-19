@@ -90,10 +90,10 @@ function RecordCard({
         {preview && <p className="mt-1.5 text-[13px] leading-relaxed">{preview}</p>}
         {editable && (
           <div className="mt-2 flex gap-3 text-xs">
-            <Link href={editHref} className="font-semibold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]">
+            <Link href={editHref} className="font-semibold text-[var(--accent-text)]">
               ✏️ 編集
             </Link>
-            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]">
+            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2">
               削除
             </button>
           </div>

@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
 @import "tailwindcss";
+/* キーボードで操作したときのフォーカスの見え方(全アプリ共通。#536) */
+@import "../../../../packages/core/src/platform/focus.css";
 
 /* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
    core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
@@ -85,7 +87,6 @@ body {
 @layer components {
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
 header.top{position:sticky;top:0;z-index:30;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);padding-top:env(safe-area-inset-top,0px)}
 header.top .in{max-width:28rem;margin:0 auto;padding:18px 16px 12px}

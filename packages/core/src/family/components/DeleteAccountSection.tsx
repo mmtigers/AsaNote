@@ -133,7 +133,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="off"
-              className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-base"
             />
           </label>
           {error && (

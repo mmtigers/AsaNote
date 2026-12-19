@@ -13,7 +13,7 @@ export function CheckLine({ check, onToggle, onRemove }: { check: Check; onToggl
         aria-checked={done}
         aria-label={check.text}
         onClick={onToggle}
-        className="flex min-h-12 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        className="flex min-h-12 flex-1 items-center gap-3 text-left"
       >
         <span
           aria-hidden="true"

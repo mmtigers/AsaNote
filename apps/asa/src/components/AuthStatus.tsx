@@ -64,7 +64,7 @@ export function AuthStatus() {
     return (
       <Link
         href="/login"
-        className="text-xs text-[var(--accent-text)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+        className="text-xs text-[var(--accent-text)] underline underline-offset-2"
       >
         ログインして家族と同期する
       </Link>
@@ -78,7 +78,7 @@ export function AuthStatus() {
       <button
         type="button"
         onClick={handleLogout}
-        className="whitespace-nowrap underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+        className="whitespace-nowrap underline underline-offset-2"
       >
         ログアウト
       </button>

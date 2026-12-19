@@ -74,7 +74,7 @@ export function BottomNav({
                 href={item.href}
                 onClick={resetRecordFlow}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] focus:ring-2 focus:ring-[var(--accent)] ${
+                className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] ${
                   isPrimary ? "pb-2" : "py-2"
                 } ${active ? `font-semibold text-[var(--accent-text)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
               >

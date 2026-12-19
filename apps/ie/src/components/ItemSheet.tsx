@@ -40,7 +40,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
           maxLength={MAX_TITLE_LENGTH}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => title.trim() && title.trim() !== item.title && void ie.actions.changeItem(item, { title, month: item.month })}
-          className="hand w-full rounded-xl bg-transparent px-1 text-2xl outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          className="hand w-full rounded-xl bg-transparent px-1 text-2xl"
         />
       ) : (
         <h2 className="hand px-1 text-2xl">{item.title}</h2>
@@ -79,7 +79,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
               placeholder="チェックを足す"
               onChange={(e) => setNewCheck(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void add()}
-              className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base"
             />
             <button type="button" onClick={() => void add()} className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">
               足す
@@ -103,7 +103,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
           placeholder={editable ? "今年のメモ(場所・気づいたこと)" : ""}
           onChange={(e) => setMemo(e.target.value)}
           onBlur={() => editable && memo.trim() !== (item.memos[viewYear] ?? "") && void ie.actions.saveMemo(item, viewYear, memo)}
-          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
         />
       </label>
 

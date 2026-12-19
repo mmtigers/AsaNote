@@ -183,7 +183,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
                 maxLength={20}
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
-                className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg"
               />
             </label>
             <button

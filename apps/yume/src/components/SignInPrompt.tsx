@@ -10,7 +10,7 @@ export function SignInPrompt({ message }: { message: string }) {
       </p>
       <Link
         href="/login"
-        className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+        className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-bold text-[var(--accent-ink)]"
       >
         ログインする
       </Link>

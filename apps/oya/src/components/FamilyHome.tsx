@@ -171,7 +171,7 @@ export function FamilyHome() {
               <li key={date}>
                 <Link
                   href={`/view?user=${selected?.userId}&date=${date}`}
-                  className="flex min-h-12 flex-col rounded-2xl bg-[var(--surface)] px-4 py-3 text-base focus:ring-2 focus:ring-[var(--accent)]"
+                  className="flex min-h-12 flex-col rounded-2xl bg-[var(--surface)] px-4 py-3 text-base"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span>{date === today ? `今日(${formatDateLabel(date)})` : formatDateLabel(date)}</span>

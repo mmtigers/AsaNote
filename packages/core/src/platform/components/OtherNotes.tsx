@@ -49,7 +49,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-28">
       <header className="flex flex-col gap-2">
-        <Link href="/settings" className="self-start text-sm text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]">
+        <Link href="/settings" className="self-start text-sm text-[var(--sub)]">
           ← 設定
         </Link>
         <h1 className="text-lg font-bold">ほかのノート</h1>
@@ -79,7 +79,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
             setSelecting((v) => !v);
             setSelected(new Set());
           }}
-          className="self-start rounded-full border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--accent-text)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="self-start rounded-full border border-[var(--line)] px-4 py-2 text-xs font-bold text-[var(--accent-text)]"
         >
           {selecting ? "選ぶのをやめる" : "まとめてホーム画面に入れる"}
         </button>
@@ -105,7 +105,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
               type="button"
               disabled={selected.size === 0 || starting}
               onClick={() => void startInstall()}
-              className="rounded-2xl bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+              className="rounded-2xl bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
             >
               {selected.size === 0 ? "入れるノートを選んでください" : `選んだ${selected.size}個を入れる`}
             </button>
@@ -169,7 +169,7 @@ function OtherNoteCard({
       onClick={handoff ? (event) => void openWithHandoff(event, url, app.id) : undefined}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${cardClass} focus:ring-2 focus:ring-[var(--accent)] active:bg-[var(--surface-2)]`}
+      className={`${cardClass} active:bg-[var(--surface-2)]`}
     >
       {body}
       <span className="mt-1 text-xs font-bold text-[var(--accent-text)]">開く ↗</span>

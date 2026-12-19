@@ -80,7 +80,7 @@ function OutcomeBucketList({
             type="button"
             onClick={() => onSelect(b)}
             aria-label={`${b.label}の記録を見る`}
-            className="flex items-center gap-2.5 text-left focus:ring-2 focus:ring-[var(--accent)]"
+            className="flex items-center gap-2.5 text-left"
           >
             <span className="w-20 flex-none truncate text-[13px]">{b.label}</span>
             <OutcomeBar counts={b.counts} total={b.total} />
@@ -156,7 +156,7 @@ function TagBarList({
             type="button"
             onClick={() => onSelect(item)}
             aria-label={`${item.tag}の記録を見る`}
-            className="flex items-center gap-2.5 text-left focus:ring-2 focus:ring-[var(--accent)]"
+            className="flex items-center gap-2.5 text-left"
           >
             <span className="w-28 flex-none truncate text-[13px]">{item.tag}</span>
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
@@ -269,7 +269,7 @@ export default function StatsPage() {
                         setDetail({ title: `${o.emoji} ${o.label}`, records: recordsForOutcome(filtered ?? [], o.value) })
                       }
                       aria-label={`${o.label}の記録を見る`}
-                      className="rounded-2xl py-1 text-center focus:ring-2 focus:ring-[var(--accent)]"
+                      className="rounded-2xl py-1 text-center"
                     >
                       <p className="text-lg leading-none">{o.emoji}</p>
                       <p className="mt-1 text-lg font-bold tabular-nums">{summary.outcomes.counts[o.value]}</p>
@@ -370,7 +370,7 @@ export default function StatsPage() {
                       setDetail({ title: `対応: ${s.tag}`, records: recordsForResponseTag(filtered ?? [], s.tag) })
                     }
                     aria-label={`${s.tag}の記録を見る`}
-                    className="text-left focus:ring-2 focus:ring-[var(--accent)]"
+                    className="text-left"
                   >
                     <div className="flex items-baseline justify-between">
                       <span className="text-[13px]">{s.tag}</span>

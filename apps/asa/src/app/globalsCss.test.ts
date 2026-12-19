@@ -39,4 +39,9 @@ describe("globals.css", () => {
     expect(layout).not.toMatch(/^\s*(userScalable|maximumScale):/m);
     expect(readFileSync(GLOBALS_CSS, "utf8")).toContain("font-size: max(16px, 1em);");
   });
+
+  it("キーボードのフォーカスの見え方を、core の共通スタイルから読み込んでいる(#536)", () => {
+    const css = readFileSync(GLOBALS_CSS, "utf8");
+    expect(css).toContain('@import "../../../../packages/core/src/platform/focus.css";');
+  });
 });

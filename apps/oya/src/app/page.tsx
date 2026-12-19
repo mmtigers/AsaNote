@@ -33,7 +33,7 @@ export default function Home() {
           </p>
           <Link
             href="/login"
-            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-center text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-center text-lg font-bold text-[var(--accent-ink)]"
           >
             ログインする
           </Link>
@@ -77,14 +77,14 @@ export default function Home() {
           {state.member.role === "admin" && (
             <Link
               href="/photos"
-              className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]"
+              className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)]"
             >
               孫の写真の管理
             </Link>
           )}
           <Link
             href="/family"
-            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)]"
           >
             {state.member.role === "admin" ? "家族の管理(招待・メンバー)" : "家族のメンバー"}
           </Link>

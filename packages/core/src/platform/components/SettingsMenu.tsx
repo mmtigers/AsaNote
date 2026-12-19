@@ -21,7 +21,7 @@ export function SettingsMenu({ items }: { items: readonly SettingsMenuItem[] }) 
           <li key={item.href}>
             <Link
               href={item.href}
-              className="flex h-full flex-col gap-1 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm focus:ring-2 focus:ring-[var(--accent)] active:bg-[var(--surface-2)]"
+              className="flex h-full flex-col gap-1 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm active:bg-[var(--surface-2)]"
             >
               <span aria-hidden="true" className="text-3xl leading-none">
                 {item.icon}
@@ -57,7 +57,7 @@ export function SettingsPage({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6">
       <header className="flex flex-col gap-2">
-        <Link href="/settings" className="self-start text-sm text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]">
+        <Link href="/settings" className="self-start text-sm text-[var(--sub)]">
           ← 設定
         </Link>
         <h1 className="text-lg font-bold">{title}</h1>
@@ -73,7 +73,7 @@ export function SettingsPage({
           <p className="text-sm text-[var(--sub)]">この設定を使うにはログインが必要です。</p>
           <Link
             href="/login"
-            className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-semibold text-[var(--accent-ink)]"
           >
             ログインする
           </Link>

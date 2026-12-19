@@ -13,7 +13,7 @@ interface BandRowProps {
 }
 
 const buttonClass = (on: boolean) =>
-  `rounded-xl border py-2.5 text-sm font-bold focus:ring-2 focus:ring-[var(--accent)] ${
+  `rounded-xl border py-2.5 text-sm font-bold ${
     on
       ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]"
       : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"

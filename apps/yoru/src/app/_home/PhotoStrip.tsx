@@ -85,7 +85,7 @@ export function PhotoStrip({ recordId }: { recordId: string }) {
         </div>
       )}
       {count < PHOTO_MAX_PER_RECORD && (
-        <label className="block cursor-pointer rounded-2xl border border-dashed border-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-text)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
+        <label className="block cursor-pointer rounded-2xl border border-dashed border-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-text)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent-text)]">
           {busy ? "処理しています…" : "📷 写真を追加(カメラ / アルバム)"}
           <input
             ref={inputRef}

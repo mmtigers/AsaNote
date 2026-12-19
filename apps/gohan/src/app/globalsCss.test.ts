@@ -29,4 +29,9 @@ describe("globals.css", () => {
     const css = readFileSync(GLOBALS_CSS, "utf8");
     expect(findContrastFailures(css, [...COMMON_CONTRAST_PAIRS, ...APP_CONTRAST_PAIRS])).toEqual([]);
   });
+
+  it("キーボードのフォーカスの見え方を、core の共通スタイルから読み込んでいる(#536)", () => {
+    const css = readFileSync(GLOBALS_CSS, "utf8");
+    expect(css).toContain('@import "../../../../packages/core/src/platform/focus.css";');
+  });
 });

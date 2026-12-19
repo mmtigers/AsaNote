@@ -182,7 +182,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             rows={4}
             disabled={busy}
             onChange={(event) => update({ memo: event.target.value })}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg"
           />
         </label>
       </section>
