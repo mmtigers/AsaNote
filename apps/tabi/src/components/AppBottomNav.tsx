@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { BottomNav } from "@note/core/platform/components/BottomNav";
 import { AddWantSheet } from "@/components/AddWantSheet";
 import { Sheet } from "@/components/Sheet";
@@ -20,10 +20,19 @@ export function AppBottomNav() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  // 「記録」は、画面を移動せず選択肢のシートを出す(共通の BottomNav は、押すと href へ移動するので、押した所をここで受ける)。
+  const interceptRecord = (e: MouseEvent<HTMLDivElement>) => {
+    const a = (e.target as HTMLElement).closest("a");
+    if (a?.getAttribute("href") !== "/record") return;
+    e.preventDefault();
+    e.stopPropagation();
+    setChoosing(true);
+  };
+
   const items = [
     { href: "/book", label: "スタンプ帳", icon: "📒" },
     { href: "/", label: "行った", icon: "📚" },
-    { href: "/record", label: "記録", icon: "➕", primary: true, onSelect: () => setChoosing(true) },
+    { href: "/record", label: "記録", icon: "➕", primary: true },
     { href: "/want", label: "行きたい", icon: "🚩" },
     { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
   ] as const;
@@ -32,7 +41,11 @@ export function AppBottomNav() {
   const hidden = pathname.startsWith("/record") || pathname.startsWith("/place/");
   return (
     <>
-      {!hidden && <BottomNav items={items} hasDraft={false} onHomeReselect={noop} />}
+      {!hidden && (
+        <div onClickCapture={interceptRecord}>
+          <BottomNav items={items} hasDraft={false} onHomeReselect={noop} />
+        </div>
+      )}
       {choosing && (
         <Sheet title="記録する" onClose={() => setChoosing(false)}>
           <h2 className="hand mb-3 text-[21px]">どちらを記録しますか?</h2>

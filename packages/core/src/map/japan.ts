@@ -124,9 +124,9 @@ export function boxOfPrefs(ids: readonly string[], pad: number, boxes: Record<st
   return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
 }
 
-/** 地方の表示範囲(viewBox の数4つ)。null なら全国(47県の四角を合わせる。地図データの全体の四角だと、日本が左に寄って見える)。 */
+/** 地方の表示範囲(viewBox の数4つ)。null なら全国。 */
 export function regionBox(region: number | null, pad = 12): [number, number, number, number] {
   const r = region === null ? undefined : REGIONS[region];
-  if (!r) return boxOfPrefs(PREF_IDS, pad);
+  if (!r) return [0, 0, JAPAN_MAP.w, JAPAN_MAP.h];
   return boxOfPrefs(r.prefs, pad);
 }

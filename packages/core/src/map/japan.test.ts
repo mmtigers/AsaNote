@@ -45,13 +45,8 @@ describe("日本地図(共通)", () => {
     expect(boxes["13"]![3]).toBeLessThanOrEqual(tokyoAll[3]);
   });
 
-  it("地方の表示範囲: 全国は47県の四角(余白つき)、地方はその県をすべて含む", () => {
-    expect(regionBox(null)).toEqual(boxOfPrefs(PREF_IDS, 12));
-    const all = regionBox(null, 0);
-    for (const b of Object.values(prefBoxes())) {
-      expect(b[0]).toBeGreaterThanOrEqual(all[0] - 1e-6);
-      expect(b[2]).toBeLessThanOrEqual(all[0] + all[2] + 1e-6);
-    }
+  it("地方の表示範囲: 全国はそのまま、地方はその県をすべて含む", () => {
+    expect(regionBox(null)).toEqual([0, 0, JAPAN_MAP.w, JAPAN_MAP.h]);
     const kanto = regionBox(2, 0);
     const boxes = prefBoxes();
     for (const id of REGIONS[2]!.prefs) {
