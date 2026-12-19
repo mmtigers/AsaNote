@@ -141,6 +141,7 @@ grant update (child_id, made_on, title, kind, memo, frame, is_featured, deleted_
 create or replace function sakuhin_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
@@ -204,11 +205,16 @@ create policy "sakuhin_work_photos are deletable by those who can see the work"
 revoke update on sakuhin_work_photos from anon, authenticated;
 
 -- 1つの作品に付けられるのは3枚まで(画面でも止めるが、DB でも止める)。
+-- 同時に足しても上限を超えないよう、親の作品の行をロックしてから数える(ごはん・ゆめ・かでんと同じ形。#495)。
+-- for no key update は、補足写真の外部キーの確認(key share)とは衝突しない。補足写真を足せるのは
+-- 作品を見られる人で、その人は作品を更新もできる(更新のポリシーが同じ条件)ため、ロックも取れる。
 create or replace function sakuhin_limit_work_photos()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
+  perform 1 from sakuhin_works where id = new.work_id for no key update;
   if (select count(*) from sakuhin_work_photos where work_id = new.work_id) >= 3 then
     raise exception 'sakuhin_work_photo_limit'
       using hint = '補足写真は1つの作品に3枚までです。';
@@ -244,7 +250,10 @@ begin
 end;
 $$;
 
+-- トリガー専用の関数。anon / authenticated などから直接呼べる状態にしない(#496)。
+-- トリガーとしての実行には、削除した人の実行権は要らない。
 revoke all on function sakuhin_prevent_child_delete_with_works() from public;
+revoke all on function sakuhin_prevent_child_delete_with_works() from anon, authenticated;
 
 drop trigger if exists sakuhin_keep_child_with_works on children;
 create trigger sakuhin_keep_child_with_works
@@ -273,7 +282,10 @@ as $$
       or exists (select 1 from sakuhin_work_photos where image_path = p_name);
 $$;
 
+-- 使うのは、ログインした利用者だけ(下の Storage のポリシー。to authenticated)。Supabase は新しい関数に
+-- anon にも実行権を自動で付けるため、anon からも外す(ほかのアプリと同じ。#495・#496)。
 revoke all on function sakuhin_storage_path_in_use(text) from public;
+revoke all on function sakuhin_storage_path_in_use(text) from anon;
 grant execute on function sakuhin_storage_path_in_use(text) to authenticated;
 
 drop policy if exists "sakuhin works photos are readable by those who can see the work" on storage.objects;

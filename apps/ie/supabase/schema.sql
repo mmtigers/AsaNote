@@ -44,6 +44,7 @@ grant execute on function ie_can_see_owner(uuid) to authenticated;
 create or replace function ie_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
@@ -187,6 +188,39 @@ create policy "ie_checks are deletable by those who can see the item"
 revoke update on ie_checks from anon, authenticated;
 grant update (text, sort, done_on, done_by) on ie_checks to authenticated;
 
+-- 済ませた人(done_by)は、済みにした本人に固定する(メモの updated_by と同じ考え方。#495)。
+-- 画面は、チェックしたときに自分を入れるだけで、ほかの家族の代わりに入れる機能は無い(SPEC §4「済ませた日・済ませた人: チェックしたとき自動」)。
+--   まだ(done_on が空)にしたら、済ませた人も空にする。
+--   まだ → 済み(作るときに済みを含む)にしたら、その操作をした人にする。
+--   済みのまま(文言・並びの変更など)は、前の値を保つ(ほかの家族が文言を直しても、済ませた人は変わらない)。
+-- service role など、ログインした利用者でない操作(auth.uid() が無い)には手を出さない。既存の行は変えない。
+create or replace function ie_checks_set_done_by()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    return new;
+  end if;
+
+  if new.done_on is null then
+    new.done_by := null;
+  elsif tg_op = 'INSERT' or old.done_on is null then
+    new.done_by := auth.uid();
+  else
+    new.done_by := old.done_by;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists ie_checks_set_done_by on ie_checks;
+create trigger ie_checks_set_done_by
+  before insert or update on ie_checks
+  for each row execute function ie_checks_set_done_by();
+
 -- ---------------------------------------------------------------------
 -- メモ(その年の自由なメモ)。項目×年で1つ
 -- ---------------------------------------------------------------------
@@ -229,6 +263,7 @@ grant update (body, updated_by) on ie_memos to authenticated;
 create or replace function ie_memos_touch()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
