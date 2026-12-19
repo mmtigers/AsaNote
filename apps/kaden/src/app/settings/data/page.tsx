@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { copyText } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { importMessage } from "@/lib/importMessage";
 import { parseStateChecked, type KadenState } from "@/lib/state";
 import { clearLocalRecords, leftoverLocalRecords, resetState, saveState, useKadenState } from "@/lib/store";
 
@@ -29,16 +30,22 @@ function DataBody({ state }: { state: KadenState }) {
   const [importing, setImporting] = useState(false);
   // 引き継がずに端末に残った前のバージョンの記録(docs/SPEC.md §9.5)。最初の描画のときに1回だけ読む。
   const [leftover] = useState(() => leftoverLocalRecords());
-  // サーバーに保存し終えてから、結果を出す。失敗しても元の家はそのまま残る(#483)。貼った文字も残す。
-  const doImport = async () => {
+  // 置き換える前に、何がどれだけ置き換わるかを確かめる(#589)。貼った文字が読めないときは、確かめずに理由を出す。
+  const [askImport, setAskImport] = useState<KadenState | null>(null);
+  const confirmImport = () => {
     const r = parseStateChecked(data?.text ?? "");
     if (!r.ok) {
       shell.toast(r.reason);
       return;
     }
+    setAskImport(r.state);
+  };
+  // サーバーに保存し終えてから、結果を出す。失敗しても元の家はそのまま残る(#483)。貼った文字も残す。
+  const doImport = async (next: KadenState) => {
+    setAskImport(null);
     setImporting(true);
     try {
-      const saved = await saveState(r.state, "読み込めませんでした");
+      const saved = await saveState(next, "読み込めませんでした");
       if (!saved.ok) {
         shell.toast(`${withPeriod(saved.message)}元の記録はそのまま残っています`);
         return;
@@ -105,10 +112,22 @@ function DataBody({ state }: { state: KadenState }) {
               書き出した文字に写真は入っていません。読み込むと、いまの家電・履歴・写真は、読み込んだ記録に置き換わります（写真は消えます）。
             </p>
             <div className="stack">
-              <button className="btn primary block" type="button" disabled={importing} onClick={() => void doImport()}>
+              <button className="btn primary block" type="button" disabled={importing} onClick={confirmImport}>
                 {importing ? "読み込んでいます…" : "読み込む"}
               </button>
             </div>
+            <ConfirmDialog
+              open={askImport !== null}
+              title="家族みんなの記録を置き換えますか?"
+              message={askImport ? importMessage(state, askImport) : ""}
+              confirmLabel="置き換える"
+              cancelLabel="やめる"
+              tone="danger"
+              onConfirm={() => {
+                if (askImport) void doImport(askImport);
+              }}
+              onCancel={() => setAskImport(null)}
+            />
           </>
         )}
         <div className="stack">
