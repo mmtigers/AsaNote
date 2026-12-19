@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -62,7 +62,9 @@ export default function DrinkPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {osake.loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="見るには、ログインしてください。" />
         ) : !drink ? (
@@ -125,7 +127,7 @@ export default function DrinkPage() {
                 {confirming ? (
                   <div className="flex items-center gap-3 text-sm">
                     <span>このお酒と記録を、すべて消します。</span>
-                    <button type="button" onClick={() => void removeDrink()} className="rounded-lg bg-[var(--holiday)] px-3 py-1.5 text-white">消す</button>
+                    <button type="button" onClick={() => void removeDrink()} className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-[var(--danger-ink)]">消す</button>
                     <button type="button" onClick={() => setConfirming(false)} className="text-[var(--sub)] underline">やめる</button>
                   </div>
                 ) : (
@@ -139,7 +141,7 @@ export default function DrinkPage() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--bg)] px-4 pt-2 pb-[max(env(safe-area-inset-bottom),8px)]">
         <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
           <button type="button" onClick={back} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">← もどる</button>
-          <button type="button" onClick={again} disabled={!drink} className="h-[52px] rounded-[12px] bg-[var(--accent)] text-[15px] font-bold text-[var(--accent-ink)] disabled:opacity-50">🍷 もう一度飲んだ</button>
+          <button type="button" onClick={again} disabled={!drink} className="h-[52px] rounded-[12px] bg-[var(--accent-strong)] text-[15px] font-bold text-[var(--accent-ink)] disabled:opacity-50">🍷 もう一度飲んだ</button>
         </div>
       </div>
     </>

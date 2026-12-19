@@ -14,7 +14,7 @@ export default function ChildrenSettingsPage() {
   return (
     <SettingsPage title="お子さま" requireLogin signedIn={signedIn} loading={authLoading || (signedIn && profiles === null)}>
       {message && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {message}
         </p>
       )}

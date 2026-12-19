@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WorkDetail } from "@/components/work/WorkDetail";
@@ -40,8 +40,10 @@ function WorkPageContent() {
       </AppHeader>
       {loading ? (
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-          <Skeleton className="h-80 w-full" />
-          <Skeleton className="h-28 w-full" />
+          <SkeletonGroup className="flex flex-col gap-3">
+            <Skeleton className="h-80 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </SkeletonGroup>
         </main>
       ) : !signedIn ? (
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
@@ -52,7 +54,7 @@ function WorkPageContent() {
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">
             {error ?? "この作品は見つかりませんでした。削除されたか、見られなくなった可能性があります。"}
           </p>
-          <Link href={backHref} className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+          <Link href={backHref} className="self-center rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
             美術館へもどる
           </Link>
         </main>

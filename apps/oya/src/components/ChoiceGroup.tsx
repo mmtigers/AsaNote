@@ -39,8 +39,8 @@ export function ChoiceGroup<T extends string | boolean>({
               aria-label={choice.label}
               disabled={disabled}
               onClick={() => onChange(selected ? null : choice.value)}
-              className={`min-h-14 rounded-2xl px-1 py-3 text-base font-bold leading-tight [word-break:auto-phrase] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60 ${
-                selected ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
+              className={`min-h-14 rounded-2xl px-1 py-3 text-base font-bold leading-tight [word-break:auto-phrase] disabled:opacity-60 ${
+                selected ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
               }`}
             >
               {choice.lines

@@ -41,8 +41,8 @@ import {
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
 // 入力欄は背景を白(--surface)に寄せ、枠を少し濃くして、文字を読みやすくする。文字は小見出し(text-xs)と本文(text-sm)の2段階にそろえる。
 const INPUT =
-  "w-full rounded-2xl border border-[color-mix(in_srgb,var(--sub)_45%,transparent)] bg-[var(--surface)] px-3 py-2.5 text-sm leading-normal";
-const BTN = "rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
+  "w-full rounded-2xl border border-[color-mix(in_srgb,var(--sub)_45%,transparent)] bg-[var(--surface)] px-3 py-2.5 text-base leading-normal";
+const BTN = "rounded-full bg-[var(--accent-strong)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
 const BTN_SUB = "rounded-full border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-50";
 // 編集の自動保存までの待ち時間。
 const SAVE_DELAY_MS = 800;
@@ -121,7 +121,7 @@ export default function MemoPage() {
         <p className="mt-1 text-xs text-[var(--sub)]">直近1週間の記録から作った下書きです。読んで直してから使ってください。</p>
       </header>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
 
       {!session && (
         <p className="text-sm text-[var(--sub)]">
@@ -144,7 +144,7 @@ export default function MemoPage() {
               role="tab"
               aria-selected={c.id === childId}
               onClick={() => setSelectedId(c.id)}
-              className={`rounded-full px-4 py-1.5 text-sm ${c.id === childId ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "border border-[var(--line)]"}`}
+              className={`rounded-full px-4 py-1.5 text-sm ${c.id === childId ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border border-[var(--line)]"}`}
             >
               <ChildName name={c.name} url={c.avatar_path ? avatarUrls.get(c.avatar_path) : null} size={20} />
             </button>

@@ -6,7 +6,7 @@ export function ChildAvatar({ name, url, size = 28 }: { name: string; url?: stri
     return <img src={url} alt="" aria-hidden="true" style={style} className="flex-none rounded-full object-cover" />;
   }
   return (
-    <span aria-hidden="true" style={style} className="grid flex-none place-items-center rounded-full bg-[var(--accent-soft)] font-bold text-[var(--accent)]">
+    <span aria-hidden="true" style={style} className="grid flex-none place-items-center rounded-full bg-[var(--accent-soft)] font-bold text-[var(--accent-text)]">
       {Array.from(name.trim())[0] ?? "?"}
     </span>
   );

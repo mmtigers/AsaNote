@@ -1,0 +1,10 @@
+/* キーボードで操作したときのフォーカスの見え方を、全アプリでそろえる(#536)。各アプリの globals.css が読み込む。
+   - :focus-visible だけに付けるので、マウス・タップで押したボタンには枠が出ない(文字の入力欄は、ブラウザがタップでも :focus-visible にする)。
+   - 色は文字用のアクセント色(--accent-text。背景の上で 4.5:1 以上)。塗りのボタンでも、すき間(outline-offset)をあけて外側に出すので、ボタンと溶けない。
+   - base の層に置くので、部品が outline-* のユーティリティで上書きできる。outline-none を付けると枠が消えるので、付けない。 */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent-text, var(--ink));
+    outline-offset: 2px;
+  }
+}

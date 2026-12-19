@@ -82,7 +82,7 @@ export function NotificationSection({ admin }: { admin: NotificationSettingsAdmi
           value={admin.reminderTime}
           disabled={admin.loading || admin.saving}
           onChange={(event) => void admin.setReminderTime(event.target.value)}
-          className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-base font-medium tabular-nums outline-none"
+          className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-base font-medium tabular-nums"
         />
       </div>
     </section>

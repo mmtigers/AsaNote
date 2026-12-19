@@ -78,7 +78,7 @@ export function FamilyHome() {
   const summary = current ? summarize(dates, byDate) : null;
 
   if (error !== null && parents === null) {
-    return <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "家族の情報を読み込めませんでした。")}</p>;
+    return <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "家族の情報を読み込めませんでした。")}</p>;
   }
   if (parents === null) return <p className="text-base text-[var(--sub)]">読み込み中...</p>;
   if (parents.length === 0) {
@@ -99,7 +99,7 @@ export function FamilyHome() {
             aria-pressed={parent.userId === selectedId}
             onClick={() => setSelectedId(parent.userId)}
             className={`min-h-14 rounded-2xl px-2 text-xl font-bold ${
-              parent.userId === selectedId ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
+              parent.userId === selectedId ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
             }`}
           >
             {parent.displayName}
@@ -127,12 +127,12 @@ export function FamilyHome() {
       </div>
 
       <nav aria-label="期間の切り替え" className="flex items-center justify-between gap-2 text-base">
-        <button type="button" onClick={() => setOffset(offset + 1)} className="min-h-12 text-[var(--accent)] underline underline-offset-2">
+        <button type="button" onClick={() => setOffset(offset + 1)} className="min-h-12 text-[var(--accent-text)] underline underline-offset-2">
           ← 前{kind === "week" ? "の週" : "の月"}
         </button>
         <h2 className="text-lg font-bold">{period.label}</h2>
         {offset > 0 ? (
-          <button type="button" onClick={() => setOffset(offset - 1)} className="min-h-12 text-[var(--accent)] underline underline-offset-2">
+          <button type="button" onClick={() => setOffset(offset - 1)} className="min-h-12 text-[var(--accent-text)] underline underline-offset-2">
             次{kind === "week" ? "の週" : "の月"} →
           </button>
         ) : (
@@ -140,7 +140,7 @@ export function FamilyHome() {
         )}
       </nav>
 
-      {error !== null && <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>}
+      {error !== null && <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>}
 
       {summary ? (
         <section aria-label={`${selected?.displayName}さんの${period.label}の集計`} className="flex flex-col gap-2 rounded-2xl bg-[var(--surface)] p-4">
@@ -171,11 +171,11 @@ export function FamilyHome() {
               <li key={date}>
                 <Link
                   href={`/view?user=${selected?.userId}&date=${date}`}
-                  className="flex min-h-12 flex-col rounded-2xl bg-[var(--surface)] px-4 py-3 text-base focus:ring-2 focus:ring-[var(--accent)]"
+                  className="flex min-h-12 flex-col rounded-2xl bg-[var(--surface)] px-4 py-3 text-base"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span>{date === today ? `今日(${formatDateLabel(date)})` : formatDateLabel(date)}</span>
-                    <span className={state === "completed" ? "font-bold text-[var(--calm)]" : "text-[var(--sub)]"}>{DAY_STATE_LABELS[state]}</span>
+                    <span className={state === "completed" ? "font-bold text-[var(--calm-text)]" : "text-[var(--sub)]"}>{DAY_STATE_LABELS[state]}</span>
                   </span>
                   {record && <span className="mt-1 text-sm text-[var(--sub)]">{recordSummary(record)}</span>}
                 </Link>

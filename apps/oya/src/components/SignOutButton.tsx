@@ -57,7 +57,7 @@ export function SignOutButton() {
       >
         ログアウト
       </button>
-      {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
     </div>
   );
 }

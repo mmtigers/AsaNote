@@ -138,7 +138,7 @@ export function CornerCropper({
             onPointerUp={() => setDragging(null)}
             onPointerCancel={() => setDragging(null)}
             onKeyDown={(event) => onKeyDown(index, event)}
-            className="absolute -ml-[22px] -mt-[22px] h-11 w-11 touch-none rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="absolute -ml-[22px] -mt-[22px] h-11 w-11 touch-none rounded-full"
             style={{ left: x * scale, top: y * scale }}
           >
             <span className="absolute inset-3 rounded-full border-[3px] border-[var(--accent)] bg-white shadow" />

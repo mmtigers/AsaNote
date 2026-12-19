@@ -54,18 +54,18 @@ export function JoinFamilyView() {
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder="ABCD2345"
-          className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.2em] uppercase outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.2em] uppercase placeholder:text-[var(--sub)]"
         />
         <button
           type="submit"
           disabled={busy}
-          className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+          className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {busy ? "確認中..." : "参加する"}
         </button>
       </form>
 
-      {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
 
       {showCreate ? (
         <form onSubmit={onCreate} className="flex flex-col gap-3 rounded-2xl bg-[var(--surface)] p-4">
@@ -81,12 +81,12 @@ export function JoinFamilyView() {
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder="例: 長男"
-            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg placeholder:text-[var(--sub)]"
           />
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-lg font-bold text-[var(--ink)] disabled:opacity-60"
           >
             {busy ? "作成中..." : "家族を作る"}
           </button>
@@ -95,7 +95,7 @@ export function JoinFamilyView() {
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="self-start text-base text-[var(--accent)] underline underline-offset-2"
+          className="self-start text-base text-[var(--accent-text)] underline underline-offset-2"
         >
           招待コードが無い(最初の1人として家族を作る)
         </button>

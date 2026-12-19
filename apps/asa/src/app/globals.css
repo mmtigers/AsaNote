@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap");
 @import "tailwindcss";
+/* キーボードで操作したときのフォーカスの見え方(全アプリ共通。#536) */
+@import "../../../../packages/core/src/platform/focus.css";
 
 /* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
    core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
@@ -13,7 +15,7 @@
   --surface: #ffffff;
   --surface-2: #fdecef;
   --ink: #4a3640;
-  --sub: #9c7f89;
+  --sub: #81646e;
   --line: #f6dbe1;
   --accent: #e0668a;
   --accent-ink: #ffffff;
@@ -26,11 +28,22 @@
   --holiday-soft: #f9dee1;
   --saturday: #3f7bd1;
   --saturday-soft: #dde9fb;
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: #bf2753;
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #be2a3f;
+  --danger-soft: #f9dee1;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: #d63565;
+  /* バッジ・タグの文字(#520)。--amber・--calm は塗りに使い、--amber-soft・--calm-soft の上の文字はこちら。 */
+  --amber-text: #a0521c;
+  --calm-text: #6954c1;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #241821;
     --surface: #2f2029;
     --surface-2: #3a2530;
@@ -48,29 +61,26 @@
     --holiday-soft: #4a2830;
     --saturday: #82aef0;
     --saturday-soft: #2a3a52;
+    --accent-text: var(--accent);
+    --danger: #f0899a;
+    --danger-soft: #4a2830;
+    --danger-ink: #241821;
+    --accent-strong: var(--accent);
+    --amber-text: var(--amber);
+    --calm-text: var(--calm);
     color-scheme: dark;
   }
 }
 
-:root[data-theme="dark"] {
-  --bg: #241821;
-  --surface: #2f2029;
-  --surface-2: #3a2530;
-  --ink: #f6e7eb;
-  --sub: #cba7b2;
-  --line: #4b3340;
-  --accent: #f18ba9;
-  --accent-ink: #2b121a;
-  --accent-soft: #4a2835;
-  --amber: #f0aa77;
-  --amber-soft: #4a3325;
-  --calm: #b3a6f0;
-  --calm-soft: #362f52;
-  --holiday: #f0899a;
-  --holiday-soft: #4a2830;
-  --saturday: #82aef0;
-  --saturday-soft: #2a3a52;
-  color-scheme: dark;
+
+/* iOS の Safari は、16px より小さい入力欄をタップすると画面を自動で拡大する。ピンチ拡大を許すので(layout.tsx の viewport。#521)、
+   大きさの指定が無く親の文字の大きさを引き継ぐ入力欄も、16px 以上にする。text-base などの指定がある入力欄は、その指定が勝つ。 */
+@layer base {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 
 body {

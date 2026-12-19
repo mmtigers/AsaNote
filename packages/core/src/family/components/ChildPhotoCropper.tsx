@@ -158,7 +158,7 @@ export function ChildPhotoCropper({
         <p className="text-sm font-bold text-[var(--ink)]">顔写真の範囲を決める</p>
         <p className="mt-1 text-xs text-[var(--sub)]">ドラッグで位置を合わせ、ピンチ・つまみで拡大できます。丸い枠の中が顔写真になります。</p>
         {error ? (
-          <p role="alert" className="mt-4 text-sm text-red-500">
+          <p role="alert" className="mt-4 text-sm text-[var(--danger)]">
             {error}
           </p>
         ) : (
@@ -168,7 +168,7 @@ export function ChildPhotoCropper({
               role="group"
               aria-label="写真の表示範囲。矢印キーで動かせます"
               tabIndex={0}
-              className="relative mx-auto mt-4 touch-none select-none overflow-hidden rounded-lg bg-[var(--surface-2)] focus:ring-2 focus:ring-[var(--accent)]"
+              className="relative mx-auto mt-4 touch-none select-none overflow-hidden rounded-lg bg-[var(--surface-2)]"
               style={{ width: FRAME_PX, height: FRAME_PX, maxWidth: "100%" }}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
@@ -202,14 +202,14 @@ export function ChildPhotoCropper({
           </>
         )}
         <div className="mt-4 flex gap-3">
-          <button type="button" onClick={onCancel} className="flex-1 rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]">
+          <button type="button" onClick={onCancel} className="flex-1 rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--ink)]">
             キャンセル
           </button>
           <button
             type="button"
             onClick={decide}
             disabled={!bitmap || busy}
-            className="flex-1 rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-white focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+            className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-50"
           >
             決める
           </button>

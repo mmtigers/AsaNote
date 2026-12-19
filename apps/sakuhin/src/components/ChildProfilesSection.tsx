@@ -130,7 +130,7 @@ export function ChildProfilesSection({
                         value={form.name}
                         onChange={(event) => setForm({ ...form, name: event.target.value })}
                         maxLength={MAX_NAME_LENGTH}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[13px] font-bold">
@@ -139,7 +139,7 @@ export function ChildProfilesSection({
                         value={form.nickname}
                         onChange={(event) => setForm({ ...form, nickname: event.target.value })}
                         maxLength={MAX_NICKNAME_LENGTH}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[13px] font-bold">
@@ -149,7 +149,7 @@ export function ChildProfilesSection({
                         value={form.birthDate}
                         max={today}
                         onChange={(event) => setForm({ ...form, birthDate: event.target.value })}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[13px] font-bold">
@@ -159,7 +159,7 @@ export function ChildProfilesSection({
                         onChange={(event) => setForm({ ...form, museumName: event.target.value })}
                         maxLength={MAX_MUSEUM_NAME_LENGTH}
                         placeholder={defaultMuseumName(form.name.trim() || profile.name)}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal placeholder:text-[var(--sub)]"
                       />
                     </label>
                     <div className="flex gap-2">
@@ -167,7 +167,7 @@ export function ChildProfilesSection({
                         type="button"
                         onClick={() => void save(profile)}
                         disabled={saving || !form.name.trim()}
-                        className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                        className="flex-1 rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
                       >
                         {saving ? "保存中..." : "保存"}
                       </button>
@@ -205,7 +205,7 @@ export function ChildProfilesSection({
                       <button
                         type="button"
                         onClick={() => setPendingDelete(profile)}
-                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--holiday)] underline underline-offset-2"
+                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--danger)] underline underline-offset-2"
                       >
                         削除
                       </button>
@@ -225,7 +225,7 @@ export function ChildProfilesSection({
             onChange={(event) => setNameInput(event.target.value)}
             placeholder="お子さまの名前"
             maxLength={MAX_NAME_LENGTH}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
           <input
             aria-label="追加するお子さまのニックネーム(任意)"
@@ -233,13 +233,13 @@ export function ChildProfilesSection({
             onChange={(event) => setNicknameInput(event.target.value)}
             placeholder="ニックネーム(任意)"
             maxLength={MAX_NICKNAME_LENGTH}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
           <button
             type="button"
             onClick={() => void add()}
             disabled={adding || !nameInput.trim()}
-            className="self-end rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+            className="self-end rounded-full bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {adding ? "追加中..." : "＋追加"}
           </button>

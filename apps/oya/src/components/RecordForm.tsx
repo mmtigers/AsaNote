@@ -147,7 +147,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       </p>
 
       {loadError !== null && (
-        <p role="alert" className="text-base text-[var(--holiday)]">
+        <p role="alert" className="text-base text-[var(--danger)]">
           {describeServerError(loadError, "保存済みの記録を読み込めませんでした。")} 入力して保存することはできます。
         </p>
       )}
@@ -182,13 +182,13 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             rows={4}
             disabled={busy}
             onChange={(event) => update({ memo: event.target.value })}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg"
           />
         </label>
       </section>
 
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--holiday)]" : ""}`}>
+        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--danger)]" : ""}`}>
           {message.text}
         </p>
       )}
@@ -199,7 +199,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             <button
               type="submit"
               disabled={busy}
-              className="min-h-14 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="min-h-14 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {busy ? "保存中..." : "修正を保存する"}
             </button>
@@ -217,7 +217,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             <button
               type="submit"
               disabled={busy}
-              className="min-h-14 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="min-h-14 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {busy ? "保存中..." : "記録を完了する"}
             </button>

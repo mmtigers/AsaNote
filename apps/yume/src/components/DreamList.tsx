@@ -14,8 +14,8 @@ import {
 } from "@/lib/dreams";
 
 function LabelTag({ dream, names }: { dream: Dream; names: ReadonlyMap<string, string> }) {
-  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
-  return <span className={`rounded-full px-2 py-px text-[11px] font-bold ${tone}`}>{labelText(dream, names)}</span>;
+  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber-text)]";
+  return <span className={`rounded-full px-2 py-px text-[12px] font-bold ${tone}`}>{labelText(dream, names)}</span>;
 }
 
 function DreamRow({ dream, people, names }: { dream: Dream; people: readonly AgePerson[]; names: ReadonlyMap<string, string> }) {
@@ -66,7 +66,7 @@ export function DreamList({
           <section key={section.key} className="flex flex-col gap-2" aria-label={sectionTitle(section.key)}>
             <h2 className="mx-0.5 mt-2 flex items-baseline gap-2 text-[13px] font-bold text-[var(--sub)]">
               {sectionTitle(section.key)}
-              {range && <small className="text-[11px] font-medium opacity-85">{range}</small>}
+              {range && <small className="text-[12px] font-medium opacity-85">{range}</small>}
             </h2>
             <ul className="flex flex-col gap-2">
               {section.dreams.map((dream) => (
@@ -93,7 +93,7 @@ export function DreamList({
               <li key={dream.id}>
                 <Link href={`/item?id=${dream.id}`} className="block rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-3">
                   <span className="block text-base leading-snug font-bold break-words">
-                    <span className="text-[var(--accent)]">✓ </span>
+                    <span className="text-[var(--accent-text)]">✓ </span>
                     {dream.title}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sub)]">

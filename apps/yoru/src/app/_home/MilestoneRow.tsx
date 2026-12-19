@@ -13,9 +13,9 @@ interface MilestoneRowProps {
 }
 
 const buttonClass = (on: boolean) =>
-  `rounded-xl border py-2.5 text-sm font-bold focus:ring-2 focus:ring-[var(--accent)] ${
+  `rounded-xl border py-2.5 text-sm font-bold ${
     on
-      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]"
+      ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]"
       : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
   }`;
 
@@ -59,7 +59,7 @@ export function MilestoneRow({ label, value, candidates, menu, onChange }: Miles
             onChange(e.target.value || undefined);
             setMenuOpen(false);
           }}
-          className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 text-base"
         >
           <option value="">ほかの時刻を選ぶ</option>
           {menu.map((t) => (

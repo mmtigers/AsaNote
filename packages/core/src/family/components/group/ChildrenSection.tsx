@@ -37,7 +37,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                         value={admin.editingName}
                         onChange={(event) => admin.setEditingName(event.target.value)}
                         maxLength={50}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-[13px] font-bold" htmlFor={`child-nickname-${child.id}`}>
@@ -49,7 +49,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                         value={admin.editingNickname}
                         onChange={(event) => admin.setEditingNickname(event.target.value)}
                         maxLength={30}
-                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                        className="rounded-xl bg-[var(--surface-2)] px-3 py-2 text-base font-normal"
                       />
                     </label>
                     <div className="flex gap-2">
@@ -57,7 +57,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                         type="button"
                         onClick={() => void admin.saveName(child)}
                         disabled={admin.saving || !admin.editingName.trim()}
-                        className="flex-none rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                        className="flex-none rounded-full bg-[var(--accent-strong)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] disabled:opacity-60"
                       >
                         {admin.saving ? "保存中..." : "保存"}
                       </button>
@@ -91,7 +91,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                       <button
                         type="button"
                         onClick={() => admin.requestDelete(child)}
-                        className="flex-none rounded-full px-3 py-1 text-xs text-red-600 underline underline-offset-2"
+                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--danger)] underline underline-offset-2"
                       >
                         削除
                       </button>
@@ -110,7 +110,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
             onChange={(event) => admin.setNameInput(event.target.value)}
             placeholder="お子さまの名前"
             maxLength={50}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
           <input
             aria-label="追加するお子さまのニックネーム(任意)"
@@ -118,13 +118,13 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
             onChange={(event) => admin.setNicknameInput(event.target.value)}
             placeholder="ニックネーム(任意)"
             maxLength={30}
-            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-base placeholder:text-[var(--sub)]"
           />
           <button
             type="button"
             onClick={() => void admin.add()}
             disabled={admin.adding || !admin.nameInput.trim()}
-            className="self-end rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+            className="self-end rounded-full bg-[var(--accent-strong)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {admin.adding ? "追加中..." : "＋追加"}
           </button>

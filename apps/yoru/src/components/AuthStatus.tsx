@@ -65,7 +65,7 @@ export function AuthStatus() {
     return (
       <Link
         href="/login"
-        className="text-xs text-[var(--accent)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+        className="text-xs text-[var(--accent-text)] underline underline-offset-2"
       >
         ログインして家族と共有する
       </Link>
@@ -75,16 +75,16 @@ export function AuthStatus() {
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs text-[var(--sub)]">
       <span className="whitespace-nowrap">{session.user.email}</span>
-      {!!pendingCount && <span className="whitespace-nowrap text-[var(--accent)]">未同期{pendingCount}件</span>}
+      {!!pendingCount && <span className="whitespace-nowrap text-[var(--accent-text)]">未同期{pendingCount}件</span>}
       <button
         type="button"
         onClick={handleLogout}
-        className="whitespace-nowrap underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+        className="whitespace-nowrap underline underline-offset-2"
       >
         ログアウト
       </button>
       {signOutError && (
-        <span role="alert" className="basis-full text-right text-red-600">
+        <span role="alert" className="basis-full text-right text-[var(--danger)]">
           {signOutError}
         </span>
       )}

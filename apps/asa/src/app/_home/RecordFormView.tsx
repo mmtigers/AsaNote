@@ -104,15 +104,15 @@ export function RecordFormView({
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onMemoChange(e.target.value)}
           placeholder="気づいたこと、次に試したいことなど"
           rows={6}
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-sm leading-relaxed outline-none"
+          className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-base leading-relaxed"
         />
-        <p className="mt-1 text-right text-[11px] text-[var(--sub)]" aria-live="polite">
+        <p className="mt-1 text-right text-[12px] text-[var(--sub)]" aria-live="polite">
           {memo.length} / {MEMO_MAX_LENGTH}
         </p>
       </section>
 
       <section className="rounded-3xl border border-dashed border-[var(--line)] bg-[var(--surface-2)] p-4">
-        <span className="mb-1.5 block text-[11px] uppercase tracking-wide text-[var(--sub)]">記録プレビュー</span>
+        <span className="mb-1.5 block text-[12px] uppercase tracking-wide text-[var(--sub)]">記録プレビュー</span>
         <p className="text-[14.5px] leading-[1.85]">{preview}</p>
       </section>
 
@@ -120,7 +120,7 @@ export function RecordFormView({
         <p className="text-center text-[12px] text-[var(--sub)]">「{isTodaySelected ? "今日" : "この日"}はどうだった？」を選ぶと保存できます</p>
       )}
       {saveError && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {saveError}
         </p>
       )}
@@ -146,7 +146,7 @@ export function RecordFormView({
               type="button"
               onClick={onSave}
               disabled={!loaded || !outcome}
-              className="flex-1 rounded-full bg-[var(--accent)] py-3 text-[14px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-[14px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               このまま保存する
             </button>
@@ -157,7 +157,7 @@ export function RecordFormView({
           type="button"
           onClick={handleSaveClick}
           disabled={!loaded || !outcome}
-          className="sticky bottom-4 z-20 mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+          className="sticky bottom-4 z-20 mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
         >
           ✓ この日の記録を保存する
         </button>

@@ -48,7 +48,7 @@ function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
 const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
 const INPUT = `w-full ${FIELD}`;
 const PILL =
-  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]";
+  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
 
 const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
   { value: "year", name: "年" },
@@ -61,7 +61,7 @@ function Field({ label, note, htmlFor, children }: { label: string; note?: strin
   const head = (
     <>
       {label}
-      {note && <small className="ml-1.5 text-[11px] font-medium">{note}</small>}
+      {note && <small className="ml-1.5 text-[12px] font-medium">{note}</small>}
     </>
   );
   return (
@@ -248,7 +248,7 @@ export function DreamForm({
     <>
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
       {showRestored ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
           <span>前に入力していた途中の内容を出しています</span>
           <button type="button" onClick={startOver} className="flex-none underline">
             最初からにする
@@ -355,7 +355,7 @@ export function DreamForm({
             type="button"
             aria-pressed={form.color === null}
             onClick={() => update({ color: null })}
-            className="h-[30px] rounded-full bg-[var(--surface-2)] px-2.5 text-[11px] font-bold text-[var(--sub)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
+            className="h-[30px] rounded-full bg-[var(--surface-2)] px-2.5 text-[12px] font-bold text-[var(--sub)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
           >
             おまかせ
           </button>
@@ -405,7 +405,7 @@ export function DreamForm({
       </Field>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -415,7 +415,7 @@ export function DreamForm({
           type="button"
           onClick={() => void save()}
           disabled={busy || !form.title.trim()}
-          className="h-[52px] rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+          className="h-[52px] rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
         >
           {savingMedia && saving ? "写真とリンクを保存しています…" : saving ? "保存しています…" : mode === "new" ? "🎈 空へ放つ" : "保存"}
         </button>

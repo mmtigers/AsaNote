@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Yomogi&display=swap");
 @import "tailwindcss";
+/* キーボードで操作したときのフォーカスの見え方(全アプリ共通。#536) */
+@import "../../../../packages/core/src/platform/focus.css";
 
 /* Tailwind は、このアプリのディレクトリの外にある共通コード(packages/core)を自動では走査しない。
    core の部品が使うクラスが CSS に入るよう、明示的に走査の対象にする。
@@ -15,7 +17,7 @@
   --surface: #fffaf0;
   --surface-2: #efe5d0;
   --ink: #3a2b1c;
-  --sub: #85705a;
+  --sub: #74624f;
   --line: #e3d5bc;
   --accent: #6f8f23;
   --accent-ink: #ffffff;
@@ -33,6 +35,14 @@
   --plank1: #c99d6c;
   --plank2: #bf9360;
   --plank-ink: #3a2412;
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: #566e1b;
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #c22727;
+  --danger-soft: #fbe0dc;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: #617d1e;
   color-scheme: light;
 }
 
@@ -59,6 +69,11 @@
     --plank1: #4d3b29;
     --plank2: #43331f;
     --plank-ink: #f1e2c8;
+    --accent-text: var(--accent);
+    --danger: #f28b82;
+    --danger-soft: #45231d;
+    --danger-ink: #1e1a13;
+    --accent-strong: var(--accent);
     color-scheme: dark;
   }
 }
@@ -100,7 +115,10 @@ nav[aria-label="メインメニュー"] a[aria-current="page"]:not(:has([data-te
 }
 nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
   color: var(--accent-ink);
-  --tw-ring-color: var(--plank1);
+}
+/* 木の板の上では、フォーカスの枠を板の文字の色にする(#536)。 */
+nav[aria-label="メインメニュー"] a:focus-visible {
+  outline-color: var(--plank-ink);
 }
 
 /* ===== 方眼紙(チェックリスト) ===== */

@@ -17,7 +17,7 @@ export function SyncFailureNotice({ failing, onDismiss }: { failing: boolean; on
       <button
         type="button"
         onClick={onDismiss}
-        className="shrink-0 whitespace-nowrap underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+        className="shrink-0 whitespace-nowrap underline underline-offset-2"
       >
         閉じる
       </button>

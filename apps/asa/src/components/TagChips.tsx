@@ -45,9 +45,9 @@ export function TagChips({ options, value, onChange, onAddCustom }: TagChipsProp
             type="button"
             aria-pressed={selected}
             onClick={() => toggle(option)}
-            className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+            className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${
               selected
-                ? "bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]"
+                ? "bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent)]"
                 : "bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)]"
             }`}
           >
@@ -67,9 +67,9 @@ export function TagChips({ options, value, onChange, onAddCustom }: TagChipsProp
               onKeyDown={(e) => e.key === "Enter" && commitDraft()}
               placeholder="自由に入力"
               aria-describedby={hintId}
-              className="w-28 rounded-full border border-[var(--accent)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--ink)] outline-none"
+              className="w-28 rounded-full border border-[var(--accent)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--ink)]"
             />
-            <p id={hintId} className="basis-full text-[11px] text-[var(--sub)]">
+            <p id={hintId} className="basis-full text-[12px] text-[var(--sub)]">
               {TAG_MAX_LENGTH}文字まで。長い内容はメモ欄に書いてね
             </p>
           </>

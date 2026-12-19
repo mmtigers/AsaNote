@@ -33,7 +33,7 @@ export function Calendar({
         <p className="text-sm font-bold">{y}年{Number(m)}月</p>
         <button type="button" aria-label="次の月" disabled={!canGoForward} onClick={() => onMonth(shiftMonth(month, 1))} className="h-9 w-9 rounded-full text-lg text-[var(--sub)] disabled:opacity-30">›</button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-[var(--sub)]">
+      <div className="grid grid-cols-7 gap-1 text-center text-[12px] text-[var(--sub)]">
         {WEEK.map((w) => (
           <span key={w}>{w}</span>
         ))}

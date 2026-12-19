@@ -85,7 +85,7 @@ export function PhotoStrip({ recordId }: { recordId: string }) {
         </div>
       )}
       {count < PHOTO_MAX_PER_RECORD && (
-        <label className="block cursor-pointer rounded-2xl border border-dashed border-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
+        <label className="block cursor-pointer rounded-2xl border border-dashed border-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-text)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent-text)]">
           {busy ? "処理しています…" : "📷 写真を追加(カメラ / アルバム)"}
           <input
             ref={inputRef}
@@ -98,7 +98,7 @@ export function PhotoStrip({ recordId }: { recordId: string }) {
           />
         </label>
       )}
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-[var(--danger)]">{error}</p>}
       <p className="mt-2 text-xs text-[var(--sub)]">
         1日{PHOTO_MAX_PER_RECORD}枚まで。保存時に自動で縮小します。圏外でも端末に保存され、通信できると同期します。
       </p>

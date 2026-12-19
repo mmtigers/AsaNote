@@ -51,7 +51,7 @@ export function DreamSky({
     <div className="yume-sky -mx-4" role="group" aria-label="ゆめの空">
       {BAND_KEYS.map((band) => (
         <div key={band} className="yume-band" style={{ bottom: bandBottom(band) }}>
-          <span className="absolute top-0.5 left-2.5 text-[10px] font-bold text-[var(--sub)]">
+          <span className="absolute top-0.5 left-2.5 text-[12px] font-bold text-[var(--sub)]">
             {sectionTitle(band)}
             <small className="ml-0.5 font-medium">{bandScale(band, currentYear)}</small>
           </span>
@@ -67,7 +67,7 @@ export function DreamSky({
         aria-label={`叶った星 ${plan.fulfilled}こ。叶ったことを見る`}
       >
         <span className="yume-hoshi inset-0" />
-        <b className="absolute inset-0 z-[1] grid place-items-center text-[11px] text-[var(--ink)]">叶った星 ⭐ {plan.fulfilled}こ</b>
+        <b className="absolute inset-0 z-[1] grid place-items-center text-[12px] text-[var(--ink)]">叶った星 ⭐ {plan.fulfilled}こ</b>
       </button>
 
       {plan.sky.map(({ dream, band }) => {
@@ -86,7 +86,7 @@ export function DreamSky({
       })}
 
       <div className="yume-ground">
-        <span className="absolute top-1 left-2.5 text-[10px] font-bold text-[color-mix(in_srgb,var(--mint)_70%,var(--ink))]">
+        <span className="absolute top-1 left-2.5 text-[12px] font-bold text-[color-mix(in_srgb,var(--mint)_70%,var(--ink))]">
           地面(きっかけ待ち・未定)
         </span>
       </div>
@@ -107,7 +107,7 @@ export function DreamSky({
             name={
               <>
                 {dream.title}
-                <small className="block text-center text-[9px] font-medium text-[var(--sub)]">
+                <small className="block text-center text-[12px] font-medium text-[var(--sub)]">
                   {whenText(dream.when, people)}
                 </small>
               </>
@@ -116,7 +116,7 @@ export function DreamSky({
         </Link>
       ))}
 
-      {plan.hidden > 0 && <p className="absolute right-3 bottom-[70px] text-[10px] text-[var(--sub)]">ほか {plan.hidden}こ は下のリストに</p>}
+      {plan.hidden > 0 && <p className="absolute right-3 bottom-[70px] text-[12px] text-[var(--sub)]">ほか {plan.hidden}こ は下のリストに</p>}
     </div>
   );
 }

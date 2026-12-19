@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecipeArt } from "@/components/RecipeArt";
@@ -38,11 +38,11 @@ export default function Zukan() {
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <ErrorNote message={error} />
         {loading ? (
-          <div className="grid grid-cols-3 gap-2">
+          <SkeletonGroup className="grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
               <Skeleton key={i} className="h-36 w-full rounded-2xl" />
             ))}
-          </div>
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="ごはんノートは、作るたびの「ちょい変え」を家族で残して、わが家の味を育てるアプリです。使うにはログインしてください。" />
         ) : (
@@ -80,13 +80,13 @@ export default function Zukan() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="料理名でさがす"
                 aria-label="料理名"
-                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-base"
               />
             )}
             {shown.length === 0 && q ? (
               <div className="flex flex-col items-start gap-2 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-sm">
                 <p>「{q}」は見つかりません。</p>
-                <Link href={`/edit?name=${encodeURIComponent(q)}`} className="font-bold text-[var(--accent)] underline">
+                <Link href={`/edit?name=${encodeURIComponent(q)}`} className="font-bold text-[var(--accent-text)] underline">
                   「{q}」をふやす
                 </Link>
               </div>
@@ -102,7 +102,7 @@ export default function Zukan() {
                         data-gold={lv >= GOLD_LEVEL}
                         className={`zukan-card flex h-full flex-col items-center rounded-2xl px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug ${r.hidden ? "opacity-45" : ""}`}
                       >
-                        <small className="text-[11px]">No.{pad(r.no)}</small>
+                        <small className="text-[12px]">No.{pad(r.no)}</small>
                         <span className="my-0.5 block h-16 w-[86%]">
                           <RecipeArt recipe={r} shotUrl={r.shots[0] ? shotUrls.get(r.shots[0].path) : undefined} />
                         </span>
@@ -118,9 +118,9 @@ export default function Zukan() {
                   <li>
                     <Link
                       href="/edit"
-                      className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[#ffcf8a] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
+                      className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[var(--zukan-border)] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
                     >
-                      <small className="text-[11px]">No.{pad(nextNo(recipes))}</small>
+                      <small className="text-[12px]">No.{pad(nextNo(recipes))}</small>
                       <span aria-hidden="true" className="my-0.5 flex h-16 items-center text-4xl">
                         ？
                       </span>

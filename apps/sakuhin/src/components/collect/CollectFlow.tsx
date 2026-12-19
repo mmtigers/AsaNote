@@ -75,7 +75,7 @@ function blankForm(carry: Carry | null, fallbackChildId: string, corrected: bool
 
 const pill = (active: boolean) =>
   `flex-none rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
-    active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
+    active ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
   }`;
 
 // 収蔵の流れ(docs/SPEC.md §5.2・§5.6・§5.8): 写真を用意する → 四隅を合わせる → 作品の情報 → 収蔵。
@@ -356,7 +356,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
         )}
 
         {error && (
-          <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
             {error}
           </p>
         )}
@@ -379,7 +379,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                     type="button"
                     onClick={() => void resumeDraft()}
                     disabled={!!busy}
-                    className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                    className="flex-1 rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
                   >
                     続きから収蔵する
                   </button>
@@ -455,7 +455,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 type="button"
                 onClick={() => finishCrop(true)}
                 disabled={!!busy}
-                className="w-full rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+                className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
               >
                 この形で直す
               </button>
@@ -495,7 +495,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base font-normal"
               />
               {child?.birth_date && form.madeOn && (
-                <span className="text-xs text-[var(--accent)]">
+                <span className="text-xs text-[var(--accent-text)]">
                   {formatAge(child.birth_date, form.madeOn)}のとき ・ {museumNameOf(child)}の{roomName(child.birth_date, fiscalYear(form.madeOn))}に飾ります
                 </span>
               )}
@@ -564,7 +564,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                       type="button"
                       onClick={() => removeExtra(x.key)}
                       aria-label={`補足写真 ${i + 1} を外す`}
-                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[11px] text-white"
+                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[12px] text-white"
                     >
                       ✕
                     </button>
@@ -588,7 +588,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 type="button"
                 onClick={() => void save()}
                 disabled={!!busy}
-                className="w-full rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+                className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
               >
                 {busy ? "保存しています…" : "収蔵する"}
               </button>
@@ -622,7 +622,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 補足写真は{extrasFailed}枚、足せませんでした。作品の詳細から足し直せます。
               </p>
             )}
-            <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
+            <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
               📷 続けて収蔵する
             </button>
             <Link href="/" className="rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-center text-sm font-bold">

@@ -11,9 +11,9 @@ import { formatDateShort } from "@note/core/platform/date";
 import { computeDetailStats, groupRecordsByPeriod, type PeriodUnit } from "@note/core/childRecord/stats/detail";
 
 const OUTCOME_BADGE_STYLES = {
-  accent: "bg-[var(--accent-soft)] text-[var(--accent)]",
-  amber: "bg-[var(--amber-soft)] text-[var(--amber)]",
-  calm: "bg-[var(--calm-soft)] text-[var(--calm)]",
+  accent: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
+  amber: "bg-[var(--amber-soft)] text-[var(--amber-text)]",
+  calm: "bg-[var(--calm-soft)] text-[var(--calm-text)]",
 } as const;
 
 const PERIOD_OPTIONS: { value: PeriodUnit; label: string }[] = [
@@ -94,15 +94,15 @@ export function StatsDetailSheet({
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-2xl bg-[var(--surface-2)] py-3 text-center">
                   <p className="text-lg font-bold tabular-nums">{stats.total}</p>
-                  <p className="text-[11px] text-[var(--sub)]">記録日数</p>
+                  <p className="text-[12px] text-[var(--sub)]">記録日数</p>
                 </div>
                 <div className="rounded-2xl bg-[var(--surface-2)] py-3 text-center">
                   <p className="text-lg font-bold">{stats.modeWeekdayLabel ?? "―"}</p>
-                  <p className="text-[11px] text-[var(--sub)]">最も多い曜日</p>
+                  <p className="text-[12px] text-[var(--sub)]">最も多い曜日</p>
                 </div>
                 <div className="rounded-2xl bg-[var(--surface-2)] py-3 text-center">
                   <p className="text-lg font-bold tabular-nums">{stats.monthlyAverage}</p>
-                  <p className="text-[11px] text-[var(--sub)]">月平均件数</p>
+                  <p className="text-[12px] text-[var(--sub)]">月平均件数</p>
                 </div>
               </div>
 
@@ -116,9 +116,9 @@ export function StatsDetailSheet({
                         type="button"
                         onClick={() => setUnit(opt.value)}
                         aria-pressed={unit === opt.value}
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
                           unit === opt.value
-                            ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                            ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
                             : "bg-[var(--surface-2)] text-[var(--sub)]"
                         }`}
                       >
@@ -130,14 +130,14 @@ export function StatsDetailSheet({
                 <div className="flex flex-col gap-1.5">
                   {trend.map((point) => (
                     <div key={point.key} className="flex items-center gap-2">
-                      <span className="w-14 flex-none truncate text-[11px] text-[var(--sub)]">{point.label}</span>
+                      <span className="w-14 flex-none truncate text-[12px] text-[var(--sub)]">{point.label}</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]">
                         <div
                           className="h-full rounded-full bg-[var(--accent)]"
                           style={{ width: `${Math.max(6, (point.count / maxCount) * 100)}%` }}
                         />
                       </div>
-                      <span className="w-5 flex-none text-right text-[11px] tabular-nums text-[var(--sub)]">
+                      <span className="w-5 flex-none text-right text-[12px] tabular-nums text-[var(--sub)]">
                         {point.count}
                       </span>
                     </div>
@@ -160,18 +160,18 @@ export function StatsDetailSheet({
                         <span className="text-[13px] font-bold">{formatDateShort(record.recordDate)}</span>
                         {outcome && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${OUTCOME_BADGE_STYLES[outcome.color]}`}
+                            className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${OUTCOME_BADGE_STYLES[outcome.color]}`}
                           >
                             {outcome.emoji} {outcome.label}
                           </span>
                         )}
                         {record.childId && childNames?.has(record.childId) && (
-                          <span className="rounded-full bg-[var(--surface-2)] py-0.5 pl-1 pr-2 text-[11px] font-bold text-[var(--sub)]">
+                          <span className="rounded-full bg-[var(--surface-2)] py-0.5 pl-1 pr-2 text-[12px] font-bold text-[var(--sub)]">
                             <ChildName name={childNames.get(record.childId)!} url={childAvatars?.get(record.childId)} size={16} />
                           </span>
                         )}
                         {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
-                        {canEdit && <span className="ml-auto text-[11px] text-[var(--accent)]">編集する →</span>}
+                        {canEdit && <span className="ml-auto text-[12px] text-[var(--accent-text)]">編集する →</span>}
                       </div>
                     );
                     return (

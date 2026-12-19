@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Sheet } from "@/components/Sheet";
@@ -63,7 +63,9 @@ export default function Home() {
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         {osake.loading ? (
-          <Skeleton className="h-72 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="お酒ノートは、飲んだお酒を1杯ずつ残して、自分の好みが見えてくるアプリです。家族と共有できるよう、使うにはログインしてください。" />
         ) : (
@@ -78,7 +80,7 @@ export default function Home() {
                   aria-selected={k === kind}
                   onClick={() => setPicked(k)}
                   className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 text-[12px] leading-tight ${
-                    k === kind ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)]"
+                    k === kind ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)]"
                   }`}
                 >
                   <span aria-hidden className="text-base">{KIND_ICON[k]}</span>
@@ -97,7 +99,7 @@ export default function Home() {
                     aria-selected={p.id === who}
                     onClick={() => setWhoId(p.id)}
                     className={`min-h-[40px] rounded-[10px] border px-3 text-[13px] ${
-                      p.id === who ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)]"
+                      p.id === who ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)]"
                     }`}
                   >
                     {p.id === me ? "自分" : p.name}
@@ -157,7 +159,7 @@ export default function Home() {
             {originText(selected.drink.origin) && `・${originText(selected.drink.origin)}`}
           </p>
           <p className="mt-3 text-sm">
-            <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[13px] font-bold text-[var(--accent)]">{RATING_LABEL[selected.tasting.rating]}</span>
+            <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[13px] font-bold text-[var(--accent-text)]">{RATING_LABEL[selected.tasting.rating]}</span>
             <span className="ml-2">{tasteText(selected.drink.kind, selected.tasting.axis, selected.tasting.body)}</span>
           </p>
           {selected.tasting.memo && <p className="mt-2 text-sm text-[var(--sub)]">{selected.tasting.memo}</p>}

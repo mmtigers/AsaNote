@@ -28,7 +28,7 @@ export function ChildPills({
             p.avatar_path ? "pl-1.5" : "pl-3.5"
           } ${
             p.id === selectedId
-              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]"
+              ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "border-[var(--line)] bg-[var(--surface)] text-[var(--sub)]"
           }`}
         >

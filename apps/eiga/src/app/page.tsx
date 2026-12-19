@@ -43,7 +43,7 @@ export default function Home() {
         className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]"
       />
       {canCreateFromQuery(data.movies, q) && (
-        <button type="button" onClick={() => void createFresh()} className="rounded-[10px] bg-[var(--accent)] px-4 py-3 text-left font-bold text-[var(--accent-ink)]">
+        <button type="button" onClick={() => void createFresh()} className="rounded-[10px] bg-[var(--accent-strong)] px-4 py-3 text-left font-bold text-[var(--accent-ink)]">
           「{q.trim()}」をはじめての映画として記録
         </button>
       )}

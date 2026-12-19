@@ -29,7 +29,7 @@ export function CountryChips({
         type="button"
         aria-pressed={on}
         onClick={() => onPick(id)}
-        className={`rounded-full border px-3 py-1.5 text-[13px] ${on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+        className={`rounded-full border px-3 py-1.5 text-[13px] ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
       >
         {flag(id)} {countryName(id)}
         {n ? ` ${n}` : ""}

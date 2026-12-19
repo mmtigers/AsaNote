@@ -78,7 +78,7 @@ export default function TrashSettingsPage() {
       loading={authLoading || (signedIn && works === null)}
     >
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -100,7 +100,7 @@ export default function TrashSettingsPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void run(work, () => restoreWork(work.id), "元に戻せませんでした")}
-                    className="text-[13px] font-bold text-[var(--accent)] disabled:opacity-50"
+                    className="text-[13px] font-bold text-[var(--accent-text)] disabled:opacity-50"
                   >
                     元に戻す
                   </button>
@@ -108,7 +108,7 @@ export default function TrashSettingsPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => setPurging(work)}
-                    className="text-[13px] font-bold text-[var(--holiday)] disabled:opacity-50"
+                    className="text-[13px] font-bold text-[var(--danger)] disabled:opacity-50"
                   >
                     完全に削除する
                   </button>

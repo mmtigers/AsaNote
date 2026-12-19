@@ -127,7 +127,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         )}
       </div>
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-3 py-2 text-xs text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -146,7 +146,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
                     <img src={url} alt={`補足写真 ${i + 1}`} className="h-full w-full object-cover" />
                   </button>
                 ) : (
-                  <span className="grid h-full w-full place-items-center text-[11px] text-[var(--sub)]">読み込めません</span>
+                  <span className="grid h-full w-full place-items-center text-[12px] text-[var(--sub)]">読み込めません</span>
                 )}
                 <button
                   type="button"

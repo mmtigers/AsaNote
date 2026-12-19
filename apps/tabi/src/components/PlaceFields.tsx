@@ -11,7 +11,7 @@ import { useTabi } from "@/lib/TabiProvider";
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
 
 const chipCls = (on: boolean) =>
-  `flex-none rounded-[10px] border px-3 py-1.5 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`;
+  `flex-none rounded-[10px] border px-3 py-1.5 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`;
 const smallBtn = "rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold text-[var(--ink)]";
 
 /**

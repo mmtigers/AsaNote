@@ -196,7 +196,7 @@ export function RecordFeedbackBody() {
                 aria-label="コメント"
                 placeholder="ひとことコメント"
                 onChange={(event) => setDraft(event.target.value)}
-                className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[13px] outline-none"
+                className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-base"
               />
               <div className="flex items-center justify-end gap-2 text-[12px]">
                 <span className="mr-auto tabular-nums text-[var(--sub)]">
@@ -214,7 +214,7 @@ export function RecordFeedbackBody() {
                   type="button"
                   disabled={busy || trimmedLength === 0}
                   onClick={() => void handleSave()}
-                  className="rounded-full bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                  className="rounded-full bg-[var(--accent-strong)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-60"
                 >
                   保存
                 </button>
@@ -224,7 +224,7 @@ export function RecordFeedbackBody() {
             myComment && (
               <div className="flex items-start gap-2 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-[13px] leading-relaxed">
                 <p className="min-w-0 flex-1 break-words">
-                  <span className="font-semibold text-[var(--accent)]">自分: </span>
+                  <span className="font-semibold text-[var(--accent-text)]">自分: </span>
                   {myComment.body}
                 </p>
                 <div className="flex flex-none items-center gap-1 text-[12px]">

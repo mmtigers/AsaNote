@@ -20,7 +20,7 @@ export default function FamilyPage() {
         state.status !== "loading" && (
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
             {state.status === "signed-out" ? "ログインすると、家族のメンバーを確認できます。" : "まだ家族に参加していません。"}{" "}
-            <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent)] underline underline-offset-2">
+            <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent-text)] underline underline-offset-2">
               {state.status === "signed-out" ? "ログインする" : "ホームへ"}
             </Link>
           </p>

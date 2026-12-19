@@ -11,12 +11,14 @@ const state = vi.hoisted(() => ({
   works: null as Work[] | null,
   signedIn: true,
   selected: null as string | null,
+  worksError: null as string | null,
+  offline: false,
 }));
 vi.mock("@/lib/useChildProfiles", () => ({
   useChildProfiles: () => ({ profiles: state.profiles, error: null, authLoading: false, signedIn: state.signedIn }),
 }));
 vi.mock("@/lib/useWorks", () => ({
-  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: null, reload: mocks.reload }),
+  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: state.worksError, offline: state.offline, reload: mocks.reload }),
 }));
 vi.mock("@/lib/selectedChild", () => ({
   useSelectedChildId: () => state.selected,
@@ -62,6 +64,8 @@ beforeEach(() => {
   ];
   state.signedIn = true;
   state.selected = null;
+  state.worksError = null;
+  state.offline = false;
 });
 afterEach(cleanup);
 
@@ -182,5 +186,21 @@ describe("ホーム(美術館)", () => {
     render(<Home />);
     fireEvent.click(screen.getByRole("button", { name: /^⭐ お気に入り/ }));
     expect(within(screen.getByTestId("museum-wall")).getByRole("heading", { level: 2 }).textContent).toBe("お気に入りの作品");
+  });
+});
+
+describe("読み込みの知らせ(#522)", () => {
+  it("通信できずに前回の内容を出しているときは、エラーではない中立の帯(status)で知らせる", () => {
+    state.worksError = "通信できないため、前回の内容を表示しています。";
+    state.offline = true;
+    render(<Home />);
+    expect(screen.getByRole("status").textContent).toContain("前回の内容");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("読み込みに失敗したときは、エラーの帯(alert)で知らせる", () => {
+    state.worksError = "作品の読み込みに失敗しました";
+    render(<Home />);
+    expect(screen.getByRole("alert").textContent).toContain("作品の読み込みに失敗しました");
   });
 });

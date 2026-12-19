@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { ItemSheet } from "@/components/ItemSheet";
@@ -27,7 +27,9 @@ export default function ItemsPage() {
         <h2 className="hand text-2xl">毎年のこと</h2>
         <ErrorNote message={ie.error} />
         {ie.loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="毎年のことを書き残すには、ログインしてください。" />
         ) : (
@@ -41,7 +43,7 @@ export default function ItemsPage() {
                   return (
                     <li key={item.id}>
                       <button type="button" onClick={() => setOpenId(item.id)} className="flex min-h-12 w-full items-baseline gap-2 py-3 text-left">
-                        <span className="hand w-10 flex-none text-lg text-[var(--accent)]">{item.month}月</span>
+                        <span className="hand w-10 flex-none text-lg text-[var(--accent-text)]">{item.month}月</span>
                         <span className="hand min-w-0 flex-1 text-lg">{item.title}</span>
                         <span className="flex-none text-[12.5px] text-[var(--sub)]">
                           {p.done}/{p.total}
@@ -53,7 +55,7 @@ export default function ItemsPage() {
               </ul>
             )}
             <div>
-              <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+              <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
                 ＋ 毎年のことを足す
               </button>
             </div>

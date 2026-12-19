@@ -140,7 +140,9 @@ export function CommentSection({
       </h3>
 
       {loaded === null ? (
-        <div className="h-12 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-label="コメントを読み込んでいます" />
+        <div role="status" aria-busy="true" aria-label="コメントを読み込んでいます" className="h-12 motion-safe:animate-pulse rounded-xl bg-[var(--surface-2)]">
+          <span className="sr-only">コメントを読み込んでいます</span>
+        </div>
       ) : (
         comments.length > 0 && (
           <ul className="flex flex-col gap-2.5">
@@ -174,7 +176,7 @@ export function CommentSection({
                           </button>
                           <button
                             type="button"
-                            className={`${SMALL_BUTTON} text-[var(--holiday)]`}
+                            className={`${SMALL_BUTTON} text-[var(--danger)]`}
                             aria-label="自分のコメントを消す"
                             disabled={offline}
                             onClick={() => setRemoving(c)}
@@ -199,7 +201,7 @@ export function CommentSection({
                         className={FIELD}
                       />
                       {editError && (
-                        <p role="alert" className="text-xs text-[var(--holiday)]">
+                        <p role="alert" className="text-xs text-[var(--danger)]">
                           {editError}
                         </p>
                       )}
@@ -216,7 +218,7 @@ export function CommentSection({
                           type="button"
                           onClick={() => void saveEdit()}
                           disabled={savingEdit || !editing.text.trim()}
-                          className="rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                          className="rounded-full bg-[var(--accent-strong)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
                         >
                           {savingEdit ? "保存しています…" : "保存"}
                         </button>
@@ -232,9 +234,9 @@ export function CommentSection({
         )
       )}
 
-      {loadError && <p className="text-xs text-[var(--holiday)]">{loadError}</p>}
+      {loadError && <p className="text-xs text-[var(--danger)]">{loadError}</p>}
       {removeError && (
-        <p role="alert" className="text-xs text-[var(--holiday)]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {removeError}
         </p>
       )}
@@ -256,14 +258,14 @@ export function CommentSection({
           type="button"
           onClick={() => void send()}
           disabled={offline || sending || !text.trim()}
-          className="h-[42px] flex-none rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+          className="h-[42px] flex-none rounded-full bg-[var(--accent-strong)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {sending ? "送っています…" : "送る"}
         </button>
       </div>
       {offline && <p className="text-xs text-[var(--sub)]">{OFFLINE_UNAVAILABLE}</p>}
       {error && (
-        <p role="alert" className="text-xs text-[var(--holiday)]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {error}
         </p>
       )}

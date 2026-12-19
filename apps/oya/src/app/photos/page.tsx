@@ -21,13 +21,13 @@ export default function PhotosPage() {
         state.status !== "loading" && (
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
             {state.status === "signed-out" ? "ログインしてください。" : "写真の管理は、家族管理者だけができます。"}{" "}
-            <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent)] underline underline-offset-2">
+            <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent-text)] underline underline-offset-2">
               {state.status === "signed-out" ? "ログインする" : "ホームへ"}
             </Link>
           </p>
         )
       )}
-      <Link href="/" className="self-start text-base text-[var(--accent)] underline underline-offset-2">
+      <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
         ← ホームに戻る
       </Link>
     </main>

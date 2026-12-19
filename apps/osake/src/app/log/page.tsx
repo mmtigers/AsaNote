@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
@@ -64,7 +64,9 @@ export default function LogPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {osake.loading ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="これまでの記録を見るには、ログインしてください。" />
         ) : (
@@ -77,7 +79,7 @@ export default function LogPage() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => changeKind(k)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   {k === "all" ? "すべて" : `${KIND_ICON[k]} ${KIND_LABEL[k]}`}
                 </button>

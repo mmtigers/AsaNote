@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { CollectFlow } from "@/components/collect/CollectFlow";
@@ -20,18 +20,20 @@ export default function CollectPage() {
       </AppHeader>
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         {authLoading || (signedIn && profiles === null) ? (
-          <Skeleton className="h-40 w-full" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full" />
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="作品を収蔵するには、ログインしてください。" />
         ) : (
           <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
             {error && (
-              <p role="alert" className="text-sm text-[var(--holiday)]">
+              <p role="alert" className="text-sm text-[var(--danger)]">
                 {error}
               </p>
             )}
             <p className="text-sm leading-relaxed text-[var(--sub)]">収蔵する前に、「設定」からお子さまを登録してください。お子さまごとに美術館ができます。</p>
-            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
               お子さまを登録する
             </Link>
           </section>

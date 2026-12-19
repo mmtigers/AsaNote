@@ -60,7 +60,7 @@ export function ChildPhotoField({
           }}
         />
         <div className="flex gap-3 text-xs">
-          <button type="button" onClick={() => inputRef.current?.click()} className="text-[var(--accent)] underline underline-offset-2">
+          <button type="button" onClick={() => inputRef.current?.click()} className="text-[var(--accent-text)] underline underline-offset-2">
             {hasPhoto ? "写真を変える" : "写真を選ぶ"}
           </button>
           {hasPhoto && (

@@ -40,7 +40,7 @@ export function RecordReminderNotice({ onStartRecording }: RecordReminderNoticeP
   return (
     <div
       role="status"
-      className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent)]"
+      className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-[var(--accent-soft)] px-4 py-3 text-[13px] font-medium text-[var(--accent-text)]"
     >
       <span>🔔 あなたの今日の記録がまだのようです</span>
       <div className="flex flex-none items-center gap-3">

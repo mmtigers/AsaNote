@@ -138,14 +138,14 @@ export function FulfillForm({
         </p>
       )}
       {showRestored ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
           <span>前に入力していた途中の内容を出しています</span>
           <button type="button" onClick={startOver} className="flex-none underline">
             最初からにする
           </button>
         </div>
       ) : (
-        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">入力の途中は、この端末に残ります</p>
+        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">入力の途中は、この端末に残ります</p>
       )}
 
       <div className="flex flex-col gap-1.5">
@@ -158,7 +158,7 @@ export function FulfillForm({
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fulfilled-note" className={LABEL}>
           ひとこと感想
-          <small className="ml-1.5 text-[11px] font-medium">任意・{MAX_FULFILLED_NOTE_LENGTH}文字まで</small>
+          <small className="ml-1.5 text-[12px] font-medium">任意・{MAX_FULFILLED_NOTE_LENGTH}文字まで</small>
         </label>
         <AutoGrowTextarea
           id="fulfilled-note"
@@ -174,7 +174,7 @@ export function FulfillForm({
       <div className="flex flex-col gap-1.5">
         <span className={LABEL}>
           写真
-          <small className="ml-1.5 text-[11px] font-medium">
+          <small className="ml-1.5 text-[12px] font-medium">
             任意。ゆめの写真と合わせて{MAX_PHOTOS}枚まで({photos.count}/{photoMax})
           </small>
         </span>
@@ -198,7 +198,7 @@ export function FulfillForm({
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -207,7 +207,7 @@ export function FulfillForm({
         type="button"
         onClick={() => void save()}
         disabled={busy || !form.on}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
       >
         {saving ? "保存しています…" : editing ? "保存" : "叶ったことにする"}
       </button>

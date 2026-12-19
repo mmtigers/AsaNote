@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -78,7 +78,7 @@ function RecordCard({
             {formatDateShort(record.recordDate)} {outcome?.emoji} {outcome?.label}
           </p>
           <div className="flex items-center gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--sub)]">
+            <p className="flex items-center gap-1.5 text-[12px] text-[var(--sub)]">
               {child && <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={16} />}
               {child && ownerLabel && " ・ "}
               {ownerLabel}
@@ -90,10 +90,10 @@ function RecordCard({
         {preview && <p className="mt-1.5 text-[13px] leading-relaxed">{preview}</p>}
         {editable && (
           <div className="mt-2 flex gap-3 text-xs">
-            <Link href={editHref} className="font-semibold text-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]">
+            <Link href={editHref} className="font-semibold text-[var(--accent-text)]">
               ✏️ 編集
             </Link>
-            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]">
+            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2">
               削除
             </button>
           </div>
@@ -129,7 +129,7 @@ export default function TimelinePage() {
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-bold">これまでの記録</h1>
-        <Link href="/export" className="text-xs font-semibold text-[var(--accent)] underline underline-offset-2">
+        <Link href="/export" className="text-xs font-semibold text-[var(--accent-text)] underline underline-offset-2">
           エクスポート
         </Link>
       </div>
@@ -142,10 +142,10 @@ export default function TimelinePage() {
       )}
 
       {records === undefined || authLoading ? (
-        <div className="flex flex-col gap-3">
+        <SkeletonGroup className="flex flex-col gap-3">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
-        </div>
+        </SkeletonGroup>
       ) : visible.length === 0 ? (
         <p className="text-sm text-[var(--sub)]">まだ記録がありません。「記録する」から今夜のようすを残してみましょう。</p>
       ) : (
@@ -172,7 +172,7 @@ export default function TimelinePage() {
       )}
 
       {feedback.error && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {feedback.error}
         </p>
       )}

@@ -25,7 +25,7 @@ export function RecordViewer({ userId, recordDate }: { userId: string; recordDat
     };
   }, [userId, recordDate]);
 
-  if (error !== null) return <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>;
+  if (error !== null) return <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>;
   if (!result) return <p className="text-base text-[var(--sub)]">読み込み中...</p>;
   const state = dayState(result.record ?? undefined);
 

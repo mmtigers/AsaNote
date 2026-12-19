@@ -20,7 +20,7 @@ export function GroupOnboardingSections({
           type="button"
           onClick={() => void admin.create()}
           disabled={admin.creating}
-          className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {admin.creating ? "作成中..." : "グループを作る"}
         </button>
@@ -34,13 +34,13 @@ export function GroupOnboardingSections({
           onChange={(event) => admin.setJoinCodeInput(event.target.value)}
           placeholder="招待コードを入力"
           maxLength={16}
-          className="rounded-xl bg-[var(--surface)] px-4 py-3 text-base tracking-widest outline-none placeholder:text-[var(--sub)] placeholder:tracking-normal focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-xl bg-[var(--surface)] px-4 py-3 text-base tracking-widest placeholder:text-[var(--sub)] placeholder:tracking-normal"
         />
         <button
           type="button"
           onClick={() => void admin.join()}
           disabled={admin.joining || !admin.joinCodeInput.trim()}
-          className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {admin.joining ? "参加中..." : "参加する"}
         </button>

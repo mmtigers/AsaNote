@@ -26,7 +26,7 @@ export function GroupMemberSections({
             >
               <span>{member.email ?? "メンバー"}</span>
               {member.user_id === currentUserId && (
-                <span className="text-xs text-[var(--accent)]">あなた</span>
+                <span className="text-xs text-[var(--accent-text)]">あなた</span>
               )}
             </li>
           ))}
@@ -45,7 +45,7 @@ export function GroupMemberSections({
               <button
                 type="button"
                 onClick={() => void admin.shareInvite()}
-                className="flex-1 rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+                className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)]"
               >
                 共有する
               </button>
@@ -53,13 +53,13 @@ export function GroupMemberSections({
                 type="button"
                 onClick={() => void admin.issueInvite()}
                 disabled={admin.issuingInvite}
-                className="flex-1 rounded-full bg-[var(--surface)] border border-[var(--line)] py-3 text-sm font-semibold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+                className="flex-1 rounded-full bg-[var(--surface)] border border-[var(--line)] py-3 text-sm font-semibold text-[var(--ink)] disabled:opacity-60"
               >
                 {admin.issuingInvite ? "発行中..." : "新しく発行する"}
               </button>
             </div>
             {admin.shareCopied && (
-              <span className="text-center text-xs text-[var(--accent)]">コピーしました</span>
+              <span className="text-center text-xs text-[var(--accent-text)]">コピーしました</span>
             )}
           </>
         ) : (
@@ -67,7 +67,7 @@ export function GroupMemberSections({
             type="button"
             onClick={() => void admin.issueInvite()}
             disabled={admin.issuingInvite}
-            className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+            className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {admin.issuingInvite ? "発行中..." : "招待コードを発行する"}
           </button>
@@ -78,7 +78,7 @@ export function GroupMemberSections({
         type="button"
         onClick={admin.requestLeave}
         disabled={admin.leaving}
-        className="rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-red-600 focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+        className="rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--danger)] disabled:opacity-60"
       >
         {admin.leaving ? "処理中..." : "グループを抜ける"}
       </button>

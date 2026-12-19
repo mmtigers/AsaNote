@@ -50,7 +50,7 @@ export function CompletionPanel({ photo, onClose }: { photo: RevealedPhoto | nul
       <button
         type="button"
         onClick={onClose}
-        className="min-h-12 rounded-full bg-[var(--surface-2)] py-3 text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]"
+        className="min-h-12 rounded-full bg-[var(--surface-2)] py-3 text-lg font-bold text-[var(--ink)]"
       >
         閉じる
       </button>

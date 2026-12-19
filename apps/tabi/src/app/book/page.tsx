@@ -25,7 +25,7 @@ const bar = (pct: number) => (
 );
 
 const chipCls = (on: boolean, done = false) =>
-  `flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : done ? "border-[var(--amber)] bg-[var(--amber-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
+  `flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : done ? "border-[var(--amber)] bg-[var(--amber-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
 
 // スタンプ帳(1番目のタブ。docs/SPEC.md §5.6): 行く前から枠が並んでいて、行くと埋まる帳面。
 export default function BookPage() {
@@ -66,7 +66,7 @@ export default function BookPage() {
               <PrefArt id={id} size={56} className="opacity-70" />
             </span>
           )}
-          {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
+          {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent-strong)] px-1.5 text-[12px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
         </span>
         <span className="text-[12px] text-[var(--sub)]">{rep ? `${name} ${ps.length}か所` : name}</span>
       </button>
@@ -87,7 +87,7 @@ export default function BookPage() {
                 <button key={c} type="button" onClick={() => setList({ title: countryName(c), places: ps })} className="flex flex-col items-center gap-1">
                   <span className="relative">
                     {rep && <Stamp place={rep} me={me} size={92} />}
-                    {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
+                    {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent-strong)] px-1.5 text-[12px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
                   </span>
                   <span className="text-[12px] text-[var(--sub)]">{flag(c)} {countryName(c)}</span>
                 </button>
@@ -200,7 +200,7 @@ export default function BookPage() {
                       return p ? <Link key={pid} href={`/place/${pid}`}><Stamp place={p} me={me} size={48} /></Link> : null;
                     })}
                   </div>
-                  <span className="text-[11px] text-[var(--sub)]">{m.placeIds.length > 2 ? `ほか${m.placeIds.length - 2}か所・` : ""}{m.firstDay.slice(5).replace("-", "/")}</span>
+                  <span className="text-[12px] text-[var(--sub)]">{m.placeIds.length > 2 ? `ほか${m.placeIds.length - 2}か所・` : ""}{m.firstDay.slice(5).replace("-", "/")}</span>
                 </>
               )}
             </div>

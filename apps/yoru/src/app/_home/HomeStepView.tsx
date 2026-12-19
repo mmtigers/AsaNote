@@ -37,13 +37,13 @@ function RecordSummary({ record, onEdit }: { record: LocalRecord; onEdit: () => 
     <button
       type="button"
       onClick={onEdit}
-      className="w-full rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left focus:ring-2 focus:ring-[var(--accent)]"
+      className="w-full rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 text-left"
     >
       <p className="text-base font-bold">
         {outcome?.emoji} {outcome?.label}
       </p>
       {preview && <p className="mt-1 line-clamp-3 text-[13px] text-[var(--sub)]">{preview}</p>}
-      <p className="mt-2 text-xs font-semibold text-[var(--accent)]">✏️ 記録を編集する</p>
+      <p className="mt-2 text-xs font-semibold text-[var(--accent-text)]">✏️ 記録を編集する</p>
     </button>
   );
 }
@@ -101,7 +101,7 @@ export function HomeStepView({
         <button
           type="button"
           onClick={onStart}
-          className="rounded-full bg-[var(--accent)] py-4 text-[15px] font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-full bg-[var(--accent-strong)] py-4 text-[15px] font-bold text-[var(--accent-ink)]"
         >
           🌙 {isToday ? "今夜の様子を記録する" : "この日の様子を記録する"}
         </button>

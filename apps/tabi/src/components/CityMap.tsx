@@ -71,7 +71,7 @@ export function CityMap({
         })}
       </svg>
       {unmatched.length > 0 && <p className="text-[12px] text-[var(--sub)]">地図にない市区町村: {unmatched.join("、")}</p>}
-      <p className="text-center text-[11px] text-[var(--sub)]">国土交通省 国土数値情報(行政区域データ)をもとに作成</p>
+      <p className="text-center text-[12px] text-[var(--sub)]">国土交通省 国土数値情報(行政区域データ)をもとに作成</p>
     </div>
   );
 }

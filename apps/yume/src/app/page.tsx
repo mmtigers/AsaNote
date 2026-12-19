@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
@@ -44,7 +44,7 @@ export default function Home() {
                 type="button"
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
-                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]"
+                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
               >
                 {f.name}
               </button>
@@ -56,15 +56,15 @@ export default function Home() {
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <OfflineBand onRetry={() => void reload()} />
         {error && (
-          <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
             {error}
           </p>
         )}
         {loading ? (
-          <>
+          <SkeletonGroup>
             <Skeleton className="h-72 w-full rounded-2xl" />
             <Skeleton className="h-16 w-full rounded-2xl" />
-          </>
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="ゆめノートは、家族で「いつかやりたいこと」をメモして共有するアプリです。使うにはログインしてください。" />
         ) : dreams.length === 0 ? (
@@ -72,7 +72,7 @@ export default function Home() {
             <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-7 text-center text-sm leading-loose text-[var(--sub)]">
               まだゆめがありません。
               <br />
-              下の <b className="text-[var(--accent)]">＋ 足す</b> から、いつかやりたいことを
+              下の <b className="text-[var(--accent-text)]">＋ 足す</b> から、いつかやりたいことを
               <br />
               ひとつ書いてみましょう。
             </p>

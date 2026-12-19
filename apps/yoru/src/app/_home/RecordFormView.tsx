@@ -46,7 +46,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 className="mb-3 text-[15px] font-bold">
         {title}
-        {hint && <span className="ml-1.5 text-[11px] font-normal text-[var(--sub)]">{hint}</span>}
+        {hint && <span className="ml-1.5 text-[12px] font-normal text-[var(--sub)]">{hint}</span>}
       </h2>
       {children}
     </section>
@@ -131,7 +131,7 @@ export function RecordFormView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-38 pt-4">
       <header className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]">
+        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)]">
           ← もどる
         </button>
         <h1 className="text-center text-base font-bold">
@@ -151,7 +151,7 @@ export function RecordFormView({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange({ outcome: on ? null : o.value })}
-                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-3 text-[13px] font-bold focus:ring-2 focus:ring-[var(--accent)] ${
+                className={`flex flex-col items-center gap-1 rounded-2xl border-2 py-3 text-[13px] font-bold ${
                   on ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"
                 }`}
               >
@@ -169,7 +169,7 @@ export function RecordFormView({
           <button
             type="button"
             onClick={carryOverFromYesterday}
-            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
           >
             昨日と同じにする
           </button>
@@ -264,9 +264,9 @@ export function RecordFormView({
           maxLength={MEMO_MAX_LENGTH}
           onChange={(e) => onChange({ memo: e.target.value })}
           placeholder="自由に書けます(例: 友達を家に呼べた / 明日はこらくるで5人と約束)"
-          className="min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm"
+          className="min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-base"
         />
-        <p className="mb-3 mt-0.5 text-right text-[11px] text-[var(--sub)]">
+        <p className="mb-3 mt-0.5 text-right text-[12px] text-[var(--sub)]">
           {form.memo.length}/{MEMO_MAX_LENGTH}
         </p>
         <PhotoStrip recordId={form.id} />
@@ -279,7 +279,7 @@ export function RecordFormView({
         </p>
       </Section>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-30 px-4">
         <div className="mx-auto max-w-md">
@@ -287,7 +287,7 @@ export function RecordFormView({
             type="button"
             disabled={!form.outcome || saving}
             onClick={onSave}
-            className="w-full rounded-full bg-[var(--accent)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-40"
+            className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-40"
           >
             ✓ この日の記録を保存する
           </button>

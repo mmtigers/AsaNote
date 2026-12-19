@@ -47,6 +47,7 @@ export function BottomNav({
   return (
     <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] print:hidden">
       <ul className="mx-auto flex max-w-md items-end gap-1 px-2 py-1.5">
+        {/* ラベルの文字の大きさ(11px)は、下のタブの見直し(#535)で決めるため、ここでは変えない(#521)。 */}
         {items.map((item) => {
           const active = pathname === item.href || (item.matchPrefix === true && pathname.startsWith(`${item.href}/`));
           const isHome = item.href === "/";
@@ -73,9 +74,9 @@ export function BottomNav({
                 href={item.href}
                 onClick={resetRecordFlow}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] focus:ring-2 focus:ring-[var(--accent)] ${
+                className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] ${
                   isPrimary ? "pb-2" : "py-2"
-                } ${active ? `font-semibold text-[var(--accent)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
+                } ${active ? `font-semibold text-[var(--accent-text)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
               >
                 {isPrimary ? (
                   // 外側の白い縁(ring)でバーの線と切り離し、記録画面にいるときはさらに外側にアクセント色の輪(outline)を付ける。

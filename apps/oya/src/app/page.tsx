@@ -33,7 +33,7 @@ export default function Home() {
           </p>
           <Link
             href="/login"
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-center text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-center text-lg font-bold text-[var(--accent-ink)]"
           >
             ログインする
           </Link>
@@ -49,13 +49,13 @@ export default function Home() {
 
       {state.status === "error" && (
         <section className="flex flex-col gap-3">
-          <p role="alert" className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
+          <p role="alert" className="rounded-2xl bg-[var(--danger-soft)] px-4 py-6 text-base leading-relaxed text-[var(--danger)]">
             {describeServerError(state.error, "家族の情報を読み込めませんでした。")}
           </p>
           <button
             type="button"
             onClick={() => void refresh()}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)]"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)]"
           >
             もう一度読み込む
           </button>
@@ -77,14 +77,14 @@ export default function Home() {
           {state.member.role === "admin" && (
             <Link
               href="/photos"
-              className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]"
+              className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)]"
             >
               孫の写真の管理
             </Link>
           )}
           <Link
             href="/family"
-            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="min-h-12 rounded-full bg-[var(--surface-2)] py-4 text-center text-lg font-bold text-[var(--ink)]"
           >
             {state.member.role === "admin" ? "家族の管理(招待・メンバー)" : "家族のメンバー"}
           </Link>
@@ -92,7 +92,7 @@ export default function Home() {
         </section>
       )}
 
-      <Link href="/updates" className="self-start text-sm text-[var(--accent)] underline underline-offset-2">
+      <Link href="/updates" className="self-start text-sm text-[var(--accent-text)] underline underline-offset-2">
         更新履歴(v{releases[0]?.version})
       </Link>
     </main>

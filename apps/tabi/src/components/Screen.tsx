@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -19,13 +19,15 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         {notice && <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />}
         {!ready ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="たびノートは、行った場所をスタンプにして残すアプリです。家族と共有できるよう、使うにはログインしてください。" />
         ) : (
           <>
             {error && (
-              <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+              <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
                 {error}{" "}
                 <button type="button" className="underline" onClick={() => void reload()}>
                   読み直す

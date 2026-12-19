@@ -54,7 +54,7 @@ export function SignOutSection({
         {signingOut ? "ログアウトしています…" : "ログアウトする"}
       </button>
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
           {error}
         </p>
       )}

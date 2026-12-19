@@ -24,7 +24,7 @@ export function PartnerRecordStatus({ childId }: PartnerRecordStatusProps) {
   return (
     <div
       role="status"
-      className="mb-3 flex items-center gap-1.5 self-start rounded-full bg-[var(--calm-soft)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--calm)]"
+      className="mb-3 flex items-center gap-1.5 self-start rounded-full bg-[var(--calm-soft)] px-3.5 py-1.5 text-[12px] font-semibold text-[var(--calm-text)]"
     >
       <span>💐</span>
       <span>パートナーが今夜の記録を済ませています</span>

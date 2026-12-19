@@ -133,13 +133,13 @@ export function DreamDetail({
     router.replace("/");
   }
 
-  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
+  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber-text)]";
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
       {banner}
       {notice && (
-        <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber)]">
+        <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber-text)]">
           {notice}
         </p>
       )}
@@ -177,7 +177,7 @@ export function DreamDetail({
           <dd>{whenText(dream.when, people)}</dd>
           <dt className="text-[13px] font-bold text-[var(--sub)]">誰の夢か</dt>
           <dd>
-            <span className={`rounded-full px-2 py-px text-[11px] font-bold ${tagTone}`}>{labelText(dream, names)}</span>
+            <span className={`rounded-full px-2 py-px text-[12px] font-bold ${tagTone}`}>{labelText(dream, names)}</span>
           </dd>
           {dream.memo && (
             <>
@@ -192,7 +192,7 @@ export function DreamDetail({
                 <ul className="flex flex-col gap-1">
                   {media.links.map((link) => (
                     <li key={link.id}>
-                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline">
+                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent-text)] underline">
                         {linkLabel(link)}
                       </a>
                     </li>
@@ -203,11 +203,13 @@ export function DreamDetail({
           )}
         </dl>
         {media === null ? (
-          <div className="h-16 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-label="写真とリンクを読み込んでいます" />
+          <div role="status" aria-busy="true" aria-label="写真とリンクを読み込んでいます" className="h-16 motion-safe:animate-pulse rounded-xl bg-[var(--surface-2)]">
+            <span className="sr-only">写真とリンクを読み込んでいます</span>
+          </div>
         ) : (
           photos.length > 0 && <PhotoGrid photos={photos} urls={photoUrls} label="写真" onOpen={(index) => setViewing({ group: "dream", index })} />
         )}
-        {mediaError && <p className="text-xs text-[var(--holiday)]">{mediaError}</p>}
+        {mediaError && <p className="text-xs text-[var(--danger)]">{mediaError}</p>}
       </article>
 
       {!isFulfilled &&
@@ -216,14 +218,14 @@ export function DreamDetail({
             type="button"
             disabled
             title={OFFLINE_UNAVAILABLE}
-            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] opacity-50"
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] opacity-50"
           >
             🎉 叶った!
           </button>
         ) : (
           <Link
             href={`/fulfill?id=${dream.id}`}
-            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
           >
             🎉 叶った!
           </Link>
@@ -233,7 +235,7 @@ export function DreamDetail({
       {comments}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -252,7 +254,7 @@ export function DreamDetail({
         type="button"
         onClick={() => setConfirming(true)}
         disabled={offline || deleting || unfulfilling === "saving"}
-        className="self-center p-2 text-[13px] text-[var(--holiday)] underline disabled:opacity-60"
+        className="self-center p-2 text-[13px] text-[var(--danger)] underline disabled:opacity-60"
       >
         {deleting ? "削除しています…" : "このゆめを削除する"}
       </button>

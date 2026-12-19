@@ -28,7 +28,7 @@ const SWIPE_MIN_PX = 50;
 
 const pill = (active: boolean) =>
   `flex-none rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
-    active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
+    active ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
   }`;
 
 function formatJapaneseDate(date: string): string {
@@ -172,7 +172,7 @@ export function WorkDetail({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -278,7 +278,7 @@ export function WorkDetail({
               type="button"
               onClick={() => void saveEdit()}
               disabled={saving}
-              className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="flex-1 rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {saving ? "保存中..." : "保存"}
             </button>
@@ -338,10 +338,10 @@ export function WorkDetail({
           ✏️ 情報を直す
         </button>
       )}
-      <button type="button" onClick={() => setConfirmingDelete(true)} disabled={saving} className="self-center px-2 py-2 text-[13px] font-bold text-[var(--holiday)]">
+      <button type="button" onClick={() => setConfirmingDelete(true)} disabled={saving} className="self-center px-2 py-2 text-[13px] font-bold text-[var(--danger)]">
         この作品をゴミ箱に入れる
       </button>
-      <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent)] underline underline-offset-2">
+      <Link href={context === "featured" ? "/featured" : "/"} className="self-center text-xs text-[var(--accent-text)] underline underline-offset-2">
         {"美術館へもどる"}
       </Link>
 

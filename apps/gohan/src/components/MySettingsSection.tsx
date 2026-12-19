@@ -46,7 +46,7 @@ export function MySettingsSection({
           }}
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           placeholder="呼び名(任意)"
-          className="rounded-xl bg-[var(--surface)] px-3 py-2 text-base font-normal outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-xl bg-[var(--surface)] px-3 py-2 text-base font-normal placeholder:text-[var(--sub)]"
         />
       </label>
       <div className="flex items-center gap-3">
@@ -54,7 +54,7 @@ export function MySettingsSection({
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {saving ? "保存中..." : "保存"}
         </button>

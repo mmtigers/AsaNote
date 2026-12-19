@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Sheet } from "@/components/Sheet";
@@ -47,7 +47,9 @@ export default function ThinkPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {osake.loading ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="検討中を見るには、ログインしてください。" />
         ) : (
@@ -60,7 +62,7 @@ export default function ThinkPage() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   {k === "all" ? "すべて" : `${KIND_ICON[k]} ${KIND_LABEL[k]}`}
                 </button>
@@ -83,7 +85,7 @@ export default function ThinkPage() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-[15px] font-medium">{f.name}</span>
-                            {near && <span className="flex-none rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] text-[var(--accent-ink)]">好みに近い</span>}
+                            {near && <span className="flex-none rounded-full bg-[var(--accent-strong)] px-2 py-0.5 text-[12px] text-[var(--accent-ink)]">好みに近い</span>}
                           </span>
                           <span className="block truncate text-xs text-[var(--sub)]">
                             {f.origin.country ? `${flag(f.origin.country)} ` : ""}
@@ -116,7 +118,7 @@ export default function ThinkPage() {
           <p className="mt-2 text-xs text-[var(--sub)]">{tasteText(opened.kind, opened.axis, opened.body)}</p>
           <div className="mt-5 grid gap-2" style={{ gridTemplateColumns: "1fr 1.4fr" }}>
             <button type="button" onClick={() => setOpened(null)} className="h-[52px] rounded-[12px] border border-[var(--line)] bg-[var(--surface)] text-[15px] font-medium">← もどる</button>
-            <button type="button" onClick={() => drankIt(opened)} className="h-[52px] rounded-[12px] bg-[var(--accent)] text-[15px] font-bold text-[var(--accent-ink)]">🍷 飲んだ</button>
+            <button type="button" onClick={() => drankIt(opened)} className="h-[52px] rounded-[12px] bg-[var(--accent-strong)] text-[15px] font-bold text-[var(--accent-ink)]">🍷 飲んだ</button>
           </div>
         </Sheet>
       )}

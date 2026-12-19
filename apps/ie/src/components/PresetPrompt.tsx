@@ -13,14 +13,14 @@ export function PresetPrompt({ ie }: { ie: Ie }) {
       <ul className="hand flex flex-wrap gap-x-4 gap-y-1 text-base">
         {PRESETS.map((p) => (
           <li key={p.title}>
-            <span className="text-[var(--accent)]">{p.month}月</span> {p.title}
+            <span className="text-[var(--accent-text)]">{p.month}月</span> {p.title}
           </li>
         ))}
       </ul>
       <button
         type="button"
         onClick={() => void ie.actions.createPresets(PRESETS)}
-        className="rounded-full bg-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-ink)]"
+        className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-bold text-[var(--accent-ink)]"
       >
         この5つを入れる
       </button>

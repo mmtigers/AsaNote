@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -50,7 +50,9 @@ export default function PlacePage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {!tabi.ready ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !tabi.signedIn ? (
           <SignInPrompt message="ログインしてください。" />
         ) : !place ? (
@@ -118,7 +120,7 @@ export default function PlacePage() {
                           </button>
                         ))}
                         {v.createdBy === tabi.me && (
-                          <button type="button" className="ml-auto text-[var(--holiday)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
+                          <button type="button" className="ml-auto text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
                         )}
                       </div>
                     )}
@@ -138,11 +140,11 @@ export default function PlacePage() {
                     <PlaceFields country={form.country} pref={form.pref} city={form.city} heat onChange={(n) => setForm({ ...form, ...n })} />
                     <div className="flex gap-2">
                       <button type="button" className="h-11 flex-1 rounded-xl border border-[var(--line)] font-bold" onClick={() => setEditing(false)}>やめる</button>
-                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)]" onClick={async () => { if (await tabi.editPlace(place.id, form)) setEditing(false); }}>直す</button>
+                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]" onClick={async () => { if (await tabi.editPlace(place.id, form)) setEditing(false); }}>直す</button>
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="self-start text-sm text-[var(--accent)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
+                  <button type="button" className="self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
                     名前・場所を直す
                   </button>
                 )}

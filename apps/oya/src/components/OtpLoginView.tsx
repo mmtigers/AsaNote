@@ -100,13 +100,13 @@ export function OtpLoginView() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg placeholder:text-[var(--sub)]"
           />
-          {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+          {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
             disabled={busy || cooldown > 0}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {busy ? "送信中..." : cooldown > 0 ? `${cooldown}秒後に送れます` : "コードを送る"}
           </button>
@@ -123,13 +123,13 @@ export function OtpLoginView() {
             value={code}
             onChange={(event) => setCode(event.target.value)}
             placeholder="123456"
-            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.3em] outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.3em] placeholder:text-[var(--sub)]"
           />
-          {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+          {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {busy ? "確認中..." : "ログインする"}
           </button>
@@ -138,7 +138,7 @@ export function OtpLoginView() {
               type="button"
               onClick={() => void sendCode()}
               disabled={busy || cooldown > 0}
-              className="text-[var(--accent)] underline underline-offset-2 disabled:text-[var(--sub)] disabled:no-underline"
+              className="text-[var(--accent-text)] underline underline-offset-2 disabled:text-[var(--sub)] disabled:no-underline"
             >
               {cooldown > 0 ? `コードを送り直す(${cooldown}秒後)` : "コードを送り直す"}
             </button>
@@ -148,7 +148,7 @@ export function OtpLoginView() {
                 setStep("email");
                 setErrorMessage(null);
               }}
-              className="text-[var(--accent)] underline underline-offset-2"
+              className="text-[var(--accent-text)] underline underline-offset-2"
             >
               メールアドレスを変える
             </button>

@@ -35,7 +35,7 @@ function ViewPageContent() {
     return (
       <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
         {state.status === "signed-out" ? "ログインしてください。" : isParent ? "自分の記録は、ホームから開けます。" : "まだ家族に参加していません。"}{" "}
-        <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent)] underline underline-offset-2">
+        <Link href={state.status === "signed-out" ? "/login" : "/"} className="text-[var(--accent-text)] underline underline-offset-2">
           {state.status === "signed-out" ? "ログインする" : "ホームへ"}
         </Link>
       </p>
@@ -49,7 +49,7 @@ function ViewPageContent() {
   return (
     <>
       <header className="flex flex-col gap-3">
-        <Link href="/" className="self-start text-base text-[var(--accent)] underline underline-offset-2">
+        <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
         <p className="text-lg font-bold">{name && `${name}さんの記録`}</p>
@@ -58,11 +58,11 @@ function ViewPageContent() {
           {date === today && <span className="ml-2 text-lg">(今日)</span>}
         </h1>
         <nav aria-label="日付の切り替え" className="flex justify-between text-base">
-          <Link href={href(addDaysToDate(date, -1))} className="text-[var(--accent)] underline underline-offset-2">
+          <Link href={href(addDaysToDate(date, -1))} className="text-[var(--accent-text)] underline underline-offset-2">
             ← 前の日
           </Link>
           {date < today && (
-            <Link href={href(addDaysToDate(date, 1))} className="text-[var(--accent)] underline underline-offset-2">
+            <Link href={href(addDaysToDate(date, 1))} className="text-[var(--accent-text)] underline underline-offset-2">
               次の日 →
             </Link>
           )}

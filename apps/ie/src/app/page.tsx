@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { CheckLine } from "@/components/CheckLine";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -36,10 +36,10 @@ export default function Home() {
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <ErrorNote message={ie.error} />
         {ie.loading ? (
-          <div className="flex flex-col gap-3">
+          <SkeletonGroup className="flex flex-col gap-3">
             <Skeleton className="h-16 w-24 rounded-2xl" />
             <Skeleton className="h-40 w-full rounded-2xl" />
-          </div>
+          </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="いえノートは、毎年くり返す家のことを、去年の記録から今年の段取りにするアプリです。夫婦で共有するため、使うにはログインしてください。" />
         ) : ie.items.length === 0 ? (
@@ -47,7 +47,7 @@ export default function Home() {
         ) : (
           <>
             <div>
-              <p className="hand text-[64px] leading-none text-[var(--accent)]">
+              <p className="hand text-[64px] leading-none text-[var(--accent-text)]">
                 {month}
                 <small className="ml-0.5 text-[22px] text-[var(--sub)]">月</small>
               </p>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { BackHeader } from "@/components/BackHeader";
 import { CommentSection } from "@/components/CommentSection";
 import { DreamDetail } from "@/components/DreamDetail";
@@ -43,7 +43,9 @@ function ItemPageContent() {
       />
       {loading ? (
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <SkeletonGroup className="flex flex-col gap-3">
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          </SkeletonGroup>
         </main>
       ) : !signedIn ? (
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">

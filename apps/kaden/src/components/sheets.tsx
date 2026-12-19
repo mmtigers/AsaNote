@@ -38,7 +38,7 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
       <EventForm key={ev.id} state={state} emp={emp} kind={ev.kind} event={ev} onDone={shell.close} />
       <div className="stack">
         {!askDelete ? (
-          <button className="btn block" type="button" style={{ color: "var(--hot)" }} onClick={() => setAskDelete(true)}>
+          <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
             このできごとを消す
           </button>
         ) : (
@@ -51,7 +51,7 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
               <button
                 className="btn small"
                 type="button"
-                style={{ background: "var(--hot)", borderColor: "var(--hot)", color: "#fff" }}
+                style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
                 onClick={() => {
                   updateState((s) => removeEvent(s, ev.id));
                   shell.close();
@@ -218,7 +218,7 @@ export function EmpEditSheet({ state, id }: { state: KadenState; id: string }) {
       />
       <div className="stack">
         {!askDelete ? (
-          <button className="btn block" type="button" style={{ color: "var(--hot)" }} onClick={() => setAskDelete(true)}>
+          <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
             この家電を消す(まちがえて登録したとき)
           </button>
         ) : (
@@ -231,7 +231,7 @@ export function EmpEditSheet({ state, id }: { state: KadenState; id: string }) {
               <button
                 className="btn small"
                 type="button"
-                style={{ background: "var(--hot)", borderColor: "var(--hot)", color: "#fff" }}
+                style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
                 onClick={() => {
                   updateState((s) => removeEmp(s, emp.id));
                   shell.close();

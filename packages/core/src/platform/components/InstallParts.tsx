@@ -41,7 +41,7 @@ export function SelectableCard({
       </span>
       <span className="mt-3 text-[15px] font-bold">{app.title}</span>
       <span className="text-xs text-[var(--sub)]">{app.description}</span>
-      {current ? <span className="mt-1 text-xs font-bold text-[var(--accent)]">いま開いているノート</span> : null}
+      {current ? <span className="mt-1 text-xs font-bold text-[var(--accent-text)]">いま開いているノート</span> : null}
     </label>
   );
 }

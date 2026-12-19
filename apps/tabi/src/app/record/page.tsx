@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -17,7 +17,7 @@ import { RATING_LABELS, WITH_WHOM_LABELS, type Rating, type WithWhom } from "@/l
 
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
 const chipCls = (on: boolean) =>
-  `rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
+  `rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)]"}`;
 
 // 記録(登録のシート。docs/SPEC.md §5.3)。下に固定したバーに 左「← もどる」・右「保存する」。
 function RecordInner() {
@@ -66,7 +66,9 @@ function RecordInner() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {!tabi.ready ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !tabi.signedIn ? (
           <SignInPrompt message="記録するには、ログインしてください。" />
         ) : (
@@ -121,7 +123,7 @@ function RecordInner() {
             </label>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-[13px] text-[var(--sub)]">誰と <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px]">任意</small></legend>
+              <legend className="text-[13px] text-[var(--sub)]">誰と <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></legend>
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(WITH_WHOM_LABELS) as WithWhom[]).map((k) => (
                   <button key={k} type="button" aria-pressed={d.withWhom.includes(k)} className={chipCls(d.withWhom.includes(k))} onClick={() => set({ withWhom: toggle(d.withWhom, k) })}>
@@ -137,12 +139,12 @@ function RecordInner() {
             </fieldset>
 
             <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
-              <span>ひとこと <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px]">任意</small></span>
+              <span>ひとこと <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></span>
               <textarea className={field} rows={3} maxLength={500} value={d.memo} onChange={(e) => set({ memo: e.target.value })} />
             </label>
 
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] text-[var(--sub)]">写真 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px]">任意</small></span>
+              <span className="text-[13px] text-[var(--sub)]">写真 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></span>
               <input
                 ref={fileRef}
                 type="file"
@@ -166,7 +168,7 @@ function RecordInner() {
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-[13px] text-[var(--sub)]">どうだった? <small className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] text-[var(--accent)]">必須</small></legend>
+              <legend className="text-[13px] text-[var(--sub)]">どうだった? <small className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] text-[var(--accent-text)]">必須</small></legend>
               <div className="grid grid-cols-3 gap-2">
                 {([1, 2, 3] as Rating[]).map((r) => (
                   <button key={r} type="button" aria-pressed={d.rating === r} className={`${chipCls(d.rating === r)} h-12`} onClick={() => set({ rating: r })}>

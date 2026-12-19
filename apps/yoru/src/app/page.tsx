@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { resolveEffectiveChildId, useChildren } from "@/lib/db/children";
@@ -191,9 +191,11 @@ export default function RecordPage() {
   if (authLoading || !today || !selectedDate || !viewMonth) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-64 w-full" />
-        <Skeleton className="h-12 w-full" />
+        <SkeletonGroup className="flex flex-col gap-4">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </SkeletonGroup>
       </main>
     );
   }
