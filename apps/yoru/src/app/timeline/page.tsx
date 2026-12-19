@@ -23,6 +23,7 @@ import { useGroupMembers, buildMemberEmailMap } from "@note/core/family/db/group
 import { ChildName } from "@note/core/family/components/ChildName";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
+import { useSharedDisplayNames } from "@note/core/family/group/useSharedDisplayNames";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
 import { useRecordFeedback, type RecordFeedbackState } from "@note/core/childRecord/useRecordFeedback";
 import { buildRecordPreview } from "@/lib/recordPreview";
@@ -41,6 +42,8 @@ interface RecordCardProps {
   onDelete: () => void;
   currentUserId: string | null;
   memberEmails: Map<string, string | null>;
+  /** 家族の呼び名(#545)。 */
+  memberNames: ReadonlyMap<string, string> | undefined;
   feedback: RecordFeedbackState;
 }
 
@@ -54,6 +57,7 @@ function RecordCard({
   onDelete,
   currentUserId,
   memberEmails,
+  memberNames,
   feedback,
 }: RecordCardProps) {
   const photos = useRecordPhotos(record.id);
@@ -70,6 +74,7 @@ function RecordCard({
         currentUserId={currentUserId}
         ownerUserId={record.userId}
         memberEmails={memberEmails}
+        memberNames={memberNames}
         reads={feedback.reads.filter((r) => r.recordId === record.id)}
         comments={feedback.comments.filter((c) => c.recordId === record.id)}
         onMarkRead={() => feedback.markRead(record.id)}
@@ -85,7 +90,7 @@ function RecordCard({
               {child && <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={16} />}
               {child && ownerLabel && " ・ "}
               {ownerLabel}
-              {partnerEmail !== undefined && <PartnerAvatar email={partnerEmail} />}
+              {partnerEmail !== undefined && <PartnerAvatar email={partnerEmail} name={record.userId ? memberNames?.get(record.userId) : null} />}
             </p>
             <RecordFeedbackActions />
           </div>
@@ -126,6 +131,8 @@ export default function TimelinePage() {
   const childById = useMemo(() => new Map(childList.map((c) => [c.id, c])), [childList]);
   const avatarUrls = useChildAvatarUrls(childList);
   const memberEmails = useMemo(() => buildMemberEmailMap(members), [members]);
+  // 家族の呼び名(#545)。ある人は既読・コメント・記録の印に呼び名で出す。
+  const memberNames = useSharedDisplayNames(members);
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = useMemo(() => (records ?? []).some((r) => !r.childId), [records]);
   const visible = useMemo(
@@ -178,12 +185,13 @@ export default function TimelinePage() {
                 record={r}
                 child={r.childId ? (childById.get(r.childId) ?? null) : null}
                 avatarUrls={avatarUrls}
-                ownerLabel={own ? null : "パートナー"}
+                ownerLabel={own ? null : (r.userId ? memberNames?.get(r.userId) : undefined) ?? "パートナー"}
                 partnerEmail={own ? undefined : r.userId ? memberEmails.get(r.userId) : null}
                 editable={canEditRecord(r, userId, authLoading)}
                 onDelete={() => setPendingDelete(r)}
                 currentUserId={userId}
                 memberEmails={memberEmails}
+                memberNames={memberNames}
                 feedback={feedback}
               />
             );

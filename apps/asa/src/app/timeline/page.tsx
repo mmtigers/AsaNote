@@ -10,6 +10,7 @@ import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete
 import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
+import { useSharedDisplayNames } from "@note/core/family/group/useSharedDisplayNames";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
 import { EmptyState } from "@note/core/platform/components/EmptyState";
@@ -56,6 +57,8 @@ export default function TimelinePage() {
   const records = useRecordsTimeline();
   const members = useGroupMembers();
   const emailMap = buildMemberEmailMap(members);
+  // 家族の呼び名(#545)。ある人は既読・コメント・記録の印に呼び名で出す。
+  const memberNames = useSharedDisplayNames(members);
   const feedback = useRecordFeedback(FEEDBACK_TABLES);
   const children = useChildren();
   // タイムラインの絞り込みはホーム画面の「今記録している子」とは独立させ、常に
@@ -198,6 +201,7 @@ export default function TimelinePage() {
                   currentUserId={session?.user.id}
                   ownerUserId={record.userId}
                   memberEmails={emailMap}
+                  memberNames={memberNames}
                   reads={feedback.reads.filter((r) => r.recordId === record.id)}
                   comments={feedback.comments.filter((c) => c.recordId === record.id)}
                   onMarkRead={() => feedback.markRead(record.id)}
@@ -222,7 +226,7 @@ export default function TimelinePage() {
                         />
                       </span>
                     )}
-                    {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
+                    {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} name={memberNames?.get(record.userId ?? "")} />}
                     {/* 編集・削除を隣接配置する(#2-1)。誤タップを防ぐため gap-3 で間隔を空ける。押せる範囲は 44px(#527)。 */}
                     <div className="ml-auto flex flex-none items-center gap-3">
                       <RecordFeedbackActions />
