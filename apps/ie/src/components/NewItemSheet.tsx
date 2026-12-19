@@ -33,9 +33,14 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
     <Sheet title="毎年のことを足す" onClose={close}>
       <h2 className="hand text-xl">毎年のことを足す</h2>
       <label className="mt-3 flex flex-col gap-1 text-[13px] text-[var(--sub)]">
-        題名
+        {/* 必須は見た目で示し、読み上げには aria-required で伝える(名前は「題名」のまま。#598)。 */}
+        <span>
+          題名<span aria-hidden="true">(必須)</span>
+        </span>
         <input
           value={title}
+          required
+          aria-required="true"
           maxLength={MAX_TITLE_LENGTH}
           placeholder="例 エアコンの掃除"
           onChange={(e) => setTitle(e.target.value)}
@@ -67,9 +72,16 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
       </label>
       {/* 足すのに失敗したら、シートの中(ボタンの近く)に出す(#515)。 */}
       <ActionError message={ie.error} className="mt-4" />
-      <div className="mt-5 flex items-center gap-3">
+      {/* 題名が空の間は、押せない理由をボタンの近くに出す(#598)。 */}
+      {!title.trim() && (
+        <p id="new-item-reason" className="mt-4 text-[13px] text-[var(--sub)]">
+          題名を入れると足せます
+        </p>
+      )}
+      <div className={`${title.trim() ? "mt-5" : "mt-2"} flex items-center gap-3`}>
         <button
           type="button"
+          aria-describedby={title.trim() ? undefined : "new-item-reason"}
           disabled={saving || !title.trim()}
           onClick={() => void save()}
           className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
