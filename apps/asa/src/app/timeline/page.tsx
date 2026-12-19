@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
@@ -145,11 +146,25 @@ export default function TimelinePage() {
       {visibleRecords === undefined ? (
         <SkeletonList rows={4} />
       ) : visibleRecords.length === 0 ? (
-        <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
-          {records && records.length > 0
-            ? "この条件に一致する記録がありません。"
-            : "まだ記録がありません。「記録する」タブから入力してみましょう。"}
-        </p>
+        // 絞り込みで0件なら絞り込みをはずすボタン、記録が無ければ記録する画面へのボタンを出す(#542)。
+        records && records.length > 0 ? (
+          <EmptyState
+            title="この条件に一致する記録がありません。"
+            action={{
+              label: "しぼり込みをはずす",
+              onClick: () => {
+                setFilterOutcome(null);
+                setFilterChildId(null);
+              },
+            }}
+          />
+        ) : (
+          <EmptyState
+            title="まだ記録がありません。"
+            description="毎朝のようすを記録すると、ここに日付の新しい順に並びます。"
+            action={{ label: "記録する", href: "/" }}
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-2.5">
           {visibleRecords.map((record) => {

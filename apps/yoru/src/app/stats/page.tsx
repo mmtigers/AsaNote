@@ -8,6 +8,7 @@ import { StatsPeriodSwitcher } from "@note/core/childRecord/components/StatsPeri
 import { DEFAULT_STATS_PERIOD, filterRecordsByPeriod, statsPeriodLabel, type StatsPeriod } from "@note/core/childRecord/stats/period";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { EFFECT_OPTIONS, OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_COLOR_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -258,9 +259,12 @@ export default function StatsPage() {
       {!summary ? (
         <SkeletonList rows={3} />
       ) : summary.allTotal === 0 ? (
-        <p className="rounded-3xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
-          記録がまだ無いので、ここには何も表示されません。
-        </p>
+        // 何が見えるようになるかと、記録する画面へのボタンを出す(#542。あさノートと同じ形)。
+        <EmptyState
+          title="記録がまだ無いので、傾向はまだ出ていません。"
+          description="記録すると、様子の内訳とカレンダーがここに出ます。何日か続けると、宿題を始めた時刻・友達との約束・消灯時刻と様子の関係や、荒れた日のきっかけ、効いた対応も見えてきます。"
+          action={{ label: "記録する", href: "/" }}
+        />
       ) : (
         <>
           <StatsPeriodSwitcher value={period} onChange={setPeriod} />

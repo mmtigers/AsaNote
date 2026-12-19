@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
 import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -154,7 +155,19 @@ export default function TimelinePage() {
           <Skeleton className="h-20 w-full" />
         </SkeletonGroup>
       ) : visible.length === 0 ? (
-        <p className="text-sm text-[var(--sub)]">まだ記録がありません。「記録する」から今夜のようすを残してみましょう。</p>
+        // 絞り込みで0件なら絞り込みをはずすボタン、記録が無ければ記録する画面へのボタンを出す(#542。あさノートと同じ形)。
+        records.length > 0 ? (
+          <EmptyState
+            title="この条件に一致する記録がありません。"
+            action={{ label: "しぼり込みをはずす", onClick: () => setFilterChildId(null) }}
+          />
+        ) : (
+          <EmptyState
+            title="まだ記録がありません。"
+            description="今夜のようすを記録すると、ここに日付の新しい順に並びます。"
+            action={{ label: "記録する", href: "/" }}
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {visible.map((r) => {
