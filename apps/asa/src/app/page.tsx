@@ -360,7 +360,16 @@ export default function HomePage() {
             />
           </div>
         )}
-        {step === "home" && <RecordReminderNotice onStartRecording={handleReminderStartRecording} />}
+        {step === "home" && (
+          <RecordReminderNotice
+            child={
+              multipleChildren
+                ? { id: effectiveChildId, name: children?.find((c) => c.id === effectiveChildId)?.name }
+                : undefined
+            }
+            onStartRecording={handleReminderStartRecording}
+          />
+        )}
         {step === "home" && <LiaisonMemoNotice />}
         <div
           key={`${step}-${stepTransition.seq}`}

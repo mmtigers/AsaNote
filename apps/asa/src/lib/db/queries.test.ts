@@ -253,6 +253,28 @@ describe("useHasTodayOwnRecord", () => {
 
     await waitFor(() => expect(result.current).toBe(false));
   });
+
+  it("子どもを渡すと、その子の記録があるかで判定する(片方の子だけ記録した日は、もう1人ではfalse。#558)", async () => {
+    await seed([
+      { id: "r", recordDate: "2026-09-14", updatedAt: "2026-09-14T00:00:00Z", userId: "me", childId: "child-a", outcome: "smooth" },
+    ]);
+
+    const a = renderHook(() => useHasTodayOwnRecord("2026-09-14", "me", "child-a"));
+    const b = renderHook(() => useHasTodayOwnRecord("2026-09-14", "me", "child-b"));
+
+    await waitFor(() => expect(a.result.current).toBe(true));
+    await waitFor(() => expect(b.result.current).toBe(false));
+  });
+
+  it("子どもを渡しても、未分類(子どもを登録する前)の記録はその子の記録として数える", async () => {
+    await seed([
+      { id: "r", recordDate: "2026-09-14", updatedAt: "2026-09-14T00:00:00Z", userId: "me", childId: null, outcome: "smooth" },
+    ]);
+
+    const { result } = renderHook(() => useHasTodayOwnRecord("2026-09-14", "me", "child-b"));
+
+    await waitFor(() => expect(result.current).toBe(true));
+  });
 });
 
 describe("useHasTodayPartnerRecord", () => {
