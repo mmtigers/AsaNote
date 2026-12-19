@@ -780,6 +780,48 @@ begin
 end
 $$;
 
+-- ---------------------------------------------------------------------
+-- ノート間のログインの引き継ぎ(#489。docs/session-handoff-design.md の (A))
+-- ---------------------------------------------------------------------
+-- 「ほかのノート」を開くとき、URL に token を載せて同じセッションを分け合うと、片方の更新でもう片方がログアウトされる
+-- (refresh token の再利用の検出)。そこで、開く側が Edge Function(session-handoff)に1回だけ使えるコードを作ってもらい、
+-- URL にはそのコードだけを載せる。開いた先はコードを Edge Function で交換し、自分の新しいセッションを作る。
+-- この表には、コードそのものではなく SHA-256 のハッシュだけを置く(表を読まれても、コードは分からない)。
+--
+-- サーバー専用: RLS を有効にしてポリシーを置かない。anon / authenticated の表の権限も外す(読めない・書けない)。
+-- 期限(数分)を過ぎた行・使った行は、Edge Function が作るときに消す。退会するとアカウントの削除の連鎖で消える。
+create table if not exists session_handoff_codes (
+  -- コードの SHA-256(16進)。コードそのものは保存しない。
+  code_hash text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  -- この時刻を過ぎたら交換できない。
+  expires_at timestamptz not null,
+  -- 交換した時刻。1回だけ使える(交換するときに、null の行だけを更新する)。
+  used_at timestamptz
+);
+
+create index if not exists idx_session_handoff_codes_user on session_handoff_codes(user_id, created_at);
+create index if not exists idx_session_handoff_codes_expires on session_handoff_codes(expires_at);
+
+alter table session_handoff_codes enable row level security;
+
+do $$
+declare
+  v_role text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = v_role) then
+      execute format('revoke all on table session_handoff_codes from %I', v_role);
+    end if;
+  end loop;
+
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select, insert, update, delete on table session_handoff_codes to service_role;
+  end if;
+end
+$$;
+
 -- 子どもの顔写真(child-avatars)。家族が顔写真を差し替えたとき・子どもを消したとき、ほかの人のフォルダの写真は端末から消せない。
 drop trigger if exists children_storage_cleanup on children;
 create trigger children_storage_cleanup

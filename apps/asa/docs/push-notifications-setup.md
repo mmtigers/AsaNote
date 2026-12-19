@@ -244,3 +244,22 @@ npx supabase functions deploy cleanup-storage --project-ref <PROJECT_REF>
 ```
 
 そのあと、SQL Editor で `supabase/cron-cleanup-storage.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を置き換えて実行する(手順6と同じ)。
+
+
+## ノート間のログインの引き継ぎ(session-handoff)の関数(#489)
+
+「ほかのノート」を開くときに、ログインを引き継ぐための関数。開く側が1回だけ使えるコード(期限2分)を作り、開いた先がそれを
+**自分の新しいセッション**に交換する(URL に token を載せて同じセッションを分け合わないので、片方のノートの更新・ログアウトが、
+もう片方を巻き込まない)。設計は `docs/session-handoff-design.md`。**関数のデプロイは手動**(表 `session_handoff_codes` は
+main へのマージで自動適用される)。追加の secrets は要らない。
+
+```bash
+npx supabase functions deploy session-handoff --project-ref <PROJECT_REF>
+```
+
+- 作る(`{ "action": "create" }`): 呼び出した人の JWT(Authorization: Bearer)で本人を確かめる。DB にはコードの SHA-256 と本人・期限だけを置く。1人10分に30回まで。
+- 交換する(`{ "action": "exchange", "code": "..." }`): 期限内・未使用なら使用済みにして、管理用の API(`auth.admin.generateLink`。メールは送らない)で作った `token_hash` を返す。開いた先は `verifyOtp` でログインする。
+- 期限切れ・使用済み・関数がまだ無い、のときは、開いた先がログイン画面になるだけ(記録は消えない)。
+- **順番**: 受け取り側(新しい形のコードを読める版)を全ノートに出し、この関数をデプロイしてから、開く側を新しい形に切り替える
+  (`docs/session-handoff-design.md`「3.3 移行」)。関数が無いうちに開く側だけを切り替えると、引き継げずにログイン画面になる。
+- ログに個人の情報(コード・メールアドレス・ID)は出さない。うまくいかないときは、Edge Functions の Logs を見る。

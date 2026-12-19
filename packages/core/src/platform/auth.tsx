@@ -2,7 +2,8 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { clearHandoffFromUrl, parseHandoff } from "./sessionHandoff";
+import { exchangeHandoffCode } from "./handoffExchange";
+import { clearHandoffFromUrl, parseHandoff, parseHandoffCode } from "./sessionHandoff";
 import { getSupabaseClient } from "./supabase/client";
 
 interface AuthState {
@@ -48,14 +49,21 @@ export function AuthProvider({ children, onSessionRestored, onSignedIn, onSessio
         return;
       }
 
-      // 「ほかのノート」から引き継ぎ付きで開かれたとき。# のトークンは先に読んで、すぐ URL から消す。
+      // 「ほかのノート」から引き継ぎ付きで開かれたとき。# の引き継ぎは先に読んで、すぐ URL から消す。
+      const handoffCode = parseHandoffCode(window.location.hash);
       const handoff = parseHandoff(window.location.hash);
       clearHandoffFromUrl();
 
       let { data } = await supabase.auth.getSession();
       if (cancelled) return;
-      if (handoff && !data.session) {
-        // 既にこのノートでログイン済みなら、そのまま使う(別アカウントで上書きしない)。
+      // 既にこのノートでログイン済みなら、そのまま使う(別アカウントで上書きしない)。
+      if (handoffCode && !data.session) {
+        // 新しい形(#489): コードを交換して、このノートだけの新しいセッションを作る。失敗したらログイン画面のまま。
+        const session = await exchangeHandoffCode(supabase, handoffCode);
+        if (cancelled) return;
+        if (session) data = { session };
+      } else if (handoff && !data.session) {
+        // 古い形: 古い版のノートから開かれたとき。受け取ったトークンをそのまま使う。
         const result = await supabase.auth.setSession(handoff);
         if (cancelled) return;
         if (!result.error) data = { session: result.data.session };

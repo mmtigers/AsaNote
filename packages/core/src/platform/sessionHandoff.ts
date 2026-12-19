@@ -1,9 +1,16 @@
 // ノート間のログインの引き継ぎ。ノートごとにドメインが違い、ログイン情報は共有できないので、
-// 「ほかのノート」のリンクを開くとき、URL の # 以降(サーバーには送られない)にトークンを載せて渡す。
+// 「ほかのノート」のリンクを開くとき、URL の # 以降(サーバーには送られない)に引き継ぎの情報を載せて渡す。
 // 受け取った側は、すぐに URL から消す。おやノートは別DB・別アカウントなので対象外。
+//
+// 形は2つ(#489・docs/session-handoff-design.md):
+// - `#handoff-code=<コード>`(新しい形): Edge Function(session-handoff)が作る、1回だけ使える短い期限のコード。
+//   受け取った側がコードを交換して、**自分の新しいセッション**を作る(handoffExchange.ts)。
+// - `#handoff=<token>`(古い形): access token と refresh token そのもの。受け取った側が同じセッションを使うので、
+//   片方の更新でもう片方がログアウトされうる。古い版のノートから開かれたときのために、当面は受け取りだけ続ける。
 import type { NoteAppId } from "./noteApps";
 
 const PARAM = "handoff";
+const CODE_PARAM = "handoff-code";
 
 /** 引き継ぎの対象外のノート(別DB・別アカウント)。 */
 export const HANDOFF_EXCLUDED: readonly NoteAppId[] = ["oya"];
@@ -49,8 +56,19 @@ export function parseHandoff(hash: string): HandoffTokens | null {
   }
 }
 
-/** 引き継ぎの # を、履歴を増やさずに URL から消す。 */
+/** リンク先 URL に、引き継ぎのコード(新しい形)を # で付ける。 */
+export function buildHandoffCodeUrl(url: string, code: string): string {
+  return `${url.replace(/#.*$/, "")}#${CODE_PARAM}=${code}`;
+}
+
+/** location.hash から引き継ぎのコード(新しい形)を読む。無い・壊れているときは null。 */
+export function parseHandoffCode(hash: string): string | null {
+  const match = new RegExp(`^#${CODE_PARAM}=([A-Za-z0-9_-]{32,128})$`).exec(hash);
+  return match?.[1] ?? null;
+}
+
+/** 引き継ぎの #(どちらの形も)を、履歴を増やさずに URL から消す。 */
 export function clearHandoffFromUrl(): void {
-  if (!new RegExp(`^#${PARAM}=`).test(window.location.hash)) return;
+  if (!new RegExp(`^#(${PARAM}|${CODE_PARAM})=`).test(window.location.hash)) return;
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 }

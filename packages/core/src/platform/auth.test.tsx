@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   setSession: vi.fn(),
+  verifyOtp: vi.fn(),
+  invoke: vi.fn(),
   onAuthStateChange: vi.fn(),
   unsubscribe: vi.fn(),
   getSupabaseClient: vi.fn(),
@@ -24,7 +26,13 @@ function Probe() {
 beforeEach(() => {
   authListener = undefined;
   mocks.getSupabaseClient.mockReturnValue({
-    auth: { getSession: mocks.getSession, setSession: mocks.setSession, onAuthStateChange: mocks.onAuthStateChange },
+    auth: {
+      getSession: mocks.getSession,
+      setSession: mocks.setSession,
+      verifyOtp: mocks.verifyOtp,
+      onAuthStateChange: mocks.onAuthStateChange,
+    },
+    functions: { invoke: mocks.invoke },
   });
   mocks.onAuthStateChange.mockImplementation((listener: AuthListener) => {
     authListener = listener;
@@ -77,6 +85,79 @@ describe("AuthProvider(ほかのノートからの引き継ぎ)", () => {
     window.history.replaceState(null, "", `/${hash}`);
     mocks.getSession.mockResolvedValue({ data: { session: null } });
     mocks.setSession.mockResolvedValue({ data: { session: null }, error: new Error("bad") });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-out"));
+  });
+});
+
+describe("AuthProvider(引き継ぎのコード。#489)", () => {
+  const code = "c".repeat(43);
+
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("未ログインでコード付きなら、コードを交換して自分のセッションでログインし、URL の # を消す", async () => {
+    window.history.replaceState(null, "", `/#handoff-code=${code}`);
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    mocks.invoke.mockResolvedValue({ data: { tokenHash: "th", type: "magiclink" }, error: null });
+    mocks.verifyOtp.mockResolvedValue({ data: { session: { user: {} } }, error: null });
+    const onSessionRestored = vi.fn();
+
+    render(
+      <AuthProvider onSessionRestored={onSessionRestored}>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
+    expect(mocks.invoke).toHaveBeenCalledWith("session-handoff", { body: { action: "exchange", code } });
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({ token_hash: "th", type: "magiclink" });
+    expect(mocks.setSession).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+    expect(onSessionRestored).toHaveBeenCalledTimes(1);
+  });
+
+  it("既にログイン済みなら交換しない(# は消す)", async () => {
+    window.history.replaceState(null, "", `/#handoff-code=${code}`);
+    mocks.getSession.mockResolvedValue({ data: { session: { user: {} } } });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("交換に失敗したら(期限切れ・使用済み・関数が無い)、未ログインのまま", async () => {
+    window.history.replaceState(null, "", `/#handoff-code=${code}`);
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error("410") });
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-out"));
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
+  });
+
+  it("verifyOtp が失敗したら、未ログインのまま", async () => {
+    window.history.replaceState(null, "", `/#handoff-code=${code}`);
+    mocks.getSession.mockResolvedValue({ data: { session: null } });
+    mocks.invoke.mockResolvedValue({ data: { tokenHash: "th", type: "email" }, error: null });
+    mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: new Error("expired") });
 
     render(
       <AuthProvider>
