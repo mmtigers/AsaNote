@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DRAFT_STORAGE_KEY } from "@/lib/draft";
 
-const { signOutMock, syncPendingChangesMock, countUnsyncedChangesMock, clearLocalDataMock, removePushMock } = vi.hoisted(() => ({
+const { signOutMock, getSessionMock, syncPendingChangesMock, countUnsyncedChangesMock, clearLocalDataMock, removePushMock } = vi.hoisted(() => ({
   signOutMock: vi.fn(),
+  getSessionMock: vi.fn(),
   removePushMock: vi.fn(),
   syncPendingChangesMock: vi.fn(),
   countUnsyncedChangesMock: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock("@/lib/auth/AuthProvider", () => ({
   useAuth: () => ({ session: { user: { email: "a@example.com" } }, loading: false }),
 }));
 vi.mock("@note/core/platform/supabase/client", () => ({
-  getSupabaseClient: () => ({ auth: { signOut: signOutMock } }),
+  getSupabaseClient: () => ({ auth: { signOut: signOutMock, getSession: getSessionMock } }),
 }));
 vi.mock("@/lib/db/sync", () => ({ syncPendingChanges: syncPendingChangesMock }));
 vi.mock("@/lib/db/records", () => ({ countUnsyncedChanges: countUnsyncedChangesMock }));
@@ -25,7 +26,8 @@ vi.mock("@/lib/db/notificationSettings", () => ({ removeThisDevicePushSubscripti
 const { AuthStatus } = await import("./AuthStatus");
 
 beforeEach(() => {
-  signOutMock.mockResolvedValue(undefined);
+  signOutMock.mockResolvedValue({ error: null });
+  getSessionMock.mockResolvedValue({ data: { session: null }, error: null });
   syncPendingChangesMock.mockResolvedValue(undefined);
   countUnsyncedChangesMock.mockResolvedValue(0);
   clearLocalDataMock.mockResolvedValue(undefined);
@@ -65,6 +67,36 @@ describe("AuthStatus", () => {
     // サーバーの購読の行はログイン中でないと消せないため、サインアウトより前に解除する
     expect(removePushMock.mock.invocationCallOrder[0]!).toBeLessThan(signOutMock.mock.invocationCallOrder[0]!);
     await waitFor(() => expect(window.localStorage.getItem("asa-note:reminderDismissedDate")).toBeNull());
+  });
+
+  it("この端末(このノート)だけからログアウトする(scope: local。ほかの端末・ノートのログインは切らない。#486)", async () => {
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+
+    await waitFor(() => expect(signOutMock).toHaveBeenCalledWith({ scope: "local" }));
+  });
+
+  it("通信できずサーバーの取り消しに失敗しても、端末のセッションが消えていれば、端末内データを消す(#486)", async () => {
+    signOutMock.mockResolvedValue({ error: new TypeError("Failed to fetch") });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+
+    await waitFor(() => expect(clearLocalDataMock).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("端末のセッションが残っている(ログインしたまま)ときは、端末内データを消さずに失敗を出す(#486)", async () => {
+    signOutMock.mockResolvedValue({ error: new Error("storage is broken") });
+    getSessionMock.mockResolvedValue({ data: { session: { user: { id: "u1" } } }, error: null });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("ログアウトできませんでした");
+    expect(clearLocalDataMock).not.toHaveBeenCalled();
   });
 
   it("Push購読の解除に失敗しても、ログアウトと端末内データの消去は続ける", async () => {
