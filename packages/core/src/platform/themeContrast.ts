@@ -13,8 +13,8 @@ export const MIN_TEXT_CONTRAST = 4.5;
 
 function parseDeclarations(body: string): ThemeTokens {
   const tokens: ThemeTokens = {};
-  for (const match of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    tokens[match[1]] = match[2].trim();
+  for (const [, name, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    if (name !== undefined && value !== undefined) tokens[name] = value.trim();
   }
   return tokens;
 }
@@ -57,29 +57,31 @@ export function resolveToken(tokens: ThemeTokens, name: string): string {
   let value = tokens[name];
   const seen = new Set<string>();
   while (value !== undefined) {
-    const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
-    if (!ref) return value;
-    if (seen.has(ref[1])) throw new Error(`${name} の参照が循環しています`);
-    seen.add(ref[1]);
-    value = tokens[ref[1]];
+    const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value)?.[1];
+    if (ref === undefined) return value;
+    if (seen.has(ref)) throw new Error(`${name} の参照が循環しています`);
+    seen.add(ref);
+    value = tokens[ref];
   }
   throw new Error(`${name} が定義されていません`);
 }
 
 function parseHex(color: string): [number, number, number] {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
-  if (!hex) throw new Error(`色 ${color} は #rgb か #rrggbb で書いてください`);
-  const digits = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join("") : hex[1];
-  return [0, 2, 4].map((i) => parseInt(digits.slice(i, i + 2), 16)) as [number, number, number];
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())?.[1];
+  if (hex === undefined) throw new Error(`色 ${color} は #rgb か #rrggbb で書いてください`);
+  const digits = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+  const channel = (i: number) => parseInt(digits.slice(i, i + 2), 16);
+  return [channel(0), channel(2), channel(4)];
 }
 
 /** WCAG 2.x の相対輝度。 */
 export function relativeLuminance(color: string): number {
-  const [r, g, b] = parseHex(color).map((v) => {
+  const linear = (v: number) => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [r, g, b] = parseHex(color);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 /** 2色のコントラスト比(1〜21)。 */
