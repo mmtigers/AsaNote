@@ -129,7 +129,7 @@ select common_t.eq('ログインした利用者は、グループの関数を実
    from unnest(array['create_group()', 'redeem_group_invite(text)', 'get_group_members()', 'is_fellow_group_member(uuid)']) f), true);
 select common_t.eq('トリガー・定期実行の関数は、ログインした利用者も直接は実行できない',
   (select bool_or(has_function_privilege('authenticated', f, 'execute'))
-   from unnest(array['client_errors_enforce_cap()', 'transfer_children_on_group_leave()', 'cleanup_empty_groups_and_invites()', 'cleanup_old_logs()']) f), false);
+   from unnest(array['client_errors_enforce_cap()', 'transfer_children_on_group_leave()', 'cleanup_empty_groups_and_invites()', 'cleanup_old_logs()', 'storage_cleanup_enqueue()']) f), false);
 
 :as_anon
 select common_t.raises('未ログインは、グループを作れない', 'select create_group()', 'permission denied');
@@ -270,6 +270,53 @@ select common_t.eq('パパには、見られる子どもの顔写真だけが見
 select common_t.eq('未ログインでは、顔写真は見えない', common_t.count($$select * from storage.objects where bucket_id = 'child-avatars'$$), 0::bigint);
 select common_t.raises('未ログインは、顔写真を送れない',
   $$insert into storage.objects (bucket_id, name) values ('child-avatars', 'x/y.jpg')$$, 'row-level security');
+
+-- 顔写真の差し替え・子どもの削除で、古い写真のファイルが「消す予定」に入る(#492)。家族が送った写真は、端末からは消せない
+-- (自分のフォルダではなく、差し替えた後は見られる子どもも使っていない)ので、Edge Function(cleanup-storage)が後で消す。
+:as_postgres
+select common_t.eq('顔写真を初めて設定しても、名前を直しても、消す予定には入らない', (select count(*) from storage_cleanup_queue), 0::bigint);
+:as_dad
+select common_t.ok('(パパが、自分のフォルダへ新しい顔写真を送る)',
+  $$insert into storage.objects (bucket_id, name) values ('child-avatars', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg')$$);
+select common_t.eq('パパは、ママが送った顔写真を、自分の写真に差し替えられる',
+  common_t.count($$update children set avatar_path = '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+:as_postgres
+select common_t.eq('差し替える前の顔写真(ママのフォルダ)が、消す予定に入る',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['child-avatars:11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg']);
+update storage_cleanup_queue set created_at = now() - interval '1 day', attempts = 3;
+:as_dad
+select common_t.eq('(パパが、いったん前の顔写真に戻して、また差し替える)',
+  common_t.count($$update children set avatar_path = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$)
+  + common_t.count($$update children set avatar_path = '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$), 2::bigint);
+:as_postgres
+select common_t.eq('同じパスがもう一度入っても1行のまま、登録の時刻と失敗の回数は新しくなる',
+  (select array_agg(format('%s:%s', path, attempts) order by path) from storage_cleanup_queue where created_at > now() - interval '1 minute'),
+  array['11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg:0', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg:0']);
+delete from storage_cleanup_queue;
+:as_dad
+select common_t.eq('(パパが、顔写真つきで子どもを登録する)',
+  common_t.count($$insert into children (id, created_by, name, avatar_path) values ('aaaaaaaa-0000-0000-0000-000000000002', auth.uid(), 'たろう', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000002-p1.jpg') returning 1$$), 1::bigint);
+select common_t.eq('パパは、自分が登録した子どもを消せる',
+  common_t.count($$delete from children where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+:as_postgres
+select common_t.eq('消した子どもの顔写真が、消す予定に入る',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['child-avatars:22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000002-p1.jpg']);
+:as_dad
+select common_t.denied('利用者は、消す予定の表を読めない', 'select * from storage_cleanup_queue');
+select common_t.raises('利用者は、消す予定の表に書けない',
+  $$insert into storage_cleanup_queue (bucket, path) values ('child-avatars', '11111111-1111-1111-1111-111111111111/x.jpg')$$, 'permission denied');
+select common_t.raises('利用者は、消す予定を直せない', $$update storage_cleanup_queue set attempts = 0$$, 'permission denied');
+select common_t.raises('利用者は、消す予定を消せない', $$delete from storage_cleanup_queue$$, 'permission denied');
+:as_anon
+select common_t.denied('未ログインは、消す予定の表を読めない', 'select * from storage_cleanup_queue');
+select common_t.raises('未ログインは、消す予定の表に書けない',
+  $$insert into storage_cleanup_queue (bucket, path) values ('child-avatars', 'x/y.jpg')$$, 'permission denied');
+:as_postgres
+select common_t.eq('消す予定の表は RLS が有効で、ポリシーが無い(サーバー専用)',
+  (select relrowsecurity from pg_class where oid = 'storage_cleanup_queue'::regclass)
+  and not exists (select 1 from pg_policies where tablename = 'storage_cleanup_queue'), true);
 
 -- =====================================================================
 -- 7. 朝の記録(records)と「読んだ」・ひとこと

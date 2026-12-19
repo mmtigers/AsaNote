@@ -478,6 +478,18 @@ insert into storage.buckets (id, name, public)
 values ('gohan-photos', 'gohan-photos', false)
 on conflict (id) do nothing;
 
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists gohan_shots_storage_cleanup on gohan_shots;
+create trigger gohan_shots_storage_cleanup
+  after update of image_path or delete on gohan_shots
+  for each row execute function storage_cleanup_enqueue('gohan-photos', 'image_path');
+drop trigger if exists gohan_logs_storage_cleanup on gohan_logs;
+create trigger gohan_logs_storage_cleanup
+  after update of photo_path or delete on gohan_logs
+  for each row execute function storage_cleanup_enqueue('gohan-photos', 'photo_path');
+
 create or replace function gohan_storage_path_in_use(p_name text)
 returns boolean
 language sql

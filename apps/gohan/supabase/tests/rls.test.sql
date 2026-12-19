@@ -308,6 +308,19 @@ select gh_test.eq('記録とスクショのあるレシピも消せる', gh_test
 :as_postgres
 select gh_test.eq('消したレシピの版・記録・スクショは残らない',
   (select count(*) from gohan_versions where recipe_id in (:R1, :R4)) + (select count(*) from gohan_logs) + (select count(*) from gohan_shots), 0::bigint);
+select gh_test.eq('レシピを消すと、スクショと記録の写真が消す予定に入る(#492)',
+  (select array_agg(path order by path) from storage_cleanup_queue
+   where bucket = 'gohan-photos' and path in (
+     '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/dddddddd-0000-0000-0000-000000000001.jpg',
+     '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000002.jpg')),
+  array['11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/dddddddd-0000-0000-0000-000000000001.jpg',
+        '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/eeeeeeee-0000-0000-0000-000000000002.jpg']);
+:as_mom
+select gh_test.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select gh_test.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('gohan-photos', 'x.jpg')$$, 'permission denied');
+:as_anon
+select gh_test.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+:as_postgres
 delete from auth.users where id = :solo;
 select gh_test.eq('ひとりで使っていた人が退会すると、レシピも消える', (select count(*) from gohan_recipes where id = :R3), 0::bigint);
 delete from auth.users where id = :mom;
