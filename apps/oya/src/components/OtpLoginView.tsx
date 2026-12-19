@@ -102,7 +102,7 @@ export function OtpLoginView() {
             placeholder="you@example.com"
             className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-lg outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
           />
-          {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+          {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
             disabled={busy || cooldown > 0}
@@ -125,7 +125,7 @@ export function OtpLoginView() {
             placeholder="123456"
             className="min-h-12 rounded-xl bg-[var(--surface-2)] px-4 py-3 text-center text-2xl tracking-[0.3em] outline-none placeholder:text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]"
           />
-          {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+          {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
           <button
             type="submit"
             disabled={busy}

@@ -195,7 +195,7 @@ export function ChildProfilesSection({
                       <button
                         type="button"
                         onClick={() => setPendingDelete(profile)}
-                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--holiday)] underline underline-offset-2"
+                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--danger)] underline underline-offset-2"
                       >
                         削除
                       </button>

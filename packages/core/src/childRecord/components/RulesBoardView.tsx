@@ -217,7 +217,7 @@ export function RulesBoardView({
 
       {!authLoading && !signedIn && <p className={`${CARD} text-sm text-[var(--sub)]`}>ログインすると、家族で共有できます。</p>}
       {error && (
-        <p role="alert" className="rounded-2xl bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--sub)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}

@@ -49,7 +49,7 @@ export default function Home() {
 
       {state.status === "error" && (
         <section className="flex flex-col gap-3">
-          <p role="alert" className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">
+          <p role="alert" className="rounded-2xl bg-[var(--danger-soft)] px-4 py-6 text-base leading-relaxed text-[var(--danger)]">
             {describeServerError(state.error, "家族の情報を読み込めませんでした。")}
           </p>
           <button

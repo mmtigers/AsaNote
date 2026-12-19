@@ -41,7 +41,7 @@ export function RankSheet({ movieId }: { movieId: string }) {
     <Sheet onClose={close}>
       {failed ? (
         <>
-          <p className="my-2 text-[var(--holiday)]">順位を保存できませんでした。</p>
+          <p className="my-2 text-[var(--danger)]">順位を保存できませんでした。</p>
           <PrimaryButton onClick={() => setState({ ...state })}>もう一度</PrimaryButton>
         </>
       ) : done || !other ? (

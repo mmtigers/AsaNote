@@ -207,7 +207,7 @@ export function DreamDetail({
         ) : (
           photos.length > 0 && <PhotoGrid photos={photos} urls={photoUrls} label="写真" onOpen={(index) => setViewing({ group: "dream", index })} />
         )}
-        {mediaError && <p className="text-xs text-[var(--holiday)]">{mediaError}</p>}
+        {mediaError && <p className="text-xs text-[var(--danger)]">{mediaError}</p>}
       </article>
 
       {!isFulfilled &&
@@ -233,7 +233,7 @@ export function DreamDetail({
       {comments}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {error}
         </p>
       )}
@@ -252,7 +252,7 @@ export function DreamDetail({
         type="button"
         onClick={() => setConfirming(true)}
         disabled={offline || deleting || unfulfilling === "saving"}
-        className="self-center p-2 text-[13px] text-[var(--holiday)] underline disabled:opacity-60"
+        className="self-center p-2 text-[13px] text-[var(--danger)] underline disabled:opacity-60"
       >
         {deleting ? "削除しています…" : "このゆめを削除する"}
       </button>

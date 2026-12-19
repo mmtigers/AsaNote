@@ -147,7 +147,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       </p>
 
       {loadError !== null && (
-        <p role="alert" className="text-base text-[var(--holiday)]">
+        <p role="alert" className="text-base text-[var(--danger)]">
           {describeServerError(loadError, "保存済みの記録を読み込めませんでした。")} 入力して保存することはできます。
         </p>
       )}
@@ -188,7 +188,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       </section>
 
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--holiday)]" : ""}`}>
+        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--danger)]" : ""}`}>
           {message.text}
         </p>
       )}

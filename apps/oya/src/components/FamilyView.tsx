@@ -105,7 +105,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
 
   return (
     <div className="flex flex-col gap-6">
-      {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">メンバー</h2>
@@ -142,7 +142,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
                         type="button"
                         disabled={busy}
                         onClick={() => setPending({ kind: "remove", member })}
-                        className="text-base text-[var(--holiday)] underline underline-offset-2 disabled:opacity-60"
+                        className="text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
                       >
                         家族から外す
                       </button>
@@ -217,7 +217,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
                     type="button"
                     disabled={busy}
                     onClick={() => void run(() => deleteInvite(invite.id), "招待コードを取り消せませんでした。もう一度お試しください。")}
-                    className="shrink-0 text-base text-[var(--holiday)] underline underline-offset-2 disabled:opacity-60"
+                    className="shrink-0 text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
                   >
                     取り消す
                   </button>
@@ -233,7 +233,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
           type="button"
           disabled={busy}
           onClick={() => setPending({ kind: "leave" })}
-          className="self-start text-base text-[var(--holiday)] underline underline-offset-2 disabled:opacity-60"
+          className="self-start text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
         >
           家族から抜ける
         </button>

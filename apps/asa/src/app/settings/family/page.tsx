@@ -46,7 +46,7 @@ export default function FamilySettingsPage() {
       signedIn={!!session}
       loading={authLoading || loading}
     >
-      {errorMessage && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{errorMessage}</p>}
       {session &&
         (groupAdmin.group ? (
           <GroupMemberSections admin={groupAdmin} currentUserId={session.user.id} />

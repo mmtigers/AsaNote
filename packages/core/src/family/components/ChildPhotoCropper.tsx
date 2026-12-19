@@ -158,7 +158,7 @@ export function ChildPhotoCropper({
         <p className="text-sm font-bold text-[var(--ink)]">顔写真の範囲を決める</p>
         <p className="mt-1 text-xs text-[var(--sub)]">ドラッグで位置を合わせ、ピンチ・つまみで拡大できます。丸い枠の中が顔写真になります。</p>
         {error ? (
-          <p role="alert" className="mt-4 text-sm text-red-500">
+          <p role="alert" className="mt-4 text-sm text-[var(--danger)]">
             {error}
           </p>
         ) : (

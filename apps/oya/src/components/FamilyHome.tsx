@@ -78,7 +78,7 @@ export function FamilyHome() {
   const summary = current ? summarize(dates, byDate) : null;
 
   if (error !== null && parents === null) {
-    return <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "家族の情報を読み込めませんでした。")}</p>;
+    return <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "家族の情報を読み込めませんでした。")}</p>;
   }
   if (parents === null) return <p className="text-base text-[var(--sub)]">読み込み中...</p>;
   if (parents.length === 0) {
@@ -140,7 +140,7 @@ export function FamilyHome() {
         )}
       </nav>
 
-      {error !== null && <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>}
+      {error !== null && <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "記録を読み込めませんでした。")}</p>}
 
       {summary ? (
         <section aria-label={`${selected?.displayName}さんの${period.label}の集計`} className="flex flex-col gap-2 rounded-2xl bg-[var(--surface)] p-4">

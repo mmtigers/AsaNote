@@ -69,7 +69,7 @@ export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boole
     <FullPage onClose={() => void cancel()} action={{ label: "記録する", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie.title}</h3>
       {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {problem}
         </p>
       )}

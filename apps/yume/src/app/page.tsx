@@ -56,7 +56,7 @@ export default function Home() {
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <OfflineBand onRetry={() => void reload()} />
         {error && (
-          <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+          <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
             {error}
           </p>
         )}

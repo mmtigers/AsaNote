@@ -42,7 +42,7 @@ export function ParentHome({ userId }: { userId: string }) {
       </Link>
 
       <h2 className="mt-2 text-lg font-bold">この1週間</h2>
-      {error !== null && <p role="alert" className="text-base text-[var(--holiday)]">{describeServerError(error, "記録の状況を読み込めませんでした。")}</p>}
+      {error !== null && <p role="alert" className="text-base text-[var(--danger)]">{describeServerError(error, "記録の状況を読み込めませんでした。")}</p>}
       <ul className="flex flex-col gap-2">
         {days.map((date) => {
           const state = statuses ? dayState(statuses.get(date)) : null;

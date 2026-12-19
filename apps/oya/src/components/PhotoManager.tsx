@@ -111,7 +111,7 @@ export function PhotoManager({ familyId }: { familyId: string }) {
       </section>
 
       {message && (
-        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--holiday)]" : ""}`}>
+        <p role={message.kind === "error" ? "alert" : "status"} className={`text-base ${message.kind === "error" ? "text-[var(--danger)]" : ""}`}>
           {message.text}
         </p>
       )}
@@ -158,7 +158,7 @@ export function PhotoManager({ familyId }: { familyId: string }) {
                       type="button"
                       disabled={busy}
                       onClick={() => setPendingDelete(photo)}
-                      className="min-h-12 text-base text-[var(--holiday)] underline underline-offset-2 disabled:opacity-60"
+                      className="min-h-12 text-base text-[var(--danger)] underline underline-offset-2 disabled:opacity-60"
                     >
                       削除する
                     </button>

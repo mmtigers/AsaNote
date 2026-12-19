@@ -125,7 +125,7 @@ export default function DrinkPage() {
                 {confirming ? (
                   <div className="flex items-center gap-3 text-sm">
                     <span>このお酒と記録を、すべて消します。</span>
-                    <button type="button" onClick={() => void removeDrink()} className="rounded-lg bg-[var(--holiday)] px-3 py-1.5 text-white">消す</button>
+                    <button type="button" onClick={() => void removeDrink()} className="rounded-lg bg-[var(--danger)] px-3 py-1.5 text-[var(--danger-ink)]">消す</button>
                     <button type="button" onClick={() => setConfirming(false)} className="text-[var(--sub)] underline">やめる</button>
                   </div>
                 ) : (

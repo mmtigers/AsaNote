@@ -103,7 +103,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
     <FullPage onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
       {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {problem}
         </p>
       )}

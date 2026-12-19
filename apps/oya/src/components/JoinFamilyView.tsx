@@ -65,7 +65,7 @@ export function JoinFamilyView() {
         </button>
       </form>
 
-      {errorMessage && <p role="alert" className="text-base text-[var(--holiday)]">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="text-base text-[var(--danger)]">{errorMessage}</p>}
 
       {showCreate ? (
         <form onSubmit={onCreate} className="flex flex-col gap-3 rounded-2xl bg-[var(--surface)] p-4">

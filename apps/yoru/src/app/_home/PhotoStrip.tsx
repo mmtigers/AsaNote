@@ -98,7 +98,7 @@ export function PhotoStrip({ recordId }: { recordId: string }) {
           />
         </label>
       )}
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-[var(--danger)]">{error}</p>}
       <p className="mt-2 text-xs text-[var(--sub)]">
         1日{PHOTO_MAX_PER_RECORD}枚まで。保存時に自動で縮小します。圏外でも端末に保存され、通信できると同期します。
       </p>

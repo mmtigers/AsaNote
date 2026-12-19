@@ -26,7 +26,7 @@ export default function CollectPage() {
         ) : (
           <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
             {error && (
-              <p role="alert" className="text-sm text-[var(--holiday)]">
+              <p role="alert" className="text-sm text-[var(--danger)]">
                 {error}
               </p>
             )}

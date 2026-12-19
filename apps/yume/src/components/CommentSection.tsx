@@ -174,7 +174,7 @@ export function CommentSection({
                           </button>
                           <button
                             type="button"
-                            className={`${SMALL_BUTTON} text-[var(--holiday)]`}
+                            className={`${SMALL_BUTTON} text-[var(--danger)]`}
                             aria-label="自分のコメントを消す"
                             disabled={offline}
                             onClick={() => setRemoving(c)}
@@ -199,7 +199,7 @@ export function CommentSection({
                         className={FIELD}
                       />
                       {editError && (
-                        <p role="alert" className="text-xs text-[var(--holiday)]">
+                        <p role="alert" className="text-xs text-[var(--danger)]">
                           {editError}
                         </p>
                       )}
@@ -232,9 +232,9 @@ export function CommentSection({
         )
       )}
 
-      {loadError && <p className="text-xs text-[var(--holiday)]">{loadError}</p>}
+      {loadError && <p className="text-xs text-[var(--danger)]">{loadError}</p>}
       {removeError && (
-        <p role="alert" className="text-xs text-[var(--holiday)]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {removeError}
         </p>
       )}
@@ -263,7 +263,7 @@ export function CommentSection({
       </div>
       {offline && <p className="text-xs text-[var(--sub)]">{OFFLINE_UNAVAILABLE}</p>}
       {error && (
-        <p role="alert" className="text-xs text-[var(--holiday)]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           {error}
         </p>
       )}

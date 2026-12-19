@@ -27,7 +27,7 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
         ) : (
           <>
             {error && (
-              <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
+              <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
                 {error}{" "}
                 <button type="button" className="underline" onClick={() => void reload()}>
                   読み直す

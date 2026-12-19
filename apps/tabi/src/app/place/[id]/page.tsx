@@ -118,7 +118,7 @@ export default function PlacePage() {
                           </button>
                         ))}
                         {v.createdBy === tabi.me && (
-                          <button type="button" className="ml-auto text-[var(--holiday)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
+                          <button type="button" className="ml-auto text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
                         )}
                       </div>
                     )}

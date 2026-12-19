@@ -63,7 +63,7 @@ function DataBody({ state }: { state: KadenState }) {
             <button
               className="btn small"
               type="button"
-              style={{ marginLeft: 6, color: "var(--hot)" }}
+              style={{ marginLeft: 6, color: "var(--danger)" }}
               onClick={() => {
                 clearLocalRecords();
                 shell.toast("この端末の前の記録を消しました");
@@ -111,7 +111,7 @@ function DataBody({ state }: { state: KadenState }) {
           </>
         )}
         <div className="stack">
-          <button className="btn block" type="button" onClick={() => setAskReset(true)} style={{ color: "var(--hot)" }}>
+          <button className="btn block" type="button" onClick={() => setAskReset(true)} style={{ color: "var(--danger)" }}>
             記録をぜんぶ消す
           </button>
           {askReset && (
@@ -124,7 +124,7 @@ function DataBody({ state }: { state: KadenState }) {
                 <button
                   className="btn small"
                   type="button"
-                  style={{ background: "var(--hot)", borderColor: "var(--hot)", color: "#fff" }}
+                  style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
                   onClick={() => {
                     void resetState();
                     setAskReset(false);

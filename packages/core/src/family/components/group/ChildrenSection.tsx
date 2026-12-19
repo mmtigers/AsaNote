@@ -91,7 +91,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                       <button
                         type="button"
                         onClick={() => admin.requestDelete(child)}
-                        className="flex-none rounded-full px-3 py-1 text-xs text-red-600 underline underline-offset-2"
+                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--danger)] underline underline-offset-2"
                       >
                         削除
                       </button>

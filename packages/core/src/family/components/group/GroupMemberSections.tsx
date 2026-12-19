@@ -78,7 +78,7 @@ export function GroupMemberSections({
         type="button"
         onClick={admin.requestLeave}
         disabled={admin.leaving}
-        className="rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-red-600 focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+        className="rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--danger)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
       >
         {admin.leaving ? "処理中..." : "グループを抜ける"}
       </button>

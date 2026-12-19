@@ -35,7 +35,7 @@ const chip = (active: boolean) =>
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
 export default function Home() {
   const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
-  const { works, thumbUrls, error: worksError, reload } = useWorks();
+  const { works, thumbUrls, error: worksError, offline, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useState<string | null>(null);
   // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
@@ -44,6 +44,8 @@ export default function Home() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
+  // 通信できずに前回の内容を出しているときの知らせは、エラーではないので中立の帯で出す(ゆめノートの OfflineBand と同じ形。#522)。
+  const alertError = favoriteError ?? (offline ? null : worksError) ?? profileError;
 
   // 額縁の右上の☆(お気に入りのオン・オフ)。保存できたら一覧を読み直す。
   async function toggleFavorite(work: Work) {
@@ -95,7 +97,7 @@ export default function Home() {
         ) : !selected ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
             {profileError && (
-              <p role="alert" className="text-sm text-[var(--holiday)]">
+              <p role="alert" className="text-sm text-[var(--danger)]">
                 {profileError}
               </p>
             )}
@@ -112,9 +114,14 @@ export default function Home() {
                 select(id);
                 setRoomKey(null);
               }} />
-            {(favoriteError ?? worksError ?? profileError) && (
-              <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-4 py-3 text-sm text-[var(--holiday)]">
-                {favoriteError ?? worksError ?? profileError}
+            {offline && worksError && (
+              <p role="status" className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--sub)]">
+                {worksError}
+              </p>
+            )}
+            {alertError && (
+              <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
+                {alertError}
               </p>
             )}
 

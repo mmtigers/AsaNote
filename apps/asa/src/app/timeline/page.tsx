@@ -251,13 +251,13 @@ export default function TimelinePage() {
       )}
 
       {feedback.error && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           {feedback.error}
         </p>
       )}
 
       {deleteError && (
-        <p role="alert" className="text-center text-[13px] font-semibold text-[var(--accent-text)]">
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
           削除できませんでした。もう一度お試しください。
         </p>
       )}

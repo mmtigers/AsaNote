@@ -121,7 +121,7 @@ export default function MemoPage() {
         <p className="mt-1 text-xs text-[var(--sub)]">直近1週間の記録から作った下書きです。読んで直してから使ってください。</p>
       </header>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{error}</p>}
 
       {!session && (
         <p className="text-sm text-[var(--sub)]">

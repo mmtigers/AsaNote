@@ -25,7 +25,7 @@ export function AddWantSheet({ onClose, onAdded }: { onClose: () => void; onAdde
     <Sheet title="行きたい場所を足す" onClose={onClose}>
       <h2 className="hand mb-3 text-[21px]">行きたい場所を足す</h2>
       <div className="flex flex-col gap-3">
-        {error && <p role="alert" className="rounded-xl bg-[var(--holiday-soft)] px-3 py-2 text-sm text-[var(--holiday)]">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
         <PlaceSearch onPick={(g) => setF({ ...f, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city })} />
         <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
           場所の名前

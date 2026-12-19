@@ -102,7 +102,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
         </button>
       ) : (
         <div className="flex flex-col gap-3 text-sm">
-          <p className="font-semibold text-red-600">退会すると、次のものがすべて削除され、元に戻せません。</p>
+          <p className="font-semibold text-[var(--danger)]">退会すると、次のものがすべて削除され、元に戻せません。</p>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             <li>
               {summary ?? (
@@ -137,7 +137,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
             />
           </label>
           {error && (
-            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">
+            <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
               {error}
             </p>
           )}
@@ -158,7 +158,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
               type="button"
               onClick={() => void remove()}
               disabled={deleting || confirm.trim() !== DELETE_CONFIRM_PHRASE}
-              className="flex-1 rounded-full bg-red-600 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="flex-1 rounded-full bg-[var(--danger)] py-2.5 text-sm font-semibold text-[var(--danger-ink)] disabled:opacity-50"
             >
               {deleting ? "削除しています…" : "退会する"}
             </button>
