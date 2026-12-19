@@ -1,6 +1,6 @@
 {
   "name": "yoru-note",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:types": "bash scripts/gen-db-types.sh",
+    "test:db": "bash scripts/test-db.sh",
     "check:schema": "node ../../scripts/db/check-schema-safety.mjs yoru",
     "test": "vitest run",
     "test:watch": "vitest",
