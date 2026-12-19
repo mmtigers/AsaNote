@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { BackButton } from "@note/core/platform/components/BackHeader";
 import { KadenAvatar } from "@/components/KadenAvatar";
 import { EventRow, Loading, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
@@ -57,6 +58,8 @@ function Detail() {
 
   return (
     <main className="view">
+      {/* 戻り先は、どこから来ても家電の一覧(記録のあとにブラウザで戻ると、記録のフォームに戻ってしまうため。#592)。 */}
+      <BackButton href="/appliances" label="← 家電の一覧" />
       <section className="card enter">
         <div className="hero">
           <KadenAvatar kind={emp.key} mood={st === "gone" ? "off" : MOOD[b.kind]} size={84} className={st === "using" ? "bob" : ""} />
