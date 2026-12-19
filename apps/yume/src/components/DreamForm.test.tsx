@@ -102,7 +102,7 @@ describe("DreamForm(足す)", () => {
 
     renderNew();
     expect(title().value).toBe("温泉旅行");
-    expect(screen.getByText("前に入力していた途中の内容を出しています")).toBeTruthy();
+    expect(screen.getByText("前に入力していた途中の内容を出しています(写真は残っていません)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "最初からにする" }));
     fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
     expect(title().value).toBe("");
@@ -345,5 +345,35 @@ describe("DreamForm(写真・リンク)", () => {
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
     expect(media.save.mock.calls[0]![2].removePhotos).toEqual([photo("p1", false)]);
+  });
+});
+
+describe("DreamForm の押せない理由(#585)", () => {
+  it("やりたいことが空の間は、ボタンの近くに理由を出し、ボタンに結び付ける。書くと消える", () => {
+    renderNew();
+    const button = screen.getByRole("button", { name: "🎈 空へ放つ" }) as HTMLButtonElement;
+    const hint = screen.getByText("やりたいことを書くと、空へ放てます");
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-describedby")).toBe(hint.id);
+    fireEvent.change(title(), { target: { value: "  " } });
+    expect(screen.getByText("やりたいことを書くと、空へ放てます")).toBeTruthy();
+    fireEvent.change(title(), { target: { value: "キャンプ" } });
+    expect(screen.queryByText("やりたいことを書くと、空へ放てます")).toBeNull();
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("直す画面では「保存できます」と出す", () => {
+    render(<DreamForm mode="edit" dreamId="d1" initial={{ ...EMPTY, title: "" }} initialMedia={{ photos: [], links: [], urls: new Map() }} me="u1" people={[]} currentYear={2026} />);
+    expect(screen.getByText("やりたいことを書くと、保存できます")).toBeTruthy();
+  });
+});
+
+describe("DreamForm の写真と下書き(#586)", () => {
+  it("写真を選ぶと、写真は入力の途中の内容に残らないことを写真の欄に書く(叶った画面と同じ言葉)", async () => {
+    renderNew();
+    expect(screen.queryByText("写真は、入力の途中の内容としては残りません。")).toBeNull();
+    fireEvent.change(screen.getByTestId("photo-input"), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    expect(await screen.findByText("写真は、入力の途中の内容としては残りません。")).toBeTruthy();
   });
 });
