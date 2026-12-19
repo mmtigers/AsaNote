@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { releases } from "@/data/releases";
+import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { BottomNav } from "@/components/BottomNav";
@@ -43,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
         <InstallBridge appId="yoru" />
-        <ClientErrorReporter app="yoru" appVersion={releases[0]?.version} />
+        <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
           <div className="flex-1 pb-28">{children}</div>
           <LocalDbNotice />

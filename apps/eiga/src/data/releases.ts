@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.4",
+    date: "2026-12-19",
+    title: "問題が起きたときの知らせを、正しく届くようにしました",
+    summary: "えいがノートで問題が起きたときの知らせが、ほかのノートのものとして届いていたのを直しました。",
+    details: [
+      "画面の見た目は変わりません",
+      "アプリの読み込み中に問題が起きたときも、知らせが届くようにしました",
+      "知らせには、記録の中身(映画の記録やメモ)は入れません",
+    ],
+  },
+  {
     version: "0.3.3",
     date: "2026-12-19",
     title: "書き出したファイルの名前の日付を直しました",

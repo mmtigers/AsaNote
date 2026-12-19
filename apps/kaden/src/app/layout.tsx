@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { Shell } from "@/components/Shell";
+import { releases } from "@/data/releases";
+import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
@@ -30,6 +33,7 @@ export const viewport: Viewport = {
 };
 
 // ログインはほかのノートと同じ Supabase(@note/core/platform/auth)。家はサーバーに保存する(docs/SPEC.md §9.3)。
+// 想定外のエラーと、画面で受け止めたエラーは client_errors へ送る(送り先は appConfig.ts の CLIENT_ERROR_APP。#485)。
 // 下のタブ(@note/core の BottomNav)がはみ出す分は、本文の下の余白(pb-28)で空ける。
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -37,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
         <InstallBridge appId="kaden" />
+        <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <div className="flex-1 pb-28">
           <AuthProvider>
             <Shell>{children}</Shell>

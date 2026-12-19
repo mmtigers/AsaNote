@@ -42,6 +42,7 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
       - 各アプリの `rls.test.sql` の冒頭で、「anon が実行できる security definer 関数が無い」「search_path を固定していない関数が無い」を確かめる(ほかのアプリの書き方をそのまま使う)。
 - [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
       CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
+- [ ] エラーの報告(`client_errors`): `packages/core/src/platform/clientErrorApps.ts` の `CLIENT_ERROR_APPS` とルートの `supabase/schema.sql` の `client_errors_app_check` に足し、`src/lib/appConfig.ts` に `export const CLIENT_ERROR_APP = clientErrorAppOf(APP_ID);` を置く。`layout.tsx` の `ClientErrorReporter`・`error.tsx` の `ErrorView`・`global-error.tsx` の `GlobalErrorView` には、`app` を手で書かずに `CLIENT_ERROR_APP` を渡す(#485。`newAppChecklist.test.ts` が見る)。
 - [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。
 - [ ] **本番への適用**: 共有の本番DBへ流すアプリは、`.github/workflows/db-deploy-production.yml` の対象に足す(`scripts/db/deploy-plan.mjs` の `TARGETS`・`scripts/db/apply-schemas.sh` の `ORDER`・workflow の `paths`・手動実行の `options`。順序は共通表の正の後ろ。`dbDeploy.test.ts` が3か所の一致を見る)。**`main` へのマージで本番 DB に自動適用される**ので、
       最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。

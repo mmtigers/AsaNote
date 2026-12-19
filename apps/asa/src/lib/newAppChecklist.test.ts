@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CLIENT_ERROR_APPS } from "@note/core/platform/clientErrorApps";
 import { SW_APPS } from "../../../../scripts/sw/apps.mjs";
 
 // 新しいアプリ(apps/<name>/)を足したとき、毎回やる配線の漏れをここで止める(#366。手順は docs/NEW_APP.md)。
@@ -11,6 +12,10 @@ const apps = readdirSync(resolve(ROOT, "apps"), { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(resolve(ROOT, "apps", d.name, "package.json")))
   .map((d) => d.name)
   .sort();
+
+// エラーの報告(client_errors)を使わないアプリ。おやノートは専用の Supabase で、client_errors の表が無い(apps/oya/src/app/error.tsx)。
+// ほかのアプリはすべて共有の DB を使うので、報告の配線が要る(#485)。
+const NO_CLIENT_ERRORS = new Set(["oya"]);
 
 // CI のワークフロー名は、あさノートだけ ci.yml(最初のアプリだったため)。
 const ciFile = (app: string) => (app === "asa" ? "ci.yml" : `ci-${app}.yml`);
@@ -121,6 +126,33 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     const i = names.indexOf(`${app}-schema`);
     expect(names[i - 1], `${app}-schema の直前`).toBe(`${app}-lint`);
     expect(names[i + 1], `${app}-schema の直後`).toBe(`${app}-typegen`);
+  });
+
+  // 以前は error.tsx などに app を手で書いていて、いえノートから複製した3アプリが app="ie" のまま報告し、
+  // かでんノートは ClientErrorReporter を置き忘れて何も送っていなかった(#485)。
+  it.skipIf(NO_CLIENT_ERRORS.has(app))("エラーの報告(client_errors)を、このアプリの名前で配線している", () => {
+    const config = read(`${dir}/src/lib/appConfig.ts`);
+    expect(config, "APP_ID").toContain(`export const APP_ID = "${app}-note";`);
+    expect(config, "CLIENT_ERROR_APP").toContain("export const CLIENT_ERROR_APP = clientErrorAppOf(APP_ID);");
+    expect(CLIENT_ERROR_APPS as readonly string[], "core の CLIENT_ERROR_APPS").toContain(app);
+
+    const files = {
+      "src/app/layout.tsx": "<ClientErrorReporter app={CLIENT_ERROR_APP}",
+      "src/app/error.tsx": "app={CLIENT_ERROR_APP}",
+      "src/app/global-error.tsx": "app={CLIENT_ERROR_APP}",
+    };
+    for (const [file, wiring] of Object.entries(files)) {
+      const src = read(`${dir}/${file}`);
+      expect(src, `${dir}/${file}`).toContain(wiring);
+      expect(src, `${dir}/${file}: CLIENT_ERROR_APP は appConfig から読む`).toMatch(/import \{[^}]*\bCLIENT_ERROR_APP\b[^}]*\} from "@\/lib\/appConfig";/);
+      // app を手で書くと、複製したときに取り違える。
+      expect(src, `${dir}/${file}: app を手で書かない`).not.toMatch(/\bapp="/);
+    }
+    expect(read(`${dir}/src/app/global-error.tsx`), "global-error は core の GlobalErrorView を使う").toContain("<GlobalErrorView");
+  });
+
+  it.runIf(NO_CLIENT_ERRORS.has(app))("エラーの報告を使わないアプリは、core の CLIENT_ERROR_APPS に無い(使うなら NO_CLIENT_ERRORS から外す)", () => {
+    expect(CLIENT_ERROR_APPS as readonly string[]).not.toContain(app);
   });
 
   it("docs/MONOREPO.md の CI の表に載っている", () => {

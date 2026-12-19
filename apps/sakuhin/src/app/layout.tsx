@@ -4,6 +4,7 @@ import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWor
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
+import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
         <InstallBridge appId="sakuhin" />
-        <ClientErrorReporter app="sakuhin" appVersion={releases[0]?.version} />
+        <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
           <div className="flex-1 pb-28">{children}</div>
           <AppBottomNav />
