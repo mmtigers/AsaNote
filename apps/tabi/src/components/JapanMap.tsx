@@ -1,6 +1,7 @@
 "use client";
 
-import { JAPAN_MAP, okinawaInset, prefName } from "@note/core/map/japan";
+import { JAPAN_MAP, PREF_IDS, REGIONS, okinawaInset, prefName } from "@note/core/map/japan";
+import { useMapKeyboard } from "@/components/useMapKeyboard";
 import { mapBox } from "@/lib/mapBox";
 import { heatLevel } from "@/lib/stats";
 
@@ -11,6 +12,8 @@ export type MapMode = "heat" | "want" | "plain";
 /**
  * 日本地図(docs/SPEC.md §5.2)。県ごとに、回数の濃さ(heat)・行きたいの旗(want)・同じ色(plain)で塗る。
  * region に地方の番号を渡すと、その地方がちょうど収まる範囲にする(null は全国)。県をタップすると onPick を呼ぶ。
+ * onPick があるときは、県が「県名・回数」の名前付きのボタンになり、キーボードでも選べる(#614。Tab で地図に入り、矢印キーで
+ * その地方の中の県を移り、Enter・Space で選ぶ)。
  */
 export function JapanMap({
   counts = {},
@@ -29,6 +32,7 @@ export function JapanMap({
 }) {
   const [x, y, w, h] = mapBox(region);
   const oki = okinawaInset();
+  const keyboard = useMapKeyboard(region === null ? PREF_IDS : (REGIONS[region]?.prefs ?? PREF_IDS), selected, onPick);
   const fillOf = (id: string): string => {
     if (mode === "want") return wanted.includes(id) ? "var(--want)" : "var(--land)";
     if (mode === "plain") return "var(--land)";
@@ -37,17 +41,20 @@ export function JapanMap({
   return (
     <svg viewBox={`${x} ${y} ${w} ${h}`} className="map-svg w-full rounded-2xl" style={{ background: "var(--sea)", aspectRatio: `${w} / ${h}`, maxHeight: 420 }} role="group" aria-label="日本地図">
       {Object.entries(JAPAN_MAP.prefs).map(([id, p]) => {
-        const label = `${prefName(id)}${counts[id] ? `・${counts[id]}回` : ""}`;
-        const common = {
-          d: p.d,
-          fill: fillOf(id),
-          stroke: selected === id ? "var(--accent)" : "var(--surface)",
-          strokeWidth: selected === id ? 1.6 : 0.5,
-          vectorEffect: "non-scaling-stroke" as const,
-          ...(onPick ? { onClick: () => onPick(id), style: { cursor: "pointer" } } : {}),
-        };
+        const label =
+          mode === "heat" && onPick
+            ? `${prefName(id)}・${counts[id] ?? 0}回`
+            : `${prefName(id)}${counts[id] ? `・${counts[id]}回` : ""}${mode === "want" && wanted.includes(id) ? "・行きたい" : ""}`;
         const el = (
-          <path key={id} {...common}>
+          <path
+            key={id}
+            d={p.d}
+            fill={fillOf(id)}
+            stroke={selected === id ? "var(--accent)" : "var(--surface)"}
+            strokeWidth={selected === id ? 1.6 : 0.5}
+            vectorEffect="non-scaling-stroke"
+            {...keyboard.itemProps(id, label)}
+          >
             <title>{label}</title>
           </path>
         );

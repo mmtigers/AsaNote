@@ -15,6 +15,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { Stamp } from "@/components/Stamp";
 import { signedPhotoUrls } from "@/lib/db/places";
 import { visitCount } from "@/lib/places";
+import { MAX_WANT_NOTE } from "@/lib/record";
 import { useTabi } from "@/lib/TabiProvider";
 import { RATING_LABELS, WITH_WHOM_LABELS, type Rating } from "@/lib/types";
 
@@ -31,7 +32,7 @@ export default function PlacePage() {
   const mine = !!place && place.createdBy === tabi.me;
   const [confirm, setConfirm] = useState<null | { kind: "place" } | { kind: "visit"; id: string; last: boolean }>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: "", country: "JP", pref: null as string | null, city: null as string | null });
+  const [form, setForm] = useState({ name: "", country: "JP", pref: null as string | null, city: null as string | null, wantNote: "" });
 
   const photoKey = useMemo(() => (place?.visits ?? []).flatMap((v) => v.photoPaths).sort().join("\n"), [place]);
   const [urls, setUrls] = useState<Map<string, string>>(new Map());
@@ -145,14 +146,28 @@ export default function PlacePage() {
                       <input className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                     </label>
                     <PlaceFields country={form.country} pref={form.pref} city={form.city} heat onChange={(n) => setForm({ ...form, ...n })} />
+                    {place.wanted && (
+                      // 行きたい場所だけ、行きたい理由も直せる(docs/SPEC.md §5.4。#621)
+                      <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
+                        <span>行きたい理由 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></span>
+                        <input className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]" value={form.wantNote} maxLength={MAX_WANT_NOTE} onChange={(e) => setForm({ ...form, wantNote: e.target.value })} />
+                      </label>
+                    )}
                     <div className="flex gap-2">
                       <button type="button" className="h-11 flex-1 rounded-xl border border-[var(--line)] font-bold" onClick={() => setEditing(false)}>やめる</button>
-                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]" onClick={async () => { if (await tabi.editPlace(place.id, form)) setEditing(false); }}>直す</button>
+                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]" onClick={async () => {
+                        const { wantNote, ...rest } = form;
+                        const input = place.wanted ? { ...rest, wantNote: wantNote.trim() || null } : rest;
+                        if (await tabi.editPlace(place.id, input)) {
+                          setEditing(false);
+                          toast("直しました");
+                        }
+                      }}>直す</button>
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="inline-flex min-h-11 items-center self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
-                    名前・場所を直す
+                  <button type="button" className="inline-flex min-h-11 items-center self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city, wantNote: place.wantNote ?? "" }); setEditing(true); }}>
+                    {place.wanted ? "名前・場所・理由を直す" : "名前・場所を直す"}
                   </button>
                 )}
               </section>
@@ -167,11 +182,13 @@ export default function PlacePage() {
         )}
       </main>
       <ConfirmDialog
-        title={confirm?.kind === "place" || confirm?.last ? "場所を消しますか" : "記録を消しますか"}
+        title={confirm?.kind === "place" && place?.wanted ? "行きたい場所を消しますか" : confirm?.kind === "place" || confirm?.last ? "場所を消しますか" : "記録を消しますか"}
         tone="danger"
         open={confirm !== null && place !== null}
         message={
-          confirm?.kind === "place"
+          confirm?.kind === "place" && place?.wanted
+            ? `行きたい場所「${place.name}」を消します。家族の「行きたい」の一覧からも消えます。`
+            : confirm?.kind === "place"
             ? "場所ごと消します。この場所の全部の記録・写真・評価も一緒に消えます。"
             : confirm?.last
               ? "この場所の最後の記録なので、場所ごと消えます。"
@@ -184,9 +201,11 @@ export default function PlacePage() {
           setConfirm(null);
           if (!c || !place) return;
           if (c.kind === "place" || c.last) {
+            const wanted = place.wanted;
             if (await tabi.removePlace(place.id)) {
-              toast("消しました");
-              router.replace("/");
+              toast(wanted ? "行きたい場所を消しました" : "消しました");
+              // 行きたい場所は、元の「行きたい」の一覧へ戻す(#621)
+              router.replace(wanted ? "/want" : "/");
             }
           } else if (await tabi.removeVisit(c.id)) {
             toast("記録を消しました");

@@ -34,6 +34,18 @@ export function draftForPlace(place: Place, today: string): RecordDraft {
   return { ...newDraft(today), placeId: place.id, name: place.name, gPlaceId: place.gPlaceId, country: place.country, pref: place.pref, city: place.city, shared: place.shared };
 }
 
+/**
+ * 入力中の下書きを、登録済みの場所に「行った日を足す」形にする(#615)。場所の項目だけを入れ、行った日・誰と・ひとこと・評価はそのまま残す。
+ */
+export function withPlace(draft: RecordDraft, place: Place): RecordDraft {
+  return { ...draft, placeId: place.id, wantedId: null, name: place.name, gPlaceId: place.gPlaceId, country: place.country, pref: place.pref, city: place.city, shared: place.shared };
+}
+
+/** 「別の場所にする」(#615): 場所の項目だけを新しい場所の入力に戻す。行った日・誰と・ひとこと・評価はそのまま残す。 */
+export function clearPlace(draft: RecordDraft): RecordDraft {
+  return { ...draft, placeId: null, wantedId: null, name: "", gPlaceId: null, country: "JP", pref: null, city: null, shared: false };
+}
+
 /** 「行きたい」から「行った」へ。名前・都道府県・市区町村を入れ、共有は行きたいのときのまま(常に共有)。 */
 export function draftFromWanted(place: Place, today: string): RecordDraft {
   return { ...draftForPlace(place, today), placeId: null, wantedId: place.id, shared: true };

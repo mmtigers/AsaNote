@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSamePlace, lastVisitedOn, normalizeName, sortByLastVisit, suggestPlaces, visitCount, wantedPlaces } from "./places";
+import { findSamePlace, isSamePlace, lastVisitedOn, normalizeName, sortByLastVisit, suggestPlaces, visitCount, wantedPlaces } from "./places";
 import { place, visitOn } from "./testData";
 
 describe("normalizeName", () => {
@@ -50,5 +50,23 @@ describe("回数と並び", () => {
     const a = place({ id: "a", name: "A", wanted: true, createdAt: "2026-01-01T00:00:00Z" });
     const b = place({ id: "b", name: "B", wanted: true, createdAt: "2026-02-01T00:00:00Z" });
     expect(wantedPlaces([a, b]).map((p) => p.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("findSamePlace(#616)", () => {
+  const manual = place({ id: "m1", name: "海老名SA", pref: "14", visits: [visitOn("2026-01-01")] });
+  const google = place({ id: "g1", name: "姫路城", pref: "28", gPlaceId: "G-HIME", visits: [visitOn("2026-01-01")] });
+  const want = place({ id: "w1", name: "清水寺", pref: "26", wanted: true });
+  const all = [manual, google, want];
+  it("手で作った場所(IDなし)は、名前と都道府県が同じなら Google の候補とも同じ場所", () => {
+    expect(findSamePlace(all, { name: "海老名ＳＡ", country: "JP", pref: "14", gPlaceId: "G-EBINA" })?.id).toBe("m1");
+    expect(findSamePlace(all, { name: "海老名SA", country: "JP", pref: "13", gPlaceId: null })).toBeNull();
+  });
+  it("場所のIDがあれば、IDで見る", () => {
+    expect(findSamePlace(all, { name: "ひめじじょう", country: "JP", pref: "28", gPlaceId: "G-HIME" })?.id).toBe("g1");
+    expect(findSamePlace(all, { name: "姫路城", country: "JP", pref: "28", gPlaceId: "G-OTHER" })).toBeNull();
+  });
+  it("行きたいの場所は対象にしない", () => {
+    expect(findSamePlace(all, { name: "清水寺", country: "JP", pref: "26", gPlaceId: null })).toBeNull();
   });
 });
