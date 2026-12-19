@@ -118,7 +118,7 @@ export default function Zukan() {
                   <li>
                     <Link
                       href="/edit"
-                      className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[#ffcf8a] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
+                      className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[var(--zukan-border)] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
                     >
                       <small className="text-[12px]">No.{pad(nextNo(recipes))}</small>
                       <span aria-hidden="true" className="my-0.5 flex h-16 items-center text-4xl">

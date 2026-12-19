@@ -12,7 +12,8 @@
 
 /* 色の名前はほかのノートと同じにして、値だけ変える。
    ごはんノートは明るいオレンジとクリーム色(docs/SPEC.md G6・G20)。
-   ほかの6本と違い、端末がダークモードでも明るい表示のまま(食べ物がおいしそうに見えるように。意図した違い)。 */
+   端末がダークモードのときは、ほかのノートと同じく暗い配色にする(#539。以前は明るい表示のままだった)。
+   手書きノートは、暗い紙に明るいインクで書いた見た目にする。 */
 :root {
   --bg: #fff8ea;
   --surface: #ffffff;
@@ -39,6 +40,20 @@
   --pen-focus: #d9600c;
   --notebook-ink: #3b2414;
   --notebook-sub: #8a6a4a;
+  /* 手書きノートの入力欄・ふきだし・写真の台紙・図鑑の枠(#539 で直書きの色をトークンにした)。 */
+  --field: #ffffff;
+  --field-focus: #fff1c9;
+  --placeholder: #a89380;
+  --chip: #fff1c9;
+  --chip-border: #e0b060;
+  --say-left: #e5f2d8;
+  --say-right: #ffe3d3;
+  --photo: #ffffff;
+  --mark-dash: #c9a57a;
+  --zukan-border: #ffcf8a;
+  --gold-border: #e0a100;
+  --gold-1: #fff7cc;
+  --gold-2: #ffe27a;
   /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
   --accent-text: #b34709;
   /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
@@ -48,6 +63,54 @@
   /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
   --accent-strong: #c64f0a;
   color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1f1710;
+    --surface: #2a2017;
+    --surface-2: #35291d;
+    --ink: #f7eadb;
+    --sub: #c9ae95;
+    --line: #4a3826;
+    --accent: #ff8a3d;
+    --accent-ink: #1f1710;
+    --accent-soft: #4a2c14;
+    --amber: #f0aa77;
+    --amber-soft: #4a3325;
+    --calm: #ecc46b;
+    --calm-soft: #463a1f;
+    --holiday: #ff8a70;
+    --holiday-soft: #4a2820;
+    --mint: #6fd3b9;
+    --shadow: rgba(0, 0, 0, 0.45);
+    --paper: #2a231b;
+    --rule: #3d4a50;
+    --pen: #ff8a70;
+    --pen-guide: #9c7448;
+    --pen-focus: #ff9a4a;
+    --notebook-ink: #f4e8d6;
+    --notebook-sub: #cdb293;
+    --field: #221c15;
+    --field-focus: #3b2e18;
+    --placeholder: #9a8570;
+    --chip: #3b2f1a;
+    --chip-border: #8a6a35;
+    --say-left: #2b3a25;
+    --say-right: #46291f;
+    --photo: #3a3229;
+    --mark-dash: #8f7356;
+    --zukan-border: #7a5526;
+    --gold-border: #c99a1a;
+    --gold-1: #3a3012;
+    --gold-2: #574613;
+    --accent-text: var(--accent);
+    --danger: #ff8a70;
+    --danger-soft: #4a2820;
+    --danger-ink: #1f1710;
+    --accent-strong: var(--accent);
+    color-scheme: dark;
+  }
 }
 
 body {
@@ -64,12 +127,12 @@ h3 {
 
 /* ===== 図鑑(SPEC §5) ===== */
 .zukan-card {
-  border: 3px solid #ffcf8a;
+  border: 3px solid var(--zukan-border);
   background: var(--surface);
 }
 .zukan-card[data-gold="true"] {
-  border-color: #e0a100;
-  background: linear-gradient(135deg, #fff7cc, #ffe27a, #fff7cc);
+  border-color: var(--gold-border);
+  background: linear-gradient(135deg, var(--gold-1), var(--gold-2), var(--gold-1));
 }
 .zukan-art svg {
   display: block;
@@ -135,19 +198,19 @@ h3 {
   width: fit-content;
   max-width: 85%;
   border-radius: 16px 16px 16px 2px;
-  background: #e5f2d8;
+  background: var(--say-left);
   padding: 0 14px;
 }
 .notebook .nb-say[data-side="right"] {
   margin-left: auto;
   border-radius: 16px 16px 2px 16px;
-  background: #ffe3d3;
+  background: var(--say-right);
 }
 .notebook .nb-photo {
   width: 200px;
   margin: 8px auto 0;
   padding: 8px 8px 0;
-  background: #fff;
+  background: var(--photo);
   box-shadow: 1px 3px 8px rgba(0, 0, 0, 0.18);
   transform: rotate(-2deg);
   text-align: center;
@@ -174,7 +237,7 @@ h3 {
   border: 0;
   border-radius: 6px;
   box-shadow: inset 0 0 0 1.5px var(--pen-guide);
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l1-4 8-8 3 3-8 8z' fill='none' stroke='%23d9600c' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center no-repeat;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l1-4 8-8 3 3-8 8z' fill='none' stroke='%23d9600c' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center no-repeat;
   color: inherit;
   font: inherit;
   line-height: 30px;
@@ -190,7 +253,7 @@ h3 {
   padding: 0 8px;
   resize: none;
   line-height: var(--line-h);
-  background: #fff repeating-linear-gradient(#fff 0 31px, var(--rule) 31px 32px);
+  background: var(--field) repeating-linear-gradient(var(--field) 0 31px, var(--rule) 31px 32px);
   background-attachment: local;
 }
 .notebook .nb-input:focus,
@@ -198,19 +261,19 @@ h3 {
 .notebook .nb-textarea:focus {
   outline: 0;
   box-shadow: inset 0 0 0 2px var(--pen-focus);
-  background-color: #fff1c9;
+  background-color: var(--field-focus);
 }
 .notebook .nb-input::placeholder,
 .notebook .nb-textarea::placeholder {
-  color: #a89380;
+  color: var(--placeholder);
 }
 .notebook .nb-chip {
   height: 30px;
   margin: 1px 0;
   padding: 0 10px;
-  border: 1px solid #e0b060;
+  border: 1px solid var(--chip-border);
   border-radius: 16px;
-  background: #fff1c9;
+  background: var(--chip);
   line-height: 28px;
 }
 .notebook .nb-chip::before {
@@ -249,7 +312,7 @@ h3 {
   padding: 0 12px;
   border: 1.5px solid var(--pen-guide);
   border-radius: 6px;
-  background: #fff;
+  background: var(--field);
   line-height: 27px;
   cursor: pointer;
 }
@@ -293,7 +356,7 @@ h3 {
   width: 26px;
   height: 26px;
   margin: -13px;
-  border: 1.5px dashed #c9a57a;
+  border: 1.5px dashed var(--mark-dash);
   border-radius: 50%;
 }
 .notebook .nb-mark[aria-pressed="true"]::after {
@@ -303,7 +366,7 @@ h3 {
   border: 3px solid var(--pen);
 }
 .notebook .nb-mark:active {
-  background: #fff1c9;
+  background: var(--chip);
 }
 
 /* 料理中の画面(SPEC §5)。大きい文字。 */

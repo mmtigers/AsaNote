@@ -31,7 +31,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f8f6f0",
+  // ステータスバーの色。端末の明暗の設定に合わせる(#539)。暗いほうは globals.css の暗い表示の色。
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f6f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#162019" },
+  ],
 };
 
 // ログインはあさノート・よるノートと同じ Supabase(@note/core/platform/auth)。下のタブは core の BottomNav(SPEC §6.3)。

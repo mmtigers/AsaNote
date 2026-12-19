@@ -35,7 +35,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fff5f6",
+  // ステータスバーの色。端末の明暗の設定に合わせる(#539)。暗いほうは globals.css の暗い表示の色。
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fff5f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#241821" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

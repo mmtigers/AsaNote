@@ -30,7 +30,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#c99d6c",
+  // ステータスバーの色。端末の明暗の設定に合わせる(#539)。暗いほうは globals.css の暗い表示の色。
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#c99d6c" },
+    { media: "(prefers-color-scheme: dark)", color: "#4d3b29" },
+  ],
 };
 
 // ログインはほかのノートと同じ Supabase(@note/core/platform/auth)。下のタブは core の BottomNav(docs/SPEC.md §5)。
