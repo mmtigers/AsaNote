@@ -231,3 +231,16 @@ ID を付けずに実行すると、プロジェクトの一覧から選ぶ画�
 - デプロイ前に画面から退会しようとすると、関数が無いため失敗する(何も消えない)。**アプリのデプロイ(main へのマージ)と同じ日に、関数もデプロイする。**
 - ログに個人の情報は出さない(どの段階で失敗したかだけ)。うまくいかないときは、Edge Functions の Logs を見る。
 
+
+## 写真の実体の後片づけ(cleanup-storage)の関数(#492)
+
+消えた写真の行(家族が付けた写真や、親の行の削除で連鎖して消えた写真)のファイルを、Storage から消す関数。
+DB のトリガーが「消す予定」の表(`storage_cleanup_queue`)に書いたものを、pg_cron が毎時この関数を呼んで消す。
+**関数のデプロイと cron の登録は手動**(schema.sql の表・トリガーは main へのマージで自動適用される)。
+合言葉は、リマインドと同じ `CRON_SECRET`(手順4)を使う。手順・競合の考え方・調べ方は `docs/storage-cleanup.md`。
+
+```bash
+npx supabase functions deploy cleanup-storage --project-ref <PROJECT_REF>
+```
+
+そのあと、SQL Editor で `supabase/cron-cleanup-storage.sql` の `<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を置き換えて実行する(手順6と同じ)。

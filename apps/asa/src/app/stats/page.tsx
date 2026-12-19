@@ -12,6 +12,7 @@ import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
+import { useSharedDisplayNames } from "@note/core/family/group/useSharedDisplayNames";
 import { useRecordsTimeline } from "@/lib/db/queries";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
@@ -143,6 +144,7 @@ export default function StatsPage() {
   const children = useChildren();
   const members = useGroupMembers();
   const emailMap = useMemo(() => buildMemberEmailMap(members), [members]);
+  const memberNames = useSharedDisplayNames(members);
   // タイムラインと同様、常に「すべて」から始める(独立したローカルstate)。
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
   // 集計の期間(#546)。子どもの切り替えと同じく、開くたびに既定(すべて)から始める。
@@ -356,6 +358,7 @@ export default function StatsPage() {
           currentUserId={session?.user.id}
           authLoading={authLoading}
           emailMap={emailMap}
+          memberNames={memberNames}
           childNames={childNames}
           childAvatars={childAvatars}
           onClose={() => setDetail(null)}

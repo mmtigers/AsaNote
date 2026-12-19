@@ -269,6 +269,18 @@ insert into storage.buckets (id, name, public)
 values ('sakuhin-works', 'sakuhin-works', false)
 on conflict (id) do nothing;
 
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists sakuhin_works_storage_cleanup on sakuhin_works;
+create trigger sakuhin_works_storage_cleanup
+  after update of image_path, thumb_path or delete on sakuhin_works
+  for each row execute function storage_cleanup_enqueue('sakuhin-works', 'image_path', 'thumb_path');
+drop trigger if exists sakuhin_work_photos_storage_cleanup on sakuhin_work_photos;
+create trigger sakuhin_work_photos_storage_cleanup
+  after update of image_path or delete on sakuhin_work_photos
+  for each row execute function storage_cleanup_enqueue('sakuhin-works', 'image_path');
+
 -- その写真を使っている作品があるか(RLS に関係なく調べる)。家族を抜けた人が、自分のフォルダにある写真
 -- (残った家族の作品が使っている)を消せないようにするため。
 create or replace function sakuhin_storage_path_in_use(p_name text)

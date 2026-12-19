@@ -83,6 +83,7 @@ create or replace function oya_today_jst()
 returns date
 language sql
 stable
+set search_path = public
 as $$
   select (now() at time zone 'Asia/Tokyo')::date;
 $$;
@@ -502,6 +503,7 @@ create index if not exists idx_oya_photo_reveals_photo_id on oya_photo_reveals(p
 create or replace function oya_photos_before_update()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.id := old.id;
@@ -641,6 +643,8 @@ $$;
 -- =====================================================================
 -- Supabase は新しい関数に anon / authenticated への実行権を自動で付ける。RPC はログイン中の利用者だけが呼べるようにする
 -- (関数の中でも auth.uid() を確かめる)。oya_assert_admin_remains は内部用なので、誰にも公開しない。
+-- 判定用の oya_my_family / oya_my_role は、RLS のポリシー(to authenticated)と oya_records のトリガーの中で、
+-- ログインした利用者の権限で呼ばれるので、authenticated には残し、未ログイン(anon)からは外す(#496)。
 revoke all on function create_oya_family(text, text) from public, anon;
 revoke all on function create_oya_invite(text, text) from public, anon;
 revoke all on function redeem_oya_invite(text) from public, anon;
@@ -648,6 +652,8 @@ revoke all on function remove_oya_member(uuid) from public, anon;
 revoke all on function set_oya_member_role(uuid, text) from public, anon;
 revoke all on function complete_oya_record(date) from public, anon;
 revoke all on function oya_assert_admin_remains(uuid, uuid) from public, anon, authenticated;
+revoke all on function oya_my_family() from public, anon;
+revoke all on function oya_my_role() from public, anon;
 
 grant execute on function create_oya_family(text, text) to authenticated;
 grant execute on function create_oya_invite(text, text) to authenticated;
@@ -655,6 +661,8 @@ grant execute on function redeem_oya_invite(text) to authenticated;
 grant execute on function remove_oya_member(uuid) to authenticated;
 grant execute on function set_oya_member_role(uuid, text) to authenticated;
 grant execute on function complete_oya_record(date) to authenticated;
+grant execute on function oya_my_family() to authenticated;
+grant execute on function oya_my_role() to authenticated;
 
 -- =====================================================================
 -- Storage(孫の写真の実体)
