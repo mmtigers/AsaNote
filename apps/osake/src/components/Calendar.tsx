@@ -1,10 +1,13 @@
 "use client";
 
+import { CUPS_LABEL, type Cups } from "@/lib/kinds";
 import { monthGrid, shiftMonth, type MonthStats } from "@/lib/stats";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 // 量(1杯・2〜3杯・たくさん)を、マスの塗りの濃さで表す。
 const FILL: Record<number, string> = { 1: "color-mix(in srgb, var(--accent) 25%, transparent)", 2: "color-mix(in srgb, var(--accent) 55%, transparent)", 3: "var(--accent)" };
+// 塗りの濃さだけでは量が分からない人のために、日付の読み上げ名と title に量を入れ、下に凡例を出す(#528)。
+const LEGEND: readonly Cups[] = [1, 2, 3];
 
 /** 飲んだ日のカレンダー(SPEC §5.3)。色の付いた日だけタップできる。 */
 export function Calendar({
@@ -49,7 +52,8 @@ export function Calendar({
             <button
               key={date}
               type="button"
-              aria-label={`${Number(m)}月${day}日`}
+              aria-label={`${Number(m)}月${day}日 ${CUPS_LABEL[cups]}`}
+              title={CUPS_LABEL[cups]}
               aria-pressed={date === selectedDay}
               onClick={() => onDay(date === selectedDay ? null : date)}
               className={`flex h-8 items-center justify-center rounded-md text-[12px] font-medium ${ring}`}
@@ -60,7 +64,15 @@ export function Calendar({
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-[var(--sub)]">
+      <ul aria-label="塗りの見かた" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--sub)]">
+        {LEGEND.map((cups) => (
+          <li key={cups} className="flex items-center gap-1">
+            <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-[var(--line)]" style={{ background: FILL[cups] }} />
+            {CUPS_LABEL[cups]}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-xs text-[var(--sub)]">
         {stats.dayCount}日 · 約{Number.isInteger(stats.cupsApprox) ? stats.cupsApprox : stats.cupsApprox.toFixed(1)}杯
       </p>
     </section>

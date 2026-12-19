@@ -21,7 +21,8 @@ import { OFFLINE_UNAVAILABLE, useOffline } from "@/lib/offlineState";
 import type { LoadedComments } from "@/lib/useDreamComments";
 
 const FIELD = "w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-base leading-relaxed";
-const SMALL_BUTTON = "flex-none p-1 text-[12px] text-[var(--sub)] underline disabled:opacity-60";
+// 直す・消す。文字は小さいまま、押せる範囲を 44px にする(#527)。
+const SMALL_BUTTON = "inline-flex min-h-11 min-w-11 flex-none items-center justify-center text-[12px] text-[var(--sub)] underline disabled:opacity-60";
 
 /**
  * ゆめの詳細のコメント欄(docs/SPEC.md §7.2)。古い順に並べ、いちばん下に入力欄を置く(§11 Y46)。

@@ -118,7 +118,7 @@ export default function DrinkPage() {
                     )}
                     {t.memo && <p className="mt-1 text-sm whitespace-pre-wrap">{t.memo}</p>}
                     {t.createdBy === osake.me && (
-                      <button type="button" onClick={() => setTastingToRemove(t.id)} className="mt-1 text-xs text-[var(--sub)] underline">この記録を消す</button>
+                      <button type="button" onClick={() => setTastingToRemove(t.id)} className="mt-1 inline-flex min-h-11 items-center text-xs text-[var(--sub)] underline">この記録を消す</button>
                     )}
                   </li>
                 ))}
@@ -137,7 +137,7 @@ export default function DrinkPage() {
 
             {mine && (
               <div>
-                <button type="button" onClick={() => setConfirming(true)} className="text-sm text-[var(--sub)] underline">このお酒を消す</button>
+                <button type="button" onClick={() => setConfirming(true)} className="inline-flex min-h-11 items-center text-sm text-[var(--sub)] underline">このお酒を消す</button>
               </div>
             )}
           </>

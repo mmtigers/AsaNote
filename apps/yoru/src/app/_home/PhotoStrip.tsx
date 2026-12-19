@@ -1,5 +1,6 @@
 "use client";
 
+import { TAP_AREA_44 } from "@note/core/platform/tapTarget";
 import { useEffect, useRef, useState } from "react";
 import { PHOTO_MAX_PER_RECORD } from "@/constants/choices";
 import { reportHandledError } from "@note/core/platform/clientErrors";
@@ -33,9 +34,10 @@ function PhotoThumb({ photo, removed, onRemove, onRestore }: { photo: LocalPhoto
   }, [photo]);
 
   return (
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-[var(--surface-2)]">
+    // 角の × の当たり判定(44px)が写真の外へはみ出せるよう、角丸は写真に付けて、枠の overflow-hidden は付けない(#527)。
+    <div className="relative aspect-square rounded-xl bg-[var(--surface-2)]">
       {/* eslint-disable-next-line @next/next/no-img-element -- blob: / 署名付きURLの写真で、next/image の最適化対象ではない */}
-      {url && <img src={url} alt="添付した写真" className={`h-full w-full object-cover ${removed ? "opacity-40" : ""}`} />}
+      {url && <img src={url} alt="添付した写真" className={`h-full w-full rounded-xl object-cover ${removed ? "opacity-40" : ""}`} />}
       {removed ? (
         // 外す印だけ付けた写真。保存を押すまでは消さない(保存せずに戻れば残る。#516)。
         <button
@@ -51,7 +53,7 @@ function PhotoThumb({ photo, removed, onRemove, onRestore }: { photo: LocalPhoto
           type="button"
           onClick={onRemove}
           aria-label="写真を外す"
-          className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-base leading-none text-white"
+          className={`absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-base leading-none text-white ${TAP_AREA_44}`}
         >
           ×
         </button>

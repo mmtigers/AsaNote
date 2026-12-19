@@ -94,7 +94,7 @@ export function RecordFeedbackActions() {
   return (
     <>
       {myRead ? (
-        <span role="img" aria-label="読みました" className="-my-1 px-2 py-1 text-base leading-none">
+        <span role="img" aria-label="読みました" className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center text-base leading-none">
           ✅
         </span>
       ) : (
@@ -103,9 +103,12 @@ export function RecordFeedbackActions() {
           disabled={busy}
           onClick={() => void run(onMarkRead)}
           aria-label="読んだ"
-          className="-my-1 rounded-full px-2 py-1 text-base leading-none opacity-40 grayscale disabled:opacity-20"
+          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none disabled:opacity-40"
         >
-          ✅
+          {/* 未読は点線の丸で囲み、既読(囲みなし・色つき)と形でも見分けられるようにする(#528)。 */}
+          <span data-testid="unread-mark" className="grid h-8 w-8 place-items-center rounded-full border border-dashed border-[var(--sub)]">
+            <span className="opacity-40 grayscale">✅</span>
+          </span>
         </button>
       )}
       <button
@@ -113,7 +116,7 @@ export function RecordFeedbackActions() {
         disabled={busy || editing}
         onClick={startEditing}
         aria-label="コメントする"
-        className="-my-1 rounded-full px-2 py-1 text-base leading-none disabled:opacity-40"
+        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none disabled:opacity-40"
       >
         💬
       </button>
@@ -227,13 +230,14 @@ export function RecordFeedbackBody() {
                   <span className="font-semibold text-[var(--accent-text)]">自分: </span>
                   {myComment.body}
                 </p>
-                <div className="flex flex-none items-center gap-1 text-[12px]">
+                {/* ✏️ と 🗑 は隣り合うので、押せる範囲を 44px にしたうえで間を 8px あける(#527)。 */}
+                <div className="-my-2 flex flex-none items-center gap-2 text-[12px]">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={startEditing}
                     aria-label="コメントを編集する"
-                    className="rounded-full px-1.5 py-0.5 text-[var(--sub)]"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--sub)]"
                   >
                     ✏️
                   </button>
@@ -242,7 +246,7 @@ export function RecordFeedbackBody() {
                     disabled={busy}
                     onClick={() => setConfirmingDelete(true)}
                     aria-label="コメントを削除する"
-                    className="rounded-full px-1.5 py-0.5 text-[var(--sub)]"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--sub)]"
                   >
                     🗑
                   </button>

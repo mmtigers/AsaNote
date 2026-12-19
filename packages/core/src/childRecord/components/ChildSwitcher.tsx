@@ -17,6 +17,17 @@ interface ChildSwitcherProps {
   allowUnassigned?: boolean;
 }
 
+// 選んでいるボタンの前に付ける ✓(#528)。色の違いが分からなくても、どれを選んでいるかが形で分かるようにする。
+// 読み上げは aria-pressed で伝えるので、✓ は読ませない。
+function SelectedMark({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span aria-hidden="true" className="mr-1">
+      ✓
+    </span>
+  );
+}
+
 // 子どもが2人以上いる家庭でのみ意味を持つ切り替えUI。呼び出し側で
 // childList.length <= 1 の間はレンダリングしないこと。
 export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = false, allowUnassigned = false }: ChildSwitcherProps) {
@@ -27,12 +38,14 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
         <button
           type="button"
           onClick={() => onSelect(null)}
-          className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
+          aria-pressed={selectedId === null}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-[13px] font-semibold ${
             selectedId === null
               ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
+          <SelectedMark show={selectedId === null} />
           すべて
         </button>
       )}
@@ -41,12 +54,14 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
           key={child.id}
           type="button"
           onClick={() => onSelect(child.id)}
-          className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
+          aria-pressed={child.id === selectedId}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-[13px] font-semibold ${
             child.id === selectedId
               ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
+          <SelectedMark show={child.id === selectedId} />
           <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={20} />
         </button>
       ))}
@@ -54,12 +69,14 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
         <button
           type="button"
           onClick={() => onSelect(UNASSIGNED_FILTER)}
-          className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
+          aria-pressed={selectedId === UNASSIGNED_FILTER}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3.5 text-[13px] font-semibold ${
             selectedId === UNASSIGNED_FILTER
               ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
+          <SelectedMark show={selectedId === UNASSIGNED_FILTER} />
           未分類
         </button>
       )}

@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OfflineBand, OfflineUnavailable } from "./OfflineBand";
-import { AppBottomNav } from "./AppBottomNav";
+import { ToastProvider } from "@note/core/platform/components/Toast";
+import { AppBottomNav, OFFLINE_ADD_REASON } from "./AppBottomNav";
 import { setOffline } from "@/lib/offlineState";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -34,11 +35,20 @@ describe("OfflineUnavailable", () => {
 });
 
 describe("AppBottomNav", () => {
-  it("控えを出しているあいだは、「足す」をリンクにしない", () => {
-    render(<AppBottomNav />);
+  it("控えを出しているあいだは、「足す」をリンクにせず、押すと足せない理由を出す(#531)", () => {
+    render(
+      <ToastProvider>
+        <AppBottomNav />
+      </ToastProvider>,
+    );
     expect(screen.getByRole("link", { name: /足す/ }).getAttribute("href")).toBe("/add");
     act(() => setOffline(true));
     expect(screen.queryByRole("link", { name: /足す/ })).toBeNull();
-    expect(screen.getByText("足す").closest("[aria-disabled]")).not.toBeNull();
+    const add = screen.getByRole("button", { name: /足す/ });
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    // 読み上げでも、ラベルのあとに理由を読む。
+    expect(add.textContent).toContain(OFFLINE_ADD_REASON);
+    fireEvent.click(add);
+    expect(screen.getAllByRole("status").some((el) => el.textContent?.includes(OFFLINE_ADD_REASON))).toBe(true);
   });
 });

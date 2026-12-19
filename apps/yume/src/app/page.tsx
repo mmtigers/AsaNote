@@ -6,6 +6,7 @@ import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { useSessionValue } from "@note/core/platform/sessionState";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
 import { DreamSky } from "@/components/DreamSky";
@@ -16,6 +17,12 @@ import { FILTERS, filterDreams, fulfilledDreams, groupDreams, planSky, type Drea
 import { useLastSeenVersion } from "@/lib/releaseSeen";
 import { useDreamBoard } from "@/lib/useDreamBoard";
 import { commitDreamDelete, takeDreamDeleteHandoff } from "@/lib/pendingDreamDelete";
+import { APP_ID } from "@/lib/appConfig";
+
+// 「誰の夢か」の絞り込みは、ゆめを開いて戻っても同じ条件で出すため sessionStorage に覚える(#550)。
+// 同じタブでは戻る・再読み込みでも残り、新しいタブでは「すべて」から。既定の「すべて」は覚えない。
+const FILTER_KEY = `${APP_ID}:home:filter`;
+const isDreamFilter = (v: string): v is DreamFilter => FILTERS.some((f) => f.value === v);
 
 // ホーム(docs/SPEC.md §6)。上に空(風船)、その下に時期の区切りの見出しで並べたリスト。
 // いちばん上の「誰の夢か」の絞り込みは、空とリストの両方に効く。
@@ -44,7 +51,9 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [removeLater]);
   const dreams = useMemo(() => allDreams.filter((d) => !deletedIds.has(d.id)), [allDreams, deletedIds]);
-  const [filter, setFilter] = useState<DreamFilter>("all");
+  const [storedFilter, setStoredFilter] = useSessionValue(FILTER_KEY, isDreamFilter);
+  const filter: DreamFilter = storedFilter ?? "all";
+  const setFilter = (value: DreamFilter) => setStoredFilter(value === "all" ? null : value);
   const [fulfilledOpen, setFulfilledOpen] = useState(false);
 
   const shown = useMemo(() => filterDreams(dreams, filter, me), [dreams, filter, me]);
@@ -70,7 +79,8 @@ export default function Home() {
                 type="button"
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
-                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
+                // 選んでいる絞り込みは、塗り色に加えて濃い枠線でも分かるようにする(#528)。押せる高さは 44px(#527)。
+                className="inline-flex min-h-11 flex-none items-center rounded-full border-2 border-transparent bg-[var(--surface-2)] px-3.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
               >
                 {f.name}
               </button>

@@ -78,7 +78,7 @@ export function RecordForm({
                 {originText(picked.origin) && `・${originText(picked.origin)}`}・記録を足します
               </p>
             </div>
-            <button type="button" onClick={unpick} className="rounded-[10px] border border-[var(--line)] px-3 py-1.5 text-[13px]">
+            <button type="button" onClick={unpick} className="min-h-11 flex-none rounded-[10px] border border-[var(--line)] px-3 text-[13px]">
               変える
             </button>
           </div>

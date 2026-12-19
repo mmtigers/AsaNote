@@ -69,7 +69,7 @@ export function StatsDetailSheet({
           type="button"
           onClick={onClose}
           aria-label="閉じる"
-          className="rounded-full px-2 py-1 text-lg leading-none text-[var(--sub)]"
+          className="-my-2 -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none text-[var(--sub)]"
         >
           ✕
         </button>
@@ -107,13 +107,18 @@ export function StatsDetailSheet({
                       type="button"
                       onClick={() => setUnit(opt.value)}
                       aria-pressed={unit === opt.value}
-                      className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
-                        unit === opt.value
-                          ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
-                          : "bg-[var(--surface-2)] text-[var(--sub)]"
-                      }`}
+                      // 押せる範囲は高さ 44px(#527)。見た目のピルは中の span で、今の大きさのまま。
+                      className="-my-2.5 inline-flex min-h-11 items-center"
                     >
-                      {opt.label}
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+                          unit === opt.value
+                            ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
+                            : "bg-[var(--surface-2)] text-[var(--sub)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </span>
                     </button>
                   ))}
                 </div>

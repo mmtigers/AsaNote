@@ -14,6 +14,7 @@ import {
   type WorkPhoto,
 } from "@/lib/db/works";
 import { ImageError, prepareExtraPhoto } from "@/lib/image/canvas";
+import { TAP_AREA_44 } from "@note/core/platform/tapTarget";
 
 // 作品の補足写真(最大3枚。docs/SPEC.md §5.10)。額縁に入れる写真とは別に、作品といっしょに残したい写真
 // (例: 絵を持った子どもの写真)。補正はせず、撮ったまま。タップで大きく見られる。
@@ -140,9 +141,10 @@ export function ExtraPhotos({ workId }: { workId: string }) {
           {photos?.map((photo, i) => {
             const url = urls.get(photo.imagePath);
             return (
-              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-xl bg-[var(--surface-2)]">
+              // 角の ✕ の当たり判定(44px)が写真の外へはみ出せるよう、角丸は中の写真に付けて、枠の overflow-hidden は付けない(#527)。
+              <li key={photo.id} className="relative aspect-square rounded-xl bg-[var(--surface-2)]">
                 {url ? (
-                  <button type="button" onClick={() => setViewing(photo)} aria-label={`補足写真 ${i + 1} を大きく見る`} className="block h-full w-full">
+                  <button type="button" onClick={() => setViewing(photo)} aria-label={`補足写真 ${i + 1} を大きく見る`} className="block h-full w-full overflow-hidden rounded-xl">
                     {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
                     <img src={url} alt={`補足写真 ${i + 1}`} className="h-full w-full object-cover" />
                   </button>
@@ -154,7 +156,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
                   disabled={busy}
                   onClick={() => setPendingDelete(photo)}
                   aria-label={`補足写真 ${i + 1} を削除`}
-                  className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-xs text-white disabled:opacity-60"
+                  className={`absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-xs text-white disabled:opacity-60 ${TAP_AREA_44}`}
                 >
                   ✕
                 </button>

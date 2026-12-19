@@ -37,3 +37,17 @@ describe("ChildSwitcher", () => {
     expect(onSelect).toHaveBeenCalledWith("c2");
   });
 });
+
+describe("ChildSwitcher の選択の伝え方(#528)", () => {
+  it("選んでいるボタンにだけ aria-pressed=true と ✓ を付ける(色だけで伝えない)", () => {
+    render(<ChildSwitcher childList={children} selectedId="c2" onSelect={() => {}} allowAll allowUnassigned />);
+    const selected = screen.getByRole("button", { name: "たろう" });
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+    expect(selected.textContent).toContain("✓");
+    for (const name of ["すべて", "はな", "未分類"]) {
+      const other = screen.getByRole("button", { name });
+      expect(other.getAttribute("aria-pressed")).toBe("false");
+      expect(other.textContent).not.toContain("✓");
+    }
+  });
+});

@@ -9,11 +9,15 @@ import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildProfiles } from "@/lib/useChildProfiles";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// 家族のグループを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("sakuhin", { short: true }).join("・");
 
 // 端末内に記録を持たないので、グループに参加した後にクラウドから取り込むものは無い。
 async function nothingToPull() {}
 
-// 設定 › 家族。グループの作成・参加・招待・脱退。グループは、あさノート・よるノートと共通。
+// 設定 › 家族。グループの作成・参加・招待・脱退。グループは、ほかのノート(おやノートを除く)と共通。
 export default function FamilySettingsPage() {
   const { session, loading: authLoading } = useAuth();
   const { reload } = useChildProfiles();
@@ -36,7 +40,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description="家族でグループに入ると、同じ美術館を見て、どちらでも作品を収蔵できます。グループは、あさノート・よるノートと共通です。"
+      description={`家族でグループに入ると、同じ美術館を見て、どちらでも作品を収蔵できます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}
@@ -51,12 +55,12 @@ export default function FamilySettingsPage() {
           <GroupMemberSections
             admin={groupAdmin}
             currentUserId={session.user.id}
-            leaveMessage="グループを抜けますか？家族の美術館が見えなくなり、あさノート・よるノートでもグループから抜けます。この操作は取り消せません。"
+            leaveMessage="グループを抜けますか？家族の美術館が見えなくなり、ほかのノートでもグループから抜けます。この操作は取り消せません。"
           />
         ) : (
           <GroupOnboardingSections
             admin={groupAdmin}
-            createDescription="作成すると、招待コードで家族を招けます。同じグループの家族は、同じ美術館を見て、作品を収蔵できます(あさノート・よるノートの記録も共有されます)。"
+            createDescription="作成すると、招待コードで家族を招けます。同じグループの家族は、同じ美術館を見て、作品を収蔵できます(ほかのノートの記録も共有されます)。"
           />
         ))}
     </SettingsPage>

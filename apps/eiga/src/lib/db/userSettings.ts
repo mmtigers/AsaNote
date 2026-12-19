@@ -3,7 +3,7 @@
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 
 // 利用者ごとの設定(呼び名。docs/SPEC.md §2 の eiga_user_settings)。
-// 呼び名は、記録表の行と「家族のひとこと」に出す。読めるのは本人と同じ家族のメンバー、書けるのは本人だけ(RLS)。
+// 呼び名は、いまはえいがノートの画面には出していない(#533。出すかは未定)。読めるのは本人と同じ家族のメンバー、書けるのは本人だけ(RLS)。
 
 export const MAX_DISPLAY_NAME_LENGTH = 20;
 
@@ -41,4 +41,13 @@ export async function saveMyUserSettings(userId: string, input: UserSettings): P
   if ((updated ?? []).length > 0) return;
   const { error: insertError } = await supabase.from("eiga_user_settings").insert({ user_id: userId, ...values });
   if (insertError) throw insertError;
+}
+
+/** 家族の呼び名(eiga_user_settings は同じ家族のメンバーに読める)。設定 › 家族のメンバー一覧に出す(#545)。 */
+export async function listDisplayNames(): Promise<Map<string, string>> {
+  const { data, error } = await getSupabaseClient().from("eiga_user_settings").select("user_id, display_name");
+  if (error) throw error;
+  const names = new Map<string, string>();
+  for (const row of data ?? []) if (row.display_name) names.set(row.user_id, row.display_name);
+  return names;
 }

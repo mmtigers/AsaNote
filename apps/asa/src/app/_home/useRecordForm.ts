@@ -232,6 +232,14 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     goHome();
   }
 
+  // 入力途中の内容を、別の日付の下書きとして持ち越す(#551。開いたまま日付が変わり「今日にする」を選んだとき)。
+  // 呼び出し側がこのあと日付を変えると、上の effect が下書きを読み戻す。すでに記録画面にいるので、
+  // 履歴(restoreStep)は積み直さない。
+  function carryInputToDate(nextDate: string) {
+    saveDraft({ date: nextDate, step: "form", form });
+    draftRestoredKeyRef.current = `${nextDate}:${childId ?? ""}`;
+  }
+
   const selectedOutcome = OUTCOME_OPTIONS.find((o) => o.value === form.outcome);
 
   return {
@@ -249,5 +257,6 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     justSavedRef,
     isDirty,
     resumeDraft,
+    carryInputToDate,
   };
 }

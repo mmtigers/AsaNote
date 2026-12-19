@@ -32,7 +32,7 @@ export function AppBottomNav() {
     { href: "/", label: "行った", icon: "📚" },
     { href: "/record", label: "記録", icon: "➕", primary: true },
     { href: "/want", label: "行きたい", icon: "🚩" },
-    { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+    { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
   ] as const;
 
   // 記録と場所の画面は、下のバーに「もどる」などを置くので、タブは隠す(SPEC §5)。

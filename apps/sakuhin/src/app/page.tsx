@@ -5,6 +5,7 @@ import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useSessionValue } from "@note/core/platform/sessionState";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { ChildPills } from "@/components/gallery/ChildPills";
@@ -17,8 +18,19 @@ import { filterByFrame, groupIntoRooms, sortWorks, type SortOrder } from "@/lib/
 import { roomAgeRange } from "@/lib/age";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
+import { APP_ID } from "@/lib/appConfig";
 
 const FEATURED = "featured";
+
+// 部屋・並び順・額縁の絞り込みは、作品を開いて戻っても同じ条件で出すため sessionStorage に覚える(#550)。
+// 同じタブでは戻る・再読み込みでも残り、新しいタブでは初期値(いちばん新しい部屋・新しい順・額縁はすべて)から。
+const ROOM_KEY = `${APP_ID}:gallery:room`;
+const ORDER_KEY = `${APP_ID}:gallery:order`;
+const FRAME_KEY = `${APP_ID}:gallery:frame`;
+// 部屋は年度か「お気に入り」。無くなった部屋は、下の activeKey がいちばん新しい部屋にする。
+const isRoomKey = (v: string): v is string => v === FEATURED || /^\d{4}$/.test(v);
+const isSortOrder = (v: string): v is SortOrder => v === "newest" || v === "oldest";
+const isFrameStyle = (v: string): v is FrameStyle => FRAMES.some((f) => f.value === v);
 
 // 部屋のタブ。選んでいる部屋に下線を引く。
 const tab = (active: boolean) =>
@@ -37,10 +49,13 @@ export default function Home() {
   const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
   const { works, thumbUrls, error: worksError, offline, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
-  const [roomKey, setRoomKey] = useState<string | null>(null);
+  const [roomKey, setRoomKey] = useSessionValue(ROOM_KEY, isRoomKey);
   // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
-  const [order, setOrder] = useState<SortOrder>("newest");
-  const [frameFilter, setFrameFilter] = useState<FrameStyle | null>(null);
+  const [storedOrder, setStoredOrder] = useSessionValue(ORDER_KEY, isSortOrder);
+  const order: SortOrder = storedOrder ?? "newest";
+  // 既定の「新しい順」は覚えない(null に戻す)。
+  const setOrder = (value: SortOrder) => setStoredOrder(value === "newest" ? null : value);
+  const [frameFilter, setFrameFilter] = useSessionValue(FRAME_KEY, isFrameStyle);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);

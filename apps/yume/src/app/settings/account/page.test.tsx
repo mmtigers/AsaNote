@@ -18,6 +18,6 @@ describe("設定 › アカウント(Y61・Y62)", () => {
     expect(screen.getByText(/「元メンバー」として残ります/)).toBeTruthy();
     expect(screen.getByText(/家族に引き継がれ、残ります/)).toBeTruthy();
     expect(screen.queryByText(/パートナーの画面からも見えなくなります/)).toBeNull();
-    expect(screen.getByRole("link", { name: "書き出し" }).getAttribute("href")).toBe("/settings/export");
+    expect(screen.getByRole("link", { name: "書き出し" }).getAttribute("href")).toBe("/settings/data");
   });
 });

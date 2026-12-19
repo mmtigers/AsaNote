@@ -2,17 +2,20 @@
 
 import { useChildAvatarUrls } from "../../family/db/childAvatars";
 import { ChildName } from "../../family/components/ChildName";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../../platform/components/ConfirmDialog";
 import { SkeletonList } from "../../platform/components/Skeleton";
 import { CONCERN_TITLE_MAX, RULE_TITLE_MAX, type BoardApi, type Concern, type Rule } from "../board";
-import { formatDateShort, toDateInputValue } from "../../platform/date";
+import { formatDateShort } from "../../platform/date";
+import { useToday } from "../../platform/useToday";
+import { useDateFollowingToday } from "../../platform/useDayRollover";
 import { describeErrorForUser } from "../../platform/errors";
 
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
 const INPUT = "w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-base";
 const BTN = "rounded-full bg-[var(--accent-strong)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
-const SUBTLE = "text-xs font-semibold text-[var(--sub)]";
+// 文字だけの小さなボタン(やめた日を今日にする・削除)。文字は目立たせず、押せる高さだけ 44px にする(#527)。
+const SUBTLE = "inline-flex min-h-11 items-center text-xs font-semibold text-[var(--sub)]";
 
 // 前後比較の1期間ぶんの表示。数え方(何を「荒れた」「行き渋った」とするか、どの時刻を見るか)はアプリごとに違うので、
 // 表示する値はアプリ側で作って渡す。
@@ -158,14 +161,15 @@ export function RulesBoardView({
   /** 1件ぶんの前後比較の表示。today は "YYYY-MM-DD"。 */
   renderComparison: (rule: Rule, today: string) => ReactNode;
 }) {
-  const today = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わっても「やめた日」「始めた日」の今日を追う(#551)。始めた日は手で変えていなければ今日へ合わせる。
+  const today = useToday();
 
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [concerns, setConcerns] = useState<Concern[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [ruleTitle, setRuleTitle] = useState("");
-  const [ruleStart, setRuleStart] = useState(today);
+  const [ruleStart, setRuleStart] = useDateFollowingToday(today);
   const [ruleChild, setRuleChild] = useState<string>("");
   const [concernTitle, setConcernTitle] = useState("");
   const [concernChild, setConcernChild] = useState<string>("");

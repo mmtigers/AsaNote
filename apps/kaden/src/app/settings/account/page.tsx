@@ -17,13 +17,9 @@ export default function AccountSettingsPage() {
       <SignOutSection description="家・家電・きろくはサーバーに残ります。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート・よるノート・かざるノート・ゆめノート・ごはんノート・いえノート"
-        summary={
-          <>
-            かでんノートの家・家電・きろく(家族のいる人は家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
+        appId="kaden"
+        note={<>{APP_NAME}の家・家電・きろくは、家族のいる人は家族に残ります。</>}
+        exportHref="/settings/data"
         clearLocal={clearThisDevice}
       />
     </SettingsPage>
