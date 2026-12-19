@@ -168,7 +168,7 @@ test.describe("連絡メモ(/memo)", () => {
 });
 
 test.describe("設定の「連絡メモ」", () => {
-  test("同意してオンにでき、項目を変えて保存できる", async ({ page, context }) => {
+  test("同意してオンにでき、項目を変えるとその場で保存される", async ({ page, context }) => {
     await context.grantPermissions(["notifications"]);
     const assertNoErrors = failOnAppErrors(page);
     const fake = await installFakeSupabase(page, {
@@ -185,9 +185,9 @@ test.describe("設定の「連絡メモ」", () => {
     expect(fake.tables.liaison_memo_settings![0]).toMatchObject({ child_id: CHILD.id, enabled: true });
 
     const section = page.getByRole("region", { name: "連絡メモ" });
+    // 選ぶ欄は、変えた瞬間に保存し、共通のトーストで知らせる(#548)。
     await section.getByLabel("時刻").selectOption("20");
-    await section.getByRole("button", { name: "保存する" }).click();
-    await expect(section.getByText("保存しました")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "保存しました" })).toBeVisible();
     expect(fake.tables.liaison_memo_settings![0]).toMatchObject({ hour: 20 });
     assertNoErrors();
   });
