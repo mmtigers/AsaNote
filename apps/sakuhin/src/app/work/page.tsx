@@ -9,15 +9,17 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { WorkDetail } from "@/components/work/WorkDetail";
 import { useChildProfiles } from "@/lib/useChildProfiles";
 import { useWorks } from "@/lib/useWorks";
-import { parseContext, siblingsOf } from "@/lib/workSiblings";
+import { parseContext, parseListView, siblingsOf } from "@/lib/workSiblings";
 
-// 作品の詳細(/work?id=<作品の id>&from=room|featured。docs/SPEC.md §5.5)。
+// 作品の詳細(/work?id=<作品の id>&from=room|featured[&order=oldest][&frame=<額縁>]。docs/SPEC.md §5.5)。
 // 見られるかどうかはサーバー(RLS)が決める。見られない・消された作品は「見つかりません」。
 function WorkPageContent() {
   const params = useSearchParams();
   const router = useRouter();
   const id = params.get("id") ?? "";
   const context = parseContext(params.get("from"));
+  // 一覧で選んでいた並び順と額縁の絞り込み(#580)。前後の作品と「n / m」を、一覧と同じにする。
+  const view = parseListView(params.get("order"), params.get("frame"));
   const { profiles, authLoading, signedIn } = useChildProfiles();
   const { works, thumbUrls, error, reload } = useWorks();
   const work = works?.find((w) => w.id === id);
@@ -62,8 +64,9 @@ function WorkPageContent() {
         <WorkDetail
           key={work.id}
           work={work}
-          siblings={siblingsOf(work, works, context)}
+          siblings={siblingsOf(work, works, context, view)}
           context={context}
+          view={view}
           profiles={profiles ?? []}
           onChanged={reload}
           fallbackUrl={thumbUrls.get(work.thumbPath)}

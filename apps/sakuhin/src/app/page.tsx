@@ -223,6 +223,7 @@ export default function Home() {
                   works={sortWorks(filterByFrame(activeKey === FEATURED ? featuredWorks : (activeRoom?.works ?? []), frameFilter), order)}
                   thumbUrls={thumbUrls}
                   context={activeKey === FEATURED ? "featured" : "room"}
+                  view={{ order, frame: frameFilter }}
                   onToggleFavorite={(work) => void toggleFavorite(work)}
                   pendingIds={pendingIds}
                   emptyMessage={
