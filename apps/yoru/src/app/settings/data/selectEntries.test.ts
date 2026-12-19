@@ -88,6 +88,18 @@ describe("buildCsvContent", () => {
     expect(second.endsWith(",0,パートナー")).toBe(true);
   });
 
+  it("穏やかな日の荒れの列は空にする(以前の版で残って保存された値を出さない。#561)", () => {
+    const csv = buildCsvContent(
+      [rec({ outcome: "calm", trigger: ["宿題"], behavior: ["号泣"], response: ["放置"], responseEffect: "good" })],
+      ctx
+    );
+    const row = csv.split("\r\n")[1] ?? "";
+    expect(row).not.toContain("宿題");
+    expect(row).not.toContain("号泣");
+    expect(row).not.toContain("放置");
+    expect(row).not.toContain("効いた");
+  });
+
   it("カンマ・改行・引用符をエスケープし、数式として解釈される先頭文字を無効化する", () => {
     const csv = buildCsvContent([rec({ memo: '=SUM(A1)\n"急"、a,b' })], ctx);
     expect(csv).toContain(`"'=SUM(A1)\n""急""、a,b"`);

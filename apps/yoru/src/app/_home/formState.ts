@@ -1,4 +1,4 @@
-import { MEMO_MAX_LENGTH, MILESTONES, type DinnerState, type MilestoneKey, type Outcome, type ResponseEffect } from "@/constants/choices";
+import { MEMO_MAX_LENGTH, MILESTONES, isRoughOutcome, type DinnerState, type MilestoneKey, type Outcome, type ResponseEffect } from "@/constants/choices";
 import type { RecordFormInput } from "@/lib/db/records";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { normalizeMilestoneValue } from "@/lib/timeBands";
@@ -80,6 +80,9 @@ export function formFromRecord(record: LocalRecord): FormState {
 }
 
 export function formToInput(form: FormState, userId: string | null): RecordFormInput {
+  // 荒れの項目は、荒れた日だけ保存する。フォームの中では穏やかに戻しても覚えておく(荒れに戻せば元に戻る)が、
+  // 画面に出ていない値を保存して傾向・CSV に数えないよう、保存するときに空にする(#561)。
+  const rough = isRoughOutcome(form.outcome);
   return {
     id: form.id,
     recordDate: form.recordDate,
@@ -91,10 +94,10 @@ export function formToInput(form: FormState, userId: string | null): RecordFormI
     dinnerWhy: form.dinnerWhy,
     free: form.free,
     friend: form.friend,
-    trigger: form.trigger,
-    behavior: form.behavior,
-    response: form.response,
-    responseEffect: form.responseEffect,
+    trigger: rough ? form.trigger : [],
+    behavior: rough ? form.behavior : [],
+    response: rough ? form.response : [],
+    responseEffect: rough ? form.responseEffect : null,
     body: form.body,
     memo: form.memo.slice(0, MEMO_MAX_LENGTH),
   };

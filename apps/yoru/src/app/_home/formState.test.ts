@@ -34,6 +34,27 @@ describe("formState", () => {
     expect(formFromRecord(record).times).toEqual({ bed: "20:45", dinner: "18:00" });
   });
 
+  it("穏やかな日は、荒れの項目を空にして保存する(#561)", () => {
+    const rough = {
+      ...emptyForm("2026-10-05", null),
+      trigger: ["宿題"],
+      behavior: ["号泣"],
+      response: ["放置"],
+      responseEffect: "good" as const,
+    };
+    const calm = formToInput({ ...rough, outcome: "calm" }, null);
+    expect(calm).toMatchObject({ trigger: [], behavior: [], response: [], responseEffect: null });
+    // 「少し荒れた」「大荒れ」に戻せば、フォームに残っている荒れの項目がそのまま保存される。
+    for (const outcome of ["rough", "storm"] as const) {
+      expect(formToInput({ ...rough, outcome }, null)).toMatchObject({
+        trigger: ["宿題"],
+        behavior: ["号泣"],
+        response: ["放置"],
+        responseEffect: "good",
+      });
+    }
+  });
+
   it("メモは上限で切り詰める", () => {
     const form = { ...emptyForm("2026-10-05", null), memo: "あ".repeat(MEMO_MAX_LENGTH + 10) };
     expect(formToInput(form, null).memo).toHaveLength(MEMO_MAX_LENGTH);

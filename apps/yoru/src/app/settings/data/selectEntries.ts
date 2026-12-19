@@ -1,5 +1,5 @@
 import { milestoneDisplay } from "@/lib/timeBands";
-import { DINNER_OPTIONS, EFFECT_OPTIONS, MILESTONES, OUTCOME_OPTIONS } from "@/constants/choices";
+import { DINNER_OPTIONS, EFFECT_OPTIONS, MILESTONES, OUTCOME_OPTIONS, isRoughOutcome } from "@/constants/choices";
 import { parseDateInputValue, WEEKDAYS } from "@note/core/platform/date";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
@@ -83,6 +83,8 @@ interface CsvContext {
 export function buildCsvContent(entries: LocalRecord[], ctx: CsvContext): string {
   const rows = entries.map((r) => {
     const weekday = WEEKDAYS[parseDateInputValue(r.recordDate).getDay()] ?? "";
+    // 荒れの列は荒れた日だけ出す(以前の版で穏やかな日に残って保存された値は出さない。#561)。
+    const rough = isRoughOutcome(r.outcome);
     return [
       r.recordDate,
       weekday,
@@ -93,10 +95,10 @@ export function buildCsvContent(entries: LocalRecord[], ctx: CsvContext): string
       r.dinnerWhy.join("、"),
       r.free.join("、"),
       r.friend.join("、"),
-      r.trigger.join("、"),
-      r.behavior.join("、"),
-      r.response.join("、"),
-      EFFECT_OPTIONS.find((e) => e.value === r.responseEffect)?.label ?? "",
+      rough ? r.trigger.join("、") : "",
+      rough ? r.behavior.join("、") : "",
+      rough ? r.response.join("、") : "",
+      rough ? (EFFECT_OPTIONS.find((e) => e.value === r.responseEffect)?.label ?? "") : "",
       r.body.join("、"),
       r.memo ?? "",
       String(ctx.photoCounts.get(r.id) ?? 0),
