@@ -90,16 +90,16 @@ function Detail() {
           </p>
         )}
         <div className="stack">
-          <Link className="btn primary block" href={`/record?emp=${emp.id}`}>
+          <Link className="btn primary block" href={`/?emp=${emp.id}`}>
             📝 この家電のことを残す
           </Link>
           <div className="two">
             {st === "broken" ? (
-              <Link className="btn" href={`/record?emp=${emp.id}&kind=repaired`}>
+              <Link className="btn" href={`/?emp=${emp.id}&kind=repaired`}>
                 {EVENT_KINDS.repaired.icon} なおした
               </Link>
             ) : (
-              <Link className="btn" href={`/record?emp=${emp.id}&kind=broke`}>
+              <Link className="btn" href={`/?emp=${emp.id}&kind=broke`}>
                 {EVENT_KINDS.broke.icon} こわれた
               </Link>
             )}
@@ -139,7 +139,7 @@ function Detail() {
         )}
         <div className="chips2" style={{ marginTop: 10 }}>
           {EVENT_KIND_ORDER.filter((k) => k !== "care").map((k) => (
-            <Link key={k} className="chip" href={`/record?emp=${emp.id}&kind=${k}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", color: "inherit" }}>
+            <Link key={k} className="chip" href={`/?emp=${emp.id}&kind=${k}`} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", color: "inherit" }}>
               {EVENT_KINDS[k].icon} {EVENT_KINDS[k].label}
             </Link>
           ))}

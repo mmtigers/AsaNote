@@ -7,7 +7,6 @@ export interface ShellApi {
   openEmpEdit: (id: string) => void;
   openHire: () => void;
   openStart: () => void;
-  openCompany: () => void;
   close: () => void;
   toast: (message: string) => void;
   confetti: () => void;

@@ -9,16 +9,17 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { dismissNotice, refreshIfIdle, reload, setUser, useKadenState, useKadenStatus, type KadenStatus } from "@/lib/store";
 import type { KadenState } from "@/lib/state";
 import { ShellContext, type ShellApi } from "./shellContext";
-import { CompanySheet, EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
+import { EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
 import { KadenAvatar } from "./KadenAvatar";
 import { Loading } from "./parts";
 
-// 下のタブ(あさノート・よるノートと同じ5項目・真ん中が丸い主ボタン)。
+// 下のタブ(5項目・真ん中が丸い主ボタン)。左右の「検討中」は、これから足す画面の場所取りで、押せない(中身は未定)。
+// 開いたときの最初の画面は、真ん中の「記録する」(「/」)。
 const NAV_ITEMS: readonly BottomNavItem[] = [
-  { href: "/", label: "きょう", icon: "🏠" },
+  { href: "#upcoming-1", label: "検討中", icon: "🔒", upcoming: true },
   { href: "/history", label: "履歴", icon: "📒" },
-  { href: "/record", label: "きろくする", icon: "📝", primary: true },
-  { href: "/appliances", label: "家電", icon: "🔌", matchPrefix: true },
+  { href: "/", label: "記録する", icon: "📝", primary: true },
+  { href: "#upcoming-2", label: "検討中", icon: "🔒", upcoming: true },
   { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
 ];
 
@@ -27,15 +28,15 @@ type SheetState =
   | { kind: "empEdit"; id: string }
   | { kind: "hire" }
   | { kind: "start" }
-  | { kind: "company" }
   | null;
 
 const CONFETTI_COLORS = ["#F2B21B", "#FF8A9A", "#7CC4FF", "#8FDCCF", "#C3B4F5", "#FFB096"];
 
 // 家を見せる画面。ここだけ、家が読めるまで案内(ログイン・はじめる)を出す。
 // ほかの画面(ログイン・更新履歴・設定の家族とアカウント・見つからないページ)は、いつでも開ける。
-// 家族とアカウントは、家が無くても開ける(家族のグループに先に入れるように。SPEC §9.5)。ログインの要否は、その画面が出し分ける。
-const HOME_PATHS = ["/", "/history", "/record", "/appliances", "/settings"];
+// 設定の入り口(カード一覧)・家族・アカウント・ほかのノートは、家が無くても開ける(家族のグループに先に入れるように。SPEC §9.5)。ログインの要否は、その画面が出し分ける。
+// 設定の中でも、うちのこと・データ・うちの会社は家の中身を使うので、家が読めてから。
+const HOME_PATHS = ["/", "/history", "/appliances", "/appliance", "/settings/me", "/settings/data", "/settings/company"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const state = useKadenState();
@@ -88,7 +89,6 @@ export function Shell({ children }: { children: ReactNode }) {
     openEmpEdit: (id) => setSheet({ kind: "empEdit", id }),
     openHire: () => setSheet({ kind: "hire" }),
     openStart: () => setSheet({ kind: "start" }),
-    openCompany: () => setSheet({ kind: "company" }),
     close: () => setSheet(null),
     toast,
     confetti,
@@ -224,7 +224,5 @@ function SheetHost({ state, sheet }: { state: KadenState | null; sheet: NonNulla
       return <EmpEditSheet state={state} id={sheet.id} />;
     case "hire":
       return <HireSheet />;
-    case "company":
-      return <CompanySheet state={state} />;
   }
 }
