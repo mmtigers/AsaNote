@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { ItemSheet } from "@/components/ItemSheet";
@@ -27,7 +27,9 @@ export default function ItemsPage() {
         <h2 className="hand text-2xl">毎年のこと</h2>
         <ErrorNote message={ie.error} />
         {ie.loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="毎年のことを書き残すには、ログインしてください。" />
         ) : (

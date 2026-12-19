@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecipeArt } from "@/components/RecipeArt";
@@ -38,11 +38,11 @@ export default function Zukan() {
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <ErrorNote message={error} />
         {loading ? (
-          <div className="grid grid-cols-3 gap-2">
+          <SkeletonGroup className="grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
               <Skeleton key={i} className="h-36 w-full rounded-2xl" />
             ))}
-          </div>
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="ごはんノートは、作るたびの「ちょい変え」を家族で残して、わが家の味を育てるアプリです。使うにはログインしてください。" />
         ) : (

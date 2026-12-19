@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { CollectFlow } from "@/components/collect/CollectFlow";
@@ -20,7 +20,9 @@ export default function CollectPage() {
       </AppHeader>
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         {authLoading || (signedIn && profiles === null) ? (
-          <Skeleton className="h-40 w-full" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full" />
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="作品を収蔵するには、ログインしてください。" />
         ) : (

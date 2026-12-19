@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecordForm } from "@/components/RecordForm";
@@ -49,7 +49,9 @@ export default function RecordPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-4">
         {osake.loading ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="記録するには、ログインしてください。" />
         ) : (

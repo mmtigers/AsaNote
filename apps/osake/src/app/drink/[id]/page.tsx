@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -62,7 +62,9 @@ export default function DrinkPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {osake.loading ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="見るには、ログインしてください。" />
         ) : !drink ? (

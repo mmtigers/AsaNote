@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -81,10 +81,10 @@ export default function Home() {
 
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
         {loading ? (
-          <>
+          <SkeletonGroup>
             <Skeleton className="h-28 w-full" />
             <Skeleton className="h-48 w-full" />
-          </>
+          </SkeletonGroup>
         ) : !signedIn ? (
           <>
             <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5">

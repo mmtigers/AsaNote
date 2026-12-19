@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -21,7 +21,9 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         {notice && <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />}
         {loading || (session && !ready) ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !session ? (
           <SignInPrompt message="えいがノートは、観たい映画をためて、観たら記録に残すアプリです。家族と共有できるよう、使うにはログインしてください。" />
         ) : (

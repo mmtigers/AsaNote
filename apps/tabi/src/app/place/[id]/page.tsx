@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -50,7 +50,9 @@ export default function PlacePage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {!tabi.ready ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !tabi.signedIn ? (
           <SignInPrompt message="ログインしてください。" />
         ) : !place ? (

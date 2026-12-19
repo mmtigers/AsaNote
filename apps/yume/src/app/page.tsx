@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
@@ -61,10 +61,10 @@ export default function Home() {
           </p>
         )}
         {loading ? (
-          <>
+          <SkeletonGroup>
             <Skeleton className="h-72 w-full rounded-2xl" />
             <Skeleton className="h-16 w-full rounded-2xl" />
-          </>
+          </SkeletonGroup>
         ) : !signedIn ? (
           <SignInPrompt message="ゆめノートは、家族で「いつかやりたいこと」をメモして共有するアプリです。使うにはログインしてください。" />
         ) : dreams.length === 0 ? (

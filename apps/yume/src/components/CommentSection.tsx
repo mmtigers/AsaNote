@@ -140,7 +140,9 @@ export function CommentSection({
       </h3>
 
       {loaded === null ? (
-        <div className="h-12 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-label="コメントを読み込んでいます" />
+        <div role="status" aria-busy="true" aria-label="コメントを読み込んでいます" className="h-12 motion-safe:animate-pulse rounded-xl bg-[var(--surface-2)]">
+          <span className="sr-only">コメントを読み込んでいます</span>
+        </div>
       ) : (
         comments.length > 0 && (
           <ul className="flex flex-col gap-2.5">

@@ -36,7 +36,11 @@ export function HomeStepView({
   onStartRecording,
 }: HomeStepViewProps) {
   if (!loaded) {
-    return <div className="h-40 animate-pulse rounded-3xl bg-[var(--surface-2)]" />;
+    return (
+      <div role="status" aria-busy="true" className="h-40 motion-safe:animate-pulse rounded-3xl bg-[var(--surface-2)]">
+        <span className="sr-only">読み込み中</span>
+      </div>
+    );
   }
 
   return (

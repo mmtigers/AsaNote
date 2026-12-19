@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
@@ -236,7 +236,7 @@ function EditPageContent() {
       <>
         <AppHeader />
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-          {book.loading ? <Skeleton className="h-96 w-full rounded-2xl" /> : <SignInPrompt message="レシピをふやすには、ログインしてください。" />}
+          {book.loading ? <SkeletonGroup><Skeleton className="h-96 w-full rounded-2xl" /></SkeletonGroup> : <SignInPrompt message="レシピをふやすには、ログインしてください。" />}
         </main>
       </>
     );

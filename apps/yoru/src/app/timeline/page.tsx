@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -142,10 +142,10 @@ export default function TimelinePage() {
       )}
 
       {records === undefined || authLoading ? (
-        <div className="flex flex-col gap-3">
+        <SkeletonGroup className="flex flex-col gap-3">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
-        </div>
+        </SkeletonGroup>
       ) : visible.length === 0 ? (
         <p className="text-sm text-[var(--sub)]">まだ記録がありません。「記録する」から今夜のようすを残してみましょう。</p>
       ) : (

@@ -64,7 +64,8 @@ export function SettingsPage({
         {description && <p className="text-xs text-[var(--sub)]">{description}</p>}
       </header>
       {loading ? (
-        <div className="flex flex-col gap-3" data-testid="settings-loading">
+        <div role="status" aria-busy="true" className="flex flex-col gap-3" data-testid="settings-loading">
+          <span className="sr-only">読み込み中</span>
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>

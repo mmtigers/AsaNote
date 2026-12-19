@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
@@ -64,7 +64,9 @@ export default function LogPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         {osake.loading ? (
-          <Skeleton className="h-60 w-full rounded-2xl" />
+          <SkeletonGroup>
+            <Skeleton className="h-60 w-full rounded-2xl" />
+          </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="これまでの記録を見るには、ログインしてください。" />
         ) : (

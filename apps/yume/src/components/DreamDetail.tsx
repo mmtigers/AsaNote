@@ -203,7 +203,9 @@ export function DreamDetail({
           )}
         </dl>
         {media === null ? (
-          <div className="h-16 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-label="写真とリンクを読み込んでいます" />
+          <div role="status" aria-busy="true" aria-label="写真とリンクを読み込んでいます" className="h-16 motion-safe:animate-pulse rounded-xl bg-[var(--surface-2)]">
+            <span className="sr-only">写真とリンクを読み込んでいます</span>
+          </div>
         ) : (
           photos.length > 0 && <PhotoGrid photos={photos} urls={photoUrls} label="写真" onOpen={(index) => setViewing({ group: "dream", index })} />
         )}

@@ -137,8 +137,9 @@ describe("DreamDetail", () => {
         notice="ゆめは保存しましたが、写真2枚を保存できませんでした。"
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("写真2枚");
-    expect(screen.getByLabelText("写真とリンクを読み込んでいます")).toBeTruthy();
+    // 写真の読み込み中の枠も role="status"(#541)なので、知らせの帯は文言で探す。
+    expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("写真2枚"))).toBe(true);
+    expect(screen.getByRole("status", { name: "写真とリンクを読み込んでいます" }).getAttribute("aria-busy")).toBe("true");
   });
 
   it("まだ叶っていなければ「🎉 叶った!」から叶った画面へ。戻すボタンは出さない", () => {

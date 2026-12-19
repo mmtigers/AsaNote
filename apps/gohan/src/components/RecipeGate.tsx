@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackLink } from "@/components/BackLink";
 import { ErrorNote } from "@/components/ErrorNote";
@@ -17,7 +17,9 @@ export function RecipeGate({ book, recipe, children }: { book: Cookbook; recipe:
         <AppHeader />
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
           {book.loading ? (
-            <Skeleton className="h-96 w-full rounded-2xl" />
+            <SkeletonGroup>
+              <Skeleton className="h-96 w-full rounded-2xl" />
+            </SkeletonGroup>
           ) : !book.signedIn ? (
             <SignInPrompt message="レシピを見るには、ログインしてください。" />
           ) : (

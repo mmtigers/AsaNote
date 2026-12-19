@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@note/core/platform/components/Skeleton";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar } from "@/components/BackBar";
 import { DreamForm } from "@/components/DreamForm";
@@ -24,8 +24,10 @@ export default function AddPage() {
       {loading ? (
         <>
           <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
-            <Skeleton className="h-36 w-full rounded-2xl" />
-            <Skeleton className="h-64 w-full rounded-2xl" />
+            <SkeletonGroup className="flex flex-col gap-3">
+              <Skeleton className="h-36 w-full rounded-2xl" />
+              <Skeleton className="h-64 w-full rounded-2xl" />
+            </SkeletonGroup>
           </main>
           <BackBar />
         </>
