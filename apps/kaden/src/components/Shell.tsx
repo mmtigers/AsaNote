@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BottomNav, type BottomNavItem } from "@note/core/platform/components/BottomNav";
+import { useToast } from "@note/core/platform/components/Toast";
 import { dayLabel, noon } from "@/lib/dates";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { dismissNotice, refreshIfIdle, reload, setUser, useKadenState, useKadenStatus, type KadenStatus } from "@/lib/store";
@@ -60,14 +61,8 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
   const [sheet, setSheet] = useState<SheetState>(null);
-  const [toastText, setToastText] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const toast = useCallback((message: string) => {
-    setToastText(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastText(null), 2400);
-  }, []);
+  // 完了の知らせは、レイアウトにある共通のトースト(#524)。
+  const toast = useToast();
 
   const confetti = useCallback(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -114,9 +109,6 @@ export function Shell({ children }: { children: ReactNode }) {
         <Gate status={status} onStart={api.openStart} />
       )}
       {sheet && (state || sheet.kind === "start") && <SheetHost state={state} sheet={sheet} />}
-      <div className="toast" role="status" hidden={!toastText}>
-        {toastText}
-      </div>
       <BottomNav items={NAV_ITEMS} hasDraft={false} onHomeReselect={() => window.scrollTo(0, 0)} />
     </ShellContext.Provider>
   );

@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -18,6 +19,7 @@ export default function DrinkPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const osake = useOsake();
+  const toast = useToast();
   const [confirming, setConfirming] = useState(false);
 
   const back = () => (window.history.length > 1 ? router.back() : router.push("/log"));
@@ -54,7 +56,10 @@ export default function DrinkPage() {
 
   const removeDrink = async () => {
     if (!drink) return;
-    if (await osake.removeDrink(drink.id)) router.replace("/log");
+    if (await osake.removeDrink(drink.id)) {
+      toast("消しました");
+      router.replace("/log");
+    }
   };
 
   return (
@@ -108,7 +113,9 @@ export default function DrinkPage() {
                     )}
                     {t.memo && <p className="mt-1 text-sm whitespace-pre-wrap">{t.memo}</p>}
                     {t.createdBy === osake.me && (
-                      <button type="button" onClick={() => void osake.removeTasting(t.id)} className="mt-1 text-xs text-[var(--sub)] underline">この記録を消す</button>
+                      <button type="button" onClick={async () => {
+                        if (await osake.removeTasting(t.id)) toast("記録を消しました");
+                      }} className="mt-1 text-xs text-[var(--sub)] underline">この記録を消す</button>
                     )}
                   </li>
                 ))}
@@ -118,7 +125,10 @@ export default function DrinkPage() {
             {mine && osake.inGroup && (
               <label className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm">
                 <span>家族にも見せる</span>
-                <input type="checkbox" checked={drink.shared} onChange={(e) => void osake.toggleShared(drink.id, e.target.checked)} className="h-5 w-5" />
+                <input type="checkbox" checked={drink.shared} onChange={async (e) => {
+                    const shared = e.target.checked;
+                    if (await osake.toggleShared(drink.id, shared)) toast(shared ? "家族に見せるようにしました" : "家族に見せるのをやめました");
+                  }} className="h-5 w-5" />
               </label>
             )}
 

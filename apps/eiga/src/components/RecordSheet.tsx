@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useToast } from "@note/core/platform/components/Toast";
 import { Chip, FullPage } from "@/components/ui";
 import { KIDS_LABELS, RATING_LABELS } from "@/components/Ticket";
 import { addWatch, deleteMovie, validateWatch, type WatchInput } from "@/lib/db/store";
@@ -16,6 +17,7 @@ const WITH_BY_FILTER: Record<string, With> = { me: "alone", couple: "couple", fa
 export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boolean }) {
   const { data, today, reload } = useEiga();
   const { open, close, wantWith } = useUi();
+  const toast = useToast();
   const movie = data.movies.find((m) => m.id === movieId);
   const [form, setForm] = useState<WatchInput>({
     movieId,
@@ -52,6 +54,7 @@ export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boole
     try {
       await addWatch(form, today);
       await reload();
+      toast("記録しました");
       // 初めて観た映画は、ランキングのどこに入れるか聞く。
       if (data.rank.includes(movieId)) close();
       else open({ kind: "rank", movieId });

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
@@ -39,6 +40,7 @@ interface Pending {
 // 手書きノート風。スクショは1品10枚まで(貼り付けもできる)。直すときは「図鑑から隠す」「このレシピを消す(2回押し)」。
 function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recipe | null; initialName: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [input, setInput] = useState<RecipeInput>({
     name: recipe?.name ?? initialName,
     category: recipe?.category ?? "main",
@@ -80,12 +82,14 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
     return () => document.removeEventListener("paste", onPaste);
   });
 
-  async function run(action: () => Promise<string | null>, where: string) {
+  // done は、済んだことを知らせる文(共通のトースト。移った先の画面でも出る。#524)。
+  async function run(action: () => Promise<string | null>, where: string, done: string) {
     setSaving(true);
     setError(null);
     try {
       const go = await action();
       await book.reload();
+      toast(done);
       if (go) router.replace(go);
       else setSaving(false);
     } catch (e) {
@@ -111,7 +115,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
       for (const s of removed) await removeShot(s);
       await addShots(id, kept.length, pending.map((p) => p.file));
       return `/recipe?id=${encodeURIComponent(id)}`;
-    }, recipe ? "update" : "create");
+    }, recipe ? "update" : "create", "保存しました");
   }
 
   function toggleHidden() {
@@ -120,7 +124,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
       const id = await ensureRecipeRow(recipe);
       await setHidden(id, !recipe.hidden);
       return "/";
-    }, "hide");
+    }, "hide", recipe.hidden ? "図鑑に戻しました" : "隠しました(図鑑のいちばん下の「隠した料理」から見られます)");
   }
 
   function remove() {
@@ -129,7 +133,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
     void run(async () => {
       await deleteRecipe(recipe, book.logs);
       return "/";
-    }, "delete");
+    }, "delete", "消しました");
   }
 
   const back = recipe ? `/recipe?id=${encodeURIComponent(recipe.id)}` : "/";

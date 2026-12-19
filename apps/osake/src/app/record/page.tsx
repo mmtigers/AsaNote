@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { RecordForm } from "@/components/RecordForm";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { setFlash } from "@/lib/flash";
+import { setRecordedKind } from "@/lib/flash";
 import { takePrefillDrink, takePrefillFamous } from "@/lib/prefill";
 import { newDraft, type RecordDraft } from "@/lib/record";
 import { useOsake } from "@/lib/useOsake";
@@ -17,6 +18,7 @@ import { useOsake } from "@/lib/useOsake";
 export default function RecordPage() {
   const router = useRouter();
   const osake = useOsake();
+  const toast = useToast();
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -40,7 +42,9 @@ export default function RecordPage() {
     const saved = await osake.record(current, photo);
     setSaving(false);
     if (!saved) return;
-    setFlash("記録しました", saved.kind);
+    // 知らせはレイアウトの共通のトーストで出すので、どの画面に戻っても出る(#524)。
+    toast("記録しました");
+    setRecordedKind(saved.kind);
     back();
   };
 

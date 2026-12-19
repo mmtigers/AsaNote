@@ -9,6 +9,7 @@ import { countReasonUsage, rankReasonOptions } from "@/lib/reasonOptions";
 import { buildDiaryText } from "@/lib/recordPreview";
 import { track } from "@/lib/analytics";
 import { diffInDays } from "@note/core/platform/date";
+import { useToast } from "@note/core/platform/components/Toast";
 import { loadDraft } from "./draftStorage";
 import { emptyForm, type Step } from "./types";
 
@@ -37,7 +38,8 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
   const [form, setForm] = useState(emptyForm);
   const [loaded, setLoaded] = useState(false);
   const [customReasonTags, setCustomReasonTags] = useState<string[]>([]);
-  const [toast, setToast] = useState(false);
+  // 保存の完了は、レイアウトにある共通のトーストで知らせる(#524)。ホームへ戻っても出る。
+  const showToast = useToast();
   // 保存に失敗したときのエラー文。失敗時はフォームを保持し、トースト・ホーム遷移もしない。
   const [saveError, setSaveError] = useState<string | null>(null);
   // この日付に元々(このセッション開始前から)outcome入りの記録が既にあったか。
@@ -193,8 +195,7 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     }
     track("record_saved", properties, { userId, recordId: form.id });
     justSavedRef.current = true;
-    setToast(true);
-    setTimeout(() => setToast(false), 1800);
+    showToast("💐 保存しました");
     goHome();
   }
 
@@ -206,7 +207,6 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     loaded,
     customReasonTags,
     setCustomReasonTags,
-    toast,
     saveError,
     reasonOptions,
     preview,

@@ -12,6 +12,7 @@ import { findLatestOwnRecordForDate, saveRecord } from "@/lib/db/records";
 import { setSelectedChildId, useSelectedChildId } from "@/lib/db/selectedChild";
 import { track } from "@/lib/analytics";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useToast } from "@note/core/platform/components/Toast";
 import { RECORD_FLOW_RESET_EVENT } from "@/lib/recordFlowReset";
 import { clearDraft, loadDraft, saveDraft } from "./_home/draftStorage";
 import { emptyForm, formFromRecord, formToInput, type FormState, type Step } from "./_home/formState";
@@ -30,6 +31,7 @@ export default function RecordPage() {
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number } | null>(null);
   const [step, setStep] = useState<Step>("home");
   const [form, setForm] = useState<FormState | null>(null);
+  const showToast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -179,6 +181,8 @@ export default function RecordPage() {
       await saveRecord(formToInput(form, userId));
       savedRef.current = true;
       track("evening_record_saved", { outcome: form.outcome }, { userId, recordId: form.id });
+      // 夜の疲れた時間でも保存できたと分かるよう、共通のトーストで知らせる(#524。あさノートと同じ形)。
+      showToast("保存しました");
       window.history.back(); // popstate ハンドラがホームへ戻し、下書きを消す
     } catch (e) {
       console.error(e);

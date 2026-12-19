@@ -4,6 +4,7 @@ import { releases } from "@/data/releases";
 import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
+import { ToastProvider } from "@note/core/platform/components/Toast";
 import { BottomNav } from "@/components/BottomNav";
 import { LocalDbNotice } from "@/components/LocalDbNotice";
 import { SyncFailureNotice } from "@/components/SyncFailureNotice";
@@ -49,10 +50,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InstallBridge appId="yoru" />
         <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
-          <div className="flex-1 pb-28">{children}</div>
-          <LocalDbNotice />
-          <SyncFailureNotice />
-          <BottomNav />
+          <ToastProvider>
+            <div className="flex-1 pb-28">{children}</div>
+            <LocalDbNotice />
+            <SyncFailureNotice />
+            <BottomNav />
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

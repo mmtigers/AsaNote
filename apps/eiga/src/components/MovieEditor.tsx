@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useToast } from "@note/core/platform/components/Toast";
 import { Chip, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
 import { RecBlock, recTags } from "@/components/RecBlock";
 import { Tag } from "@/components/ui";
@@ -15,6 +16,7 @@ import { useUi } from "@/lib/UiProvider";
 export function MovieEditor({ movieId, initialTitle }: { movieId: string | null; initialTitle?: string }) {
   const { data, children: kids, inGroup, userId, reload } = useEiga();
   const { open, close } = useUi();
+  const toast = useToast();
   const movie = movieId ? data.movies.find((m) => m.id === movieId) : null;
   const mine = !movie || movie.createdBy === userId;
   const [form, setForm] = useState<MovieInput>(() => ({
@@ -78,6 +80,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
       if (movie) await updateMovie(movie.id, form, movie.kidRecommends);
       else await createMovie(form, newId);
       await reload();
+      toast(movie ? "保存しました" : "観たいに足しました");
       close();
     });
 
@@ -95,6 +98,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
     void run(async () => {
       await deleteMovie(movie.id);
       await reload();
+      toast("消しました");
       close();
     });
   };

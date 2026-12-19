@@ -4,6 +4,7 @@ import { releases } from "@/data/releases";
 import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
+import { ToastProvider } from "@note/core/platform/components/Toast";
 import { BottomNav } from "@/components/BottomNav";
 import { SyncFailureNotice } from "@/components/SyncFailureNotice";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
@@ -50,9 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <InstallBridge appId="asa" />
         <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
-          <div className="flex-1 pb-28">{children}</div>
-          <SyncFailureNotice />
-          <BottomNav />
+          <ToastProvider>
+            <div className="flex-1 pb-28">{children}</div>
+            <SyncFailureNotice />
+            <BottomNav />
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

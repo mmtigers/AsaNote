@@ -8,9 +8,8 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { TasteMap } from "@/components/TasteMap";
-import { Toast } from "@/components/Toast";
 import { releases } from "@/data/releases";
-import { takeFlash } from "@/lib/flash";
+import { takeRecordedKind } from "@/lib/flash";
 import { KINDS, KIND_ICON, KIND_LABEL, RATING_LABEL, tasteText, type Kind } from "@/lib/kinds";
 import { originText } from "@/lib/origins";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
@@ -25,18 +24,12 @@ export default function Home() {
   const [flashKind, setFlashKind] = useState<Kind | null>(null);
   const [whoId, setWhoId] = useState<string | null>(null);
   const [selected, setSelected] = useState<TastePoint | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
-  // 記録して戻ってきたら、「記録しました」と知らせ、記録したお酒の種類に切り替える(一度だけ)。
+  // 記録して戻ってきたら、記録したお酒の種類に切り替える(一度だけ)。「記録しました」は記録の画面が共通のトーストで出す(#524)。
   useEffect(() => {
-    const flash = takeFlash();
-    if (!flash) return;
-    /* eslint-disable react-hooks/set-state-in-effect -- 画面をまたいだ知らせを、戻ってきたときに一度だけ受け取る */
-    setToast(flash.message);
-    if (flash.kind) setFlashKind(flash.kind);
-    /* eslint-enable react-hooks/set-state-in-effect */
-    const timer = window.setTimeout(() => setToast(null), 2200);
-    return () => window.clearTimeout(timer);
+    const kind = takeRecordedKind();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 画面をまたいだ種類を、戻ってきたときに一度だけ受け取る
+    if (kind) setFlashKind(kind);
   }, []);
 
   const me = osake.me;
@@ -168,7 +161,6 @@ export default function Home() {
           </button>
         </Sheet>
       )}
-      <Toast message={toast} />
     </>
   );
 }

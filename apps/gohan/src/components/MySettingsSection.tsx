@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { runAction } from "@note/core/family/group/runAction";
+import { useToast } from "@note/core/platform/components/Toast";
 import { MAX_DISPLAY_NAME_LENGTH, saveMyUserSettings, type UserSettings } from "@/lib/db/userSettings";
 
 // 「自分の情報」の区画(docs/SPEC.md §2・§5)。呼び名だけ。任意で、書けるのは本人だけ。
@@ -18,16 +19,16 @@ export function MySettingsSection({
 }) {
   const [displayName, setDisplayName] = useState(initial.displayName ?? "");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  // 保存できたことは、気づきやすい共通のトーストで知らせる(#524)。
+  const toast = useToast();
 
   async function save() {
     onError(null);
-    setSaved(false);
     setSaving(true);
     const input: UserSettings = { displayName: displayName.trim() || null };
     const result = await runAction(() => saveMyUserSettings(userId, input), "自分の情報の保存に失敗しました", onError);
     if (result.ok) {
-      setSaved(true);
+      toast("保存しました");
       onSaved(input);
     }
     setSaving(false);
@@ -40,10 +41,7 @@ export function MySettingsSection({
         <span className="text-xs font-normal text-[var(--sub)]">記録表の行と「家族のひとこと」に出ます(例: ママ、パパ)。同じ家族のメンバーに見えます</span>
         <input
           value={displayName}
-          onChange={(event) => {
-            setDisplayName(event.target.value);
-            setSaved(false);
-          }}
+          onChange={(event) => setDisplayName(event.target.value)}
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           placeholder="呼び名(任意)"
           className="rounded-xl bg-[var(--surface)] px-3 py-2 text-base font-normal placeholder:text-[var(--sub)]"
@@ -58,11 +56,6 @@ export function MySettingsSection({
         >
           {saving ? "保存中..." : "保存"}
         </button>
-        {saved && (
-          <p role="status" className="text-xs text-[var(--sub)]">
-            保存しました
-          </p>
-        )}
       </div>
     </section>
   );
