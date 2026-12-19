@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const reportMock = vi.fn();
@@ -34,5 +34,20 @@ describe("ErrorView", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<ErrorView error={error} retry={() => {}} app="sakuhin" appVersion="1.0.0" />);
     expect(reportMock).toHaveBeenCalledWith("sakuhin", "error-boundary", error, "1.0.0");
+  });
+
+  it("「やり直す」で retry を呼び、「ホームへ戻る」は / へのリンク(#540)", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const retry = vi.fn();
+    render(<ErrorView error={error} retry={retry} />);
+    fireEvent.click(screen.getByRole("button", { name: "やり直す" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "ホームへ戻る" }).getAttribute("href")).toBe("/");
+  });
+
+  it("説明文は本文の色(--ink)で出す(--surface-2 の上で読めるように。#540)", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ErrorView error={error} retry={() => {}} />);
+    expect(screen.getByText(/記録はこの端末に保存されている/).className).toContain("text-[var(--ink)]");
   });
 });

@@ -40,7 +40,7 @@ export function ErrorView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-12">
       <h1 className="text-lg font-bold">エラーが発生しました</h1>
-      <p className={`rounded-2xl bg-[var(--surface-2)] px-4 py-6 ${TEXT_SIZE[size]} leading-relaxed text-[var(--sub)]`}>{message}</p>
+      <p className={`rounded-2xl bg-[var(--surface-2)] px-4 py-6 ${TEXT_SIZE[size]} leading-relaxed text-[var(--ink)]`}>{message}</p>
       {error.digest && (
         <p className="text-xs text-[var(--sub)]">エラーID: {error.digest}</p>
       )}
@@ -51,6 +51,13 @@ export function ErrorView({
       >
         やり直す
       </button>
+      {/* やり直しても直らないときの出口(#540)。画面の状態を持ち越さないよう、Link ではなく読み込み直しで移る。 */}
+      <a
+        href="/"
+        className={`rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-center ${TEXT_SIZE[size]} font-bold text-[var(--ink)]`}
+      >
+        ホームへ戻る
+      </a>
     </main>
   );
 }
