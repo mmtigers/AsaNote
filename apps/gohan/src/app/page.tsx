@@ -26,6 +26,7 @@ export default function Zukan() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   const shown = useMemo(() => sortRecipes(filterRecipes(recipes, query, showHidden), logs, order), [recipes, logs, query, showHidden, order]);
   const hiddenCount = recipes.filter((r) => r.hidden).length;
@@ -51,31 +52,49 @@ export default function Zukan() {
           <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="並び順">
+            <div className="flex items-start gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="並び順">
+                <button
+                  type="button"
+                  aria-label="料理名でさがす"
+                  aria-expanded={searching}
+                  onClick={() => {
+                    setSearching(!searching);
+                    if (searching) setQuery("");
+                  }}
+                  className={`rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                >
+                  🔍
+                </button>
+                {SORT_ORDERS.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={order === o.value}
+                    onClick={() => setOrder(o.value)}
+                    className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              {/* レベル・★・回数の意味と、金色になる条件(SPEC §3・G11。#595)。 */}
               <button
                 type="button"
-                aria-label="料理名でさがす"
-                aria-expanded={searching}
-                onClick={() => {
-                  setSearching(!searching);
-                  if (searching) setQuery("");
-                }}
-                className={`rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                aria-label="レベルの説明"
+                aria-expanded={showHelp}
+                aria-controls="zukan-level-help"
+                onClick={() => setShowHelp(!showHelp)}
+                className={`flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full border text-[15px] font-bold ${showHelp ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--sub)]"}`}
               >
-                🔍
+                ？
               </button>
-              {SORT_ORDERS.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={order === o.value}
-                  onClick={() => setOrder(o.value)}
-                  className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
-                >
-                  {o.label}
-                </button>
-              ))}
             </div>
+            {showHelp && (
+              <p id="zukan-level-help" className="rounded-2xl bg-[var(--surface-2)] px-4 py-3 text-sm leading-relaxed">
+                「Lv.」は、作った記録に夫婦のどちらかが「また作る」を付けた回数です。★はレベルの数だけ付き、Lv.{GOLD_LEVEL} になると金色のカードになります。「〇回」は作った回数です。
+              </p>
+            )}
             {searching && (
               <input
                 type="search"

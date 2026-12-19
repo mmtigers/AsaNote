@@ -120,6 +120,8 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
           {recipe.versions.length > 1 && (
             <details>
               <summary>これまでの版({recipe.versions.length})</summary>
+              {/* 版と定番の決まり方(SPEC §3・G14。#595)。 */}
+              <p className="nb-sub">記録で「変えた点」を書くと、新しい版ができます。新しい版に「また作る」が付くと、その版が定番(うちの味)になります。「定番にする」で選び直せます。</p>
               {[...recipe.versions].reverse().map((v) => (
                 <p key={v.n} className="nb-line">
                   <span className="min-w-0">
