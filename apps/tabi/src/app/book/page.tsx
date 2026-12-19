@@ -57,7 +57,7 @@ export default function BookPage() {
           {rep ? (
             // 行った県: 墨色の絵の上に、スタンプを押す。
             <span className="relative flex items-center justify-center" style={{ width: 92, height: 92 }}>
-              <PrefArt id={id} size={56} className="absolute text-[var(--sumi)] opacity-60" />
+              <PrefArt id={id} size={56} className="absolute text-[var(--sumi)] opacity-45" />
               <Stamp place={rep} me={me} size={92} />
             </span>
           ) : (
