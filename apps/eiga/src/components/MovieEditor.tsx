@@ -4,6 +4,7 @@ import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { Chip, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
 import { RecBlock, recTags } from "@/components/RecBlock";
 import { Tag } from "@/components/ui";
@@ -31,6 +32,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   const [newId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -94,7 +96,8 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
     });
 
   const remove = () => {
-    if (!movie || !window.confirm("この映画を消しますか?観た記録も消えます")) return;
+    setConfirmRemove(false);
+    if (!movie) return;
     void run(async () => {
       await deleteMovie(movie.id);
       await reload();
@@ -142,9 +145,25 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
           <PrimaryButton ghost disabled={busy} onClick={() => void watch()}>
             🎫 観た
           </PrimaryButton>
-          <PlainButton onClick={remove}>映画を消す</PlainButton>
+          <PlainButton onClick={() => setConfirmRemove(true)}>映画を消す</PlainButton>
         </div>
+      )}
+      {movie && (
+        <ConfirmDialog
+          open={confirmRemove}
+          title="この映画を消しますか?"
+          message={removeMovieMessage(movie.title, data.watches.filter((w) => w.movieId === movie.id).length)}
+          confirmLabel="映画を消す"
+          tone="danger"
+          onConfirm={remove}
+          onCancel={() => setConfirmRemove(false)}
+        />
       )}
     </FullPage>
   );
+}
+
+/** 映画を消す確認文(#516)。一緒に消える観た記録の件数を書く。 */
+export function removeMovieMessage(title: string, watchCount: number): string {
+  return `「${title}」を消します。${watchCount > 0 ? `観た記録${watchCount}件も消えます。` : ""}元に戻せません。`;
 }

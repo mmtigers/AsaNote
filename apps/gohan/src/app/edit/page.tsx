@@ -7,12 +7,14 @@ import { describeErrorForUser } from "@note/core/platform/errors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useToast } from "@note/core/platform/components/Toast";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
 import { RecipeGate } from "@/components/RecipeGate";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { addShots, createRecipe, deleteRecipe, ensureRecipeRow, removeShot, setHidden, updateRecipe } from "@/lib/db/recipes";
+import { deleteRecipeMessage } from "@/lib/deleteMessages";
 import { imageFiles } from "@/lib/images";
 import {
   CATEGORIES,
@@ -37,7 +39,7 @@ interface Pending {
 }
 
 // レシピを直す・ふやす(/edit?id= で直す、/edit で足す。/edit?name= で料理名を入れて始める。docs/SPEC.md §5・G22)。
-// 手書きノート風。スクショは1品10枚まで(貼り付けもできる)。直すときは「図鑑から隠す」「このレシピを消す(2回押し)」。
+// 手書きノート風。スクショは1品10枚まで(貼り付けもできる)。直すときは「図鑑から隠す」「このレシピを消す」(確認のダイアログを出す)。
 function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recipe | null; initialName: string }) {
   const router = useRouter();
   const toast = useToast();
@@ -51,7 +53,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
   const [removed, setRemoved] = useState<Shot[]>([]);
   const [pending, setPending] = useState<Pending[]>([]);
   const [saving, setSaving] = useState(false);
-  const [armDelete, setArmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newId] = useState(() => crypto.randomUUID());
   const kept = (recipe?.shots ?? []).filter((s) => !removed.some((r) => r.id === s.id));
@@ -129,7 +131,7 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
 
   function remove() {
     if (!recipe) return;
-    if (!armDelete) return setArmDelete(true);
+    setConfirmDelete(false);
     void run(async () => {
       await deleteRecipe(recipe, book.logs);
       return "/";
@@ -211,14 +213,25 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
                 {recipe.hidden ? "図鑑に戻す" : "図鑑から隠す"}
               </button>
               {!recipe.virtual && (
-                <button type="button" className="nb-text-button nb-pen" disabled={saving} onClick={remove}>
-                  {armDelete ? "もう一度押すと消えます" : "このレシピを消す"}
+                <button type="button" className="nb-text-button nb-pen" disabled={saving} onClick={() => setConfirmDelete(true)}>
+                  このレシピを消す
                 </button>
               )}
             </p>
           )}
         </Notebook>
       </main>
+      {recipe && (
+        <ConfirmDialog
+          open={confirmDelete}
+          title="このレシピを消しますか?"
+          message={deleteRecipeMessage(recipe, book.logs)}
+          confirmLabel="レシピを消す"
+          tone="danger"
+          onConfirm={remove}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
     </>
   );
 }

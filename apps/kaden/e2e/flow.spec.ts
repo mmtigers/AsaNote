@@ -174,6 +174,9 @@ test("写真を付けて残せる。外すと実体も消える", async ({ page 
   await page.getByRole("button", { name: /写真1枚/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "この写真を外す" }).click();
+  // 「直す」を押すまでは外さない(押さずに閉じれば写真は残る。#516)。
+  expect(fake.rows("kaden_event_photos").length).toBe(1);
+  await dialog.getByRole("button", { name: "直す" }).click();
   await expect.poll(() => fake.rows("kaden_event_photos").length).toBe(0);
   await expect.poll(() => fake.files.size).toBe(0);
 });
@@ -192,7 +195,7 @@ test("できごとを直して、消せる", async ({ page }) => {
 
   await page.getByRole("button", { name: /冷蔵庫をお手入れした/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "このできごとを消す" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "消す", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "できごとを消す" }).click();
   await expect.poll(() => fake.rows("kaden_events").length).toBe(0);
 });
 

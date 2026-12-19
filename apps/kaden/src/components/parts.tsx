@@ -48,7 +48,18 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
 }
 
 /** 写真のサムネイル(タップで大きく開く)。 */
-export function PhotoThumbs({ paths, onRemove }: { paths: readonly string[]; onRemove?: (path: string) => void }) {
+export function PhotoThumbs({
+  paths,
+  onRemove,
+  removed,
+  onRestore,
+}: {
+  paths: readonly string[];
+  onRemove?: (path: string) => void;
+  /** 外す印を付けた写真(直すの画面。保存するまでは消さず、薄く出して「戻す」を置く。#516)。 */
+  removed?: ReadonlySet<string>;
+  onRestore?: (path: string) => void;
+}) {
   const urls = usePhotoUrls(paths);
   if (!paths.length) return null;
   return (
@@ -56,7 +67,7 @@ export function PhotoThumbs({ paths, onRemove }: { paths: readonly string[]; onR
       {paths.map((p) => {
         const url = urls.get(p);
         return (
-          <span className="th" key={p}>
+          <span className="th" key={p} style={removed?.has(p) ? { opacity: 0.45 } : undefined}>
             {url ? (
               <a href={url} target="_blank" rel="noopener noreferrer" aria-label="写真を大きく見る">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -65,10 +76,16 @@ export function PhotoThumbs({ paths, onRemove }: { paths: readonly string[]; onR
             ) : (
               <span className="ph" aria-hidden="true" />
             )}
-            {onRemove && (
-              <button type="button" className="rm" aria-label="この写真を外す" onClick={() => onRemove(p)}>
-                ×
+            {removed?.has(p) && onRestore ? (
+              <button type="button" className="rm" aria-label="外すのをやめる(写真を戻す)" onClick={() => onRestore(p)}>
+                ↩
               </button>
+            ) : (
+              onRemove && (
+                <button type="button" className="rm" aria-label="この写真を外す" onClick={() => onRemove(p)}>
+                  ×
+                </button>
+              )
             )}
           </span>
         );

@@ -41,18 +41,20 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
   const [warranty, setWarranty] = useState(event?.warrantyUntil ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  // 外す印を付けた保存済みの写真。「直す」を押したときに消す(押さずに閉じれば残る。#516)。
+  const [removedPaths, setRemovedPaths] = useState<ReadonlySet<string>>(new Set());
   const fileRef = useRef<HTMLInputElement>(null);
   const hasMoney = kind === "bought" || kind === "repaired";
 
   const saved = event ? state.photos.filter((p) => p.event === event.id) : [];
-  const room = MAX_PHOTOS - saved.length - files.length;
+  const room = MAX_PHOTOS - saved.filter((p) => !removedPaths.has(p.path)).length - files.length;
   const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const pick = (list: FileList | null) => {
     const imgs = imageFiles(list);
     if (!imgs.length) return;
-    setFiles((prev) => [...prev, ...imgs].slice(0, MAX_PHOTOS - saved.length));
+    setFiles((prev) => [...prev, ...imgs].slice(0, MAX_PHOTOS - saved.filter((p) => !removedPaths.has(p.path)).length));
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -100,6 +102,7 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
     try {
       if (event) {
         updateState((s) => editEvent(s, event.id, values));
+        for (const p of saved) if (removedPaths.has(p.path)) updateState((s) => removePhoto(s, p.id));
         await send(event.id);
         shell.toast("直しました");
       } else {
@@ -165,10 +168,15 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
         <label>写真<small style={{ fontWeight: 500, color: "var(--sub)" }}>（レシート・保証書など。{MAX_PHOTOS}枚まで）</small></label>
         <PhotoThumbs
           paths={saved.map((p) => p.path)}
-          onRemove={(path) => {
-            const p = saved.find((x) => x.path === path);
-            if (p) updateState((s) => removePhoto(s, p.id));
-          }}
+          removed={removedPaths}
+          onRemove={(path) => setRemovedPaths((prev) => new Set(prev).add(path))}
+          onRestore={(path) =>
+            setRemovedPaths((prev) => {
+              const next = new Set(prev);
+              next.delete(path);
+              return next;
+            })
+          }
         />
         {previews.length > 0 && (
           <div className="thumbs">

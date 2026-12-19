@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckLine } from "@/components/CheckLine";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, checksOf, progressOf, yearsOf, type Item } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 
@@ -17,6 +18,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
   const [newCheck, setNewCheck] = useState("");
   const [title, setTitle] = useState(item.title);
   const [memo, setMemo] = useState(item.memos[viewYear] ?? "");
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const editable = viewYear === currentYear;
   const list = checksOf(item, viewYear);
   const progress = progressOf(item, viewYear);
@@ -131,17 +133,31 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
         {editable && (
           <button
             type="button"
-            onClick={async () => {
-              if (window.confirm("この項目を消しますか？過去の記録も消えます")) {
-                if (await ie.actions.removeItem(item)) onClose();
-              }
-            }}
+            onClick={() => setConfirmRemove(true)}
             className="px-3 py-2 text-sm text-[var(--sub)]"
           >
             項目を消す
           </button>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmRemove}
+        title={`「${item.title}」を消しますか?`}
+        message={removeItemMessage(item.title, yearsOf(item, currentYear).length)}
+        confirmLabel="項目を消す"
+        tone="danger"
+        onConfirm={async () => {
+          setConfirmRemove(false);
+          if (await ie.actions.removeItem(item)) onClose();
+        }}
+        onCancel={() => setConfirmRemove(false)}
+      />
     </Sheet>
   );
+}
+
+/** 項目を消す確認文(#516)。一緒に消える過去の年の記録を書く。 */
+export function removeItemMessage(title: string, yearCount: number): string {
+  const past = yearCount > 1 ? `${yearCount}年分のチェックとメモも消えます。` : "チェックとメモも消えます。";
+  return `「${title}」を消します。${past}元に戻せません。`;
 }

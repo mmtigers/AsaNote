@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { CATALOG, CATALOG_KEYS, DEPT, EVENT_KINDS, ROOMS, USAGE, type CatalogKey, type Room, type Usage } from "@/lib/catalog";
 import { shortRank, yearsOf } from "@/lib/company";
 import { ds } from "@/lib/dates";
@@ -37,33 +38,24 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
     <Sheet title={`${displayName(emp)}・${EVENT_KINDS[ev.kind].label}`}>
       <EventForm key={ev.id} state={state} emp={emp} kind={ev.kind} event={ev} onDone={shell.close} />
       <div className="stack">
-        {!askDelete ? (
-          <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
-            このできごとを消す
-          </button>
-        ) : (
-          <div className="confirm">
-            このできごとと、付けた写真が消えます。家族の画面からも消えます。
-            <div className="two">
-              <button className="btn small" type="button" onClick={() => setAskDelete(false)}>
-                やめる
-              </button>
-              <button
-                className="btn small"
-                type="button"
-                style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
-                onClick={() => {
-                  updateState((s) => removeEvent(s, ev.id));
-                  shell.close();
-                  shell.toast("消しました");
-                }}
-              >
-                消す
-              </button>
-            </div>
-          </div>
-        )}
+        <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
+          このできごとを消す
+        </button>
       </div>
+      <ConfirmDialog
+        open={askDelete}
+        title="このできごとを消しますか?"
+        message={`${displayName(emp)}の${ev.date.replaceAll("-", "/")}の「${EVENT_KINDS[ev.kind].label}」と、付けた写真が消えます。家族の画面からも消えます。元に戻せません。`}
+        confirmLabel="できごとを消す"
+        tone="danger"
+        onConfirm={() => {
+          setAskDelete(false);
+          updateState((s) => removeEvent(s, ev.id));
+          shell.close();
+          shell.toast("消しました");
+        }}
+        onCancel={() => setAskDelete(false)}
+      />
     </Sheet>
   );
 }
@@ -217,34 +209,25 @@ export function EmpEditSheet({ state, id }: { state: KadenState; id: string }) {
         }}
       />
       <div className="stack">
-        {!askDelete ? (
-          <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
-            この家電を消す(まちがえて登録したとき)
-          </button>
-        ) : (
-          <div className="confirm">
-            {displayName(emp)}と、履歴{n}件・写真が消えます。元に戻せません。手放したときは、消さずに「手放した」を残してください。
-            <div className="two">
-              <button className="btn small" type="button" onClick={() => setAskDelete(false)}>
-                やめる
-              </button>
-              <button
-                className="btn small"
-                type="button"
-                style={{ background: "var(--danger)", borderColor: "var(--danger)", color: "var(--danger-ink)" }}
-                onClick={() => {
-                  updateState((s) => removeEmp(s, emp.id));
-                  shell.close();
-                  shell.toast("消しました");
-                  router.push("/appliances");
-                }}
-              >
-                消す
-              </button>
-            </div>
-          </div>
-        )}
+        <button className="btn block" type="button" style={{ color: "var(--danger)" }} onClick={() => setAskDelete(true)}>
+          この家電を消す(まちがえて登録したとき)
+        </button>
       </div>
+      <ConfirmDialog
+        open={askDelete}
+        title={`${displayName(emp)}を消しますか?`}
+        message={`${displayName(emp)}と、履歴${n}件・写真が消えます。家族の画面からも消えます。元に戻せません。手放したときは、消さずに「手放した」を残してください。`}
+        confirmLabel="家電を消す"
+        tone="danger"
+        onConfirm={() => {
+          setAskDelete(false);
+          updateState((s) => removeEmp(s, emp.id));
+          shell.close();
+          shell.toast("消しました");
+          router.push("/appliances");
+        }}
+        onCancel={() => setAskDelete(false)}
+      />
     </Sheet>
   );
 }

@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { resolveEffectiveChildId, useChildren } from "@/lib/db/children";
 import { localDb } from "@/lib/db/localDb";
-import { discardUnsavedPhotos } from "@/lib/db/photos";
+import { discardUnsavedPhotos, removePhoto } from "@/lib/db/photos";
 import { useOwnRecordForDate, useOwnRecordsForHistory, useRecordStatusForMonth } from "@/lib/db/queries";
 import { findLatestOwnRecordForDate, saveRecord } from "@/lib/db/records";
 import { setSelectedChildId, useSelectedChildId } from "@/lib/db/selectedChild";
@@ -38,6 +38,8 @@ export default function RecordPage() {
   // popstate など非同期の経路から最新値を読むための参照。
   const formRef = useRef<FormState | null>(null);
   const initialPhotoIdsRef = useRef<string[]>([]);
+  // 表示用(写真の「×」を、保存済みの写真なら外す印だけにするため。#516)。
+  const [initialPhotoIds, setInitialPhotoIds] = useState<string[]>([]);
   const savedRef = useRef(false);
   const initializedRef = useRef(false);
   const userIdRef = useRef<string | null>(null);
@@ -76,6 +78,7 @@ export default function RecordPage() {
     const next = existing ? formFromRecord(existing) : emptyForm(date, forChildId);
     const photos = existing ? await localDb.photos.where("recordId").equals(existing.id).toArray() : [];
     initialPhotoIdsRef.current = photos.map((p) => p.id);
+    setInitialPhotoIds(initialPhotoIdsRef.current);
     savedRef.current = false;
     setError(null);
     setForm(next);
@@ -122,6 +125,7 @@ export default function RecordPage() {
       clearDraft();
     } else if (draft) {
       initialPhotoIdsRef.current = draft.initialPhotoIds;
+      setInitialPhotoIds(draft.initialPhotoIds);
       savedRef.current = false;
       setSelectedDate(draft.form.recordDate);
       setViewMonth(toMonthOf(draft.form.recordDate));
@@ -179,6 +183,8 @@ export default function RecordPage() {
     setError(null);
     try {
       await saveRecord(formToInput(form, userId));
+      // 外す印を付けた写真は、保存したここで消す(#516)。
+      for (const id of form.removedPhotoIds ?? []) await removePhoto(id);
       savedRef.current = true;
       track("evening_record_saved", { outcome: form.outcome }, { userId, recordId: form.id });
       // 夜の疲れた時間でも保存できたと分かるよう、共通のトーストで知らせる(#524。あさノートと同じ形)。
@@ -213,6 +219,7 @@ export default function RecordPage() {
         yesterday={yesterday ?? null}
         childName={selectedChild?.name ?? null}
         childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
+        initialPhotoIds={initialPhotoIds}
         saving={saving}
         error={error}
         onSave={onSave}

@@ -35,6 +35,8 @@ interface RecordFormViewProps {
   yesterday: LocalRecord | null;
   childName: string | null;
   childAvatarUrl?: string | null;
+  /** フォームを開いた時点で既にあった(保存済みの記録の)写真の id。 */
+  initialPhotoIds?: readonly string[];
   saving: boolean;
   error: string | null;
   onSave: () => void;
@@ -64,6 +66,7 @@ export function RecordFormView({
   yesterday,
   childName,
   childAvatarUrl,
+  initialPhotoIds = [],
   saving,
   error,
   onSave,
@@ -121,7 +124,7 @@ export function RecordFormView({
   );
 
   const rough = isRoughOutcome(form.outcome);
-  const preview = buildRecordPreview({ ...form, photoCount: photos?.length ?? 0 });
+  const preview = buildRecordPreview({ ...form, photoCount: (photos ?? []).filter((p) => !form.removedPhotoIds?.includes(p.id)).length });
 
   function carryOverFromYesterday() {
     if (!yesterday) return;
@@ -269,7 +272,12 @@ export function RecordFormView({
         <p className="mb-3 mt-0.5 text-right text-[12px] text-[var(--sub)]">
           {form.memo.length}/{MEMO_MAX_LENGTH}
         </p>
-        <PhotoStrip recordId={form.id} />
+        <PhotoStrip
+          recordId={form.id}
+          keepIds={initialPhotoIds}
+          removedIds={form.removedPhotoIds ?? []}
+          onRemovedChange={(ids) => onChange({ removedPhotoIds: ids })}
+        />
       </Section>
 
 
