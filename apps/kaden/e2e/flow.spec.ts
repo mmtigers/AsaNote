@@ -211,12 +211,14 @@ test("保存に失敗したら知らせを出し、サーバーの状態に戻�
   expect(fake.rows("kaden_events")).toHaveLength(0);
 });
 
-test("検討中のタブは押せない。最初の画面は「記録する」", async ({ page }) => {
+test("下のタブに押せない枠は無い。最初の画面は「記録する」", async ({ page }) => {
   const fake = new FakeSupabase();
   await start(page, fake);
-  const nav = page.getByRole("navigation");
-  await expect(nav.getByText("検討中")).toHaveCount(2);
-  await expect(nav.getByRole("link", { name: "検討中" })).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "メインメニュー" });
+  // 押しても何も起きない「検討中」の枠は置かない(#531)。
+  await expect(nav.getByText("検討中")).toHaveCount(0);
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  await expect(nav.getByRole("link", { name: /記録する/ })).toHaveAttribute("aria-current", "page");
 });
 
 test("/record は、ホーム（記録する）へ引き継ぐ", async ({ page }) => {

@@ -11,7 +11,7 @@ const items = [
   { href: "/stats", label: "傾向", icon: "📊" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
   { href: "/memo", label: "連絡メモ", icon: "✉️" },
-  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
 ] as const;
 
 // 表示は core の BottomNav。メニューの項目と、入力途中の記録・記録フローのリセットはアプリ側のものを渡す。

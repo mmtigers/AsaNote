@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BottomNav } from "./BottomNav";
+import { BottomNav, isBottomNavItemActive } from "./BottomNav";
+import { ToastProvider } from "./Toast";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
@@ -115,15 +116,83 @@ describe("BottomNav", () => {
     expect(onHomeReselect).not.toHaveBeenCalled();
   });
 
-  it("upcoming の項目は、押せない枠として出す(リンクにしない)", () => {
+  it("alsoActive のパスとその下の画面では、そのタブを選ばれた状態にする(#535)", () => {
+    const withSettings = [
+      { href: "/log", label: "これまで", icon: "📖", matchPrefix: true, alsoActive: ["/drink"] },
+      ...items,
+      { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
+    ];
+    const current = () => screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page").map((l) => l.textContent);
+
+    pathname.value = "/updates";
+    render(<BottomNav items={withSettings} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(current()).toEqual(["⚙️設定"]);
+    cleanup();
+
+    pathname.value = "/drink/abc";
+    render(<BottomNav items={withSettings} hasDraft={false} onHomeReselect={vi.fn()} />);
+    expect(current()).toEqual(["📖これまで"]);
+    cleanup();
+
+    // 名前の先頭が同じだけの別の画面(/drinks・/updates-x)は含めない。
+    for (const other of ["/drinks", "/updates-x"]) {
+      pathname.value = other;
+      render(<BottomNav items={withSettings} hasDraft={false} onHomeReselect={vi.fn()} />);
+      expect(current()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("isBottomNavItemActive: 完全一致・matchPrefix・alsoActive の判定", () => {
+    const item = { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/export", "/updates"] };
+    expect(isBottomNavItemActive(item, "/settings")).toBe(true);
+    expect(isBottomNavItemActive(item, "/settings/data")).toBe(true);
+    expect(isBottomNavItemActive(item, "/export")).toBe(true);
+    expect(isBottomNavItemActive(item, "/updates")).toBe(true);
+    expect(isBottomNavItemActive(item, "/updates/1")).toBe(true);
+    expect(isBottomNavItemActive(item, "/settingsx")).toBe(false);
+    expect(isBottomNavItemActive(item, "/")).toBe(false);
+    const exact = { href: "/timeline", label: "これまで", icon: "📅" };
+    expect(isBottomNavItemActive(exact, "/timeline")).toBe(true);
+    expect(isBottomNavItemActive(exact, "/timeline/x")).toBe(false);
+  });
+
+  it("ラベルの文字は 12px 以上(text-xs)で、折り返さない(#535)", () => {
+    render(<BottomNav items={items} hasDraft={false} onHomeReselect={vi.fn()} />);
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.className).toContain("text-xs");
+      expect(link.className).not.toContain("text-[11px]");
+      expect(link.className).toContain("whitespace-nowrap");
+    }
+  });
+
+  it("disabledReason の項目は、リンクにせず、押すと理由をトーストで知らせる(#531)", () => {
     render(
-      <BottomNav
-        items={[{ href: "#upcoming", label: "更新予定", icon: "🔒", upcoming: true }, ...items]}
-        hasDraft={false}
-        onHomeReselect={vi.fn()}
-      />,
+      <ToastProvider>
+        <BottomNav
+          items={[...items, { href: "/add", label: "足す", icon: "＋", disabledReason: "通信できないあいだは足せません" }]}
+          hasDraft={false}
+          onHomeReselect={vi.fn()}
+        />
+      </ToastProvider>,
     );
-    expect(screen.queryByRole("link", { name: /更新予定/ })).toBeNull();
-    expect(screen.getByText("更新予定").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByRole("link", { name: /足す/ })).toBeNull();
+    const button = screen.getByRole("button", { name: /足す/ });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    // 読み上げでは、ラベルのあとに理由を読む。
+    expect(button.textContent).toContain("通信できないあいだは足せません");
+    expect(screen.queryAllByRole("status").some((el) => el.textContent?.includes("通信できないあいだは足せません"))).toBe(false);
+    fireEvent.click(button);
+    expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("通信できないあいだは足せません"))).toBe(true);
+  });
+
+  it("primary の項目を押せなくしても、丸いボタンの形は保ち、輪は付けない", () => {
+    pathname.value = "/add";
+    render(
+      <BottomNav items={[{ href: "/add", label: "足す", icon: "＋", primary: true, disabledReason: "通信できないあいだは足せません" }]} hasDraft onHomeReselect={vi.fn()} />,
+    );
+    const primary = screen.getByTestId("bottom-nav-primary");
+    expect(primary.closest("button")?.getAttribute("aria-disabled")).toBe("true");
+    expect(primary.className).not.toContain("outline-2");
   });
 });

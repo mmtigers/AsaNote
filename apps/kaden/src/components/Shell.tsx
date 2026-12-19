@@ -14,14 +14,12 @@ import { EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
 import { KadenAvatar } from "./KadenAvatar";
 import { Loading } from "./parts";
 
-// 下のタブ(5項目・真ん中が丸い主ボタン)。左右の「検討中」は、これから足す画面の場所取りで、押せない(中身は未定)。
+// 下のタブ(3項目・真ん中が丸い主ボタン)。押しても何も起きない「準備中」の枠は置かない(#531)。画面ができたら、そのときに枠を足す。
 // 開いたときの最初の画面は、真ん中の「記録する」(「/」)。
 const NAV_ITEMS: readonly BottomNavItem[] = [
-  { href: "#upcoming-1", label: "検討中", icon: "🔒", upcoming: true },
   { href: "/history", label: "履歴", icon: "📒" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
-  { href: "#upcoming-2", label: "検討中", icon: "🔒", upcoming: true },
-  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
 ];
 
 type SheetState =
