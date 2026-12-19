@@ -86,9 +86,11 @@ const pill = (active: boolean) =>
 // 作品の情報の画面まで進んだら、入力途中の内容(補正した写真を含む)を端末に残し、次に開いたときに続きから収蔵できる(§7)。
 export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; userId: string }) {
   const today = todayString();
-  const [step, setStep] = useState<Step>("pick");
+  const [rawStep, setStep] = useState<Step>("pick");
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [quad, setQuad] = useState<Quad | null>(null);
+  // 四隅合わせは、元の写真が無いと何も出せない(続きから再開した作品など)。そのときは写真選びにする(#581)。
+  const step: Step = rawStep === "crop" && (!source || !quad) ? "pick" : rawStep;
   const [corrected, setCorrected] = useState<HTMLCanvasElement | null>(null);
   const [wasCorrected, setWasCorrected] = useState(true);
   const [form, setForm] = useState<WorkInput | null>(null);
@@ -331,7 +333,10 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
 
   const child = profiles.find((p) => p.id === form?.childId) ?? profiles[0];
   const stepNumber = step === "pick" ? 1 : step === "crop" ? 2 : 3;
-  const back = step === "crop" ? () => setStep("pick") : step === "info" ? () => setStep("crop") : null;
+  // 続きから再開した作品は、元の写真(補正の前)を残していないので、四隅合わせへは戻れない。写真選びへ戻る(#581)。
+  const canRecrop = !!source && !!quad;
+  const back = step === "crop" ? () => setStep("pick") : step === "info" ? () => setStep(canRecrop ? "crop" : "pick") : null;
+  const backLabel = step === "info" && !canRecrop ? "← 写真を選び直す" : "← もどる";
   const title =
     step === "pick" ? (carry ? "続けて収蔵する" : "作品を収蔵する") : step === "crop" ? "四隅を合わせる" : step === "info" ? "作品の情報" : "収蔵しました";
 
@@ -345,7 +350,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               onClick={back}
               className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]"
             >
-              ← もどる
+              {backLabel}
             </button>
           )}
           <p className="text-[15px] font-bold">{title}</p>
@@ -397,7 +402,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               </section>
             )}
             <p className="text-sm text-[var(--sub)]">
-              {carry ? "作者・制作日・種類は、前の作品と同じにします。" : "持ち帰った作品を写真に撮って、美術館に飾りましょう。"}
+              {/* 初めての人にも「収蔵」が何をすることか分かるよう、言葉の意味を添える(SPEC §3。#582)。続けて収蔵するときは要らない。 */}
+              {carry ? "作者・制作日・種類は、前の作品と同じにします。" : "「収蔵」は、作品の写真を額に入れて、美術館に飾って残すことです。持ち帰った作品を写真に撮りましょう。"}
             </p>
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} data-testid="camera-input" />
             <input ref={libraryRef} type="file" accept="image/*" hidden onChange={onFile} data-testid="library-input" />

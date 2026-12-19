@@ -207,3 +207,48 @@ describe("CollectFlow", () => {
     expect(screen.queryByText("入力途中の作品があります")).toBeNull();
   });
 });
+
+describe("CollectFlow の続きからの再開と「もどる」(#581)", () => {
+  it("続きから再開した作品で「もどる」を押すと、空の画面ではなく写真選びに戻る", async () => {
+    const draftForm = { id: "work-old", childId: "c1", madeOn: "2026-11-01", title: "どんぐり", kind: "craft", memo: "", frame: "copper", isFeatured: false };
+    mocks.loadDraft.mockResolvedValue({ userId: "me", form: draftForm, image: new Blob(["x"]), wasCorrected: true, savedAt: "2026-11-01T10:00:00Z" });
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    fireEvent.click(await screen.findByRole("button", { name: "続きから収蔵する" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+
+    fireEvent.click(screen.getByRole("button", { name: "← 写真を選び直す" }));
+    expect(screen.getByRole("button", { name: /撮影する/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /写真から選ぶ/ })).toBeTruthy();
+    expect(screen.queryByText("四隅を合わせる")).toBeNull();
+
+    // 写真を選び直すと、四隅合わせ → 作品の情報。入力した題名は残っている。
+    fireEvent.change(screen.getByTestId("library-input"), { target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] } });
+    await screen.findByText("四隅合わせ");
+    fireEvent.click(screen.getByRole("button", { name: "この形で直す" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+    expect((screen.getByPlaceholderText("例: ママとうさぎ") as HTMLInputElement).value).toBe("どんぐり");
+  });
+
+  it("再開していない通常の流れでは、作品の情報の「もどる」で四隅合わせに戻る", async () => {
+    await goToInfo();
+    fireEvent.click(screen.getByRole("button", { name: "← もどる" }));
+    expect(await screen.findByText("四隅合わせ")).toBeTruthy();
+  });
+});
+
+describe("CollectFlow の写真選びの説明(#582)", () => {
+  it("初めて収蔵するときは「収蔵」の意味を添える", () => {
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    expect(screen.getByText(/「収蔵」は、作品の写真を額に入れて、美術館に飾って残すことです。/)).toBeTruthy();
+  });
+
+  it("続けて収蔵するときは、前の作品と同じにする文だけ", async () => {
+    mocks.saveWork.mockResolvedValue(undefined);
+    await goToInfo();
+    fireEvent.click(screen.getByRole("button", { name: "収蔵する" }));
+    await screen.findByText("収蔵しました", { selector: "h2" });
+    fireEvent.click(screen.getByRole("button", { name: /続けて収蔵する/ }));
+    expect(await screen.findByText("作者・制作日・種類は、前の作品と同じにします。")).toBeTruthy();
+    expect(screen.queryByText(/「収蔵」は、作品の写真を/)).toBeNull();
+  });
+});
