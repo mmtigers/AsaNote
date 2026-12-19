@@ -14,9 +14,10 @@ import { EmpEditSheet, EventSheet, HireSheet, StartSheet } from "./sheets";
 import { KadenAvatar } from "./KadenAvatar";
 import { Loading } from "./parts";
 
-// 下のタブ(3項目・真ん中が丸い主ボタン)。押しても何も起きない「準備中」の枠は置かない(#531)。画面ができたら、そのときに枠を足す。
-// 開いたときの最初の画面は、真ん中の「記録する」(「/」)。
-const NAV_ITEMS: readonly BottomNavItem[] = [
+// 下のタブ(4項目・「記録する」が丸い主ボタン)。押しても何も起きない「準備中」の枠は置かない(#531)。画面ができたら、そのときに枠を足す。
+// 開いたときの最初の画面は「記録する」(「/」)。家電の一覧と、家電の詳しい画面(/appliance)では「家電」を選ばれた状態にする(#591)。
+export const NAV_ITEMS: readonly BottomNavItem[] = [
+  { href: "/appliances", label: "家電", icon: "🔌", alsoActive: ["/appliance"] },
   { href: "/history", label: "履歴", icon: "📒" },
   { href: "/", label: "記録する", icon: "📝", primary: true },
   { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
