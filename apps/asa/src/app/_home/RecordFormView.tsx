@@ -16,6 +16,8 @@ interface RecordFormViewProps {
   onSelectOutcome: (outcome: Outcome) => void;
   reasonOptions: string[];
   reasonTags: string[];
+  /** 結果を切り替えて、選んでいた理由を外したところか(#555)。 */
+  reasonsCleared?: boolean;
   onReasonTagsChange: (next: string[]) => void;
   onAddCustomReasonTag: (tag: string) => void;
   wakeTime: string;
@@ -37,6 +39,7 @@ export function RecordFormView({
   onSelectOutcome,
   reasonOptions,
   reasonTags,
+  reasonsCleared = false,
   onReasonTagsChange,
   onAddCustomReasonTag,
   wakeTime,
@@ -82,6 +85,12 @@ export function RecordFormView({
           <h2 className="mb-3 text-[15px] font-bold">
             {outcome === "smooth" ? "😊 よかった理由は？" : "😣 気になる理由は？"}
           </h2>
+          {/* 理由を選び直したら消える(#555)。 */}
+          {reasonsCleared && reasonTags.length === 0 && (
+            <p role="status" className="mb-3 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-[13px] leading-relaxed text-[var(--sub)]">
+              結果を変えたので、理由の選択を外しました。結果を元に戻すと、選んでいた理由も戻ります。
+            </p>
+          )}
           <TagChips
             options={reasonOptions}
             value={reasonTags}

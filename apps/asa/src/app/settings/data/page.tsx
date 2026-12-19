@@ -3,6 +3,7 @@
 import { ChildName } from "@note/core/family/components/ChildName";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { BackButton } from "@note/core/platform/components/BackHeader";
+import { SkeletonList } from "@note/core/platform/components/Skeleton";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
@@ -119,7 +120,7 @@ export default function ExportPage() {
             type="date"
             value={startDate}
             max={endDate}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setStartDate(e.target.value)}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => e.target.value && setStartDate(e.target.value)}
             className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-base font-medium tabular-nums"
           />
         </div>
@@ -133,7 +134,7 @@ export default function ExportPage() {
             value={endDate}
             min={startDate}
             max={today}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setEndDate(e.target.value)}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => e.target.value && setEndDate(e.target.value)}
             className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-base font-medium tabular-nums"
           />
         </div>
@@ -148,6 +149,10 @@ export default function ExportPage() {
             パートナーの記録も含める
           </label>
         )}
+        {/* 出力する件数を、印刷・CSV の前に確かめられるようにする(よるノートと同じ位置・文言。#556)。 */}
+        <p className="text-[12px] text-[var(--sub)]" aria-live="polite">
+          {records === undefined ? "対象: 読み込み中…" : `対象: ${entries.length}件`}
+        </p>
         <button
           type="button"
           onClick={handlePrint}
@@ -170,7 +175,12 @@ export default function ExportPage() {
         登校の記録{printTitleChild ? `(${printTitleChild})` : ""}({formatDateLabel(startDate)}〜{formatDateLabel(endDate)})
       </h2>
 
-      {entries.length === 0 ? (
+      {/* 記録の読み込みが終わるまでは「記録がありません」と出さない(#556)。 */}
+      {records === undefined ? (
+        <div className="print:hidden">
+          <SkeletonList />
+        </div>
+      ) : entries.length === 0 ? (
         <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)] print:hidden">
           この期間の記録がありません。
         </p>

@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DRAFT_STORAGE_KEY } from "@/lib/draft";
 import type { Draft } from "./types";
-import { clearDraft, loadDraft, saveDraft } from "./draftStorage";
+import { clearDraft, draftMatches, loadDraft, saveDraft } from "./draftStorage";
 
 const draft = (overrides: Partial<Draft> = {}): Draft =>
   ({
@@ -133,5 +133,19 @@ describe("壊れた/読めない値の扱い", () => {
     });
 
     expect(() => clearDraft()).not.toThrow();
+  });
+});
+
+describe("draftMatches(#552)", () => {
+  it("日付と子どもの両方が一致するときだけ一致", () => {
+    expect(draftMatches(draft({ childId: "a" }), "2026-09-14", "a", true)).toBe(true);
+    expect(draftMatches(draft({ childId: "a" }), "2026-09-14", "b", true)).toBe(false);
+    expect(draftMatches(draft({ childId: "a" }), "2026-09-15", "a", true)).toBe(false);
+  });
+
+  it("子どもを持たない古い下書きは、子どもが1人以下の家庭でだけ一致", () => {
+    expect(draftMatches(draft(), "2026-09-14", "a", false)).toBe(true);
+    expect(draftMatches(draft(), "2026-09-14", null, false)).toBe(true);
+    expect(draftMatches(draft(), "2026-09-14", "a", true)).toBe(false);
   });
 });

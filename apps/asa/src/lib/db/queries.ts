@@ -53,12 +53,15 @@ export function usePendingSyncCount() {
 }
 
 // 入力リマインダー(#6)用: 指定した日付の自分の記録が既に(outcomeまで)入力済みか。
-// 子どもごとの内訳は見ず、その日に何か1件でも記録していればリマインドしない。
-export function useHasTodayOwnRecord(recordDate: string, userId: string | null) {
+// childId を渡すと(子どもが2人以上の家庭)、その子の記録(と未分類の記録)だけを見る(#558。片方の子だけ記録した日も、
+// もう1人の記録がまだなら知らせる)。渡さなければ子どもの内訳は見ず、その日に何か1件でも記録していればリマインドしない。
+export function useHasTodayOwnRecord(recordDate: string, userId: string | null, childId?: string | null) {
   return useLiveQuery(async () => {
     const rows = await localDb.records.where("recordDate").equals(recordDate).toArray();
-    return rows.some((r) => isOwnRecord(r, userId) && !!r.outcome);
-  }, [recordDate, userId]);
+    return rows.some(
+      (r) => isOwnRecord(r, userId) && !!r.outcome && (childId === undefined || isForChildOrUnassigned(r.childId, childId))
+    );
+  }, [recordDate, userId, childId]);
 }
 
 // パートナーの記録完了状態の可視化(#3-5)用: 指定した日付・子どものパートナー

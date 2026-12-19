@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalRecord } from "@/lib/db/localDb";
 import type { Draft, Step } from "./types";
 
-const { loadDraftMock, findLatestOwnRecordForDateMock, saveRecordMock, trackMock, showToastMock } = vi.hoisted(() => ({
+const { loadDraftMock, saveDraftMock, findLatestOwnRecordForDateMock, saveRecordMock, trackMock, showToastMock } = vi.hoisted(() => ({
   loadDraftMock: vi.fn(),
+  saveDraftMock: vi.fn(),
   findLatestOwnRecordForDateMock: vi.fn(),
   saveRecordMock: vi.fn(),
   trackMock: vi.fn(),
@@ -15,8 +16,10 @@ vi.mock("@note/core/platform/components/Toast", () => ({
   useToast: () => showToastMock,
 }));
 
-vi.mock("./draftStorage", () => ({
+vi.mock("./draftStorage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./draftStorage")>()),
   loadDraft: loadDraftMock,
+  saveDraft: saveDraftMock,
 }));
 
 vi.mock("@/lib/db/records", () => ({
@@ -62,6 +65,7 @@ function renderUseRecordForm(
     today: string;
     userId: string | null;
     childId: string | null;
+    multipleChildren: boolean;
     cameFromEditLink: boolean;
     getIdleSeconds: () => number;
   }> = {}
@@ -76,6 +80,7 @@ function renderUseRecordForm(
       today: overrides.today ?? "2025-09-14",
       userId: overrides.userId ?? "user-1",
       childId: overrides.childId ?? null,
+      multipleChildren: overrides.multipleChildren,
       cameFromEditLink,
       restoreStep,
       goHome,
@@ -88,6 +93,7 @@ function renderUseRecordForm(
 
 beforeEach(() => {
   loadDraftMock.mockReturnValue(null);
+  saveDraftMock.mockClear();
   findLatestOwnRecordForDateMock.mockResolvedValue(undefined);
   saveRecordMock.mockResolvedValue(undefined);
   trackMock.mockClear();
@@ -202,6 +208,47 @@ describe("useRecordForm", () => {
     });
 
     expect(result.current.form.reasonTags).toEqual([]);
+  });
+
+  it("理由を選んでいるときにsmooth⇔非smoothへ切り替えると、外したことを知らせ、元の種類に戻すと理由も戻す(#555)", async () => {
+    findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ outcome: "smooth", reasonTags: ["天気が良かった"] }));
+
+    const { result } = renderUseRecordForm();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.reasonsCleared).toBe(false);
+
+    act(() => {
+      result.current.selectOutcome("reluctant");
+    });
+    expect(result.current.form.reasonTags).toEqual([]);
+    expect(result.current.reasonsCleared).toBe(true);
+
+    act(() => {
+      result.current.selectOutcome("smooth");
+    });
+    expect(result.current.form.reasonTags).toEqual(["天気が良かった"]);
+    expect(result.current.reasonsCleared).toBe(false);
+  });
+
+  it("理由を選んでいないとき・同じ種類の中の切り替えでは、知らせを出さない(#555)", async () => {
+    findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ outcome: "reluctant", reasonTags: [] }));
+
+    const { result } = renderUseRecordForm();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    act(() => {
+      result.current.selectOutcome("smooth");
+    });
+    expect(result.current.reasonsCleared).toBe(false);
+
+    act(() => {
+      result.current.setForm((f) => ({ ...f, outcome: "reluctant", reasonTags: ["注意された"] }));
+    });
+    act(() => {
+      result.current.selectOutcome("absent");
+    });
+    expect(result.current.form.reasonTags).toEqual(["注意された"]);
+    expect(result.current.reasonsCleared).toBe(false);
   });
 
   it("handleSaveはsaveRecordを呼び、共通のトーストで「保存しました」を知らせ、goHomeを呼ぶ(#524)", async () => {
@@ -320,5 +367,105 @@ describe("useRecordForm", () => {
     });
     const saved2 = trackMock.mock.calls.find(([eventName]) => eventName === "record_saved");
     expect(saved2![1]).not.toHaveProperty("idle_seconds");
+  });
+
+  describe("下書きの子ども(#552)", () => {
+    const draftForA: Draft = {
+      date: "2025-09-14",
+      step: "form",
+      childId: "child-a",
+      form: {
+        id: "record-of-a",
+        outcome: "reluctant",
+        reasonTags: ["眠い・疲れ"],
+        departTime: "",
+        memo: "Aさんの入力途中",
+        wakeTime: "",
+        wakeTags: [],
+        triggerTags: [],
+        responseTags: [],
+        companion: "",
+        handoff: "",
+      },
+    };
+
+    it("別の子の下書きは戻さず、開いた子の保存済みの記録を読み込む", async () => {
+      loadDraftMock.mockReturnValue(draftForA);
+      findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ id: "record-of-b", childId: "child-b", outcome: "smooth" }));
+
+      const { result, restoreStep } = renderUseRecordForm({ childId: "child-b", multipleChildren: true, cameFromEditLink: true });
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+
+      expect(result.current.form.id).toBe("record-of-b");
+      expect(result.current.form.memo).toBe("");
+      expect(findLatestOwnRecordForDateMock).toHaveBeenCalledWith("2025-09-14", "user-1", "child-b");
+      expect(restoreStep).toHaveBeenCalledWith("form");
+    });
+
+    it("別の子の画面で保存しても、Aさんの記録(の id)は使わない", async () => {
+      loadDraftMock.mockReturnValue(draftForA);
+      findLatestOwnRecordForDateMock.mockResolvedValue(makeExisting({ id: "record-of-b", childId: "child-b", outcome: "smooth" }));
+
+      const { result } = renderUseRecordForm({ childId: "child-b", multipleChildren: true });
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+      await act(async () => {
+        await result.current.handleSave();
+      });
+
+      expect(saveRecordMock).toHaveBeenCalledWith(expect.objectContaining({ id: "record-of-b", childId: "child-b" }));
+      expect(saveRecordMock).not.toHaveBeenCalledWith(expect.objectContaining({ id: "record-of-a" }));
+    });
+
+    it("同じ子の下書きなら戻す", async () => {
+      loadDraftMock.mockReturnValue(draftForA);
+
+      const { result } = renderUseRecordForm({ childId: "child-a", multipleChildren: true });
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+
+      expect(result.current.form.id).toBe("record-of-a");
+    });
+
+    it("子どもを持たない古い下書きは、子どもが1人以下なら戻し、2人以上なら戻さない", async () => {
+      const legacy: Draft = { ...draftForA, childId: undefined };
+      loadDraftMock.mockReturnValue(legacy);
+
+      const single = renderUseRecordForm({ childId: "child-a", multipleChildren: false });
+      await waitFor(() => expect(single.result.current.loaded).toBe(true));
+      expect(single.result.current.form.id).toBe("record-of-a");
+      single.unmount();
+
+      const multi = renderUseRecordForm({ childId: "child-b", multipleChildren: true });
+      await waitFor(() => expect(multi.result.current.loaded).toBe(true));
+      expect(multi.result.current.form.id).not.toBe("record-of-a");
+    });
+
+    it("resumeDraft は、別の子の下書きなら here: false とその子を返し、古い下書きはいまの子として続ける", async () => {
+      loadDraftMock.mockReturnValue({ ...draftForA, step: "home" });
+      const { result } = renderUseRecordForm({ childId: "child-b", multipleChildren: true });
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+
+      let resumed: ReturnType<typeof result.current.resumeDraft> = null;
+      act(() => {
+        resumed = result.current.resumeDraft();
+      });
+      expect(resumed).toMatchObject({ here: false, draft: { childId: "child-a", step: "form" } });
+      expect(saveDraftMock).toHaveBeenLastCalledWith(expect.objectContaining({ childId: "child-a", step: "form" }));
+
+      loadDraftMock.mockReturnValue({ ...draftForA, step: "home", childId: undefined });
+      act(() => {
+        resumed = result.current.resumeDraft();
+      });
+      expect(resumed).toMatchObject({ here: true, draft: { childId: "child-b" } });
+      expect(result.current.form.id).toBe("record-of-a");
+    });
+
+    it("日付を持ち越すときも、子どもを下書きに残す", async () => {
+      const { result } = renderUseRecordForm({ childId: "child-a", multipleChildren: true });
+      await waitFor(() => expect(result.current.loaded).toBe(true));
+      act(() => {
+        result.current.carryInputToDate("2025-09-15");
+      });
+      expect(saveDraftMock).toHaveBeenLastCalledWith(expect.objectContaining({ date: "2025-09-15", childId: "child-a" }));
+    });
   });
 });

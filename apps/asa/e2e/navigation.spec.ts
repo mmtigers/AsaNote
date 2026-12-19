@@ -17,10 +17,14 @@ test("下部ナビは「記録する」を真ん中に置き、各タブの画�
   await expect(nav.getByRole("link", { name: /連絡メモ/ })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: /記録する/ })).not.toHaveAttribute("aria-current", "page");
 
-  // 「試したこと」はタブから外したが、URL を直接開けば使える。
-  await page.goto("/rules");
+  // 「試したこと」はタブから外し、設定のカードから開く(#554)。開いている間は「設定」のタブを選んだ表示。
+  await nav.getByRole("link", { name: /設定/ }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole("link", { name: /試したこと/ }).click();
+  await expect(page).toHaveURL(/\/rules$/);
   await expect(page.getByRole("heading", { name: "💡 試したこと" })).toBeVisible();
   await expect(page.getByText("ログインすると、家族で共有できます。")).toBeVisible();
+  await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: /記録する/ }).click();
   await expect(page.getByRole("button", { name: "今日の様子を記録する" })).toBeVisible();

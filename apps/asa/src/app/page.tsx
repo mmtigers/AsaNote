@@ -19,10 +19,11 @@ import { useStepNavigation } from "./_home/useStepNavigation";
 import { useRecordForm } from "./_home/useRecordForm";
 import { useIdleMeter } from "./_home/useIdleMeter";
 import { useDraftPersistence } from "./_home/useDraftPersistence";
-import { clearDraft, loadDraft } from "./_home/draftStorage";
+import { clearDraft, draftMatches, loadDraft } from "./_home/draftStorage";
+import { OtherDraftNotice } from "./_home/OtherDraftNotice";
 import { useHasDraft } from "@/lib/draft";
-import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
-import type { Step } from "./_home/types";
+import { DiscardChangesDialog, DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import type { Draft, Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
 import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
@@ -94,6 +95,7 @@ export default function HomePage() {
   const children = useChildren();
   const resolvedChildId = useEffectiveChildId();
   const effectiveChildId = editChildIdOverride ?? resolvedChildId;
+  const multipleChildren = !!children && children.length > 1;
 
   // 子ども切り替えUIを直接操作したら、編集リンク由来の上書きは役目を終える
   // (以後は通常通りuseEffectiveChildIdの解決結果に従う)。
@@ -118,6 +120,7 @@ export default function HomePage() {
     preview,
     selectedOutcome,
     selectOutcome,
+    reasonsCleared,
     handleSave,
     justSavedRef,
     isDirty,
@@ -128,13 +131,14 @@ export default function HomePage() {
     today: todayValue,
     userId: session?.user.id,
     childId: effectiveChildId,
+    multipleChildren,
     cameFromEditLink,
     restoreStep,
     goHome,
     getIdleSeconds,
   });
 
-  useDraftPersistence({ loaded, date, step, form, childId: effectiveChildId, justSavedRef, isDirty });
+  useDraftPersistence({ loaded, date, step, form, childId: effectiveChildId, multipleChildren, justSavedRef, isDirty });
 
   useEffect(() => {
     formIdRef.current = form.id;
@@ -156,20 +160,49 @@ export default function HomePage() {
   }, [step]);
   useRecordFlowResetListener(resetToHomeStep);
 
-  // ホームでは、「もどる」で離れて残した下書きに「続ける/捨てる」を出す(#514)。
+  // 入力途中の下書き(1つだけ)。どの日付・どの子のものかで、出す知らせを決める。
   const hasDraft = useHasDraft();
-  const pausedDraft = step === "home" && hasDraft ? loadDraft() : null;
+  const storedDraft = hasDraft ? loadDraft() : null;
+  const draftIsHere = storedDraft !== null && draftMatches(storedDraft, date, effectiveChildId, multipleChildren);
+  // ホームでは、「もどる」で離れて残した下書き(#514)と、別の日・別の子の入力途中(#553)に「続ける/捨てる」を出す。
+  // 開いた日付・子どもの記録の途中(step が form)は、読み込みで記録の画面へ戻すので出さない。
+  const pausedDraft = step === "home" && storedDraft && (storedDraft.step === "home" || !draftIsHere) ? storedDraft : null;
+  // 記録の画面では、この記録とは別の入力途中(別の日・別の子、または「もどる」で残した下書き)が残っていれば知らせる(#552)。
+  const otherDraft = step === "form" && loaded && storedDraft && !(storedDraft.step === "form" && draftIsHere) ? storedDraft : null;
+
+  // 別の入力途中が残っている間は、この記録の入力を下書きに残さない(useDraftPersistence)。入力を変えたまま
+  // 下のタブ・再読み込みで離れるときは、捨ててよいかを確かめる。
+  const otherDraftGuard = useUnsavedChangesGuard(otherDraft !== null && isDirty());
+
+  // 「◯◯さんの12月18日(木)」。子どもの名前は、子どもが2人以上の家庭でだけ添える。
+  function draftLabel(draft: Draft): string {
+    const child = multipleChildren && draft.childId ? children?.find((c) => c.id === draft.childId) : undefined;
+    return `${child ? `${child.name}さんの` : ""}${formatDateLabel(draft.date)}`;
+  }
+
+  // 下書きの日付・子どもへ切り替える。切り替えた先の読み込みで、下書きを記録の画面へ戻す。
+  function switchToDraft(draft: Draft) {
+    if ((draft.childId ?? null) !== effectiveChildId) handleSelectChild(draft.childId ?? null);
+    if (draft.date !== date) changeDate(draft.date);
+  }
+
   function handleResumeDraft() {
-    const draft = pausedDraft;
-    if (!draft) return;
-    if (resumeDraft()) {
-      track("record_flow_resumed", { resumed_step: "form" }, { userId: session?.user.id, recordId: draft.form.id });
+    const resumed = resumeDraft();
+    if (!resumed) return;
+    if (resumed.here) {
+      track("record_flow_resumed", { resumed_step: "form" }, { userId: session?.user.id, recordId: resumed.draft.form.id });
       goToStep("form", "forward");
       return;
     }
-    // 日付・子どもが違えば切り替える。切り替えた先の読み込みで、下書きを記録の画面へ戻す。
-    if (draft.childId !== undefined && draft.childId !== effectiveChildId) handleSelectChild(draft.childId);
-    if (draft.date !== date) changeDate(draft.date);
+    switchToDraft(resumed.draft);
+  }
+
+  // 記録の画面の「そちらを開く」(#552)。いまの画面のまま、下書きの日付・子どもの記録へ切り替える。
+  function handleOpenOtherDraft() {
+    const resumed = resumeDraft({ inForm: true });
+    if (!resumed) return;
+    track("record_flow_resumed", { resumed_step: "form" }, { userId: session?.user.id, recordId: resumed.draft.form.id });
+    if (!resumed.here) switchToDraft(resumed.draft);
   }
 
   // ステップ遷移の計測(record_step_viewed)と、保存を伴わずにhomeへ戻ったときの
@@ -227,12 +260,12 @@ export default function HomePage() {
   }
 
   // 下書きを残したまま別の記録を始めるときは、下書きが1つしか残せないので、捨ててよいか確かめる
-  // (同じ日・同じ子なら、その下書きの続きから)。#514
+  // (同じ日・同じ子なら、その下書きの続きから)。#514, #553
   const [startAfterDiscard, setStartAfterDiscard] = useState<(() => void) | null>(null);
   function withPausedDraftCheck(targetDate: string, start: () => void) {
     const draft = pausedDraft;
-    if (!draft || draft.step !== "home") return start();
-    if (draft.date === targetDate && (draft.childId === undefined || draft.childId === effectiveChildId)) return handleResumeDraft();
+    if (!draft) return start();
+    if (draftMatches(draft, targetDate, effectiveChildId, multipleChildren)) return handleResumeDraft();
     setStartAfterDiscard(() => () => {
       clearDraft();
       start();
@@ -280,16 +313,25 @@ export default function HomePage() {
       <main className="flex min-h-[70vh] flex-col overflow-x-hidden px-4 py-5">
         {step === "form" && askToday && <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />}
         {step === "home" && <ReleaseNotice />}
-        {pausedDraft?.step === "home" && (
+        {otherDraftGuard.dialog}
+        {otherDraft && (
+          <OtherDraftNotice
+            message={`${draftLabel(otherDraft)}の入力途中があります`}
+            isDirty={isDirty}
+            onOpen={handleOpenOtherDraft}
+            onDiscard={clearDraft}
+          />
+        )}
+        {pausedDraft && (
           <div className="mb-3">
             <DraftResumeNotice
-              message={`${formatDateLabel(pausedDraft.date)}の入力途中があります`}
+              message={`${draftLabel(pausedDraft)}の入力途中があります`}
               onResume={handleResumeDraft}
               onDiscard={clearDraft}
             />
             <DiscardChangesDialog
               open={startAfterDiscard !== null}
-              message={`${formatDateLabel(pausedDraft.date)}の入力途中の下書きは消えます。`}
+              message={`${draftLabel(pausedDraft)}の入力途中の下書きは消えます。`}
               onDiscard={() => {
                 const start = startAfterDiscard;
                 setStartAfterDiscard(null);
@@ -318,7 +360,16 @@ export default function HomePage() {
             />
           </div>
         )}
-        {step === "home" && <RecordReminderNotice onStartRecording={handleReminderStartRecording} />}
+        {step === "home" && (
+          <RecordReminderNotice
+            child={
+              multipleChildren
+                ? { id: effectiveChildId, name: children?.find((c) => c.id === effectiveChildId)?.name }
+                : undefined
+            }
+            onStartRecording={handleReminderStartRecording}
+          />
+        )}
         {step === "home" && <LiaisonMemoNotice />}
         <div
           key={`${step}-${stepTransition.seq}`}
@@ -363,6 +414,7 @@ export default function HomePage() {
               onSelectOutcome={selectOutcome}
               reasonOptions={reasonOptions}
               reasonTags={form.reasonTags}
+              reasonsCleared={reasonsCleared}
               onReasonTagsChange={(next) => setForm((f) => ({ ...f, reasonTags: next }))}
               onAddCustomReasonTag={(tag) => setCustomReasonTags((prev) => [...prev, tag])}
               wakeTime={form.wakeTime}

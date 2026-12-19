@@ -29,8 +29,19 @@ describe("NotificationSection", () => {
 
   it("非対応ブラウザでは案内だけを表示し、スイッチは出さない", () => {
     render(<NotificationSection admin={makeAdmin({ supported: false })} />);
-    expect(screen.getByText(/プッシュ通知に対応していません/)).toBeTruthy();
+    expect(screen.getByText(/このブラウザではプッシュ通知を使えません/)).toBeTruthy();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
+  });
+
+  it("非対応のときは、iPhone ではホーム画面に追加したアプリから設定できることと、その入口を出す(#559)", () => {
+    render(<NotificationSection admin={makeAdmin({ supported: false })} />);
+    expect(screen.getByText(/「ホーム画面に追加」したアプリで開くと設定できます/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "ホーム画面に追加する方法" }).getAttribute("href")).toBe("/install");
+  });
+
+  it("対応しているブラウザでは、ホーム画面に追加する案内は出さない(#559)", () => {
+    render(<NotificationSection admin={makeAdmin()} />);
+    expect(screen.queryByRole("link", { name: "ホーム画面に追加する方法" })).toBeNull();
   });
 
   it("現在の設定値を反映して表示する", () => {

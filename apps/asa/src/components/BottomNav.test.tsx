@@ -68,4 +68,11 @@ describe("BottomNav", () => {
 
     expect(resetCount).toBe(0);
   });
+
+  it("「試したこと」(/rules)を開いている間は「設定」のタブを選んだ表示にする(設定のカードから開くため。#554)", () => {
+    mocks.usePathname.mockReturnValue("/rules");
+    render(<BottomNav />);
+
+    expect(screen.getByRole("link", { name: /設定/ }).getAttribute("aria-current")).toBe("page");
+  });
 });

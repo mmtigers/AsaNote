@@ -33,3 +33,13 @@ export function clearDraft() {
     // 同上
   }
 }
+
+/**
+ * 下書きが、この日付・この子どもの記録のものか(#552)。日付と子どもの両方が一致するときだけ、その画面へ戻す。
+ * 子どもを持たない古い下書き(子どもを登録する前のものも)は、どの子のものか分からないので、子どもが1人以下の家庭でだけ一致とみなす。
+ */
+export function draftMatches(draft: Draft, date: string, childId: string | null, multipleChildren: boolean): boolean {
+  if (draft.date !== date) return false;
+  if (draft.childId == null) return !multipleChildren;
+  return (draft.childId ?? null) === childId;
+}

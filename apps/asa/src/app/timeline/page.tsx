@@ -25,6 +25,7 @@ import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { formatDateShort } from "@note/core/platform/date";
 import { wakeTimeLabel } from "@/lib/wakeTime";
+import { departTimeLabel } from "@/lib/departTime";
 
 // 「読んだ」印とコメントの表(定義は supabase/schema.sql)。useRecordFeedback の依存になるのでモジュールレベルに置く。
 const FEEDBACK_TABLES = { reads: "record_reads", comments: "record_comments" } as const;
@@ -177,6 +178,8 @@ export default function TimelinePage() {
             const canEdit = canEditRecord(record, session?.user.id, authLoading);
             const outcome = OUTCOME_OPTIONS.find((o) => o.value === record.outcome);
             const legacy = legacyBadge(record);
+            // 出発時刻の区分(「8時過ぎ」など)。起床と同じ形のチップで出す(#560)。未入力・読めない値は出さない。
+            const departLabel = departTimeLabel(record.departTime);
             const allTags = [
               ...record.wakeTags,
               ...record.triggerTags,
@@ -251,11 +254,16 @@ export default function TimelinePage() {
                   {record.memo && (
                     <p className="mb-2 text-[13px] leading-relaxed text-[var(--ink)] last:mb-0">{record.memo}</p>
                   )}
-                  {(record.wakeTime || legacy || allTags.length > 0) && (
+                  {(record.wakeTime || departLabel || legacy || allTags.length > 0) && (
                     <div className="flex flex-wrap gap-1.5 last:mb-0">
                       {record.wakeTime && (
                         <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[12px] text-[var(--sub)]">
                           {wakeTimeLabel(record.wakeTime) ?? record.wakeTime}起床
+                        </span>
+                      )}
+                      {departLabel && (
+                        <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[12px] text-[var(--sub)]">
+                          {departLabel}出発
                         </span>
                       )}
                       {legacy && (
