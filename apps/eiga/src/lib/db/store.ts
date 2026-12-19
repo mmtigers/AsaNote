@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { normalizeGenres } from "../genres";
 import type { Movie, Place, Stage, With, Watch } from "../types";
@@ -129,13 +130,35 @@ async function syncKidRecommends(movieId: string, want: Record<string, Stage>, h
   }
 }
 
-export async function createMovie(input: MovieInput): Promise<string> {
+/** 重なり(同じ id の行がすでにある)の誤り。やり直しで、前の試行の映画が入っていたときに起きる。 */
+const isDuplicate = (error: { code?: string } | null) => error?.code === "23505";
+
+/**
+ * 観たい映画を足す(映画と、子どもへのオススメの2つの表。docs/MONOREPO.md「複数行の保存」。#487)。
+ * - id を渡せば、やり直しても同じ映画になる(前の試行の映画が残っていれば、いまの入力に直し、オススメを入れ直す)。
+ * - オススメで失敗したら、足した映画を消して戻す(オススメの無い映画を残さない)。
+ */
+export async function createMovie(input: MovieInput, movieId?: string): Promise<string> {
   const problem = validateMovie(input);
   if (problem) throw new Error(problem);
-  const { data, error } = await getSupabaseClient().from("eiga_movies").insert(movieValues(input)).select("id").single();
-  if (error) throw error;
-  const id = (data as { id: string }).id;
-  await syncKidRecommends(id, input.kidRecommends, {});
+  const db = getSupabaseClient();
+  const id = movieId ?? crypto.randomUUID();
+  const { error } = await db.from("eiga_movies").insert({ id, ...movieValues(input) });
+  if (error && !isDuplicate(error)) throw error;
+  try {
+    if (error) {
+      const { data, error: updateError } = await db.from("eiga_movies").update(movieValues(input)).eq("id", id).select("id");
+      if (updateError) throw updateError;
+      if ((data ?? []).length === 0) throw error;
+      const { error: clearError } = await db.from("eiga_kid_recommends").delete().eq("movie_id", id);
+      if (clearError) throw clearError;
+    }
+    await syncKidRecommends(id, input.kidRecommends, {});
+  } catch (e) {
+    const { error: undoError } = await db.from("eiga_movies").delete().eq("id", id);
+    if (undoError) reportHandledError("eiga/movie-undo", undoError);
+    throw e;
+  }
   return id;
 }
 

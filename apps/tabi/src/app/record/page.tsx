@@ -12,7 +12,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { StampResult } from "@/components/StampResult";
 import { suggestPlaces } from "@/lib/places";
 import { MAX_PHOTOS, draftForPlace, draftFromWanted, newDraft, type RecordDraft } from "@/lib/record";
-import { useTabi, type RecordResult } from "@/lib/TabiProvider";
+import { useTabi, type RecordIds, type RecordResult } from "@/lib/TabiProvider";
 import { RATING_LABELS, WITH_WHOM_LABELS, type Rating, type WithWhom } from "@/lib/types";
 
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
@@ -38,6 +38,8 @@ function RecordInner() {
   const d = edit ?? initial;
   const set = (patch: Partial<RecordDraft>) => setEdit({ ...d, ...patch });
   const [photos, setPhotos] = useState<File[]>([]);
+  // 新しい場所・記録の id(保存をやり直しても同じ行になり、二重にならない。#487)。
+  const [ids] = useState<RecordIds>(() => ({ placeId: crypto.randomUUID(), visitId: crypto.randomUUID() }));
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<RecordResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -48,7 +50,7 @@ function RecordInner() {
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    const r = await tabi.record(d, photos);
+    const r = await tabi.record(d, photos, ids);
     setSaving(false);
     if (r) {
       setResult(r);

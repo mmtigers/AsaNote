@@ -122,7 +122,8 @@ export function useIe() {
       const ok = await run(async () => {
         created = await addItem(input, now.year);
         const made = created;
-        setItems((list) => [...list, made]);
+        // やり直しのとき、失敗のあとの読み直しで同じ項目が一覧に入っていることがある(#487)。
+        setItems((list) => [...list.filter((i) => i.id !== made.id), made]);
       }, "項目の追加に失敗しました");
       return ok ? created : null;
     },
