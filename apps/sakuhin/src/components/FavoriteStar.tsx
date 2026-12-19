@@ -1,21 +1,29 @@
 // お気に入りの☆(オン・オフ)。既定は額縁(.frame)の右上(位置は globals.css の .frame-star)。className="museum-star" で、枠なしの☆にする(一覧の作品名の行)。
 // 一覧では作品を開くリンクの外側に置き、押しても作品が開かないようにする。
+// 読み上げの名前には作品名を入れる(#528。一覧に並ぶ☆が、どの作品の☆か分かるように)。作品名が無い(収蔵の途中など)ときは「お気に入り」。
+export function favoriteStarLabel(workTitle?: string): string {
+  return workTitle ? `『${workTitle}』をお気に入り` : "お気に入り";
+}
+
 export function FavoriteStar({
   on,
   onToggle,
   disabled = false,
   className = "",
+  workTitle,
 }: {
   on: boolean;
   onToggle: () => void;
   disabled?: boolean;
   className?: string;
+  /** 作品名。読み上げの名前に入れる。 */
+  workTitle?: string;
 }) {
   return (
     <button
       type="button"
       aria-pressed={on}
-      aria-label="お気に入り"
+      aria-label={favoriteStarLabel(workTitle)}
       disabled={disabled}
       onClick={onToggle}
       className={`frame-star ${className}`.trim()}

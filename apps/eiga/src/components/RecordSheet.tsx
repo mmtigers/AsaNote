@@ -19,7 +19,7 @@ export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boole
   const { open, close, wantWith } = useUi();
   const toast = useToast();
   const movie = data.movies.find((m) => m.id === movieId);
-  const [form, setForm] = useState<WatchInput>({
+  const [initial] = useState<WatchInput>(() => ({
     movieId,
     watchedOn: today,
     place: "theater",
@@ -28,7 +28,8 @@ export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boole
     rating: null,
     kidsReaction: null,
     comment: "",
-  });
+  }));
+  const [form, setForm] = useState<WatchInput>(initial);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -69,13 +70,8 @@ export function RecordSheet({ movieId, fresh }: { movieId: string; fresh?: boole
 
   const input = "mb-2 mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
   return (
-    <FullPage title={`${movie.title}を記録する`} onClose={() => void cancel()} action={{ label: "記録する", onClick: () => void save(), disabled: busy }}>
+    <FullPage title={`${movie.title}を記録する`} onClose={() => void cancel()} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} error={problem} action={{ label: "記録する", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie.title}</h3>
-      {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          {problem}
-        </p>
-      )}
       <label className="block text-[13px] text-[var(--sub)]">観た日</label>
       <input type="date" value={form.watchedOn} max={today} onChange={(e) => setForm({ ...form, watchedOn: e.target.value })} className={input} />
       <label className="block text-[13px] text-[var(--sub)]">どこで</label>

@@ -22,7 +22,8 @@ export interface ToastOptions {
   duration?: number;
 }
 
-export type ShowToast = (message: string, options?: ToastOptions) => void;
+/** トーストを出し、その知らせの番号を返す(useDismissToast で、その知らせだけを閉じるため)。 */
+export type ShowToast = (message: string, options?: ToastOptions) => number;
 
 interface ToastState {
   id: number;
@@ -32,17 +33,28 @@ interface ToastState {
 
 interface ToastContextValue {
   show: ShowToast;
+  /** 番号の知らせが、まだ出ていれば閉じる(後から出た別の知らせは閉じない)。 */
+  dismiss: (id: number) => void;
   /** 同期の失敗の帯などを、トーストと同じ置き場に積むための要素。 */
   noticeSlot: HTMLElement | null;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const noop: ShowToast = () => {};
+const noop: ShowToast = () => 0;
+const noopDismiss = () => {};
 
 /** トーストを出す関数を返す。ToastProvider の外(単体テストなど)では何もしない。 */
 export function useToast(): ShowToast {
   return useContext(ToastContext)?.show ?? noop;
+}
+
+/**
+ * 出した知らせを閉じる関数を返す。「元に戻す」を押せなくなった(画面を離れて削除を確定した など)ときに、
+ * 押しても何も起きないボタンを残さないために使う。
+ */
+export function useDismissToast(): (id: number) => void {
+  return useContext(ToastContext)?.dismiss ?? noopDismiss;
 }
 
 /** 画面の下の知らせの置き場(ToastProvider の外では null)。ここへ portal すると、トーストと縦に積まれて重ならない。 */
@@ -68,6 +80,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     const duration = options.duration ?? (options.action ? TOAST_WITH_ACTION_DURATION_MS : TOAST_DURATION_MS);
     timer.current = setTimeout(() => setToast(null), duration);
+    return seq.current;
+  }, []);
+
+  const dismiss = useCallback((id: number) => {
+    setToast((current) => (current?.id === id ? null : current));
   }, []);
 
   useEffect(
@@ -77,7 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const value = useMemo(() => ({ show, noticeSlot }), [show, noticeSlot]);
+  const value = useMemo(() => ({ show, dismiss, noticeSlot }), [show, dismiss, noticeSlot]);
 
   // 同期の失敗の帯の高さだけ、トーストを上へずらす(縦に積んで重ならないように)。
   const [noticeHeight, setNoticeHeight] = useState(0);

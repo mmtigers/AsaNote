@@ -4,6 +4,7 @@ import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { Chip, FullPage, PlainButton, PrimaryButton } from "@/components/ui";
 import { RecBlock, recTags } from "@/components/RecBlock";
 import { Tag } from "@/components/ui";
@@ -19,7 +20,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   const toast = useToast();
   const movie = movieId ? data.movies.find((m) => m.id === movieId) : null;
   const mine = !movie || movie.createdBy === userId;
-  const [form, setForm] = useState<MovieInput>(() => ({
+  const [initial] = useState<MovieInput>(() => ({
     title: movie?.title ?? initialTitle ?? "",
     genres: movie?.genres ?? [],
     releaseOn: movie?.releaseOn ?? null,
@@ -29,8 +30,10 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   }));
   // 新しく足す映画の id(保存をやり直しても同じ映画になり、二重にならない。#487)。
   const [newId] = useState(() => crypto.randomUUID());
+  const [form, setForm] = useState<MovieInput>(initial);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -94,7 +97,8 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
     });
 
   const remove = () => {
-    if (!movie || !window.confirm("この映画を消しますか?観た記録も消えます")) return;
+    setConfirmRemove(false);
+    if (!movie) return;
     void run(async () => {
       await deleteMovie(movie.id);
       await reload();
@@ -104,13 +108,8 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   };
 
   return (
-    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
+    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} dirty={!busy && JSON.stringify(form) !== JSON.stringify(initial)} error={problem} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
-      {problem && (
-        <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          {problem}
-        </p>
-      )}
       <label className="mt-1.5 block text-[13px] text-[var(--sub)]">題名</label>
       <input
         value={form.title}
@@ -142,9 +141,25 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
           <PrimaryButton ghost disabled={busy} onClick={() => void watch()}>
             🎫 観た
           </PrimaryButton>
-          <PlainButton onClick={remove}>映画を消す</PlainButton>
+          <PlainButton onClick={() => setConfirmRemove(true)}>映画を消す</PlainButton>
         </div>
+      )}
+      {movie && (
+        <ConfirmDialog
+          open={confirmRemove}
+          title="この映画を消しますか?"
+          message={removeMovieMessage(movie.title, data.watches.filter((w) => w.movieId === movie.id).length)}
+          confirmLabel="映画を消す"
+          tone="danger"
+          onConfirm={remove}
+          onCancel={() => setConfirmRemove(false)}
+        />
       )}
     </FullPage>
   );
+}
+
+/** 映画を消す確認文(#516)。一緒に消える観た記録の件数を書く。 */
+export function removeMovieMessage(title: string, watchCount: number): string {
+  return `「${title}」を消します。${watchCount > 0 ? `観た記録${watchCount}件も消えます。` : ""}元に戻せません。`;
 }

@@ -111,6 +111,7 @@ describe("FulfillForm(叶ったことにする)", () => {
     renderForm();
     expect((screen.getByLabelText(/ひとこと感想/) as HTMLTextAreaElement).value).toBe("途中");
     fireEvent.click(screen.getByRole("button", { name: "最初からにする" }));
+    fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
     expect((screen.getByLabelText(/ひとこと感想/) as HTMLTextAreaElement).value).toBe("");
     expect(loadFulfillDraft("u1", "d1")).toBeNull();
   });

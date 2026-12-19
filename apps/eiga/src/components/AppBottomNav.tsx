@@ -10,7 +10,7 @@ const items = [
   { href: "/watched", label: "観た", icon: "🎫", matchPrefix: true },
   { href: "/", label: "きょう", icon: "🎬", primary: true },
   { href: "/wants", label: "観たい", icon: "🎟", matchPrefix: true },
-  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true },
+  { href: "/settings", label: "設定", icon: "⚙️", matchPrefix: true, alsoActive: ["/updates"] },
 ] as const;
 
 function noop() {}

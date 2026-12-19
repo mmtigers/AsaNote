@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
 import { AutoGrowTextarea } from "@note/core/platform/components/AutoGrowTextarea";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { FulfillCelebration } from "@/components/FulfillCelebration";
@@ -45,6 +46,8 @@ export function FulfillForm({
   const initial: FulfillInput = { on: dream.fulfilledOn ?? today, note: dream.fulfilledNote ?? "" };
   const [restored] = useState(() => loadFulfillDraft(me, dream.id));
   const [form, setForm] = useState<FulfillInput>(() => (restored ? { on: restored.on, note: restored.note } : initial));
+  // 「最初からにする」は、ほかの画面と同じ確認を出してから消す(#514)。
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
   const [showRestored, setShowRestored] = useState(!!restored);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -140,9 +143,18 @@ export function FulfillForm({
       {showRestored ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
           <span>前に入力していた途中の内容を出しています</span>
-          <button type="button" onClick={startOver} className="flex-none underline">
+          <button type="button" onClick={() => setConfirmStartOver(true)} className="flex-none underline">
             最初からにする
           </button>
+          <DiscardChangesDialog
+            open={confirmStartOver}
+            message="前に入力していた途中の内容を消して、最初から書きます。"
+            onDiscard={() => {
+              setConfirmStartOver(false);
+              startOver();
+            }}
+            onCancel={() => setConfirmStartOver(false)}
+          />
         </div>
       ) : (
         <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">入力の途中は、この端末に残ります</p>

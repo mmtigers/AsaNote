@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { usePathname } from "next/navigation";
+import { guardLinkNavigate } from "./UnsavedChanges";
+import type { ReactNode } from "react";
+import { useToast } from "./Toast";
 
 export interface BottomNavItem {
   href: string;
@@ -11,8 +15,28 @@ export interface BottomNavItem {
   primary?: boolean;
   /** true のとき、`href` の下の画面(例: /settings/family)でも、このタブを選ばれた状態にする。既定は完全一致。 */
   matchPrefix?: boolean;
-  /** true のとき、押せない「準備中」の枠として薄く出す(リンクにしない)。これから足す画面の場所を空けておくのに使う(ごはんノート)。 */
-  upcoming?: boolean;
+  /**
+   * タブの下の階層ではないが、このタブの中として扱う画面のパス(#535)。そのパスと、その下の画面(`/drink` なら `/drink/abc`)で、
+   * このタブを選ばれた状態にする。例: 詳細の画面(お酒ノートの `/drink/[id]` は「これまで」)、更新履歴(`/updates` は「設定」)。
+   */
+  alsoActive?: readonly string[];
+  /**
+   * いまは押せない項目にするときの理由(#531)。渡すと、薄く出したうえで、押すとこの理由をトーストで知らせる(リンクにはしない)。
+   * 読み上げでも、ラベルのあとに理由を読む。理由の無い「押せない枠」(準備中の場所取り)は作らない。
+   */
+  disabledReason?: string;
+}
+
+/** `pathname` が `base` そのものか、その下の画面か。 */
+function isAtOrUnder(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+/** いまの画面で、この項目を選ばれた状態にするか(#535)。 */
+export function isBottomNavItemActive(item: BottomNavItem, pathname: string): boolean {
+  if (pathname === item.href) return true;
+  if (item.matchPrefix === true && pathname.startsWith(`${item.href}/`)) return true;
+  return item.alsoActive?.some((base) => isAtOrUnder(pathname, base)) ?? false;
 }
 
 // 入力途中の記録があることを示す小さなドット。件数に意味はないので数字は出さない。
@@ -43,59 +67,73 @@ export function BottomNav({
   onHomeReselect: () => void;
 }) {
   const pathname = usePathname();
+  // 押したタブ(onNavigate は押した要素を渡さないので、先に来る onClick で覚える)。
+  const clicked = useRef<HTMLAnchorElement | null>(null);
+  const toast = useToast();
 
   return (
     <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] print:hidden">
-      <ul className="mx-auto flex max-w-md items-end gap-1 px-2 py-1.5">
-        {/* ラベルの文字の大きさ(11px)は、下のタブの見直し(#535)で決めるため、ここでは変えない(#521)。 */}
+      {/* ラベルは 12px(#535)。5項目でも1行に収まるよう、項目の間と左右の余白を詰め、折り返さない(いちばん長いのは5文字=60px)。 */}
+      <ul className="mx-auto flex max-w-md items-end gap-0.5 px-1 py-1.5">
         {items.map((item) => {
-          const active = pathname === item.href || (item.matchPrefix === true && pathname.startsWith(`${item.href}/`));
+          const active = isBottomNavItemActive(item, pathname);
           const isHome = item.href === "/";
           const isPrimary = item.primary === true;
-          const showDraftBadge = isHome && hasDraft;
-          // 既にホームにいると `/` へのLinkでは画面が作り直されず、入力途中の画面がそのまま残ってしまう。
-          // その場合だけ最初の画面へ戻すよう通知する。
-          const resetRecordFlow = isHome && active ? onHomeReselect : undefined;
-          if (item.upcoming) {
+          const disabled = item.disabledReason !== undefined;
+          const showDraftBadge = isHome && hasDraft && !disabled;
+          const icon: ReactNode = isPrimary ? (
+            // 外側の白い縁(ring)でバーの線と切り離し、記録画面にいるときはさらに外側にアクセント色の輪(outline)を付ける。
+            <span
+              aria-hidden="true"
+              data-testid="bottom-nav-primary"
+              className={`relative -mt-5 mb-0.5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-2xl leading-none shadow-lg ring-4 ring-[var(--surface)] ${
+                active && !disabled ? "outline-2 outline-offset-4 outline-[var(--accent)]" : ""
+              }`}
+            >
+              {item.icon}
+              <DraftBadge show={showDraftBadge} />
+            </span>
+          ) : (
+            <span aria-hidden="true" className="relative text-lg leading-none">
+              {item.icon}
+              <DraftBadge show={showDraftBadge} />
+            </span>
+          );
+          const base = `flex w-full flex-col items-center gap-0.5 whitespace-nowrap rounded-2xl text-xs ${isPrimary ? "pb-2" : "min-h-11 py-2"}`;
+          if (disabled) {
+            // 押せないことは見た目(薄く)と aria-disabled で伝え、押したら理由をトーストで出す(押しても何も起きない枠は作らない。#531)。
             return (
-              <li key={item.href} className="flex-1">
-                <span aria-disabled="true" className="flex cursor-default flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] text-[var(--sub)] opacity-45">
-                  <span aria-hidden="true" className="relative text-lg leading-none">
-                    {item.icon}
-                  </span>
+              <li key={item.href} className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  onClick={() => toast(item.disabledReason ?? "")}
+                  className={`${base} cursor-default text-[var(--sub)] opacity-45`}
+                >
+                  {icon}
                   {item.label}
-                </span>
+                  <span className="sr-only">({item.disabledReason})</span>
+                </button>
               </li>
             );
           }
+          // 既にホームにいると `/` へのLinkでは画面が作り直されず、入力途中の画面がそのまま残ってしまう。
+          // その場合だけ最初の画面へ戻すよう通知する。
+          const resetRecordFlow = isHome && active ? onHomeReselect : undefined;
           return (
-            <li key={item.href} className="flex-1">
+            <li key={item.href} className="min-w-0 flex-1">
               <Link
                 href={item.href}
-                onClick={resetRecordFlow}
+                onClick={(e) => {
+                  clicked.current = e.currentTarget;
+                  resetRecordFlow?.();
+                }}
+                // 入力途中の画面があれば、移る前に確認する(#514)。「捨てる」を選んだら移る。
+                onNavigate={(e) => guardLinkNavigate(e, clicked.current)}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl text-[11px] ${
-                  isPrimary ? "pb-2" : "py-2"
-                } ${active ? `font-semibold text-[var(--accent-text)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
+                className={`${base} ${active ? `font-semibold text-[var(--accent-text)] ${isPrimary ? "" : "bg-[var(--accent-soft)]"}` : "text-[var(--sub)]"}`}
               >
-                {isPrimary ? (
-                  // 外側の白い縁(ring)でバーの線と切り離し、記録画面にいるときはさらに外側にアクセント色の輪(outline)を付ける。
-                  <span
-                    aria-hidden="true"
-                    data-testid="bottom-nav-primary"
-                    className={`relative -mt-5 mb-0.5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-2xl leading-none shadow-lg ring-4 ring-[var(--surface)] ${
-                      active ? "outline-2 outline-offset-4 outline-[var(--accent)]" : ""
-                    }`}
-                  >
-                    {item.icon}
-                    <DraftBadge show={showDraftBadge} />
-                  </span>
-                ) : (
-                  <span aria-hidden="true" className="relative text-lg leading-none">
-                    {item.icon}
-                    <DraftBadge show={showDraftBadge} />
-                  </span>
-                )}
+                {icon}
                 {item.label}
                 {showDraftBadge && <span className="sr-only">(入力途中の記録があります)</span>}
               </Link>

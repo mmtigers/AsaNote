@@ -1,8 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
+import { useSessionValue } from "@note/core/platform/sessionState";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
 import { DreamSky } from "@/components/DreamSky";
@@ -12,13 +16,44 @@ import { releases } from "@/data/releases";
 import { FILTERS, filterDreams, fulfilledDreams, groupDreams, planSky, type DreamFilter } from "@/lib/dreams";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
 import { useDreamBoard } from "@/lib/useDreamBoard";
+import { commitDreamDelete, takeDreamDeleteHandoff } from "@/lib/pendingDreamDelete";
+import { APP_ID } from "@/lib/appConfig";
+
+// 「誰の夢か」の絞り込みは、ゆめを開いて戻っても同じ条件で出すため sessionStorage に覚える(#550)。
+// 同じタブでは戻る・再読み込みでも残り、新しいタブでは「すべて」から。既定の「すべて」は覚えない。
+const FILTER_KEY = `${APP_ID}:home:filter`;
+const isDreamFilter = (v: string): v is DreamFilter => FILTERS.some((f) => f.value === v);
 
 // ホーム(docs/SPEC.md §6)。上に空(風船)、その下に時期の区切りの見出しで並べたリスト。
 // いちばん上の「誰の夢か」の絞り込みは、空とリストの両方に効く。
 export default function Home() {
   const lastSeenVersion = useLastSeenVersion();
-  const { loading, signedIn, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
-  const [filter, setFilter] = useState<DreamFilter>("all");
+  const { loading, signedIn, me, dreams: allDreams, people, names, currentYear, error, reload } = useDreamBoard();
+  // 詳細の画面で削除したゆめは、ここで「元に戻す」を出し、トーストが消えるまで本当の削除を待つ(#517)。
+  const { hidden: deletedIds, remove: removeLater } = useUndoableDelete<string>();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  useEffect(() => {
+    // 開発時の二重実行(StrictMode)で受け取ってすぐ確定しないよう、描画のあとで受け取る。
+    const timer = setTimeout(() => {
+      const request = takeDreamDeleteHandoff();
+      if (!request) return;
+      removeLater({
+        key: request.id,
+        message: `「${request.title}」を削除しました`,
+        commit: () => commitDreamDelete(request),
+        onError: (e) => {
+          console.error(e);
+          reportHandledError("delete/yume-item", e);
+          setDeleteError(describeErrorForUser(e, "削除できませんでした。もう一度お試しください。"));
+        },
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [removeLater]);
+  const dreams = useMemo(() => allDreams.filter((d) => !deletedIds.has(d.id)), [allDreams, deletedIds]);
+  const [storedFilter, setStoredFilter] = useSessionValue(FILTER_KEY, isDreamFilter);
+  const filter: DreamFilter = storedFilter ?? "all";
+  const setFilter = (value: DreamFilter) => setStoredFilter(value === "all" ? null : value);
   const [fulfilledOpen, setFulfilledOpen] = useState(false);
 
   const shown = useMemo(() => filterDreams(dreams, filter, me), [dreams, filter, me]);
@@ -44,7 +79,8 @@ export default function Home() {
                 type="button"
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
-                className="flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
+                // 選んでいる絞り込みは、塗り色に加えて濃い枠線でも分かるようにする(#528)。押せる高さは 44px(#527)。
+                className="inline-flex min-h-11 flex-none items-center rounded-full border-2 border-transparent bg-[var(--surface-2)] px-3.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]"
               >
                 {f.name}
               </button>
@@ -55,9 +91,9 @@ export default function Home() {
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <OfflineBand onRetry={() => void reload()} />
-        {error && (
+        {(error || deleteError) && (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-            {error}
+            {error ?? deleteError}
           </p>
         )}
         {loading ? (

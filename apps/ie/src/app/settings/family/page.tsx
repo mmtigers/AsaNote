@@ -6,8 +6,14 @@ import { GroupMemberSections } from "@note/core/family/components/group/GroupMem
 import { GroupOnboardingSections } from "@note/core/family/components/group/GroupOnboardingSections";
 import { runAction } from "@note/core/family/group/runAction";
 import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
+import { useMemberDisplayNames } from "@note/core/family/group/useMemberDisplayNames";
 import { APP_NAME } from "@/lib/appConfig";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { listDisplayNames } from "@/lib/db/userSettings";
+import { otherSharedNoteTitles } from "@note/core/platform/noteApps";
+
+// 家族のグループを共通で使う、ほかのノートの名前(#534。noteApps から作る)。
+const OTHER_NOTES = otherSharedNoteTitles("ie", { short: true }).join("・");
 
 // 端末内に記録を持たないので、グループに参加した後にクラウドから取り込むものは無い。
 async function nothingToPull() {}
@@ -20,6 +26,8 @@ export default function FamilySettingsPage() {
 
   const groupAdmin = useGroupAdmin({ appName: APP_NAME, pullFromCloud: nothingToPull, onError: setErrorMessage, onJoined: nothingToPull });
   const refreshGroup = groupAdmin.refresh;
+  // メンバー一覧は、呼び名を保存した人は呼び名で出す(#545)。グループが変わったら読み直す。
+  const displayNames = useMemberDisplayNames(listDisplayNames, session && groupAdmin.group ? `${session.user.id}:${groupAdmin.group.id}` : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -34,7 +42,7 @@ export default function FamilySettingsPage() {
   return (
     <SettingsPage
       title="家族"
-      description="夫婦でグループに入ると、同じ「毎年のこと」を見て、どちらもチェックしたりメモを書いたりできます。グループは、ほかのノート(あさ・よる・さくひん・ゆめ・ごはん)と共通です。"
+      description={`夫婦でグループに入ると、同じ「毎年のこと」を見て、どちらもチェックしたりメモを書いたりできます。グループは、ほかのノート(${OTHER_NOTES})と共通です。`}
       requireLogin
       signedIn={!!session}
       loading={authLoading || loading}
@@ -49,6 +57,7 @@ export default function FamilySettingsPage() {
           <GroupMemberSections
             admin={groupAdmin}
             currentUserId={session.user.id}
+            displayNames={displayNames}
             leaveMessage="グループを抜けますか？あなたが足した「毎年のこと」は家族に残り、あなたからは見えなくなります。ほかのノートでもグループから抜けます。この操作は取り消せません。"
           />
         ) : (

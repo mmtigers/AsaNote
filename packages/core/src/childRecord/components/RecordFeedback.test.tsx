@@ -217,4 +217,22 @@ describe("RecordFeedback", () => {
       expect(props.onDeleteComment).not.toHaveBeenCalled();
     });
   });
+
+  it("既読・コメント・編集・削除のボタンは、押せる範囲が 44px 以上で、✏️ と 🗑 の間は 8px あく(#527)", () => {
+    setup({ comments: [{ recordId: "r1", userId: ME, body: "ありがとう", createdAt: "2026-09-14T00:00:00Z", updatedAt: "2026-09-14T00:00:00Z" }] });
+    for (const name of ["読んだ", "コメントする", "コメントを編集する", "コメントを削除する"]) {
+      const el = screen.getByLabelText(name);
+      expect(el.className).toContain("min-h-11");
+      expect(el.className).toContain("min-w-11");
+    }
+    expect(screen.getByLabelText("コメントを編集する").parentElement?.className).toContain("gap-2");
+  });
+
+  it("未読の ✅ は点線の丸で囲み、既読のしるしは囲まない(色だけで区別しない。#528)", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "読んだ" }).querySelector("[data-testid=unread-mark]")?.className).toContain("border-dashed");
+    cleanup();
+    setup({ reads: [{ recordId: "r1", userId: ME, readAt: "2026-09-14T00:00:00Z" }] });
+    expect(screen.getByRole("img", { name: "読みました" }).className).not.toContain("border");
+  });
 });

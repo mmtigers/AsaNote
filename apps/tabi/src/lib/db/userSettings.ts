@@ -3,7 +3,7 @@
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 
 // 利用者ごとの設定(呼び名。docs/SPEC.md §2 の tabi_user_settings)。
-// 呼び名は、記録表の行と「家族のひとこと」に出す。読めるのは本人と同じ家族のメンバー、書けるのは本人だけ(RLS)。
+// 呼び名は、家族の場所・記録に「〇〇が登録・共有している場所です」「〇〇の記録」のように出す。読めるのは本人と同じ家族のメンバー、書けるのは本人だけ(RLS)。
 
 export const MAX_DISPLAY_NAME_LENGTH = 20;
 

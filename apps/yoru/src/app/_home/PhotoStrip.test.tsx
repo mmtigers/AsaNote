@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { addPhoto, reportHandledError, LimitError } = vi.hoisted(() => {
+const { addPhoto, removePhoto, useRecordPhotos, reportHandledError, LimitError } = vi.hoisted(() => {
   class LimitError extends Error {}
-  return { addPhoto: vi.fn(), reportHandledError: vi.fn(), LimitError };
+  return { addPhoto: vi.fn(), removePhoto: vi.fn(), useRecordPhotos: vi.fn(() => [] as unknown[]), reportHandledError: vi.fn(), LimitError };
 });
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError }));
 vi.mock("@/lib/db/photos", () => ({
   addPhoto,
-  getPhotoUrl: vi.fn(),
-  removePhoto: vi.fn(),
-  useRecordPhotos: () => [],
+  getPhotoUrl: vi.fn(() => Promise.resolve(null)),
+  removePhoto,
+  useRecordPhotos,
   PhotoLimitError: LimitError,
 }));
 
@@ -46,5 +46,31 @@ describe("PhotoStrip の失敗の記録(#213)", () => {
 
     await screen.findByText("上限です");
     expect(reportHandledError).not.toHaveBeenCalled();
+  });
+});
+
+describe("写真の「×」(#516)", () => {
+  const photo = (id: string) => ({ id, recordId: "r1", blob: null, storagePath: "", createdAt: "", syncStatus: "synced" });
+
+  it("保存済みの写真は消さずに外す印を付け、「元に戻す」で印を外す", () => {
+    useRecordPhotos.mockReturnValue([photo("p1")]);
+    const onRemovedChange = vi.fn();
+    const { rerender } = render(<PhotoStrip recordId="r1" keepIds={["p1"]} removedIds={[]} onRemovedChange={onRemovedChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "写真を外す" }));
+    expect(onRemovedChange).toHaveBeenCalledWith(["p1"]);
+    expect(removePhoto).not.toHaveBeenCalled();
+
+    rerender(<PhotoStrip recordId="r1" keepIds={["p1"]} removedIds={["p1"]} onRemovedChange={onRemovedChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "写真を外すのをやめる" }));
+    expect(onRemovedChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("今回追加した写真(まだ記録に入っていない)は、すぐ消す", () => {
+    useRecordPhotos.mockReturnValue([photo("new")]);
+    render(<PhotoStrip recordId="r1" keepIds={["p1"]} removedIds={[]} onRemovedChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "写真を外す" }));
+    expect(removePhoto).toHaveBeenCalledWith("new");
   });
 });

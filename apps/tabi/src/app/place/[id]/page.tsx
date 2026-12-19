@@ -120,14 +120,14 @@ export default function PlacePage() {
                       <div className="flex flex-wrap items-center gap-2 text-[13px]">
                         {myR === undefined && <span className="text-[var(--sub)]">あなたの評価:</span>}
                         {([1, 2, 3] as Rating[]).map((r) => (
-                          <button key={r} type="button" aria-pressed={myR === r} className={`rounded-[10px] border px-2.5 py-1 ${myR === r ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold" : "border-[var(--line)]"}`} onClick={async () => {
+                          <button key={r} type="button" aria-pressed={myR === r} className={`min-h-11 rounded-[10px] border px-3 ${myR === r ? "border-[var(--accent)] bg-[var(--accent-soft)] font-bold" : "border-[var(--line)]"}`} onClick={async () => {
                             if (await tabi.rate(v.id, r)) toast(`評価を「${RATING_LABELS[r]}」にしました`);
                           }}>
                             {RATING_LABELS[r]}
                           </button>
                         ))}
                         {v.createdBy === tabi.me && (
-                          <button type="button" className="ml-auto text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
+                          <button type="button" className="ml-auto inline-flex min-h-11 items-center text-[var(--danger)] underline" onClick={() => setConfirm({ kind: "visit", id: v.id, last: place.visits.length === 1 })}>この記録を消す</button>
                         )}
                       </div>
                     )}
@@ -151,7 +151,7 @@ export default function PlacePage() {
                     </div>
                   </div>
                 ) : (
-                  <button type="button" className="self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
+                  <button type="button" className="inline-flex min-h-11 items-center self-start text-sm text-[var(--accent-text)] underline" onClick={() => { setForm({ name: place.name, country: place.country, pref: place.pref, city: place.city }); setEditing(true); }}>
                     名前・場所を直す
                   </button>
                 )}
@@ -159,7 +159,7 @@ export default function PlacePage() {
             )}
 
             {mine && (
-              <button type="button" className="mt-6 self-center text-[12px] text-[var(--sub)] underline" onClick={() => setConfirm({ kind: "place" })}>
+              <button type="button" className="mt-6 inline-flex min-h-11 items-center self-center px-2 text-[12px] text-[var(--sub)] underline" onClick={() => setConfirm({ kind: "place" })}>
                 この場所を消す
               </button>
             )}

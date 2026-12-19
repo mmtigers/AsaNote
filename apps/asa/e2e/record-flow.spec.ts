@@ -40,9 +40,9 @@ test("記録フォームに入力して保存すると、ホームとタイム�
   await expect(page.getByRole("button", { name: "この日の記録を保存する" })).toBeVisible();
 });
 
-// 記録フローの途中から下部ナビの「記録する」を押したとき、既にホームにいるため
-// Link だけでは画面が変わらず、ステップが残ってしまっていた。
-test("記録フローの途中で「記録する」タブを押すと最初の画面に戻る", async ({ page }) => {
+// 記録フローの途中から下部ナビの「記録する」を押しても、入力途中の内容は消さず、フォームの先頭へ戻す(#514)。
+// (以前は最初の画面へ戻していて、入力途中の印を押すほど入力が消えていた。)
+test("記録フローの途中で「記録する」タブを押しても、フォームのまま入力が残る", async ({ page }) => {
   await page.goto("/");
 
   await page.getByRole("button", { name: "今日の様子を記録する" }).click();
@@ -51,5 +51,5 @@ test("記録フローの途中で「記録する」タブを押すと最初の�
 
   await page.getByRole("link", { name: "記録する" }).click();
 
-  await expect(page.getByRole("button", { name: "今日の様子を記録する" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "今日はどうだった？" })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CANDIDATES, MAX_MEMO_LENGTH, MAX_NAME_LENGTH, findSameDrink, nameCandidates, newDraft, originFor, validateDraft, type RecordDraft } from "./record";
+import { MAX_CANDIDATES, MAX_MEMO_LENGTH, MAX_NAME_LENGTH, findSameDrink, nameCandidates, newDraft, originFor, validateDraft, validateDraftField, type RecordDraft } from "./record";
 import { drink } from "./testData";
 import { NO_ORIGIN } from "./types";
 
@@ -109,5 +109,15 @@ describe("findSameDrink", () => {
     expect(findSameDrink(drinks, "sake", "夜更けのIPA")).toBeNull();
     expect(findSameDrink(drinks, "beer", "夜更け")).toBeNull();
     expect(findSameDrink(drinks, "beer", "  ")).toBeNull();
+  });
+});
+
+describe("validateDraftField(#515)", () => {
+  it("足りない欄と理由を返す(欄の近くに出し、その欄へ移るため)", () => {
+    expect(validateDraftField({ ...ok(), name: " " }, TODAY)).toEqual({ field: "name", message: "お酒の名前を入れてください" });
+    expect(validateDraftField({ ...ok(), rating: null }, TODAY)?.field).toBe("rating");
+    expect(validateDraftField({ ...ok(), body: null }, TODAY)?.field).toBe("body");
+    expect(validateDraftField({ ...ok(), axis: null }, TODAY)?.field).toBe("axis");
+    expect(validateDraftField(ok(), TODAY)).toBeNull();
   });
 });

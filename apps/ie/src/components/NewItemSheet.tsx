@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
+import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { MAX_CHECK_LENGTH, MAX_TITLE_LENGTH } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 
@@ -15,6 +17,9 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
   const [saving, setSaving] = useState(false);
   // 足す項目の id(保存をやり直しても同じ項目になり、二重にならない。#487)。
   const [id] = useState(() => crypto.randomUUID());
+  // 入力途中に Esc・背景のタップ・「やめる」で閉じるときは確かめる(#514)。
+  const guard = useUnsavedChangesGuard(!saving && (title.trim() !== "" || lines.trim() !== "" || month !== ie.now.month));
+  const close = () => guard.confirmLeave(onClose);
 
   async function save() {
     if (!title.trim()) return;
@@ -25,7 +30,7 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
   }
 
   return (
-    <Sheet title="毎年のことを足す" onClose={onClose}>
+    <Sheet title="毎年のことを足す" onClose={close}>
       <h2 className="hand text-xl">毎年のことを足す</h2>
       <label className="mt-3 flex flex-col gap-1 text-[13px] text-[var(--sub)]">
         題名
@@ -60,6 +65,8 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
           className="rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--ink)]"
         />
       </label>
+      {/* 足すのに失敗したら、シートの中(ボタンの近く)に出す(#515)。 */}
+      <ActionError message={ie.error} className="mt-4" />
       <div className="mt-5 flex items-center gap-3">
         <button
           type="button"
@@ -69,10 +76,11 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
         >
           {saving ? "足しています..." : "足す"}
         </button>
-        <button type="button" onClick={onClose} className="px-3 py-2 text-sm text-[var(--sub)]">
+        <button type="button" onClick={close} className="px-3 py-2 text-sm text-[var(--sub)]">
           やめる
         </button>
       </div>
+      {guard.dialog}
     </Sheet>
   );
 }

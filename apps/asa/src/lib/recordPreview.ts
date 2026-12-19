@@ -10,7 +10,7 @@ export interface DiaryTextSource {
 }
 
 // 記録内容から自動生成する日記文。記録フォームのプレビュー(src/app/_home/useRecordForm.ts)と
-// エクスポート機能(src/app/export/page.tsx)の両方で使う唯一の情報源。
+// エクスポート機能(src/app/settings/data/page.tsx)の両方で使う唯一の情報源。
 export function buildDiaryText(record: DiaryTextSource): string {
   if (!record.outcome) return "";
   const outcomeLabel = OUTCOME_OPTIONS.find((o) => o.value === record.outcome)?.label ?? "";

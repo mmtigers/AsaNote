@@ -51,7 +51,7 @@ describe("ChildProfilesSection", () => {
     const { onChanged } = setup();
 
     fireEvent.click(screen.getAllByRole("button", { name: "直す" })[1]!);
-    fireEvent.change(screen.getByLabelText(/誕生日/), { target: { value: "2019-06-03" } });
+    fireEvent.change(screen.getByLabelText(/^誕生日/), { target: { value: "2019-06-03" } });
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -107,5 +107,29 @@ describe("ChildProfilesSection", () => {
 
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(mocks.createChild).toHaveBeenCalledWith("ゆい");
+  });
+
+  it("追加の欄で誕生日も入れると、追加と同時に保存する(#544)", async () => {
+    const created = { ...sota, id: "c3", name: "ゆい", birth_date: null };
+    mocks.createChild.mockResolvedValue(created);
+    mocks.saveChildProfile.mockResolvedValue(undefined);
+    const { onChanged } = setup();
+
+    fireEvent.change(screen.getByLabelText("追加するお子さまの名前"), { target: { value: "ゆい" } });
+    fireEvent.change(screen.getByLabelText("追加するお子さまの誕生日(任意)"), { target: { value: "2022-04-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "＋追加" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(mocks.saveChildProfile).toHaveBeenCalledWith(created, { name: "ゆい", nickname: "", photo: undefined, birthDate: "2022-04-01" }, "2026-12-04");
+    expect((screen.getByLabelText("追加するお子さまの誕生日(任意)") as HTMLInputElement).value).toBe("");
+  });
+
+  it("追加の欄の誕生日が未来なら、登録せずに伝える(#544)", async () => {
+    const { onError } = setup();
+    fireEvent.change(screen.getByLabelText("追加するお子さまの名前"), { target: { value: "ゆい" } });
+    fireEvent.change(screen.getByLabelText("追加するお子さまの誕生日(任意)"), { target: { value: "2027-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "＋追加" }));
+    expect(onError).toHaveBeenCalledWith("誕生日に未来の日付は入れられません");
+    expect(mocks.createChild).not.toHaveBeenCalled();
   });
 });

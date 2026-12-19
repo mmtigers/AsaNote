@@ -17,13 +17,9 @@ export default function AccountSettingsPage() {
       <SignOutSection description="観たい映画と観た記録はサーバーに残ります。" clearThisDevice={clearThisDevice} />
       {/* 元に戻せないので、画面の最後に置く。 */}
       <DeleteAccountSection
-        appName={APP_NAME}
-        otherAppName="あさノート・よるノート・さくひんノート・ゆめノート"
-        summary={
-          <>
-            えいがノートの映画と観た記録(家族が付けた記録と順位は、家族に残ります)と、<strong>ほかのノートの記録</strong>。同じアカウントなので、すべて消えます
-          </>
-        }
+        appId="eiga"
+        note={<>{APP_NAME}で家族が付けた記録と順位は、家族に残ります。</>}
+        exportHref="/settings/data"
         clearLocal={clearThisDevice}
       />
     </SettingsPage>

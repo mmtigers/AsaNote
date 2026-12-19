@@ -2,7 +2,7 @@
 
 import { SettingsMenu } from "@note/core/platform/components/SettingsMenu";
 
-// 設定の入口。カテゴリをカードで並べる(表示は core の SettingsMenu。あさノート・よるノートと同じ形)。
+// 設定の入口。カテゴリをカードで並べる(並び順は全ノート共通。#538。表示は core の SettingsMenu。あさノート・よるノートと同じ形)。
 const items = [
   { href: "/settings/family", icon: "👨‍👩‍👧", title: "家族", description: "グループ・招待" },
   { href: "/settings/children", icon: "🧒", title: "お子さま", description: "登録・名前・館の名前" },

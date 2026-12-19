@@ -11,14 +11,44 @@ export interface SettingsMenuItem {
   description: string;
 }
 
-// 「設定」の入口(あさノート・よるノート共通)。カテゴリをカードにして2列に並べ、押すとカテゴリの画面へ移る。
-// どのカテゴリを並べるかはアプリが決める(よるノートは「連絡メモ」が加わる)。
+/** 設定 › データ(書き出し)のパス。全ノートでこのパスにそろえる(#538)。 */
+export const SETTINGS_DATA_HREF = "/settings/data";
+
+/** 設定 › データのカード。名前・アイコン・パスは全ノートで同じにし、説明(何を書き出すか)だけアプリが渡す(#538)。 */
+export function settingsDataItem(description: string): SettingsMenuItem {
+  return { href: SETTINGS_DATA_HREF, icon: "💾", title: "データ", description };
+}
+
+// 全ノートに共通するカードの並び(#538)。ノートを行き来しても、同じカードが同じ順に並ぶようにする。
+// ここに無いカード(連絡メモ・ゴミ箱・うちの会社をのぞく など、そのノートだけのもの)は、「通知」と「データ」の間に、渡した順で並べる。
+// かでんノートの「うちのこと」は「自分の情報」と同じパス(/settings/me)なので、名前はそのままで同じ位置に並ぶ。
+const COMMON_ORDER_BEFORE_APP = ["/settings/family", "/settings/children", "/settings/me", "/settings/notifications"] as const;
+const COMMON_ORDER_AFTER_APP = [SETTINGS_DATA_HREF, "/settings/account", "/settings/apps", "/updates"] as const;
+
+function settingsRank(href: string): number {
+  const before = (COMMON_ORDER_BEFORE_APP as readonly string[]).indexOf(href);
+  if (before >= 0) return before;
+  const after = (COMMON_ORDER_AFTER_APP as readonly string[]).indexOf(href);
+  if (after >= 0) return COMMON_ORDER_BEFORE_APP.length + 1 + after;
+  return COMMON_ORDER_BEFORE_APP.length;
+}
+
+/** カードを共通の並び(家族 → お子さま → 自分の情報 → 通知 → そのノートだけのもの → データ → アカウント → ほかのノート → 更新履歴)にする。 */
+export function orderSettingsItems<T extends SettingsMenuItem>(items: readonly T[]): T[] {
+  return items
+    .map((item, index) => ({ item, index, rank: settingsRank(item.href) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ item }) => item);
+}
+
+// 「設定」の入口(おやノートを除く全ノート共通)。カテゴリをカードにして2列に並べ、押すとカテゴリの画面へ移る。
+// どのカテゴリを並べるかはアプリが決め、並び順は core が共通の決まりにそろえる(orderSettingsItems。#538)。
 export function SettingsMenu({ items }: { items: readonly SettingsMenuItem[] }) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <h1 className="text-lg font-bold">設定</h1>
       <ul className="grid grid-cols-2 gap-3">
-        {items.map((item) => (
+        {orderSettingsItems(items).map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}

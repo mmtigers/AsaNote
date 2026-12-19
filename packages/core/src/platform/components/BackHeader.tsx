@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ComponentType, ReactNode } from "react";
+import { useRef, type ComponentType, type ReactNode } from "react";
+import { guardLinkNavigate, requestLeave } from "./UnsavedChanges";
 
 // 「← もどる」の共通の形(#537)。どの画面でも、画面の上の同じ位置・同じ形(枠付きの丸いボタン。押せる高さ 44px)にそろえる。
 
@@ -26,20 +27,31 @@ export function BackButton({
   fallbackHref?: string;
   label?: string;
 }) {
-  if (href) {
-    return (
-      <Link href={href} replace={replace} className={`self-start ${BACK_BUTTON_CLASS}`}>
-        {label}
-      </Link>
-    );
-  }
+  if (href) return <LinkBackButton href={href} replace={replace} label={label} />;
   return <HistoryBackButton fallbackHref={fallbackHref} label={label} />;
+}
+
+// 入力途中の画面(useUnsavedChangesGuard)があれば、戻る前に確かめる(#514)。
+function LinkBackButton({ href, replace, label }: { href: string; replace?: boolean; label: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      replace={replace}
+      onNavigate={(e) => guardLinkNavigate(e, ref.current)}
+      className={`self-start ${BACK_BUTTON_CLASS}`}
+    >
+      {label}
+    </Link>
+  );
 }
 
 function HistoryBackButton({ fallbackHref, label }: { fallbackHref: string; label: string }) {
   const router = useRouter();
+  const back = () => (window.history.length > 1 ? router.back() : router.push(fallbackHref));
   return (
-    <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.push(fallbackHref))} className={`self-start ${BACK_BUTTON_CLASS}`}>
+    <button type="button" onClick={() => void (requestLeave(back) || back())} className={`self-start ${BACK_BUTTON_CLASS}`}>
       {label}
     </button>
   );

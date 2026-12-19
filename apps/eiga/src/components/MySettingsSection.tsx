@@ -38,7 +38,7 @@ export function MySettingsSection({
     <section className="flex flex-col gap-4 rounded-2xl bg-[var(--surface-2)] p-4">
       <label className="flex flex-col gap-1 text-[13px] font-bold">
         呼び名
-        <span className="text-xs font-normal text-[var(--sub)]">チェックを済ませた人として出ます(例: ママ、パパ)。同じ家族のメンバーに見えます</span>
+        <span className="text-xs font-normal text-[var(--sub)]">例: ママ、パパ。いまは、えいがノートの画面には出ません(ほかの家族にも表示されません)</span>
         <input
           value={displayName}
           onChange={(event) => setDisplayName(event.target.value)}

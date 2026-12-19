@@ -4,8 +4,11 @@ import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
+import { StatsPeriodSwitcher } from "@note/core/childRecord/components/StatsPeriodSwitcher";
+import { DEFAULT_STATS_PERIOD, filterRecordsByPeriod, statsPeriodLabel, type StatsPeriod } from "@note/core/childRecord/stats/period";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
@@ -13,7 +16,8 @@ import { useRecordsTimeline } from "@/lib/db/queries";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { OUTCOME_COLOR_STYLES } from "@/constants/outcomeStyles";
-import { toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { toMonthOf } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
 import { normalizeTags } from "@/lib/normalizeTag";
 import {
   outcomeByDate,
@@ -141,7 +145,10 @@ export default function StatsPage() {
   const emailMap = useMemo(() => buildMemberEmailMap(members), [members]);
   // タイムラインと同様、常に「すべて」から始める(独立したローカルstate)。
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
-  const todayValue = useMemo(() => toDateInputValue(new Date()), []);
+  // 集計の期間(#546)。子どもの切り替えと同じく、開くたびに既定(すべて)から始める。
+  const [period, setPeriod] = useState<StatsPeriod>(DEFAULT_STATS_PERIOD);
+  // 開いたまま日付が変わっても、カレンダーの「今日」を追う(#551)。
+  const todayValue = useToday();
   // カレンダーに表示中の月。◀▶で過去の月も振り返れるようにstateで持つ。
   const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
   // 子どもが複数いるときだけ、詳細シートの記録に子ども名を出す。未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
@@ -155,9 +162,15 @@ export default function StatsPage() {
   );
 
   const hasUnassigned = useMemo(() => records?.some((r) => !r.childId) ?? false, [records]);
-  const filteredRecords = useMemo(
+  // 子どもで絞った記録(カレンダーは月で見るものなので、期間では絞らずこれを使う)。
+  const childRecords = useMemo(
     () => records?.filter((r) => matchesChildFilter(r.childId, filterChildId)),
     [records, filterChildId]
+  );
+  // カレンダー以外の集計は、選んだ期間の記録だけで出す(#546)。
+  const filteredRecords = useMemo(
+    () => (childRecords ? filterRecordsByPeriod(childRecords, period, todayValue) : undefined),
+    [childRecords, period, todayValue]
   );
 
   // 傾向タブの各項目タップ時の詳細表示(#3-3)。開いている項目のタイトルと
@@ -170,12 +183,12 @@ export default function StatsPage() {
   // カレンダーの色分け用(#4)。ホーム画面のカレンダーと違い、パートナーの記録も
   // 含めた「その日の結果」を見る(振り返りが目的のため)。
   const calendarStatus = useMemo(
-    () => (filteredRecords ? outcomeByDate(filteredRecords) : undefined),
-    [filteredRecords]
+    () => (childRecords ? outcomeByDate(childRecords) : undefined),
+    [childRecords]
   );
 
   const summary = useMemo(() => {
-    if (!filteredRecords) return null;
+    if (!filteredRecords || !childRecords) return null;
     const total = filteredRecords.length;
 
     // 「今日はどうだった？」を選んで保存した記録のみが対象(未選択・旧形式の記録は除く)。
@@ -195,6 +208,7 @@ export default function StatsPage() {
 
     return {
       total,
+      allTotal: childRecords.length,
       classifiedTotal: classified.length,
       byOutcome,
       positiveReasons: countTags(smoothRecords, (r) => r.reasonTags),
@@ -202,7 +216,7 @@ export default function StatsPage() {
       byWeekday: smoothRateByWeekday(filteredRecords),
       byWakeTime: smoothRateByWakeTime(filteredRecords),
     };
-  }, [filteredRecords]);
+  }, [filteredRecords, childRecords]);
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-6">
@@ -222,16 +236,27 @@ export default function StatsPage() {
 
       {!summary ? (
         <SkeletonList rows={3} />
-      ) : summary.total === 0 ? (
-        <p className="rounded-3xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
-          記録がまだ無いので、ここには何も表示されません。
-        </p>
+      ) : summary.allTotal === 0 ? (
+        // 何が見えるようになるかと、記録する画面へのボタンを出す(#542)。
+        <EmptyState
+          title="記録がまだ無いので、傾向はまだ出ていません。"
+          description="記録すると、結果の内訳とカレンダーがここに出ます。何日か続けると、曜日や起床時刻ごとのスムーズ率と、よかった日・気になる日に多い理由も見えてきます。"
+          action={{ label: "記録する", href: "/" }}
+        />
       ) : (
         <>
+          <StatsPeriodSwitcher value={period} onChange={setPeriod} />
+          {summary.total === 0 ? (
+            <p role="status" className="rounded-3xl bg-[var(--surface-2)] px-4 py-5 text-center text-sm text-[var(--sub)]">
+              {statsPeriodLabel(period)}の記録は0件です。期間を「すべて」にすると、これまでの記録の傾向を見られます。
+            </p>
+          ) : (
           <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-sm font-bold">これまでの内訳</h2>
-              <span className="text-[12px] text-[var(--sub)]">全{summary.total}件</span>
+              <h2 className="text-sm font-bold">{period === "all" ? "これまでの内訳" : `${statsPeriodLabel(period)}の内訳`}</h2>
+              <span className="text-[12px] text-[var(--sub)]">
+                {period === "all" ? `全${summary.total}件` : `この期間の記録は${summary.total}件です`}
+              </span>
             </div>
 
             {summary.classifiedTotal > 0 ? (
@@ -269,6 +294,7 @@ export default function StatsPage() {
               </p>
             )}
           </section>
+          )}
 
           <div className="flex flex-col gap-2">
             <MonthCalendar
@@ -286,6 +312,9 @@ export default function StatsPage() {
                 </span>
               ))}
             </div>
+            {period !== "all" && (
+              <p className="text-center text-[12px] text-[var(--sub)]">カレンダーは期間に関係なく、月ごとにすべての記録を出しています。</p>
+            )}
           </div>
 
           <SmoothRateList

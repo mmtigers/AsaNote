@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
 
-import { getMyUserSettings, saveMyUserSettings, validateUserSettings } from "./userSettings";
+import { getMyUserSettings, listDisplayNames, saveMyUserSettings, validateUserSettings } from "./userSettings";
 
 beforeEach(() => {
   mocks.from.mockReset();
@@ -42,5 +42,16 @@ describe("saveMyUserSettings", () => {
     select.mockResolvedValue({ data: [{ user_id: "u1" }], error: null });
     await saveMyUserSettings("u1", { displayName: "" });
     expect(insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("listDisplayNames(#545)", () => {
+  it("呼び名を保存した人だけを、user_id → 呼び名で返す", async () => {
+    const select = vi.fn().mockResolvedValue({ data: [{ user_id: "u1", display_name: "ママ" }, { user_id: "u2", display_name: null }], error: null });
+    mocks.from.mockReturnValue({ select });
+    const names = await listDisplayNames();
+    expect(mocks.from).toHaveBeenCalledWith("eiga_user_settings");
+    expect(select).toHaveBeenCalledWith("user_id, display_name");
+    expect([...names]).toEqual([["u1", "ママ"]]);
   });
 });

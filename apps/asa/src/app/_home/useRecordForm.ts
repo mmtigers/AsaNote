@@ -10,8 +10,8 @@ import { buildDiaryText } from "@/lib/recordPreview";
 import { track } from "@/lib/analytics";
 import { diffInDays } from "@note/core/platform/date";
 import { useToast } from "@note/core/platform/components/Toast";
-import { loadDraft } from "./draftStorage";
-import { emptyForm, type Step } from "./types";
+import { loadDraft, saveDraft } from "./draftStorage";
+import { emptyForm, type FormState, type Step } from "./types";
 
 interface Options {
   date: string;
@@ -50,12 +50,20 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
   // handleSaveの直後にgoHome()するときはrecord_flow_pausedを送らないようにするための
   // フラグ。呼び出し側(page.tsx)のstep監視effectが読んでリセットする。
   const justSavedRef = useRef(false);
+  // 読み込んだ時点のフォーム(入力を変えたかの判定に使う。#514)。下書きから戻したときは null(=変えたものとして扱う)。
+  const baselineRef = useRef<string | null>(null);
 
   // 下書き復元によるステップ・履歴の復元は、日付+子どもの組み合わせごとに最初の
   // 1回だけ行う。(session?.user.idの解決などでこのeffectが再実行されても、
   // その都度restoreStepを呼ぶとブラウザ履歴に同じステップが重複して積まれ、
   // 「もどる」を押しても1つ前が同じ画面のままになってしまうため)
   const draftRestoredKeyRef = useRef<string | null>(null);
+
+  function setLoadedForm(next: FormState) {
+    baselineRef.current = JSON.stringify(next);
+    setForm(next);
+  }
+
   const restoreKey = `${date}:${childId ?? ""}`;
 
   useEffect(() => {
@@ -69,8 +77,10 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
 
     // 保存前の下書きがこの日付のものなら、Dexieの内容より優先して復元する
     // (他の画面を見て戻ってきても、入力途中のデータを失わないため)。
+    // 「もどる」で離れて残した下書き(step が home)は、ホームの「続ける」から戻す(#514)。
     const draft = loadDraft();
-    if (draft && draft.date === date) {
+    if (draft && draft.date === date && draft.step === "form" && (draft.childId === undefined || draft.childId === childId)) {
+      baselineRef.current = null;
       setForm({ ...draft.form, reasonTags: normalizeTags(draft.form.reasonTags) });
       if (draftRestoredKeyRef.current !== restoreKey) {
         draftRestoredKeyRef.current = restoreKey;
@@ -87,7 +97,7 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
       if (!active) return;
       existingOutcomeAtLoadRef.current = existing?.outcome ?? null;
       if (existing) {
-        setForm({
+        setLoadedForm({
           id: existing.id,
           outcome: existing.outcome ?? null,
           // 候補は表記をそろえて出すので、選択済みの表示がずれないよう読み込み時にそろえる(保存すると直る)。
@@ -102,7 +112,7 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
           handoff: existing.handoff ?? "",
         });
       } else {
-        setForm(emptyForm());
+        setLoadedForm(emptyForm());
       }
       if (cameFromEditLink.current) {
         cameFromEditLink.current = false;
@@ -123,6 +133,29 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cameFromEditLink/restoreStepは日付が変わるたびの再実行対象ではない(refと安定したコールバック)
   }, [date, userId, childId, restoreKey]);
+
+  /** 読み込んだときから入力を変えたか(#514)。 */
+  function isDirty(): boolean {
+    return baselineRef.current === null || baselineRef.current !== JSON.stringify(form);
+  }
+
+  /**
+   * ホームの「続ける」で、残した下書きを記録の画面へ戻す(#514)。
+   * いまの日付・子どもの下書きならすぐ戻して true。違えば下書きを記録の途中に戻して false を返す
+   * (呼び出し側が日付・子どもを切り替えると、上の読み込みで戻る)。
+   */
+  function resumeDraft(): boolean {
+    const draft = loadDraft();
+    if (!draft) return false;
+    saveDraft({ ...draft, step: "form" });
+    draftRestoredKeyRef.current = null;
+    if (draft.date === date && (draft.childId === undefined || draft.childId === childId)) {
+      baselineRef.current = null;
+      setForm({ ...draft.form, reasonTags: normalizeTags(draft.form.reasonTags) });
+      return true;
+    }
+    return false;
+  }
 
   // 理由は、自分の過去の記録(この子どもの分)での使用回数が多い順に並べる。追加タグも
   // 記録に残る限り翌日以降の選択肢に出る。まだ読み込み中(undefined)の間は履歴なしとして扱う。
@@ -199,6 +232,14 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     goHome();
   }
 
+  // 入力途中の内容を、別の日付の下書きとして持ち越す(#551。開いたまま日付が変わり「今日にする」を選んだとき)。
+  // 呼び出し側がこのあと日付を変えると、上の effect が下書きを読み戻す。すでに記録画面にいるので、
+  // 履歴(restoreStep)は積み直さない。
+  function carryInputToDate(nextDate: string) {
+    saveDraft({ date: nextDate, step: "form", form });
+    draftRestoredKeyRef.current = `${nextDate}:${childId ?? ""}`;
+  }
+
   const selectedOutcome = OUTCOME_OPTIONS.find((o) => o.value === form.outcome);
 
   return {
@@ -214,5 +255,8 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     selectOutcome,
     handleSave,
     justSavedRef,
+    isDirty,
+    resumeDraft,
+    carryInputToDate,
   };
 }

@@ -21,6 +21,8 @@ export interface FormState {
   responseEffect: ResponseEffect | null;
   body: string[];
   memo: string;
+  /** 外す印を付けた、保存済みの写真の id。保存したときに消す(保存せずに閉じれば残る。#516)。 */
+  removedPhotoIds?: string[];
 }
 
 // 下書き。写真は端末のDexieにあるので、下書きには「フォームを開いた時点で既にあった写真のid」だけを

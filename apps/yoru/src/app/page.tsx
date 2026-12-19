@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { resolveEffectiveChildId, useChildren } from "@/lib/db/children";
 import { localDb } from "@/lib/db/localDb";
-import { discardUnsavedPhotos } from "@/lib/db/photos";
+import { discardUnsavedPhotos, removePhoto, useRecordPhotos } from "@/lib/db/photos";
 import { useOwnRecordForDate, useOwnRecordsForHistory, useRecordStatusForMonth } from "@/lib/db/queries";
 import { findLatestOwnRecordForDate, saveRecord } from "@/lib/db/records";
 import { setSelectedChildId, useSelectedChildId } from "@/lib/db/selectedChild";
@@ -14,6 +14,11 @@ import { track } from "@/lib/analytics";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
 import { RECORD_FLOW_RESET_EVENT } from "@/lib/recordFlowReset";
+import { useHasDraft } from "@/lib/draft";
+import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
+import { formatDateLabel } from "@note/core/platform/date";
+import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
+import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
 import { clearDraft, loadDraft, saveDraft } from "./_home/draftStorage";
 import { emptyForm, formFromRecord, formToInput, type FormState, type Step } from "./_home/formState";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
@@ -38,7 +43,11 @@ export default function RecordPage() {
   // popstate など非同期の経路から最新値を読むための参照。
   const formRef = useRef<FormState | null>(null);
   const initialPhotoIdsRef = useRef<string[]>([]);
+  // 表示用(写真の「×」を、保存済みの写真なら外す印だけにするため。#516)。
+  const [initialPhotoIds, setInitialPhotoIds] = useState<string[]>([]);
   const savedRef = useRef(false);
+  // 開いた時点のフォーム(入力を変えたかの判定に使う。#514)。下書きから戻したときは null(=変えたものとして扱う)。
+  const baselineRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
   const userIdRef = useRef<string | null>(null);
 
@@ -48,6 +57,12 @@ export default function RecordPage() {
   useEffect(() => {
     userIdRef.current = userId;
   }, [userId]);
+  // 今回追加した写真があるか(入力を変えたかの判定に使う)。
+  const formPhotos = useRecordPhotos(form?.id ?? null);
+  const formPhotosRef = useRef<{ id: string }[]>([]);
+  useEffect(() => {
+    formPhotosRef.current = formPhotos ?? [];
+  }, [formPhotos]);
 
   const children = useChildren();
   const selectedChildId = useSelectedChildId();
@@ -61,6 +76,35 @@ export default function RecordPage() {
   const ownRecord = useOwnRecordForDate(selectedDate ?? "", userId, childId);
   const history = useOwnRecordsForHistory(userId, form ? form.childId : childId);
   const yesterday = useOwnRecordForDate(form ? addDays(form.recordDate, -1) : "", userId, form ? form.childId : childId);
+
+  // 「今日」は開いたまま 0 時をまたいだり、翌朝アプリに戻ったりしたときに更新する(#551。あさノートと同じ形)。
+  // 今日を見ていて入力していなければ選択中の日付も今日へ移し、入力途中なら今日へ移すかを聞く。
+  const { today: liveToday, askToday, dismissAsk } = useSelectedDateRollover({
+    selectedDate: step === "form" && form ? form.recordDate : selectedDate,
+    editing: step === "form" && !!form,
+    onFollow: (next) => {
+      if (!initializedRef.current) return;
+      setSelectedDate(next);
+      setViewMonth(toMonthOf(next));
+    },
+    isSavedRecord: async (previousToday) => {
+      const current = formRef.current;
+      if (!current) return false;
+      const saved = await findLatestOwnRecordForDate(previousToday, userIdRef.current, current.childId);
+      return !!saved && saved.id === current.id;
+    },
+  });
+  // 初めの描画では、日付が決まるまで(today が null の間)読み込み中を出す。決まったあとは、日付が変わるたびに追う。
+  const displayToday = today ? liveToday : null;
+
+  // 入力途中に日付が変わって「今日にする」を選んだら、入力した内容(写真を含む)のまま今日の記録にする。
+  // まだ保存していない記録のときだけ聞くので、保存済みの前の日の記録は動かない。
+  function moveInputToToday() {
+    setForm((f) => (f ? { ...f, recordDate: liveToday } : f));
+    setSelectedDate(liveToday);
+    setViewMonth(toMonthOf(liveToday));
+    dismissAsk();
+  }
 
   async function openForm(date: string, forChildId: string | null, entryPoint: "home" | "link" = "home") {
     try {
@@ -76,7 +120,9 @@ export default function RecordPage() {
     const next = existing ? formFromRecord(existing) : emptyForm(date, forChildId);
     const photos = existing ? await localDb.photos.where("recordId").equals(existing.id).toArray() : [];
     initialPhotoIdsRef.current = photos.map((p) => p.id);
+    setInitialPhotoIds(initialPhotoIdsRef.current);
     savedRef.current = false;
+    baselineRef.current = JSON.stringify(next);
     setError(null);
     setForm(next);
     window.history.pushState({ appStep: "form" }, "");
@@ -120,8 +166,10 @@ export default function RecordPage() {
     if (draft && isFutureDate(draft.form.recordDate, now)) {
       void discardUnsavedPhotos(draft.form.id, new Set(draft.initialPhotoIds));
       clearDraft();
-    } else if (draft) {
+    } else if (draft && draft.step === "form") {
       initialPhotoIdsRef.current = draft.initialPhotoIds;
+      baselineRef.current = null;
+      setInitialPhotoIds(draft.initialPhotoIds);
       savedRef.current = false;
       setSelectedDate(draft.form.recordDate);
       setViewMonth(toMonthOf(draft.form.recordDate));
@@ -145,33 +193,84 @@ export default function RecordPage() {
     }
   }, [step, form]);
 
-  // 戻るボタン(popstate)でフォームを閉じる。保存済みなら写真は残し、そうでなければ今回追加した分を消す。
+  // 戻るボタン(popstate)でフォームを閉じる。保存済み・何も変えていなければ下書きを消し(今回追加した写真も消す)、
+  // 入力を変えていれば、下書きと写真を残してホームに「続ける/捨てる」を出す(#514。以前は戻るだけで入力と写真が消えていた)。
   useEffect(() => {
+    function isDirty(current: FormState): boolean {
+      if (baselineRef.current === null || baselineRef.current !== JSON.stringify(current)) return true;
+      return formPhotosRef.current.some((p) => !initialPhotoIdsRef.current.includes(p.id));
+    }
     function onPopState(e: PopStateEvent) {
       const next = (e.state as { appStep?: Step } | null)?.appStep ?? "home";
       if (next === "form") return;
       const current = formRef.current;
       if (current && !savedRef.current) {
         track("evening_record_flow_paused", { reason: "back" }, { userId: userIdRef.current, recordId: current.id });
-        void discardUnsavedPhotos(current.id, new Set(initialPhotoIdsRef.current));
+        if (isDirty(current)) {
+          saveDraft({ step: "home", form: current, initialPhotoIds: initialPhotoIdsRef.current });
+          showToast("入力途中の内容を下書きに残しました");
+        } else {
+          void discardUnsavedPhotos(current.id, new Set(initialPhotoIdsRef.current));
+          clearDraft();
+        }
+      } else {
+        clearDraft();
       }
-      clearDraft();
       setForm(null);
       setError(null);
       setStep("home");
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [showToast]);
 
-  // 下部ナビの「記録する」を、フォーム表示中に押したらホームへ戻す。
+  // 下部ナビの「記録する」を、フォーム表示中に押したら、下書きを消さずにフォームの先頭へ戻す(#514)。
   useEffect(() => {
     function onReset() {
-      if (formRef.current) window.history.back();
+      if (formRef.current) window.scrollTo({ top: 0, behavior: "smooth" });
     }
     window.addEventListener(RECORD_FLOW_RESET_EVENT, onReset);
     return () => window.removeEventListener(RECORD_FLOW_RESET_EVENT, onReset);
   }, []);
+
+  // 「もどる」で離れて残した下書き(ホームに「続ける/捨てる」を出す)。
+  const hasDraft = useHasDraft();
+  const pausedDraft = step === "home" && hasDraft ? loadDraft() : null;
+
+  function resumeDraft() {
+    const draft = loadDraft();
+    if (!draft) return;
+    initialPhotoIdsRef.current = draft.initialPhotoIds;
+    setInitialPhotoIds(draft.initialPhotoIds);
+    savedRef.current = false;
+    baselineRef.current = null;
+    setError(null);
+    setSelectedDate(draft.form.recordDate);
+    setViewMonth(toMonthOf(draft.form.recordDate));
+    setForm(draft.form);
+    saveDraft({ ...draft, step: "form" });
+    window.history.pushState({ appStep: "form" }, "");
+    setStep("form");
+    track("evening_record_flow_resumed", {}, { userId, recordId: draft.form.id });
+  }
+
+  // 下書きを残したまま別の記録を始めるときは、下書きが1つしか残せないので、捨ててよいか確かめる(同じ日・同じ子なら続きから)。
+  const [startAfterDiscard, setStartAfterDiscard] = useState<(() => void) | null>(null);
+  function startForm(date: string, forChildId: string | null) {
+    const draft = pausedDraft;
+    if (!draft) return void openForm(date, forChildId);
+    if (draft.form.recordDate === date && (draft.form.childId ?? null) === forChildId) return resumeDraft();
+    setStartAfterDiscard(() => () => {
+      discardPausedDraft();
+      void openForm(date, forChildId);
+    });
+  }
+
+  function discardPausedDraft() {
+    const draft = loadDraft();
+    if (draft) void discardUnsavedPhotos(draft.form.id, new Set(draft.initialPhotoIds));
+    clearDraft();
+  }
 
   async function onSave() {
     if (!form || !form.outcome || saving) return;
@@ -179,6 +278,8 @@ export default function RecordPage() {
     setError(null);
     try {
       await saveRecord(formToInput(form, userId));
+      // 外す印を付けた写真は、保存したここで消す(#516)。
+      for (const id of form.removedPhotoIds ?? []) await removePhoto(id);
       savedRef.current = true;
       track("evening_record_saved", { outcome: form.outcome }, { userId, recordId: form.id });
       // 夜の疲れた時間でも保存できたと分かるよう、共通のトーストで知らせる(#524。あさノートと同じ形)。
@@ -192,7 +293,7 @@ export default function RecordPage() {
     }
   }
 
-  if (authLoading || !today || !selectedDate || !viewMonth) {
+  if (authLoading || !displayToday || !selectedDate || !viewMonth) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
         <SkeletonGroup className="flex flex-col gap-4">
@@ -206,24 +307,32 @@ export default function RecordPage() {
 
   if (step === "form" && form) {
     return (
-      <RecordFormView
-        form={form}
-        onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
-        history={history ?? []}
-        yesterday={yesterday ?? null}
-        childName={selectedChild?.name ?? null}
-        childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
-        saving={saving}
-        error={error}
-        onSave={onSave}
-        onBack={() => window.history.back()}
-      />
+      <>
+        {askToday && (
+          <div className="mx-auto max-w-md px-4 pt-4">
+            <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />
+          </div>
+        )}
+        <RecordFormView
+          form={form}
+          onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
+          history={history ?? []}
+          yesterday={yesterday ?? null}
+          childName={selectedChild?.name ?? null}
+          childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
+          initialPhotoIds={initialPhotoIds}
+          saving={saving}
+          error={error}
+          onSave={onSave}
+          onBack={() => window.history.back()}
+        />
+      </>
     );
   }
 
   return (
     <HomeStepView
-      today={today}
+      today={displayToday}
       selectedDate={selectedDate}
       onSelectDate={setSelectedDate}
       viewMonth={viewMonth}
@@ -233,7 +342,28 @@ export default function RecordPage() {
       childId={childId}
       onSelectChild={setSelectedChildId}
       ownRecord={ownRecord}
-      onStart={() => void openForm(selectedDate, childId)}
+      onStart={() => startForm(selectedDate, childId)}
+      draftNotice={
+        pausedDraft?.step === "home" ? (
+          <>
+            <DraftResumeNotice
+              message={`${formatDateLabel(pausedDraft.form.recordDate)}の入力途中があります`}
+              onResume={resumeDraft}
+              onDiscard={discardPausedDraft}
+            />
+            <DiscardChangesDialog
+              open={startAfterDiscard !== null}
+              message={`${formatDateLabel(pausedDraft.form.recordDate)}の入力途中の下書きは消えます。`}
+              onDiscard={() => {
+                const start = startAfterDiscard;
+                setStartAfterDiscard(null);
+                start?.();
+              }}
+              onCancel={() => setStartAfterDiscard(null)}
+            />
+          </>
+        ) : null
+      }
     />
   );
 }

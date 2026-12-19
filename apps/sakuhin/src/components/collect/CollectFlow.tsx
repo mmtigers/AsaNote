@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { DiscardChangesDialog } from "@note/core/platform/components/UnsavedChanges";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { AppHeader } from "@/components/AppHeader";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FramedImage } from "@/components/FramedImage";
@@ -37,6 +39,7 @@ import {
 import { readPhotoDate } from "@/lib/image/exif";
 import { initialQuad, isValidQuad, type Quad } from "@/lib/image/perspective";
 import { todayString } from "@/lib/today";
+import { TAP_AREA_44 } from "@note/core/platform/tapTarget";
 
 type Step = "pick" | "crop" | "info" | "done";
 
@@ -98,6 +101,8 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const completedRef = useRef(0);
   const [photoDate, setPhotoDate] = useState<string | null>(null);
   const [draft, setDraft] = useState<CollectDraft | null>(null);
+  // 入力途中の作品の「破棄する」は、確かめてから消す(#514)。
+  const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
   const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
   const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
   const [extras, setExtras] = useState<ExtraDraft[]>([]);
@@ -106,6 +111,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
 
+  const bottomNotices = step === "crop" || step === "info";
   const previewUrl = useMemo(() => corrected?.toDataURL("image/jpeg", 0.85) ?? null, [corrected]);
 
   useEffect(() => {
@@ -337,7 +343,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             <button
               type="button"
               onClick={back}
-              className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--sub)]"
+              className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]"
             >
               ← もどる
             </button>
@@ -355,12 +361,13 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           </div>
         )}
 
-        {error && (
+        {/* 四隅・情報の画面では、失敗と「保存しています…」を下に固定したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
+        {!bottomNotices && error && (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
             {error}
           </p>
         )}
-        {busy && (
+        {!bottomNotices && busy && (
           <p role="status" className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--sub)]">
             {busy}
           </p>
@@ -383,7 +390,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                   >
                     続きから収蔵する
                   </button>
-                  <button type="button" onClick={() => void discardDraft()} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
+                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="flex-none rounded-full px-4 py-2.5 text-sm text-[var(--sub)]">
                     破棄する
                   </button>
                 </div>
@@ -451,6 +458,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             </div>
             {/* 小さい画面でも、スクロールせずに押せるよう、下のタブの上に固定する。 */}
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
+              <ActionError message={error} className="mb-2 shadow-lg" />
+              {busy && (
+                <p role="status" className="mb-2 rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--sub)] shadow-lg">
+                  {busy}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => finishCrop(true)}
@@ -555,16 +568,17 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               </legend>
               <p className="text-xs leading-relaxed text-[var(--sub)]">作品を持った子どもの写真など、いっしょに残したい写真です。額縁には入れず、作品の詳細で見られます。</p>
               <input ref={extraRef} type="file" accept="image/*" hidden aria-label="補足写真を選ぶ" onChange={(e) => void onExtraFile(e)} data-testid="extra-input" />
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3">
                 {extras.map((x, i) => (
-                  <span key={x.key} className="relative h-16 w-16 overflow-hidden rounded-xl bg-[var(--surface-2)]">
+                  // 角の ✕ の当たり判定(44px)が写真の外へはみ出せるよう、角丸は写真に付けて、枠の overflow-hidden は付けない(#527)。
+                  <span key={x.key} className="relative h-16 w-16 rounded-xl bg-[var(--surface-2)]">
                     {/* eslint-disable-next-line @next/next/no-img-element -- 端末内の一時 URL のプレビュー */}
-                    <img src={x.previewUrl} alt={`補足写真 ${i + 1}`} className="h-full w-full object-cover" />
+                    <img src={x.previewUrl} alt={`補足写真 ${i + 1}`} className="h-full w-full rounded-xl object-cover" />
                     <button
                       type="button"
                       onClick={() => removeExtra(x.key)}
                       aria-label={`補足写真 ${i + 1} を外す`}
-                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[12px] text-white"
+                      className={`absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[12px] text-white ${TAP_AREA_44}`}
                     >
                       ✕
                     </button>
@@ -584,6 +598,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
             </fieldset>
 
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
+              <ActionError message={error} className="mb-2 shadow-lg" />
+              {busy && (
+                <p role="status" className="mb-2 rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-sm text-[var(--sub)] shadow-lg">
+                  {busy}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => void save()}
@@ -631,6 +651,15 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           </>
         )}
       </main>
+      <DiscardChangesDialog
+        open={confirmDiscardDraft}
+        message={draft ? `「${draft.form.title.trim() || "無題"}」(${draft.form.madeOn.replace(/-/g, "/")})の入力途中の作品を消します。` : undefined}
+        onDiscard={() => {
+          setConfirmDiscardDraft(false);
+          void discardDraft();
+        }}
+        onCancel={() => setConfirmDiscardDraft(false)}
+      />
     </>
   );
 }

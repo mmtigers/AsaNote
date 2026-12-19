@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
@@ -61,9 +62,12 @@ export default function Home() {
           </SkeletonGroup>
         ) : !osake.signedIn ? (
           <SignInPrompt message="お酒ノートは、飲んだお酒を1杯ずつ残して、自分の好みが見えてくるアプリです。家族と共有できるよう、使うにはログインしてください。" />
+        ) : osake.loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧(「まだ記録がありません」)を出さない(#529)。
+          <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ErrorNote message={osake.error} />
+            <ErrorNote message={osake.error} onRetry={() => void osake.reload()} />
             <div role="tablist" aria-label="種類" className="grid grid-cols-4 gap-1.5">
               {KINDS.map((k) => (
                 <button

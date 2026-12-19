@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { FamilyView } from "@/components/FamilyView";
+import { SignOutButton } from "@/components/SignOutButton";
 import { useMembership } from "@/lib/membership";
 
 export default function FamilyPage() {
@@ -19,7 +20,13 @@ export default function FamilyPage() {
       </header>
       {state.status === "loading" && <LoadingView />}
       {state.status === "member" ? (
-        <FamilyView me={state.member} onChanged={refresh} />
+        <>
+          <FamilyView me={state.member} onChanged={refresh} />
+          {/* ログアウトは、毎日使うホームではなくここに置く(押すと確認を出す。#532)。 */}
+          <section aria-label="ログアウト" className="border-t border-[var(--line)] pt-4">
+            <SignOutButton />
+          </section>
+        </>
       ) : (
         state.status !== "loading" && (
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-base leading-relaxed">

@@ -55,3 +55,26 @@ describe("BackHeader / BackButton(#537)", () => {
     expect(link.className).toContain("rounded-full");
   });
 });
+
+describe("BackButton と入力途中の確認(#514)", () => {
+  it("入力途中の画面があれば、戻る前に確かめ、「捨てる」で戻る", async () => {
+    const { useUnsavedChangesGuard } = await import("./UnsavedChanges");
+    function Dirty() {
+      return useUnsavedChangesGuard(true).dialog;
+    }
+    router.back.mockClear();
+    router.push.mockClear();
+    render(
+      <>
+        <BackButton />
+        <Dirty />
+      </>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "← もどる" }));
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
+    // 履歴が無い(単体テスト)ので、戻り先の画面へ移る。
+    expect(router.push).toHaveBeenCalledWith("/");
+  });
+});

@@ -46,6 +46,14 @@ test("設定のカードから各画面へ移り、戻れる。古い /group は
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("link", { name: /更新履歴/ }).click();
   await expect(page.getByRole("heading", { name: "更新履歴" })).toBeVisible();
+  // 更新履歴は設定の外のパスだが、「設定」のタブの中として扱う(#535)。
+  await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
+
+  // 書き出しは 設定 › データ(/settings/data)へ移した。古い /export は新しい画面へ移す(#538)。
+  await page.goto("/export");
+  await expect(page).toHaveURL(/\/settings\/data$/);
+  await expect(page.getByRole("heading", { name: "記録をエクスポート" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
 
   await page.goto("/group");
   await expect(page).toHaveURL(/\/settings\/family$/);

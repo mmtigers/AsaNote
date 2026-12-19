@@ -1,0 +1,27 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Cups } from "@/lib/kinds";
+import type { MonthStats } from "@/lib/stats";
+import { Calendar } from "./Calendar";
+
+afterEach(cleanup);
+
+const stats: MonthStats = {
+  days: new Map<string, Cups>([
+    ["2026-12-03", 1],
+    ["2026-12-10", 2],
+    ["2026-12-18", 3],
+  ]),
+  dayCount: 3,
+  cupsApprox: 7.5,
+};
+
+describe("Calendar(飲んだ日)", () => {
+  it("塗りの濃さだけでなく、日付の読み上げ名と title に量を入れ、下に凡例を出す(#528)", () => {
+    render(<Calendar month="2026-12" stats={stats} selectedDay={null} marked={null} canGoForward={false} onMonth={vi.fn()} onDay={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "12月3日 1杯" }).getAttribute("title")).toBe("1杯");
+    expect(screen.getByRole("button", { name: "12月10日 2〜3杯" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "12月18日 たくさん" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "塗りの見かた" }).textContent).toBe("1杯2〜3杯たくさん");
+  });
+});

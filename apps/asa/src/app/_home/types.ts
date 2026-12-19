@@ -35,8 +35,12 @@ export function emptyForm(): FormState {
   };
 }
 
+// 下書き。step が "form" なら記録の途中(開き直すと記録の画面へ戻る)。
+// "home" なら、入力を変えたまま「もどる」で離れたもの(ホームに「続ける/捨てる」を出す。#514)。
 export interface Draft {
   date: string;
   step: Step;
   form: FormState;
+  /** どの子の記録か。古い下書きには無い(そのときは子どもを問わずに戻す)。 */
+  childId?: string | null;
 }

@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { NotebookWrites } from "@/components/NotebookWrites";
@@ -13,6 +14,7 @@ import { Notebook } from "@/components/Notebook";
 import { RecipeArt } from "@/components/RecipeArt";
 import { RecipeGate } from "@/components/RecipeGate";
 import { setBestVersion, undoRecord } from "@/lib/db/recipes";
+import { undoRecordMessage } from "@/lib/deleteMessages";
 import { latestLog, logsOf, ratingLabel, reactionLabel, type Log, type Recipe } from "@/lib/recipes";
 import { useCookbook, type Cookbook } from "@/lib/useCookbook";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
@@ -27,6 +29,8 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
   const urls = usePhotoUrls([...recipe.shots.map((s) => s.path), last?.photoPath ?? ""]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 取り消す前の確認(#516)。
+  const [toUndo, setToUndo] = useState<Log | null>(null);
   const photo = last?.photoPath ? urls.get(last.photoPath) : recipe.shots[0] ? urls.get(recipe.shots[0].path) : undefined;
 
   const say: string[] = last
@@ -141,7 +145,7 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
                   <span>
                     {md(l.madeOn)} v{l.version}
                   </span>
-                  <button type="button" disabled={busy} onClick={() => void undo(l)} className="nb-text-button" aria-label={`${md(l.madeOn)}の記録を取り消す`}>
+                  <button type="button" disabled={busy} onClick={() => setToUndo(l)} className="nb-text-button" aria-label={`${md(l.madeOn)}の記録を取り消す`}>
                     取り消す
                   </button>
                 </p>
@@ -156,6 +160,19 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
           料理せずに記録する
         </Link>
       </main>
+      <ConfirmDialog
+        open={toUndo !== null}
+        title="この記録を取り消しますか?"
+        message={toUndo ? undoRecordMessage(recipe, book.logs, toUndo) : ""}
+        confirmLabel="取り消す"
+        tone="danger"
+        onConfirm={() => {
+          const log = toUndo;
+          setToUndo(null);
+          if (log) void undo(log);
+        }}
+        onCancel={() => setToUndo(null)}
+      />
     </>
   );
 }
