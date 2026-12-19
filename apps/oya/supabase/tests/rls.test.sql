@@ -116,6 +116,30 @@ insert into auth.users (id, email) values
 \o /dev/null
 
 -- =====================================================================
+-- 0. 関数の実行権限・search_path(ほかのアプリの rls.test.sql と同じ検査。#496)
+-- =====================================================================
+:as_postgres
+select oya_test.eq('public の security definer 関数は、どれも未ログイン(anon)から実行できない',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')), '');
+select oya_test.eq('public の関数(拡張のものを除く)は、どれも search_path を固定している',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '');
+-- 判定用の関数は RLS のポリシー(to authenticated)とトリガーの中で使うので、ログインした利用者は実行できる。
+select oya_test.eq('ログインした利用者は oya_my_family() を実行できる', has_function_privilege('authenticated', 'oya_my_family()', 'execute'), true);
+select oya_test.eq('ログインした利用者は oya_my_role() を実行できる', has_function_privilege('authenticated', 'oya_my_role()', 'execute'), true);
+select oya_test.eq('未ログインは oya_my_family() を実行できない', has_function_privilege('anon', 'oya_my_family()', 'execute'), false);
+select oya_test.eq('未ログインは oya_my_role() を実行できない', has_function_privilege('anon', 'oya_my_role()', 'execute'), false);
+
+:as_anon
+select oya_test.raises('未ログインは oya_my_family() を呼べない', $$select oya_my_family()$$, 'permission denied');
+select oya_test.raises('未ログインは oya_my_role() を呼べない', $$select oya_my_role()$$, 'permission denied');
+
+-- =====================================================================
 -- 1. 家族の作成と招待
 -- =====================================================================
 :as_anon

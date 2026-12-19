@@ -345,6 +345,10 @@ select ym_test.eq('パパは、ママが足した写真の実体を消せる(先
   ym_test.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/dddddddd-0000-0000-0000-000000000001.jpg' returning 1$$), 1::bigint);
 select ym_test.eq('パパは、ママが足した写真の行を消せる',
   ym_test.count($$delete from yume_item_photos where id = 'dddddddd-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+:as_postgres
+select ym_test.eq('写真の行を消すと、写真の実体が消す予定に入る(端末が先に消していても、念のため。#492)',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue), array['yume-photos:11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/dddddddd-0000-0000-0000-000000000001.jpg']);
+:as_dad
 select ym_test.eq('パパには、ママのフォルダの使われていない写真は見えない', ym_test.count($$select * from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg'$$), 0::bigint);
 select ym_test.denied('パパは、ママのフォルダの使われていない写真を消せない', $$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg' returning 1$$);
 
@@ -473,6 +477,13 @@ select ym_test.eq('退会した人のコメントは残り、作者は空にな�
 select ym_test.eq('退会した人が足した写真は残り、足した人は空になる',
   (select created_by is null from yume_item_photos where id = 'dddddddd-0000-0000-0000-000000000002'), true);
 select ym_test.eq('退会した人の設定は消える', (select count(*) from yume_user_settings where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select ym_test.eq('家族に残った写真は、消す予定に入らない(#492)',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue), array['yume-photos:11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/dddddddd-0000-0000-0000-000000000001.jpg']);
+:as_dad
+select ym_test.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select ym_test.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('yume-photos', 'x.jpg')$$, 'permission denied');
+:as_anon
+select ym_test.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 \o
 \echo 'yume RLS tests: all passed'

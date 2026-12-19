@@ -129,7 +129,7 @@ select common_t.eq('ログインした利用者は、グループの関数を実
    from unnest(array['create_group()', 'redeem_group_invite(text)', 'get_group_members()', 'is_fellow_group_member(uuid)']) f), true);
 select common_t.eq('トリガー・定期実行の関数は、ログインした利用者も直接は実行できない',
   (select bool_or(has_function_privilege('authenticated', f, 'execute'))
-   from unnest(array['client_errors_enforce_cap()', 'transfer_children_on_group_leave()', 'cleanup_empty_groups_and_invites()', 'cleanup_old_logs()']) f), false);
+   from unnest(array['client_errors_enforce_cap()', 'transfer_children_on_group_leave()', 'cleanup_empty_groups_and_invites()', 'cleanup_old_logs()', 'storage_cleanup_enqueue()']) f), false);
 
 :as_anon
 select common_t.raises('未ログインは、グループを作れない', 'select create_group()', 'permission denied');
@@ -271,6 +271,53 @@ select common_t.eq('未ログインでは、顔写真は見えない', common_t.
 select common_t.raises('未ログインは、顔写真を送れない',
   $$insert into storage.objects (bucket_id, name) values ('child-avatars', 'x/y.jpg')$$, 'row-level security');
 
+-- 顔写真の差し替え・子どもの削除で、古い写真のファイルが「消す予定」に入る(#492)。家族が送った写真は、端末からは消せない
+-- (自分のフォルダではなく、差し替えた後は見られる子どもも使っていない)ので、Edge Function(cleanup-storage)が後で消す。
+:as_postgres
+select common_t.eq('顔写真を初めて設定しても、名前を直しても、消す予定には入らない', (select count(*) from storage_cleanup_queue), 0::bigint);
+:as_dad
+select common_t.ok('(パパが、自分のフォルダへ新しい顔写真を送る)',
+  $$insert into storage.objects (bucket_id, name) values ('child-avatars', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg')$$);
+select common_t.eq('パパは、ママが送った顔写真を、自分の写真に差し替えられる',
+  common_t.count($$update children set avatar_path = '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+:as_postgres
+select common_t.eq('差し替える前の顔写真(ママのフォルダ)が、消す予定に入る',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['child-avatars:11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg']);
+update storage_cleanup_queue set created_at = now() - interval '1 day', attempts = 3;
+:as_dad
+select common_t.eq('(パパが、いったん前の顔写真に戻して、また差し替える)',
+  common_t.count($$update children set avatar_path = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$)
+  + common_t.count($$update children set avatar_path = '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg' where id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1$$), 2::bigint);
+:as_postgres
+select common_t.eq('同じパスがもう一度入っても1行のまま、登録の時刻と失敗の回数は新しくなる',
+  (select array_agg(format('%s:%s', path, attempts) order by path) from storage_cleanup_queue where created_at > now() - interval '1 minute'),
+  array['11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001-p1.jpg:0', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000001-p2.jpg:0']);
+delete from storage_cleanup_queue;
+:as_dad
+select common_t.eq('(パパが、顔写真つきで子どもを登録する)',
+  common_t.count($$insert into children (id, created_by, name, avatar_path) values ('aaaaaaaa-0000-0000-0000-000000000002', auth.uid(), 'たろう', '22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000002-p1.jpg') returning 1$$), 1::bigint);
+select common_t.eq('パパは、自分が登録した子どもを消せる',
+  common_t.count($$delete from children where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+:as_postgres
+select common_t.eq('消した子どもの顔写真が、消す予定に入る',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['child-avatars:22222222-2222-2222-2222-222222222222/aaaaaaaa-0000-0000-0000-000000000002-p1.jpg']);
+:as_dad
+select common_t.denied('利用者は、消す予定の表を読めない', 'select * from storage_cleanup_queue');
+select common_t.raises('利用者は、消す予定の表に書けない',
+  $$insert into storage_cleanup_queue (bucket, path) values ('child-avatars', '11111111-1111-1111-1111-111111111111/x.jpg')$$, 'permission denied');
+select common_t.raises('利用者は、消す予定を直せない', $$update storage_cleanup_queue set attempts = 0$$, 'permission denied');
+select common_t.raises('利用者は、消す予定を消せない', $$delete from storage_cleanup_queue$$, 'permission denied');
+:as_anon
+select common_t.denied('未ログインは、消す予定の表を読めない', 'select * from storage_cleanup_queue');
+select common_t.raises('未ログインは、消す予定の表に書けない',
+  $$insert into storage_cleanup_queue (bucket, path) values ('child-avatars', 'x/y.jpg')$$, 'permission denied');
+:as_postgres
+select common_t.eq('消す予定の表は RLS が有効で、ポリシーが無い(サーバー専用)',
+  (select relrowsecurity from pg_class where oid = 'storage_cleanup_queue'::regclass)
+  and not exists (select 1 from pg_policies where tablename = 'storage_cleanup_queue'), true);
+
 -- =====================================================================
 -- 7. 朝の記録(records)と「読んだ」・ひとこと
 -- =====================================================================
@@ -388,6 +435,44 @@ select common_t.raises('上限に達すると、エラーを送れない',
 delete from client_errors where message = 'fill';
 
 -- =====================================================================
+-- 10b. 家族に見せる呼び名(user_profiles。#545)
+-- =====================================================================
+-- この時点で、ママとパパは家族A、outsider は家族B、solo はどの家族にも入っていない。
+:as_mom
+select common_t.eq('本人は、自分の呼び名を登録できる',
+  common_t.count($$insert into user_profiles (display_name) values ('ママ') returning 1$$), 1::bigint);
+select common_t.eq('本人は、自分の呼び名を直せる',
+  common_t.count($$update user_profiles set display_name = 'おかあさん' where user_id = auth.uid() returning 1$$), 1::bigint);
+select common_t.raises('ほかの人の呼び名として登録することはできない',
+  format($$insert into user_profiles (user_id, display_name) values (%L, 'なりすまし')$$, :dad), 'row-level security');
+select common_t.raises('呼び名は20文字まで',
+  $$update user_profiles set display_name = repeat('あ', 21) where user_id = auth.uid()$$, 'check constraint');
+select common_t.raises('空白だけの呼び名は登録できない',
+  $$update user_profiles set display_name = '   ' where user_id = auth.uid()$$, 'check constraint');
+select common_t.raises('user_id は書き換えられない',
+  format($$update user_profiles set user_id = %L where user_id = auth.uid()$$, :solo), 'permission denied');
+:as_dad
+select common_t.ok('パパも自分の呼び名を登録できる', $$insert into user_profiles (display_name) values ('パパ')$$);
+select common_t.eq('同じ家族のパパには、ママの呼び名が見える',
+  (select display_name from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), 'おかあさん');
+select common_t.denied('パパは、ママの呼び名を書き換えられない',
+  format($$update user_profiles set display_name = 'x' where user_id = %L returning 1$$, :mom));
+select common_t.denied('パパは、ママの呼び名を消せない',
+  format($$delete from user_profiles where user_id = %L returning 1$$, :mom));
+:as_outsider
+select common_t.ok('別の家族の人も、自分の呼び名を登録できる', $$insert into user_profiles (display_name) values ('よその人')$$);
+select common_t.eq('別の家族の人には、家族Aの呼び名は見えない(自分のものだけ)', common_t.count('select * from user_profiles'), 1::bigint);
+:as_mom
+select common_t.eq('ママには、別の家族の人の呼び名は見えない', common_t.count('select * from user_profiles'), 2::bigint);
+:as_solo
+select common_t.eq('家族に入っていない人には、ほかの人の呼び名は見えない', common_t.count('select * from user_profiles'), 0::bigint);
+:as_anon
+select common_t.denied('未ログインは、呼び名を読めない', 'select * from user_profiles');
+:as_postgres
+select common_t.eq('呼び名を直すと、更新日時が新しくなる',
+  (select updated_at >= created_at from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), true);
+
+-- =====================================================================
 -- 11. 家族を抜ける・退会する
 -- =====================================================================
 -- ママが抜けると、ママが登録した子どもは、残ったパパへ移る(残った家族から見え続ける)。
@@ -407,6 +492,7 @@ delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 select common_t.eq('退会しても、グループは残る(作成者は空になる)',
   (select created_by from groups where id = current_setting('common_t.group_a')::uuid), null::uuid);
 select common_t.eq('退会した人の記録は消える', (select count(*) from records where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select common_t.eq('退会した人の呼び名は消える', (select count(*) from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select common_t.eq('退会した人が発行した招待コードは残る(発行者は空になる)',
   (select count(*) from group_invites where code = 'CODEAAAA' and created_by is null), 1::bigint);
 

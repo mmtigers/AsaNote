@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { GroupMemberSections } from "@note/core/family/components/group/GroupMemberSections";
+import { DisplayNameSection } from "@note/core/family/components/DisplayNameSection";
+import { listSharedDisplayNames } from "@note/core/family/db/profiles";
+import { useMemberDisplayNames } from "@note/core/family/group/useMemberDisplayNames";
 import { GroupOnboardingSections } from "@note/core/family/components/group/GroupOnboardingSections";
 import { runAction } from "@note/core/family/group/runAction";
 import { useGroupAdmin } from "@note/core/family/group/useGroupAdmin";
@@ -27,6 +30,12 @@ export default function FamilySettingsPage() {
 
   const groupAdmin = useGroupAdmin({ appName: APP_NAME, pullFromCloud: reloadHome, onError: setErrorMessage, onJoined: reloadHome });
   const refreshGroup = groupAdmin.refresh;
+  // 家族の呼び名(共通表 user_profiles。#545)。メンバー一覧に出し、自分の呼び名を保存したら読み直す。
+  const [namesVersion, setNamesVersion] = useState(0);
+  const displayNames = useMemberDisplayNames(
+    listSharedDisplayNames,
+    session && groupAdmin.group ? `${session.user.id}:${groupAdmin.group.id}:${namesVersion}` : null,
+  );
 
   useEffect(() => {
     if (authLoading) return;
@@ -51,11 +60,13 @@ export default function FamilySettingsPage() {
           {errorMessage}
         </p>
       )}
+      {session && <DisplayNameSection onSaved={() => setNamesVersion((v) => v + 1)} />}
       {session &&
         (groupAdmin.group ? (
           <GroupMemberSections
             admin={groupAdmin}
             currentUserId={session.user.id}
+            displayNames={displayNames}
             leaveMessage="グループを抜けますか？あなたが作った家は家族に残り、あなたからは見えなくなります。ほかのノートでもグループから抜けます。この操作は取り消せません。"
           />
         ) : (

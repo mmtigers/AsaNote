@@ -327,6 +327,7 @@ ON/OFFと時刻の設定。仕様は §4。
 - **所属中**: メンバー一覧（メールアドレス。自分に「あなた」）、招待コード、「グループを抜ける」。
   - 招待コード: 8文字（紛らわしい `0/O/1/I/L` を除いた32種）、**発行から24時間で失効・1回限り**。手入力・音声共有を想定した字種。表示は期限内・未使用の最新1件。「新しく発行する」で追加発行できるが、**既存の期限内コードは無効化されない**。「共有する」は `navigator.share` があれば共有シート、無ければクリップボードへコピー（失敗時は「画面のコードを手動で控えてください」と案内）。
   - 脱退: 確認ダイアログ（「実行後は相手の記録がすぐに見えなくなります。この操作は取り消せません。」）の後、自分の `group_members` 行のみ削除する。相手のグループ所属には影響しない。脱退後に `pull` し、見えなくなった記録をローカルから消す。脱退する人が作成した子どもは、上記のとおり残るメンバーへ所有が移る（画面の操作は変わらない）。
+  - 呼び名: 設定 › 家族の「あなたの呼び名」で、家族に見える名前(例: ママ)を決める(任意・20文字まで。共通表 `user_profiles`。#545)。タイムラインの既読・コメント・パートナーの記録の印と、メンバーの一覧で、メールアドレスの代わりに出る(無い人だけメールで出す)。よる・かざる・かでんノートと共通の値。
 - 共有の効果: 同じグループのメンバーの記録・子どもが互いに閲覧できる。**編集・削除は記録した本人のみ**（§6）。
 - 通信エラー時は画面上部に赤いエラー文（通信エラーは共通文言、それ以外は「〇〇に失敗しました(詳細)」）を出す。
 
@@ -473,6 +474,7 @@ Supabase Edge Function `send-reminders`（`supabase/functions/send-reminders/ind
 |---|---|---|
 | `groups` | `id`, `name`(未使用), `created_by`, `created_at` | 記録を共有する単位 |
 | `group_members` | PK(`group_id`,`user_id`)、**`user_id` unique**（1ユーザー1グループ）、`joined_at`。索引 `group_id` | 所属。対応するTS型は無い（メンバー表示は `GroupMemberProfile`） |
+| `user_profiles` | PK `user_id`(`auth.users` を参照。退会で消える)、`display_name`(1〜20文字、任意)、`created_at`・`updated_at` | 家族に見せる呼び名(#545)。あさ・よる・かざる・かでんで共通 |
 | `group_invites` | `code` unique、`expires_at`（既定=作成+24時間）、`used_at` / `used_by`（1回限り）。索引 `group_id` | 招待コード（§6.4） |
 | `invite_redeem_attempts` | PK `user_id`（`auth.users` 削除で連鎖）、`failed_count`、`window_started_at`、`locked_until`。RLS 有効・ポリシー無し（`redeem_group_invite()` だけが読み書き） | 招待コードの入力失敗の回数とロック（§6.4。#291） |
 | `children` | `id`, `created_by`(FK、削除で連鎖), `name` 1〜50文字(`CHECK`), `created_at`。索引 `created_by` | 子ども。グループ内で共有 |
@@ -536,6 +538,7 @@ stateDiagram-v2
 | `records` | 本人＋同じグループのメンバー | 本人のみ（`child_id` は自分から見える子どものみ。トリガー `records_check_child_access()`） | 本人のみ（同上。`child_id` を変える場合だけ検証する） | 本人のみ |
 | `groups` | 作成者本人＋所属メンバー | 作成者本人のみ | なし | なし |
 | `group_members` | 本人＋同じグループのメンバー（`is_fellow_group_member()` 経由） | なし（参加は `create_group()` と `redeem_group_invite()` のみ。脱退した作成者も招待コードなしでは戻れない） | なし | 本人のみ（脱退） |
+| `user_profiles` | 本人＋同じグループのメンバー | 本人のみ | 本人のみ(`display_name` の列だけ) | 本人のみ |
 | `group_invites` | 同じグループのメンバー | 同じグループのメンバー本人かつ有効期限が24時間+5分以内 | なし | なし |
 | `children` | 作成者本人＋同じグループのメンバー | 作成者本人のみ | 作成者本人のみ | 作成者本人のみ |
 | `push_subscriptions` | 本人のみ | 本人のみ | 本人のみ | 本人のみ |

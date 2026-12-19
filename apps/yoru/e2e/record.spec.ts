@@ -55,7 +55,7 @@ test.describe("記録の基本の流れ(ログイン無し)", () => {
     await expect(page.getByText("入力途中の記録があります")).toBeAttached();
 
     // 下書きがあるときは、ホームに戻るとそのままフォームが開く。
-    // 記録が無いときは画面の中にも「記録する」が出る(#542)ので、下部ナビの中で探す。
+    // 記録が無い「これまで」には画面の中にも「記録する」のボタンが出る(#542)ので、下部ナビの中で押す。
     await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: /記録する/ }).click();
     await expect(page.getByLabel("メモ")).toHaveValue("書きかけのメモ");
   });
