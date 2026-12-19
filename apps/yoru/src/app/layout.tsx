@@ -28,13 +28,12 @@ export const metadata: Metadata = {
   },
 };
 
-// ホーム画面から起動したPWAとして片手で使う前提で、ピンチ拡大は禁止する(あさノートと同じ判断)。
-// 見直すときは userScalable と maximumScale をセットで外すこと。
+// ピンチ拡大は許可する(#521。あさノートと同じ判断)。以前は PWA の操作感のために禁止していたが、
+// 補足の文字のコントラスト(#520)と文字の大きさ(12px 以上)をそろえたうえで、userScalable と maximumScale をセットで外した。
+// 入力欄をタップしたときの自動の拡大は、入力欄の文字を 16px 以上にして防ぐ(globals.css)。
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: "#f4f3fb",
 };
 

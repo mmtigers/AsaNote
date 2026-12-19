@@ -69,6 +69,16 @@
 }
 
 
+/* iOS の Safari は、16px より小さい入力欄をタップすると画面を自動で拡大する。ピンチ拡大を許すので(layout.tsx の viewport。#521)、
+   大きさの指定が無く親の文字の大きさを引き継ぐ入力欄も、16px 以上にする。text-base などの指定がある入力欄は、その指定が勝つ。 */
+@layer base {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 body {
   background:
     radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),

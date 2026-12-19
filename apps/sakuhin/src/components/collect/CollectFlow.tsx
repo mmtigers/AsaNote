@@ -564,7 +564,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                       type="button"
                       onClick={() => removeExtra(x.key)}
                       aria-label={`補足写真 ${i + 1} を外す`}
-                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[11px] text-white"
+                      className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/55 text-[12px] text-white"
                     >
                       ✕
                     </button>

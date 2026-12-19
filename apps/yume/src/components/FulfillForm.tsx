@@ -158,7 +158,7 @@ export function FulfillForm({
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fulfilled-note" className={LABEL}>
           ひとこと感想
-          <small className="ml-1.5 text-[11px] font-medium">任意・{MAX_FULFILLED_NOTE_LENGTH}文字まで</small>
+          <small className="ml-1.5 text-[12px] font-medium">任意・{MAX_FULFILLED_NOTE_LENGTH}文字まで</small>
         </label>
         <AutoGrowTextarea
           id="fulfilled-note"
@@ -174,7 +174,7 @@ export function FulfillForm({
       <div className="flex flex-col gap-1.5">
         <span className={LABEL}>
           写真
-          <small className="ml-1.5 text-[11px] font-medium">
+          <small className="ml-1.5 text-[12px] font-medium">
             任意。ゆめの写真と合わせて{MAX_PHOTOS}枚まで({photos.count}/{photoMax})
           </small>
         </span>

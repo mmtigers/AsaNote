@@ -178,13 +178,13 @@ export default function TimelinePage() {
                     <span className="whitespace-nowrap text-sm font-bold">{formatDateShort(record.recordDate)}</span>
                     {outcome && (
                       <span
-                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${OUTCOME_BADGE_STYLES[outcome.color]}`}
+                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${OUTCOME_BADGE_STYLES[outcome.color]}`}
                       >
                         {outcome.emoji} {outcome.label}
                       </span>
                     )}
                     {record.childId && childMap.has(record.childId) && (
-                      <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] py-1 pl-1.5 pr-2.5 text-[11px] font-bold text-[var(--sub)]">
+                      <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] py-1 pl-1.5 pr-2.5 text-[12px] font-bold text-[var(--sub)]">
                         <ChildName
                           name={childMap.get(record.childId)!.name}
                           url={avatarUrls.get(childMap.get(record.childId)!.avatar_path ?? "")}
@@ -223,19 +223,19 @@ export default function TimelinePage() {
                   {(record.wakeTime || legacy || allTags.length > 0) && (
                     <div className="flex flex-wrap gap-1.5 last:mb-0">
                       {record.wakeTime && (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] text-[var(--sub)]">
+                        <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[12px] text-[var(--sub)]">
                           {wakeTimeLabel(record.wakeTime) ?? record.wakeTime}起床
                         </span>
                       )}
                       {legacy && (
-                        <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--sub)]">
+                        <span className="whitespace-nowrap rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[12px] font-bold text-[var(--sub)]">
                           {legacy}
                         </span>
                       )}
                       {allTags.map((tag, i) => (
                         <span
                           key={`${tag}-${i}`}
-                          className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] text-[var(--sub)]"
+                          className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[12px] text-[var(--sub)]"
                         >
                           {tag}
                         </span>

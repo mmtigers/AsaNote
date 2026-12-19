@@ -196,7 +196,7 @@ export function RecordFeedbackBody() {
                 aria-label="コメント"
                 placeholder="ひとことコメント"
                 onChange={(event) => setDraft(event.target.value)}
-                className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[13px] outline-none"
+                className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-base"
               />
               <div className="flex items-center justify-end gap-2 text-[12px]">
                 <span className="mr-auto tabular-nums text-[var(--sub)]">

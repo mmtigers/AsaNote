@@ -10,7 +10,7 @@ import { formatDateShort, toDateInputValue } from "../../platform/date";
 import { describeErrorForUser } from "../../platform/errors";
 
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
-const INPUT = "w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-sm";
+const INPUT = "w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-base";
 const BTN = "rounded-full bg-[var(--accent-strong)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
 const SUBTLE = "text-xs font-semibold text-[var(--sub)]";
 
@@ -33,8 +33,8 @@ export interface RulePeriodView {
 export function RulePeriodColumn({ label, p }: { label: string; p: RulePeriodView }) {
   return (
     <div className="flex-1 rounded-2xl bg-[var(--surface-2)] p-3 text-center">
-      <p className="text-[11px] text-[var(--sub)]">{label}</p>
-      <p className="mt-1 text-[11px] text-[var(--sub)]">
+      <p className="text-[12px] text-[var(--sub)]">{label}</p>
+      <p className="mt-1 text-[12px] text-[var(--sub)]">
         {formatDateShort(p.from)}〜{formatDateShort(p.to)}
       </p>
       {p.total === 0 ? (
@@ -42,9 +42,9 @@ export function RulePeriodColumn({ label, p }: { label: string; p: RulePeriodVie
       ) : (
         <>
           <p className="mt-2 text-lg font-bold tabular-nums">{p.rate}%</p>
-          <p className="text-[11px] text-[var(--sub)]">{p.rateCaption}</p>
+          <p className="text-[12px] text-[var(--sub)]">{p.rateCaption}</p>
           <p className="mt-1.5 text-[13px] font-semibold tabular-nums">{p.detail}</p>
-          {p.detailNote !== null && <p className="text-[11px] text-[var(--sub)]">{p.detailNote}</p>}
+          {p.detailNote !== null && <p className="text-[12px] text-[var(--sub)]">{p.detailNote}</p>}
         </>
       )}
     </div>
@@ -59,7 +59,7 @@ export function RuleComparisonPanel({ before, after, windowDays }: { before: Rul
         <RulePeriodColumn label="始める前" p={before} />
         <RulePeriodColumn label="始めてから" p={after} />
       </div>
-      <p className="mt-2 text-[11px] text-[var(--sub)]">前後それぞれ最大{windowDays}日。件数が少ないうちは目安として見てください。</p>
+      <p className="mt-2 text-[12px] text-[var(--sub)]">前後それぞれ最大{windowDays}日。件数が少ないうちは目安として見てください。</p>
     </>
   );
 }
@@ -96,7 +96,7 @@ function RuleCard({
   return (
     <article className={CARD}>
       <h3 className="text-[15px] font-bold">{rule.title}</h3>
-      <p className="mt-1 text-[11px] text-[var(--sub)]">
+      <p className="mt-1 text-[12px] text-[var(--sub)]">
         {formatDateShort(rule.started_on)}から{rule.ended_on ? `${formatDateShort(rule.ended_on)}まで` : "続けている"}
         {childName ? <> ・ {childName}</> : null}
       </p>
@@ -341,7 +341,7 @@ export function RulesBoardView({
                       />
                       <span className="flex-1">
                         <span className={`text-sm ${done ? "text-[var(--sub)] line-through" : ""}`}>{c.title}</span>
-                        {target && <span className="ml-2 text-[11px] text-[var(--sub)]">{target}</span>}
+                        {target && <span className="ml-2 text-[12px] text-[var(--sub)]">{target}</span>}
                       </span>
                       <button type="button" className={SUBTLE} onClick={() => setPendingConcernDelete(c)}>
                         削除

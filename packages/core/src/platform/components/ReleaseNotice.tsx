@@ -27,7 +27,7 @@ export function ReleaseNotice({
       <span className="min-w-0 flex-1 truncate">
         {isNew ? `${formatDateShort(latest.date)}に更新しました` : "更新履歴"}
       </span>
-      <span className="flex-none text-[10px] font-normal text-[var(--sub)]">詳細</span>
+      <span className="flex-none text-[12px] font-normal text-[var(--sub)]">詳細</span>
     </Link>
   );
 }

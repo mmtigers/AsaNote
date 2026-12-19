@@ -104,7 +104,7 @@ function SmoothRateList({
   return (
     <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm">
       <h2 className="text-sm font-bold">{title}</h2>
-      <p className="mb-3 mt-1 text-[11px] text-[var(--sub)]">{hint}</p>
+      <p className="mb-3 mt-1 text-[12px] text-[var(--sub)]">{hint}</p>
       <div className="flex flex-col gap-2.5">
         {data.map((stat) => (
           <button
@@ -123,7 +123,7 @@ function SmoothRateList({
             <span className="w-8 flex-none text-right text-[12px] font-bold tabular-nums text-[var(--ink)]">
               {stat.rate}%
             </span>
-            <span className="w-8 flex-none text-right text-[11px] tabular-nums text-[var(--sub)]">
+            <span className="w-8 flex-none text-right text-[12px] tabular-nums text-[var(--sub)]">
               {stat.total}件
             </span>
           </button>
@@ -231,7 +231,7 @@ export default function StatsPage() {
           <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm">
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-bold">これまでの内訳</h2>
-              <span className="text-[11px] text-[var(--sub)]">全{summary.total}件</span>
+              <span className="text-[12px] text-[var(--sub)]">全{summary.total}件</span>
             </div>
 
             {summary.classifiedTotal > 0 ? (
@@ -258,7 +258,7 @@ export default function StatsPage() {
                     >
                       <p className="text-lg leading-none">{o.emoji}</p>
                       <p className="mt-1 text-lg font-bold tabular-nums">{o.count}</p>
-                      <p className="text-[11px] text-[var(--sub)]">{o.label}({o.rate}%)</p>
+                      <p className="text-[12px] text-[var(--sub)]">{o.label}({o.rate}%)</p>
                     </button>
                   ))}
                 </div>
@@ -278,7 +278,7 @@ export default function StatsPage() {
               statusByDate={calendarStatus}
               onMonthChange={(year, month) => setDisplayMonth({ year, month })}
             />
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[var(--sub)]">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-[var(--sub)]">
               {OUTCOME_OPTIONS.map((o) => (
                 <span key={o.value} className="flex items-center gap-1">
                   <span className={`h-2 w-2 rounded-full ${OUTCOME_COLOR_STYLES[o.value]}`} />

@@ -46,7 +46,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
     <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 className="mb-3 text-[15px] font-bold">
         {title}
-        {hint && <span className="ml-1.5 text-[11px] font-normal text-[var(--sub)]">{hint}</span>}
+        {hint && <span className="ml-1.5 text-[12px] font-normal text-[var(--sub)]">{hint}</span>}
       </h2>
       {children}
     </section>
@@ -264,9 +264,9 @@ export function RecordFormView({
           maxLength={MEMO_MAX_LENGTH}
           onChange={(e) => onChange({ memo: e.target.value })}
           placeholder="自由に書けます(例: 友達を家に呼べた / 明日はこらくるで5人と約束)"
-          className="min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm"
+          className="min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-base"
         />
-        <p className="mb-3 mt-0.5 text-right text-[11px] text-[var(--sub)]">
+        <p className="mb-3 mt-0.5 text-right text-[12px] text-[var(--sub)]">
           {form.memo.length}/{MEMO_MAX_LENGTH}
         </p>
         <PhotoStrip recordId={form.id} />

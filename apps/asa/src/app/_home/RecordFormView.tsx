@@ -104,15 +104,15 @@ export function RecordFormView({
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onMemoChange(e.target.value)}
           placeholder="気づいたこと、次に試したいことなど"
           rows={6}
-          className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-sm leading-relaxed outline-none"
+          className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-base leading-relaxed"
         />
-        <p className="mt-1 text-right text-[11px] text-[var(--sub)]" aria-live="polite">
+        <p className="mt-1 text-right text-[12px] text-[var(--sub)]" aria-live="polite">
           {memo.length} / {MEMO_MAX_LENGTH}
         </p>
       </section>
 
       <section className="rounded-3xl border border-dashed border-[var(--line)] bg-[var(--surface-2)] p-4">
-        <span className="mb-1.5 block text-[11px] uppercase tracking-wide text-[var(--sub)]">記録プレビュー</span>
+        <span className="mb-1.5 block text-[12px] uppercase tracking-wide text-[var(--sub)]">記録プレビュー</span>
         <p className="text-[14.5px] leading-[1.85]">{preview}</p>
       </section>
 

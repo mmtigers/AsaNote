@@ -61,7 +61,7 @@ function Field({ label, note, htmlFor, children }: { label: string; note?: strin
   const head = (
     <>
       {label}
-      {note && <small className="ml-1.5 text-[11px] font-medium">{note}</small>}
+      {note && <small className="ml-1.5 text-[12px] font-medium">{note}</small>}
     </>
   );
   return (
@@ -355,7 +355,7 @@ export function DreamForm({
             type="button"
             aria-pressed={form.color === null}
             onClick={() => update({ color: null })}
-            className="h-[30px] rounded-full bg-[var(--surface-2)] px-2.5 text-[11px] font-bold text-[var(--sub)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
+            className="h-[30px] rounded-full bg-[var(--surface-2)] px-2.5 text-[12px] font-bold text-[var(--sub)] ring-1 ring-[var(--line)] aria-pressed:ring-2 aria-pressed:ring-[var(--accent)]"
           >
             おまかせ
           </button>

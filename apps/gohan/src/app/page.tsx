@@ -102,7 +102,7 @@ export default function Zukan() {
                         data-gold={lv >= GOLD_LEVEL}
                         className={`zukan-card flex h-full flex-col items-center rounded-2xl px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug ${r.hidden ? "opacity-45" : ""}`}
                       >
-                        <small className="text-[11px]">No.{pad(r.no)}</small>
+                        <small className="text-[12px]">No.{pad(r.no)}</small>
                         <span className="my-0.5 block h-16 w-[86%]">
                           <RecipeArt recipe={r} shotUrl={r.shots[0] ? shotUrls.get(r.shots[0].path) : undefined} />
                         </span>
@@ -120,7 +120,7 @@ export default function Zukan() {
                       href="/edit"
                       className="flex h-full flex-col items-center rounded-2xl border-[3px] border-dashed border-[#ffcf8a] px-0.5 pt-1.5 pb-2 text-center text-[13px] leading-snug text-[var(--sub)]"
                     >
-                      <small className="text-[11px]">No.{pad(nextNo(recipes))}</small>
+                      <small className="text-[12px]">No.{pad(nextNo(recipes))}</small>
                       <span aria-hidden="true" className="my-0.5 flex h-16 items-center text-4xl">
                         ？
                       </span>

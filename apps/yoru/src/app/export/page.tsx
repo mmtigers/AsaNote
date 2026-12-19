@@ -192,7 +192,7 @@ export default function ExportPage() {
           />
           印刷/PDFに写真を含める(CSVは枚数のみ)
         </label>
-        <p className="text-[11px] text-[var(--sub)]">対象: {entries.length}件</p>
+        <p className="text-[12px] text-[var(--sub)]">対象: {entries.length}件</p>
         <button
           type="button"
           onClick={handlePrint}

@@ -177,7 +177,7 @@ export function DreamDetail({
           <dd>{whenText(dream.when, people)}</dd>
           <dt className="text-[13px] font-bold text-[var(--sub)]">誰の夢か</dt>
           <dd>
-            <span className={`rounded-full px-2 py-px text-[11px] font-bold ${tagTone}`}>{labelText(dream, names)}</span>
+            <span className={`rounded-full px-2 py-px text-[12px] font-bold ${tagTone}`}>{labelText(dream, names)}</span>
           </dd>
           {dream.memo && (
             <>

@@ -109,7 +109,7 @@ export function OtherNotes({ current }: { current: NoteAppId }) {
             >
               {selected.size === 0 ? "入れるノートを選んでください" : `選んだ${selected.size}個を入れる`}
             </button>
-            <p className="text-center text-[11px] text-[var(--sub)]">1つずつ開くので、そのたびに「ホーム画面に入れる」を押してください。</p>
+            <p className="text-center text-[12px] text-[var(--sub)]">1つずつ開くので、そのたびに「ホーム画面に入れる」を押してください。</p>
           </div>
         </div>
       ) : null}

@@ -41,7 +41,7 @@ import {
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
 // 入力欄は背景を白(--surface)に寄せ、枠を少し濃くして、文字を読みやすくする。文字は小見出し(text-xs)と本文(text-sm)の2段階にそろえる。
 const INPUT =
-  "w-full rounded-2xl border border-[color-mix(in_srgb,var(--sub)_45%,transparent)] bg-[var(--surface)] px-3 py-2.5 text-sm leading-normal";
+  "w-full rounded-2xl border border-[color-mix(in_srgb,var(--sub)_45%,transparent)] bg-[var(--surface)] px-3 py-2.5 text-base leading-normal";
 const BTN = "rounded-full bg-[var(--accent-strong)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
 const BTN_SUB = "rounded-full border border-[var(--line)] px-4 py-2.5 text-sm disabled:opacity-50";
 // 編集の自動保存までの待ち時間。

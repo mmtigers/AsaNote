@@ -69,7 +69,7 @@ export function TagChips({ options, value, onChange, onAddCustom }: TagChipsProp
               aria-describedby={hintId}
               className="w-28 rounded-full border border-[var(--accent)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--ink)] outline-none"
             />
-            <p id={hintId} className="basis-full text-[11px] text-[var(--sub)]">
+            <p id={hintId} className="basis-full text-[12px] text-[var(--sub)]">
               {TAG_MAX_LENGTH}文字まで。長い内容はメモ欄に書いてね
             </p>
           </>

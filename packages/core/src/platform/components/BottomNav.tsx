@@ -47,6 +47,7 @@ export function BottomNav({
   return (
     <nav aria-label="メインメニュー" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] print:hidden">
       <ul className="mx-auto flex max-w-md items-end gap-1 px-2 py-1.5">
+        {/* ラベルの文字の大きさ(11px)は、下のタブの見直し(#535)で決めるため、ここでは変えない(#521)。 */}
         {items.map((item) => {
           const active = pathname === item.href || (item.matchPrefix === true && pathname.startsWith(`${item.href}/`));
           const isHome = item.href === "/";

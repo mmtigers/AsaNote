@@ -78,7 +78,7 @@ function RecordCard({
             {formatDateShort(record.recordDate)} {outcome?.emoji} {outcome?.label}
           </p>
           <div className="flex items-center gap-2">
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--sub)]">
+            <p className="flex items-center gap-1.5 text-[12px] text-[var(--sub)]">
               {child && <ChildName name={child.name} url={child.avatar_path ? avatarUrls.get(child.avatar_path) : null} size={16} />}
               {child && ownerLabel && " ・ "}
               {ownerLabel}

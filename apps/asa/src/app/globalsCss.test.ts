@@ -32,4 +32,11 @@ describe("globals.css", () => {
     const css = readFileSync(GLOBALS_CSS, "utf8");
     expect(findContrastFailures(css, [...COMMON_CONTRAST_PAIRS, ...APP_CONTRAST_PAIRS])).toEqual([]);
   });
+
+  // ピンチ拡大を許可する(#521)。拡大を止める指定が戻らないようにし、入力欄をタップしたときの自動の拡大を防ぐ指定を固定する。
+  it("viewport でピンチ拡大を止めず、入力欄の文字を 16px 以上にしている", () => {
+    const layout = readFileSync(fileURLToPath(new URL("./layout.tsx", import.meta.url)), "utf8");
+    expect(layout).not.toMatch(/^\s*(userScalable|maximumScale):/m);
+    expect(readFileSync(GLOBALS_CSS, "utf8")).toContain("font-size: max(16px, 1em);");
+  });
 });

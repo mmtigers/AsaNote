@@ -53,7 +53,7 @@ export function PhotoField({
         </div>
       ))}
       {preparing && (
-        <span className="grid size-16 place-items-center rounded-xl bg-[var(--surface-2)] text-[11px] text-[var(--sub)]">整えています…</span>
+        <span className="grid size-16 place-items-center rounded-xl bg-[var(--surface-2)] text-[12px] text-[var(--sub)]">整えています…</span>
       )}
       {photos.length < max && !preparing && (
         <>

@@ -111,7 +111,7 @@ export function PlaceSearch({ onPick, disabled = false }: { onPick: (place: Pick
             ))}
           </ul>
           {/* Google の表示のきまり: 候補のそばに出し、消さない・隠さない */}
-          <p className="text-right text-[11px] text-[var(--sub)]">Google Maps</p>
+          <p className="text-right text-[12px] text-[var(--sub)]">Google Maps</p>
         </>
       )}
     </div>

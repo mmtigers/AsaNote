@@ -83,7 +83,7 @@ export function MonthCalendar<V extends string>({
             <button
               type="button"
               onClick={goToday}
-              className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] text-[var(--sub)]"
+              className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[12px] text-[var(--sub)]"
             >
               {onSelectDate ? "今日" : "今月"}
             </button>
@@ -103,7 +103,7 @@ export function MonthCalendar<V extends string>({
         {WEEKDAYS.map((w, i) => (
           <span
             key={w}
-            className={`text-[11px] ${
+            className={`text-[12px] ${
               i === 0 ? "text-[var(--holiday)]" : i === 6 ? "text-[var(--saturday)]" : "text-[var(--sub)]"
             }`}
           >

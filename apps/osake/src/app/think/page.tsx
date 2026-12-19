@@ -83,7 +83,7 @@ export default function ThinkPage() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-[15px] font-medium">{f.name}</span>
-                            {near && <span className="flex-none rounded-full bg-[var(--accent-strong)] px-2 py-0.5 text-[11px] text-[var(--accent-ink)]">好みに近い</span>}
+                            {near && <span className="flex-none rounded-full bg-[var(--accent-strong)] px-2 py-0.5 text-[12px] text-[var(--accent-ink)]">好みに近い</span>}
                           </span>
                           <span className="block truncate text-xs text-[var(--sub)]">
                             {f.origin.country ? `${flag(f.origin.country)} ` : ""}

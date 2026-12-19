@@ -72,7 +72,7 @@ function OutcomeBucketList({
   return (
     <section className={CARD}>
       <h2 className="text-sm font-bold">{title}</h2>
-      <p className="mb-3 mt-1 text-[11px] text-[var(--sub)]">{hint}</p>
+      <p className="mb-3 mt-1 text-[12px] text-[var(--sub)]">{hint}</p>
       <div className="flex flex-col gap-2.5">
         {data.map((b) => (
           <button
@@ -85,7 +85,7 @@ function OutcomeBucketList({
             <span className="w-20 flex-none truncate text-[13px]">{b.label}</span>
             <OutcomeBar counts={b.counts} total={b.total} />
             <span className="w-9 flex-none text-right text-[12px] font-bold tabular-nums">{b.roughRate}%</span>
-            <span className="w-8 flex-none text-right text-[11px] tabular-nums text-[var(--sub)]">{b.total}件</span>
+            <span className="w-8 flex-none text-right text-[12px] tabular-nums text-[var(--sub)]">{b.total}件</span>
           </button>
         ))}
       </div>
@@ -106,7 +106,7 @@ function MorningBucketList({ title, hint, data }: { title: string; hint: string;
   return (
     <section className={CARD}>
       <h2 className="text-sm font-bold">{title}</h2>
-      <p className="mb-3 mt-1 text-[11px] text-[var(--sub)]">{hint}</p>
+      <p className="mb-3 mt-1 text-[12px] text-[var(--sub)]">{hint}</p>
       <div className="flex flex-col gap-3">
         {data.map((b) => (
           <div key={b.key}>
@@ -122,9 +122,9 @@ function MorningBucketList({ title, hint, data }: { title: string; hint: string;
               <span className="w-9 flex-none text-right text-[12px] font-bold tabular-nums">
                 {b.total > 0 ? `${b.strugglingRate}%` : "―"}
               </span>
-              <span className="w-8 flex-none text-right text-[11px] tabular-nums text-[var(--sub)]">{b.total}件</span>
+              <span className="w-8 flex-none text-right text-[12px] tabular-nums text-[var(--sub)]">{b.total}件</span>
             </div>
-            <p className="ml-[calc(5rem+0.625rem)] mt-0.5 text-[11px] text-[var(--sub)]">
+            <p className="ml-[calc(5rem+0.625rem)] mt-0.5 text-[12px] text-[var(--sub)]">
               {(Object.keys(MORNING_LABELS) as MorningOutcome[]).map((k) => `${MORNING_LABELS[k]}${b.counts[k]}`).join(" ・ ")}
               {b.averageWakeMinutes !== null && ` ・ 平均起床 ${formatMinutes(b.averageWakeMinutes)}`}
             </p>
@@ -253,7 +253,7 @@ export default function StatsPage() {
           <section className={CARD}>
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-bold">様子の内訳</h2>
-              <span className="text-[11px] text-[var(--sub)]">全{summary.total}件</span>
+              <span className="text-[12px] text-[var(--sub)]">全{summary.total}件</span>
             </div>
             {summary.outcomes.total > 0 ? (
               <>
@@ -273,7 +273,7 @@ export default function StatsPage() {
                     >
                       <p className="text-lg leading-none">{o.emoji}</p>
                       <p className="mt-1 text-lg font-bold tabular-nums">{summary.outcomes.counts[o.value]}</p>
-                      <p className="text-[11px] text-[var(--sub)]">{o.label}</p>
+                      <p className="text-[12px] text-[var(--sub)]">{o.label}</p>
                     </button>
                   ))}
                 </div>
@@ -291,7 +291,7 @@ export default function StatsPage() {
               statusByDate={summary.calendar}
               onMonthChange={(year, month) => setDisplayMonth({ year, month })}
             />
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[var(--sub)]">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-[var(--sub)]">
               {OUTCOME_OPTIONS.map((o) => (
                 <span key={o.value} className="flex items-center gap-1">
                   <span className={`h-2 w-2 rounded-full ${OUTCOME_COLOR_STYLES[o.value]}`} />
@@ -358,7 +358,7 @@ export default function StatsPage() {
           {summary.responses.length > 0 && (
             <section className={CARD}>
               <h2 className="text-sm font-bold">🤝 効いた対応</h2>
-              <p className="mb-3 mt-1 text-[11px] text-[var(--sub)]">
+              <p className="mb-3 mt-1 text-[12px] text-[var(--sub)]">
                 効き具合を入力した記録だけ。効き具合は1件につき1つのため、複数の対応を選んだ日は同じ評価で数えます。
               </p>
               <div className="flex flex-col gap-3">
@@ -374,7 +374,7 @@ export default function StatsPage() {
                   >
                     <div className="flex items-baseline justify-between">
                       <span className="text-[13px]">{s.tag}</span>
-                      <span className="text-[11px] tabular-nums text-[var(--sub)]">{s.total}件</span>
+                      <span className="text-[12px] tabular-nums text-[var(--sub)]">{s.total}件</span>
                     </div>
                     <div className="mt-1 flex gap-3 text-[12px] tabular-nums text-[var(--sub)]">
                       {EFFECT_OPTIONS.map((e) => (

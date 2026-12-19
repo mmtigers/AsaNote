@@ -22,9 +22,9 @@ export function Ticket({ watch, movie, no, onClick }: { watch: Watch; movie: Mov
         </div>
       </div>
       <div className="flex w-[78px] flex-none flex-col justify-center border-l-2 border-dashed border-[var(--line)] px-1 py-2.5 text-center">
-        <small className="text-[11px] tracking-[0.1em] text-[var(--sub)]">No.</small>
+        <small className="text-[12px] tracking-[0.1em] text-[var(--sub)]">No.</small>
         <b className="hand text-[20px] leading-[1.1] tracking-[0.04em] text-[var(--accent-text)] [font-variant-numeric:tabular-nums]">{String(no).padStart(4, "0")}</b>
-        <span className="text-[11px] text-[var(--sub)]">{PLACE_LABELS[watch.place]}</span>
+        <span className="text-[12px] text-[var(--sub)]">{PLACE_LABELS[watch.place]}</span>
       </div>
     </>
   );

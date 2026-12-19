@@ -38,11 +38,11 @@ export function EmptyStamp({ label, size = 72, sub }: { label: string; size?: nu
   return (
     <div
       aria-hidden="true"
-      className="flex flex-none flex-col items-center justify-center rounded-full border-2 border-dashed text-center text-[11px] font-bold leading-tight text-[var(--sub)]"
+      className="flex flex-none flex-col items-center justify-center rounded-full border-2 border-dashed text-center text-[12px] font-bold leading-tight text-[var(--sub)]"
       style={{ width: size, height: size, borderColor: "var(--vac)" }}
     >
       <span className="px-1">{label}</span>
-      {sub && <span className="text-[10px] font-normal">{sub}</span>}
+      {sub && <span className="text-[12px] font-normal">{sub}</span>}
     </div>
   );
 }

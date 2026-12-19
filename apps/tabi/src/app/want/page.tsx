@@ -33,7 +33,7 @@ export default function WantPage() {
             <Link href={`/place/${p.id}`} className="min-w-0 flex-1">
               <span className="block truncate font-bold">{p.name}</span>
               <span className="block truncate text-[13px] text-[var(--sub)]">
-                {p.createdBy !== me && <span className="mr-1 rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">{nameOf(p.createdBy)}が追加</span>}
+                {p.createdBy !== me && <span className="mr-1 rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-bold text-[var(--accent-text)]">{nameOf(p.createdBy)}が追加</span>}
                 {placeLabel(p)}
               </span>
               {p.wantNote && <span className="block truncate text-[13px]">{p.wantNote}</span>}

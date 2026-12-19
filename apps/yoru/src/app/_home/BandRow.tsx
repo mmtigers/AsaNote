@@ -64,7 +64,7 @@ export function BandRow({ label, value, bands, menu, onChange }: BandRowProps) {
             onChange(e.target.value || undefined);
             setMenuOpen(false);
           }}
-          className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 text-sm"
+          className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2 text-base"
         >
           <option value="">ほかの時刻を選ぶ</option>
           {menu.map((t) => (

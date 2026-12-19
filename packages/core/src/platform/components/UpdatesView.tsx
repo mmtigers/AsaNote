@@ -45,7 +45,7 @@ export function UpdatesView({
           >
             <p className="text-sm font-bold text-[var(--ink)]">
               {release.title}{" "}
-              <span className="text-[11px] font-normal text-[var(--sub)]">
+              <span className="text-[12px] font-normal text-[var(--sub)]">
                 v{release.version}・{release.date}
               </span>
             </p>

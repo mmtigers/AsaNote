@@ -19,7 +19,7 @@ export function PlaceRow({ place, me }: { place: Place; me: string | null }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{place.name}</span>
         <span className="block truncate text-[13px] text-[var(--sub)]">
-          {place.shared && me !== place.createdBy && <span className="mr-1 rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--accent-text)]">共有</span>}
+          {place.shared && me !== place.createdBy && <span className="mr-1 rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-bold text-[var(--accent-text)]">共有</span>}
           {placeLabel(place)}
         </span>
         <span className="block truncate text-[13px] text-[var(--sub)]">
