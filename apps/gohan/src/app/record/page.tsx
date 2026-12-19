@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
@@ -109,7 +110,8 @@ function RecordView({ book, recipe }: { book: Cookbook; recipe: Recipe }) {
 
   return (
     <>
-      <AppHeader />
+      {/* 戻るは画面の上にも置く(#537)。下の「やめる」も残す。 */}
+      <BackHeader frame={AppHeader} title={`${recipe.name}を記録`} href={`/recipe?id=${encodeURIComponent(recipe.id)}`} replace />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
         <ErrorNote message={error} />
         <Notebook label="記録表">

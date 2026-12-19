@@ -36,7 +36,7 @@ function RecordPageContent() {
   return (
     <>
       <header className="flex flex-col gap-3">
-        <Link href="/" className="self-start text-base text-[var(--accent-text)] underline underline-offset-2">
+        <Link href="/" className="inline-flex min-h-12 items-center self-start text-base text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
         <h1 className="text-2xl font-bold">

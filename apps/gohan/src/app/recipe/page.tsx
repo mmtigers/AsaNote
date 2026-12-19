@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
 import { AppHeader } from "@/components/AppHeader";
-import { BackLink } from "@/components/BackLink";
 import { ErrorNote } from "@/components/ErrorNote";
 import { NotebookWrites } from "@/components/NotebookWrites";
 import { Notebook } from "@/components/Notebook";
@@ -57,9 +57,9 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
 
   return (
     <>
-      <AppHeader />
+      {/* 戻るは画面の上の同じ形(#537)。レシピからは、いつも図鑑へ。 */}
+      <BackHeader frame={AppHeader} title={recipe.name} href="/" label="← 図鑑" />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <BackLink href="/" label="図鑑" />
         <ErrorNote message={error} />
         {notice && (
           <p role="status" className="rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-bold">

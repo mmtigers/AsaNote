@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
-import { BackHeader } from "@/components/BackHeader";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { DreamNotFound } from "@/components/DreamNotFound";
 import { FulfillForm } from "@/components/FulfillForm";
 import { OfflineUnavailable } from "@/components/OfflineBand";
@@ -22,7 +23,7 @@ function FulfillPageContent() {
 
   return (
     <>
-      <BackHeader title={dream?.fulfilledOn ? "感想を直す" : "叶った!"} backHref={id ? `/item?id=${id}` : "/"} />
+      <BackHeader frame={AppHeader} title={dream?.fulfilledOn ? "感想を直す" : "叶った!"} backHref={id ? `/item?id=${id}` : "/"} />
       {loading || (dream && media === null) ? (
         <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
           <SkeletonGroup className="flex flex-col gap-3">

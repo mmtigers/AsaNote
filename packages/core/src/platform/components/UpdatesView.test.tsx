@@ -1,5 +1,9 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 import { UpdatesView, type ReleaseEntry } from "./UpdatesView";
 
 const releases: ReleaseEntry[] = [
@@ -32,5 +36,14 @@ describe("UpdatesView", () => {
     render(<UpdatesView releases={[]} markVersionSeen={markVersionSeen} />);
 
     expect(markVersionSeen).not.toHaveBeenCalled();
+  });
+
+  it("戻るは履歴で戻る(設定から開いたら設定へ。#537)", () => {
+    render(<UpdatesView releases={releases} markVersionSeen={vi.fn()} />);
+    const back = screen.getByRole("button", { name: "← もどる" });
+    vi.spyOn(window.history, "length", "get").mockReturnValue(3);
+    fireEvent.click(back);
+    expect(router.back).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

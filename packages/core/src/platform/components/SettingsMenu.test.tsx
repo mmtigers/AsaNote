@@ -24,9 +24,9 @@ describe("SettingsMenu", () => {
 });
 
 describe("SettingsPage", () => {
-  it("「← 設定」で設定の一覧へ戻れる", () => {
+  it("「← もどる」で設定の一覧へ戻れる(BackHeader と同じ形。#537)", () => {
     render(<SettingsPage title="通知" requireLogin={false} signedIn={false} loading={false} />);
-    expect(screen.getByRole("link", { name: "← 設定" }).getAttribute("href")).toBe("/settings");
+    expect(screen.getByRole("link", { name: "← もどる" }).getAttribute("href")).toBe("/settings");
     expect(screen.getByRole("heading", { name: "通知" })).toBeTruthy();
   });
 

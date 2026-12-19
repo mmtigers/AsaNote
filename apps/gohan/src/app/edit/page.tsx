@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useToast } from "@note/core/platform/components/Toast";
+import { BackHeader } from "@note/core/platform/components/BackHeader";
 import { AppHeader } from "@/components/AppHeader";
 import { ErrorNote } from "@/components/ErrorNote";
 import { Notebook } from "@/components/Notebook";
@@ -140,11 +140,8 @@ function EditView({ book, recipe, initialName }: { book: Cookbook; recipe: Recip
 
   return (
     <>
-      <AppHeader />
+      <BackHeader frame={AppHeader} title={recipe ? "レシピを直す" : "レシピをふやす"} href={back} />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <Link href={back} className="self-start py-1 text-sm">
-          ← もどる
-        </Link>
         <ErrorNote message={error} />
         <Notebook label={recipe ? "レシピを直す" : "レシピをふやす"}>
           <h2 className="nb-title">{recipe ? "レシピを直す" : "レシピをふやす"}</h2>

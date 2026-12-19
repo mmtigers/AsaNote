@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackButton } from "./BackHeader";
 import type { ReactNode } from "react";
 import { Skeleton } from "./Skeleton";
 
@@ -57,9 +58,8 @@ export function SettingsPage({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-6">
       <header className="flex flex-col gap-2">
-        <Link href="/settings" className="self-start text-sm text-[var(--sub)]">
-          ← 設定
-        </Link>
+        {/* 戻るの形・位置は、詳細画面の BackHeader とそろえる(#537)。設定の各画面からは、いつも設定へ戻る。 */}
+        <BackButton href="/settings" />
         <h1 className="text-lg font-bold">{title}</h1>
         {description && <p className="text-xs text-[var(--sub)]">{description}</p>}
       </header>

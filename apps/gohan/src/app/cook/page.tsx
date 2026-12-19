@@ -1,5 +1,6 @@
 "use client";
 
+import { BackButton } from "@note/core/platform/components/BackHeader";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -51,6 +52,10 @@ function CookView({ recipe }: { recipe: Recipe }) {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)] px-4 py-4">
       <div className="mx-auto max-w-md">
+        {/* 戻るは画面の上にも置く(#537)。下の「とじる」も残す。 */}
+        <div className="mb-3">
+          <BackButton href={`/recipe?id=${id}`} replace />
+        </div>
         <Notebook className="cooking" label="料理中のノート">
           <h2 className="nb-title">{recipe.name}</h2>
           {recipe.next && <p className="nb-pen">つぎは、{recipe.next}</p>}

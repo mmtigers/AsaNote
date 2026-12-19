@@ -27,7 +27,7 @@ test("下部ナビは「記録する」を真ん中に置き、各タブの画�
   expect(pageErrors).toEqual([]);
 });
 
-// 設定: カテゴリのカードから各画面へ移り、「← 設定」で戻れる。下の画面でも「設定」のタブが選ばれたまま。
+// 設定: カテゴリのカードから各画面へ移り、「← もどる」で戻れる。下の画面でも「設定」のタブが選ばれたまま。
 test("設定のカードから各画面へ移り、戻れる。古い /group は家族の画面へ移す", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -42,7 +42,7 @@ test("設定のカードから各画面へ移り、戻れる。古い /group は
   await expect(page.getByRole("link", { name: "ログインする" })).toBeVisible();
   await expect(nav.getByRole("link", { name: /設定/ })).toHaveAttribute("aria-current", "page");
 
-  await page.getByRole("link", { name: "← 設定" }).click();
+  await page.getByRole("link", { name: "← もどる" }).click();
   await expect(page).toHaveURL(/\/settings$/);
   await page.getByRole("link", { name: /更新履歴/ }).click();
   await expect(page.getByRole("heading", { name: "更新履歴" })).toBeVisible();
