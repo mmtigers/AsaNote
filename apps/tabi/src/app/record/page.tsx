@@ -32,8 +32,9 @@ function RecordInner() {
     if (target && placeParam) return draftForPlace(target, tabi.today);
     return newDraft(tabi.today);
     // 開いたときの一度だけ決める(入力中に一覧が読み直されても、入力を上書きしない)。
+    // 日付が変わったら、まだ何も入力していないときの既定の日付だけ今日に合わせる(入力後は edit が優先。#488)。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabi.ready, placeParam, fromParam]);
+  }, [tabi.ready, tabi.today, placeParam, fromParam]);
   const [edit, setEdit] = useState<RecordDraft | null>(null);
   const d = edit ?? initial;
   const set = (patch: Partial<RecordDraft>) => setEdit({ ...d, ...patch });

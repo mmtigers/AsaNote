@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.7.3",
+    date: "2026-12-19",
+    title: "開いたままでも、日付が変わったら今日の日付で記録できるようにしました",
+    summary: "記録の画面などを開いたまま日付が変わると、今日を選べないことがありました。",
+    details: [
+      "アプリに戻ったときと夜の0時に「今日」を新しくします",
+      "データの書き出しのファイル名の日付が、朝9時より前に書き出すと前の日になっていたのを直しました",
+    ],
+  },
+  {
     version: "0.7.2",
     date: "2026-12-19",
     title: "お酒や記録を消すときの写真の扱いを直しました",

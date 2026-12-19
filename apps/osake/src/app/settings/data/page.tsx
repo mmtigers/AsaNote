@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { toDateInputValue } from "@note/core/platform/date";
 import { exportText } from "@/lib/exportData";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { MAP_SOURCE } from "@/lib/maps";
@@ -32,7 +33,7 @@ export default function DataSettingsPage() {
     const url = URL.createObjectURL(new Blob([text()], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `osake-note-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `osake-note-${toDateInputValue(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatus("保存しました");

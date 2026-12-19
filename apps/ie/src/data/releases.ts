@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.3",
+    date: "2026-12-19",
+    title: "開いたまま年が変わっても、新しい年のチェックに記録するようにしました",
+    summary: "ホームなどを開いたまま年をまたぐと、去年のチェックに記録されることがありました。",
+    details: [
+      "アプリに戻ったときと夜の0時に「今日」を新しくします。年が変わったら、新しい年の項目を読み込みます",
+    ],
+  },
+  {
     version: "0.3.2",
     date: "2026-12-19",
     title: "項目が多くなっても、一覧から欠けないようにしました",
