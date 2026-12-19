@@ -8,6 +8,7 @@ export default function LoginPage() {
   return (
     <LoginView
       cooldown={otpCooldown}
+      notePlacement="top"
       note="ごはんノートは、レシピと記録を家族で共有するためサーバーに保存するので、ログインして使います。あさノート・よるノート・かざるノート・ゆめノートと同じアカウントで使えます。"
     />
   );

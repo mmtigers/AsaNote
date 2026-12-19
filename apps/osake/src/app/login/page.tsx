@@ -8,6 +8,7 @@ export default function LoginPage() {
   return (
     <LoginView
       cooldown={otpCooldown}
+      notePlacement="top"
       note="お酒ノートは、飲んだお酒を家族と共有できるようサーバーに保存するので、ログインして使います。あさノート・よるノート・さくひんノート・ゆめノート・ごはんノート・いえノートと同じアカウントで使えます。"
     />
   );
