@@ -27,7 +27,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #1f1915;
     --surface: #2a221d;
     --surface-2: #362c25;
@@ -45,22 +45,6 @@
   }
 }
 
-:root[data-theme="dark"] {
-  --bg: #1f1915;
-  --surface: #2a221d;
-  --surface-2: #362c25;
-  --ink: #f6ece2;
-  --sub: #c9b8a8;
-  --line: #4a3d33;
-  --accent: #f0a27c;
-  --accent-ink: #1f1915;
-  --accent-soft: #4a2f22;
-  --calm: #8fcaa0;
-  --calm-soft: #24382a;
-  --holiday: #f08c9b;
-  --saturday: #86b4f0;
-  color-scheme: dark;
-}
 
 /* 高齢の利用者向けに、文字を全体に一回り大きくする(rem 基準のため core の部品も一緒に大きくなる)。 */
 html {
