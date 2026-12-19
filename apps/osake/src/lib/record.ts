@@ -2,7 +2,7 @@
 import { normalizeName } from "./famous";
 import { defaultCountry, JAPAN } from "./origins";
 import type { Cups, Kind, Rating, Scene, Step, WineColor } from "./kinds";
-import { NO_ORIGIN, type Drink, type Origin } from "./types";
+import { NO_ORIGIN, type Drink, type Origin, type Tasting } from "./types";
 
 export const MAX_NAME_LENGTH = 80;
 export const MAX_MEMO_LENGTH = 500;
@@ -94,4 +94,59 @@ export function findSameDrink(drinks: readonly Drink[], kind: Kind, name: string
   const key = normalizeName(name);
   if (!key) return null;
   return drinks.find((d) => d.kind === kind && normalizeName(d.name) === key) ?? null;
+}
+
+// ---- 記録を直す(#599) ----
+
+/** 直す画面の下書き: その記録とお酒の今の内容を入れた状態。 */
+export function draftFromTasting(drink: Drink, tasting: Tasting): RecordDraft {
+  return {
+    drinkId: drink.id,
+    kind: drink.kind,
+    name: drink.name,
+    wineColor: drink.wineColor,
+    origin: drink.origin,
+    shared: drink.shared,
+    tastedOn: tasting.tastedOn,
+    rating: tasting.rating,
+    body: tasting.body,
+    axis: tasting.axis,
+    cups: tasting.cups,
+    scene: tasting.scene,
+    memo: tasting.memo ?? "",
+  };
+}
+
+/**
+ * 直すときの検査。お酒を登録した本人(canEditDrink)は名前も確かめる。
+ * 家族のお酒に付けた自分の記録では、お酒の欄は直さないので、名前は確かめない。
+ */
+export function validateEditDraftField(draft: RecordDraft, today: string, canEditDrink: boolean): { field: DraftField; message: string } | null {
+  return validateDraftField({ ...draft, drinkId: canEditDrink ? null : draft.drinkId }, today);
+}
+
+/** お酒の欄(名前・種類・ワインの色・産地)が、登録済みの内容から変わったか。 */
+export function drinkFieldsChanged(drink: Drink, draft: RecordDraft): boolean {
+  const wineColor = draft.kind === "wine" ? draft.wineColor : null;
+  return (
+    drink.name !== draft.name.trim() ||
+    drink.kind !== draft.kind ||
+    drink.wineColor !== wineColor ||
+    drink.origin.country !== draft.origin.country ||
+    drink.origin.pref !== draft.origin.pref ||
+    drink.origin.region !== draft.origin.region
+  );
+}
+
+/** 名前を直した結果、ほかの登録済みのお酒と同じ種類・同じ名前になるとき、そのお酒(別のお酒として残す。知らせるだけ)。 */
+export function sameNameOther(drinks: readonly Drink[], draft: RecordDraft): Drink | null {
+  const key = normalizeName(draft.name);
+  if (!key) return null;
+  return drinks.find((d) => d.id !== draft.drinkId && d.kind === draft.kind && normalizeName(d.name) === key) ?? null;
+}
+
+/** 端末に残した下書きの形を確かめる。 */
+export function isRecordDraft(v: unknown): v is RecordDraft {
+  const d = v as Partial<RecordDraft> | null;
+  return !!d && typeof d.kind === "string" && typeof d.name === "string" && typeof d.tastedOn === "string" && typeof d.memo === "string" && typeof d.origin === "object" && d.origin !== null;
 }

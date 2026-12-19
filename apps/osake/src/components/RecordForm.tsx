@@ -25,10 +25,26 @@ import {
 import { OriginPicker } from "@/components/OriginPicker";
 import { originText } from "@/lib/origins";
 import { FieldError } from "@note/core/platform/components/FormError";
-import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, type DraftField, type RecordDraft } from "@/lib/record";
+import { MAX_MEMO_LENGTH, MAX_NAME_LENGTH, nameCandidates, originFor, sameNameOther, type DraftField, type RecordDraft } from "@/lib/record";
 import type { Drink } from "@/lib/types";
 
+/** 記録を直すとき(#599)の、元のお酒と写真。 */
+export type RecordEditContext = {
+  /** 直している記録のお酒 */
+  drink: Drink;
+  /** お酒を登録した本人か(名前・種類・ワインの色・産地を直せる) */
+  canEditDrink: boolean;
+  /** 今の写真の表示用の URL(写真が無い・読めないときは null) */
+  photoUrl: string | null;
+  /** 今の記録に写真があるか */
+  hasPhoto: boolean;
+  /** 今の写真を外すか */
+  removePhoto: boolean;
+  onRemovePhoto: (remove: boolean) => void;
+};
+
 // 記録の入力(SPEC §4)。名前を入れると、登録済みのお酒が候補に出る。選ぶとそのお酒に記録を足す。
+// 直すとき(edit。#599)は、ほかのお酒の候補は出さない(記録を別のお酒へ移さない)。お酒の欄は、登録した本人のときだけ直せる。
 export function RecordForm({
   drinks,
   inGroup,
@@ -38,6 +54,7 @@ export function RecordForm({
   photo,
   onPhoto,
   fieldError = null,
+  edit,
 }: {
   drinks: readonly Drink[];
   inGroup: boolean;
@@ -48,13 +65,16 @@ export function RecordForm({
   onPhoto: (file: File | null) => void;
   /** 入力の不足・誤り(その欄のすぐ下に出す。#515)。 */
   fieldError?: { field: DraftField; message: string } | null;
+  /** 記録を直すとき(#599) */
+  edit?: RecordEditContext;
 }) {
   const errorOf = (field: DraftField) => (fieldError?.field === field ? <FieldError id={`${field}-error`} message={fieldError.message} /> : null);
   const describedBy = (field: DraftField) => (fieldError?.field === field ? `${field}-error` : undefined);
   const [typed, setTyped] = useState(draft.name);
-  const picked = draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) ?? null : null;
+  const picked = edit ? (edit.canEditDrink ? null : edit.drink) : draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) ?? null : null;
   const set = (patch: Partial<RecordDraft>) => onChange({ ...draft, ...patch });
-  const candidates = useMemo(() => (picked ? [] : nameCandidates(drinks, typed, draft.kind)), [drinks, typed, draft.kind, picked]);
+  const candidates = useMemo(() => (picked || edit ? [] : nameCandidates(drinks, typed, draft.kind)), [drinks, typed, draft.kind, picked, edit]);
+  const duplicate = edit?.canEditDrink ? sameNameOther(drinks, draft) : null;
   const kind = draft.kind;
   const axis = AXIS[kind];
 
@@ -75,12 +95,15 @@ export function RecordForm({
               <p className="truncate font-bold">{picked.name}</p>
               <p className="truncate text-[13px] text-[var(--sub)]">
                 {KIND_LABEL[picked.kind]}
-                {originText(picked.origin) && `・${originText(picked.origin)}`}・記録を足します
+                {originText(picked.origin) && `・${originText(picked.origin)}`}
+                {edit ? "" : "・記録を足します"}
               </p>
             </div>
-            <button type="button" onClick={unpick} className="min-h-11 flex-none rounded-[10px] border border-[var(--line)] px-3 text-[13px]">
-              変える
-            </button>
+            {!edit && (
+              <button type="button" onClick={unpick} className="min-h-11 flex-none rounded-[10px] border border-[var(--line)] px-3 text-[13px]">
+                変える
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -113,7 +136,13 @@ export function RecordForm({
             {typed.trim() && candidates.length > 0 && (
               <p className="text-[13px] text-[var(--sub)]">候補にないときは、そのまま下へ進むと「{typed.trim()}」を新しく登録します。</p>
             )}
+            {duplicate && (
+              <p className="text-[13px] text-[var(--sub)]">同じ名前のお酒が、ほかにも登録されています。このまま直すと、別のお酒として残ります。</p>
+            )}
           </>
+        )}
+        {edit && !edit.canEditDrink && (
+          <p className="text-[13px] text-[var(--sub)]">家族が登録したお酒です。名前・種類・産地は、登録した人だけが直せます。</p>
         )}
         {errorOf("name")}
       </section>
@@ -216,11 +245,44 @@ export function RecordForm({
       </section>
 
       <section className="flex flex-col gap-2">
-        <label htmlFor="label-photo" className="text-sm font-bold">ラベルの写真 <span className="text-xs font-normal text-[var(--sub)]">任意</span></label>
-        <input id="label-photo" type="file" accept="image/*" onChange={(e) => onPhoto(e.target.files?.[0] ?? null)} className="text-sm" />
+        <label htmlFor="label-photo" className="text-sm font-bold">
+          {edit?.hasPhoto && !edit.removePhoto ? "ラベルの写真をとりかえる" : "ラベルの写真"} <span className="text-xs font-normal text-[var(--sub)]">任意</span>
+        </label>
+        {edit?.hasPhoto && !photo && (
+          edit.removePhoto ? (
+            <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--sub)]">
+              保存すると、今の写真を外します。
+              <button type="button" onClick={() => edit.onRemovePhoto(false)} className="inline-flex min-h-11 items-center underline">
+                外すのをやめる
+              </button>
+            </p>
+          ) : (
+            <div className="flex items-end gap-3">
+              {edit.photoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- 期限つきの署名付き URL(next/image の最適化の対象外)
+                <img src={edit.photoUrl} alt="今のラベルの写真" className="max-h-32 rounded-lg" />
+              )}
+              <button type="button" onClick={() => edit.onRemovePhoto(true)} className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line)] px-3 text-[13px]">
+                写真を外す
+              </button>
+            </div>
+          )
+        )}
+        <input
+          id="label-photo"
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            onPhoto(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+          className="text-sm"
+        />
         {photo && (
-          <p className="text-xs text-[var(--sub)]">
-            {photo.name} <button type="button" onClick={() => onPhoto(null)} className="underline">とりやめる</button>
+          <p className="text-[13px] text-[var(--sub)]">
+            {photo.name}
+            {edit?.hasPhoto ? "(保存すると、今の写真ととりかえます)" : ""}{" "}
+            <button type="button" onClick={() => onPhoto(null)} className="inline-flex min-h-11 items-center underline">とりやめる</button>
           </p>
         )}
       </section>
@@ -238,7 +300,7 @@ export function RecordForm({
         {errorOf("memo")}
       </section>
 
-      {inGroup && !picked && (
+      {inGroup && !picked && !edit && (
         <label className="flex items-center justify-between gap-3 rounded-[12px] border border-[var(--line)] bg-[var(--surface)] px-3 py-3">
           <span>
             <span className="block text-sm font-bold">家族にも見せる</span>

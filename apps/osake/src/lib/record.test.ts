@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CANDIDATES, MAX_MEMO_LENGTH, MAX_NAME_LENGTH, findSameDrink, nameCandidates, newDraft, originFor, validateDraft, validateDraftField, type RecordDraft } from "./record";
+import {
+  MAX_CANDIDATES,
+  MAX_MEMO_LENGTH,
+  MAX_NAME_LENGTH,
+  draftFromTasting,
+  drinkFieldsChanged,
+  findSameDrink,
+  nameCandidates,
+  newDraft,
+  originFor,
+  sameNameOther,
+  validateDraft,
+  validateDraftField,
+  validateEditDraftField,
+  type RecordDraft,
+} from "./record";
 import { drink } from "./testData";
-import { NO_ORIGIN } from "./types";
+import { NO_ORIGIN, type Drink, type Tasting } from "./types";
 
 const TODAY = "2026-12-12";
 const ok = (over: Partial<RecordDraft> = {}): RecordDraft => ({
@@ -119,5 +134,50 @@ describe("validateDraftField(#515)", () => {
     expect(validateDraftField({ ...ok(), body: null }, TODAY)?.field).toBe("body");
     expect(validateDraftField({ ...ok(), axis: null }, TODAY)?.field).toBe("axis");
     expect(validateDraftField(ok(), TODAY)).toBeNull();
+  });
+});
+
+describe("記録を直す(#599)", () => {
+  const drink: Drink = { id: "d1", kind: "wine", name: "丘の赤", wineColor: "red", origin: { country: "250", pref: null, region: "ボルドー" }, shared: true, createdBy: "me", createdAt: "2026-12-01T00:00:00Z" };
+  const tasting: Tasting = { id: "t1", drinkId: "d1", createdBy: "me", tastedOn: "2026-12-05", rating: 2, body: 3, axis: 4, cups: 2, scene: "out", memo: null, photoPath: null, createdAt: "2026-12-05T10:00:00Z" };
+
+  it("draftFromTasting は、記録とお酒の今の内容を入れる", () => {
+    expect(draftFromTasting(drink, tasting)).toEqual({
+      drinkId: "d1",
+      kind: "wine",
+      name: "丘の赤",
+      wineColor: "red",
+      origin: { country: "250", pref: null, region: "ボルドー" },
+      shared: true,
+      tastedOn: "2026-12-05",
+      rating: 2,
+      body: 3,
+      axis: 4,
+      cups: 2,
+      scene: "out",
+      memo: "",
+    });
+  });
+
+  it("drinkFieldsChanged は、お酒の欄が変わったときだけ true", () => {
+    const draft = draftFromTasting(drink, tasting);
+    expect(drinkFieldsChanged(drink, draft)).toBe(false);
+    expect(drinkFieldsChanged(drink, { ...draft, memo: "x", rating: 1 })).toBe(false);
+    expect(drinkFieldsChanged(drink, { ...draft, name: "丘の赤 " })).toBe(false);
+    expect(drinkFieldsChanged(drink, { ...draft, name: "丘のロゼ" })).toBe(true);
+    expect(drinkFieldsChanged(drink, { ...draft, origin: { country: "380", pref: null, region: null } })).toBe(true);
+  });
+
+  it("validateEditDraftField は、お酒を直せる人だけ名前を確かめる", () => {
+    const draft = { ...draftFromTasting(drink, tasting), name: "" };
+    expect(validateEditDraftField(draft, "2026-12-19", true)?.field).toBe("name");
+    expect(validateEditDraftField(draft, "2026-12-19", false)).toBeNull();
+  });
+
+  it("sameNameOther は、自分以外の同じ種類・同じ名前のお酒を返す", () => {
+    const other: Drink = { ...drink, id: "d2", name: "丘の赤" };
+    const draft = draftFromTasting(drink, tasting);
+    expect(sameNameOther([drink], draft)).toBeNull();
+    expect(sameNameOther([drink, other], draft)?.id).toBe("d2");
   });
 });
