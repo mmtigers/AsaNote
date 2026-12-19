@@ -34,6 +34,14 @@
   --plank-ink: #f6e3c6;
   --glow: #f0b75a;
   --map: #fffdf8;
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: var(--accent);
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #c02727;
+  --danger-soft: #fbe0dc;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: var(--accent);
   color-scheme: light;
 }
 
@@ -61,6 +69,11 @@
     --plank-ink: #f6e3c6;
     --glow: #f0b75a;
     --map: #1c1511;
+    --accent-text: #d46f95;
+    --danger: #f28b82;
+    --danger-soft: #45201c;
+    --danger-ink: #15100d;
+    --accent-strong: var(--accent);
     color-scheme: dark;
   }
 }

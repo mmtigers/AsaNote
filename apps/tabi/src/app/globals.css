@@ -49,6 +49,14 @@
   /* エアメールの縞(ヘッダーと下のタブの縁)。 */
   --mail-red: #e5533d;
   --mail-blue: #2f6fc1;
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: #0a7873;
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #bb3c28;
+  --danger-soft: #fde6e1;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: #0b817c;
   color-scheme: light;
 }
 
@@ -87,6 +95,11 @@
     --vac: #3b5560;
     --mail-red: #d9533e;
     --mail-blue: #5b8fe0;
+    --accent-text: var(--accent);
+    --danger: #ff7f68;
+    --danger-soft: #43211c;
+    --danger-ink: #0d1c20;
+    --accent-strong: var(--accent);
     color-scheme: dark;
   }
 }

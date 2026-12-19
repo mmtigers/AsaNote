@@ -18,7 +18,7 @@
   --surface: #ffffff;
   --surface-2: #eeebe3;
   --ink: #2e3a31;
-  --sub: #626f64;
+  --sub: #606c62;
   --line: #e3ded3;
   --accent: #3d8c5c;
   --accent-ink: #ffffff;
@@ -42,6 +42,14 @@
   --wall-empty: rgb(255 255 255 / 0.55);
   --art-glow: rgb(255 244 214 / 0.75);
   --art-glow-2: rgb(255 244 214 / 0.22);
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: #32734c;
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #be2a3f;
+  --danger-soft: #f9dee1;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: #398356;
   color-scheme: light;
 }
 
@@ -74,6 +82,11 @@
     --wall-empty: rgb(0 0 0 / 0.25);
     --art-glow: transparent;
     --art-glow-2: transparent;
+    --accent-text: var(--accent);
+    --danger: #f0899a;
+    --danger-soft: #4a2830;
+    --danger-ink: #162019;
+    --accent-strong: var(--accent);
     color-scheme: dark;
   }
 }

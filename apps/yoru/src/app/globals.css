@@ -15,7 +15,7 @@
   --surface: #ffffff;
   --surface-2: #ebe9f8;
   --ink: #2f2f4a;
-  --sub: #7d7b9c;
+  --sub: #676587;
   --line: #dcd9f0;
   --accent: #4b4fb0;
   --accent-ink: #ffffff;
@@ -26,6 +26,17 @@
   --calm-soft: #dcefeb;
   --holiday: #d6455a;
   --saturday: #3f7bd1;
+  /* 文字に使うアクセント色(#518)。--bg・--surface・--surface-2・--accent-soft の上で 4.5:1 以上。--accent は塗り(ボタン・バー・印)に使う。 */
+  --accent-text: var(--accent);
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #be2a3f;
+  --danger-soft: #f9dee1;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: var(--accent);
+  /* バッジ・タグの文字(#520)。--amber・--calm は塗りに使い、--amber-soft・--calm-soft の上の文字はこちら。 */
+  --amber-text: #a0521c;
+  --calm-text: #427068;
   color-scheme: light;
 }
 
@@ -46,6 +57,13 @@
     --calm-soft: #1f3b38;
     --holiday: #f0899a;
     --saturday: #82aef0;
+    --accent-text: var(--accent);
+    --danger: #f0899a;
+    --danger-soft: #4a2830;
+    --danger-ink: #14152a;
+    --accent-strong: var(--accent);
+    --amber-text: var(--amber);
+    --calm-text: var(--calm);
     color-scheme: dark;
   }
 }

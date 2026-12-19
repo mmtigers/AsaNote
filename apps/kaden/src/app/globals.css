@@ -16,7 +16,7 @@
   --surface: #ffffff;
   --surface-2: #fbf1d3;
   --ink: #3b3324;
-  --sub: #7d725a;
+  --sub: #766b55;
   --line: #f0e3bf;
   --accent: #f2b21b;
   --accent-ink: #3a2a00;
@@ -28,6 +28,12 @@
   --calm-soft: #dcefeb;
   --hot: #c8453f;
   --hot-soft: #fbe1df;
+  /* 危険・エラー(#522)。--danger は文字・枠、--danger-soft はエラー帯の背景、--danger-ink は --danger を背景にしたボタンの文字。--holiday は祝日の表示だけに使う。 */
+  --danger: #b73a34;
+  --danger-soft: #fbe1df;
+  --danger-ink: #ffffff;
+  /* 主ボタンの背景(#519)。--accent-ink との組で 4.5:1 以上。 */
+  --accent-strong: var(--accent);
   color-scheme: light;
 }
 
@@ -49,6 +55,10 @@
     --calm-soft: #23403b;
     --hot: #f08a86;
     --hot-soft: #4a2826;
+    --danger: #f08a86;
+    --danger-soft: #4a2826;
+    --danger-ink: #1e1a12;
+    --accent-strong: var(--accent);
     color-scheme: dark;
   }
 }
