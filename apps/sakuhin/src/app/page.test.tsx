@@ -67,7 +67,11 @@ beforeEach(() => {
   state.worksError = null;
   state.offline = false;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // 部屋・並び順・額縁は sessionStorage に覚える(#550)。テストごとに消す。
+  window.sessionStorage.clear();
+});
 
 describe("ホーム(美術館)", () => {
   it("最初の子どもの館を開き、いちばん新しい年度の部屋の作品を並べる", () => {
@@ -160,6 +164,28 @@ describe("ホーム(美術館)", () => {
     expect(screen.getByText("銀の額縁の作品は、ここにはありません。")).toBeTruthy();
     fireEvent.click(frames.getByRole("button", { name: "銀" }));
     expect(frames.getByRole("button", { name: "額縁: すべて" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("部屋・並び順・額縁を選んで作品を開き、戻ってくると、同じ条件で一覧が出る(#550)", () => {
+    state.works = [
+      work("w1", "c1", "2026-11-20", { title: "どう", frame: "copper" }),
+      work("w2", "c1", "2025-09-20", { title: "きん", frame: "gold" }),
+      work("w3", "c1", "2025-06-01", { title: "きんの2", frame: "gold" }),
+    ];
+    const first = render(<Home />);
+    fireEvent.click(screen.getByRole("button", { name: /年少の部屋/ }));
+    fireEvent.click(screen.getByRole("button", { name: "並べ替え・絞り込み" }));
+    fireEvent.click(screen.getByRole("button", { name: "古い順" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "額縁で絞り込む" })).getByRole("button", { name: "金" }));
+    expect(screen.getByText("2025年度 ・ 古い順 ・ 金の額縁")).toBeTruthy();
+
+    // 作品の画面へ移ると、ホームの画面は作り直される(戻ったら新しく描く)。
+    first.unmount();
+    render(<Home />);
+    expect(screen.getByRole("button", { name: /年少の部屋/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("2025年度 ・ 古い順 ・ 金の額縁")).toBeTruthy();
+    const titles = screen.getAllByRole("link").map((a) => a.textContent ?? "").filter((t) => t.includes("きん"));
+    expect(titles[0]).toContain("きんの2");
   });
 
   it("作品がまだ無い館では、収蔵への案内を出す", () => {
