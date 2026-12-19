@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { clearThisDevice } from "@/lib/auth/clearThisDevice";
 import { removeThisDevicePushSubscription } from "@/lib/db/notificationSettings";
 
-// 設定 › アカウント。ログイン中のメールアドレスとログアウト(ホームの AuthStatus と同じもの)、退会(#290)。
+// 設定 › アカウント。ログイン中のメールアドレスとログアウト(ログアウトはここだけ。押すと確認を出す。#532)、退会(#290)。
 export default function AccountSettingsPage() {
   const { session, loading: authLoading } = useAuth();
 

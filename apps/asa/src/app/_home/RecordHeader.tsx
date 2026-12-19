@@ -1,6 +1,6 @@
 "use client";
 
-import { AuthStatus } from "@/components/AuthStatus";
+import { LoginStatus } from "@/components/LoginStatus";
 import type { Step } from "./types";
 
 interface RecordHeaderProps {
@@ -14,7 +14,7 @@ export function RecordHeader({ step, dateLabel, onBack }: RecordHeaderProps) {
     <header className="sticky top-0 z-10 border-b border-[var(--line)] bg-[var(--bg)]/95 px-4 pt-5 pb-3 backdrop-blur-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h1 className="whitespace-nowrap text-xl font-bold">🌸 あさノート</h1>
-        <AuthStatus />
+        <LoginStatus />
       </div>
 
       {step === "home" ? (

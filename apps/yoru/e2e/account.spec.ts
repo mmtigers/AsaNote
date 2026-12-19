@@ -31,3 +31,29 @@ test("退会: 確認の文言を入れて退会すると、関数を呼び、こ
   expect(await page.evaluate(() => window.localStorage.getItem("sb-placeholder-auth-token"))).toBeNull();
   assertNoErrors();
 });
+
+test("ログアウト: 記録の画面には無く、設定 › アカウントから確認を経てログアウトする(#532)", async ({ page }) => {
+  const assertNoErrors = failOnAppErrors(page);
+  await installFakeSupabase(page);
+
+  // 毎日使う記録の画面には、ログイン中の表示だけがあり、ログアウトのボタンは無い。
+  await page.goto("/");
+  await expect(page.getByText(USER.email)).toBeVisible();
+  await expect(page.getByRole("button", { name: "ログアウト" })).toHaveCount(0);
+
+  await page.goto("/settings/account");
+  const account = page.getByRole("region", { name: "ログイン中のアカウント" });
+  await account.getByRole("button", { name: "ログアウト" }).click();
+
+  // 未同期が0件でも確認を出す。やめると、ログインしたまま。
+  const dialog = page.getByRole("alertdialog", { name: "ログアウトしますか" });
+  await expect(dialog).toContainText("メールのリンクでログインし直す");
+  await dialog.getByRole("button", { name: "やめる" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => window.localStorage.getItem("sb-placeholder-auth-token"))).not.toBeNull();
+
+  await account.getByRole("button", { name: "ログアウト" }).click();
+  await page.getByRole("alertdialog", { name: "ログアウトしますか" }).getByRole("button", { name: "ログアウトする" }).click();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("sb-placeholder-auth-token"))).toBeNull();
+  assertNoErrors();
+});

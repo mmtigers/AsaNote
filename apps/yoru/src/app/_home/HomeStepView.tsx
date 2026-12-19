@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AuthStatus } from "@/components/AuthStatus";
+import { LoginStatus } from "@/components/LoginStatus";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
@@ -73,7 +73,7 @@ export function HomeStepView({
       <header className="flex items-start justify-between gap-3">
         <h1 className="shrink-0 whitespace-nowrap text-lg font-bold">🌙 {formatDateLabel(selectedDate)}のきろく</h1>
         <div className="min-w-0">
-          <AuthStatus />
+          <LoginStatus />
         </div>
       </header>
 

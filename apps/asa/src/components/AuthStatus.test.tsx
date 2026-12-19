@@ -40,14 +40,42 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+// ログアウトを押し、確認(#532。未同期が0件でも出す)で「ログアウトする」を選ぶ。
+async function logoutAndConfirm() {
+  fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ログアウトする" }));
+}
+
 describe("AuthStatus", () => {
+  it("未同期が0件でも、押しただけではログアウトせず確認を出す。やめるとログインしたまま、端末のデータも残る(#532)", async () => {
+    window.localStorage.setItem("asa-note:selectedChildId", "child-1");
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("メールのリンクでログインし直す");
+    expect(signOutMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(clearLocalDataMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("asa-note:selectedChildId")).toBe("child-1");
+  });
+
+  it("未同期が残っているときは、件数を出して「消してログアウト」で確かめる", async () => {
+    countUnsyncedChangesMock.mockResolvedValue(3);
+    render(<AuthStatus />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("3件");
+    fireEvent.click(screen.getByRole("button", { name: "消してログアウト" }));
+    await waitFor(() => expect(signOutMock).toHaveBeenCalled());
+  });
+
   it("ログアウトすると、localStorageの下書きと選択中の子どもも消す(#131)", async () => {
     window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ memo: "前の人のメモ" }));
     window.localStorage.setItem("asa-note:selectedChildId", "child-1");
     window.localStorage.setItem("asa-note:lastSeenReleaseVersion", "0.4.5");
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(clearLocalDataMock).toHaveBeenCalled());
     await waitFor(() => expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull());
@@ -60,7 +88,7 @@ describe("AuthStatus", () => {
     window.localStorage.setItem("asa-note:reminderDismissedDate", "2026-10-07");
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOutMock).toHaveBeenCalled());
     expect(removePushMock).toHaveBeenCalledTimes(1);
@@ -104,7 +132,7 @@ describe("AuthStatus", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<AuthStatus />);
-    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    await logoutAndConfirm();
 
     await waitFor(() => expect(signOutMock).toHaveBeenCalled());
     await waitFor(() => expect(clearLocalDataMock).toHaveBeenCalled());

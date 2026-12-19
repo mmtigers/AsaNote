@@ -26,6 +26,7 @@ describe("SignOutButton", () => {
     saveDraft("u1", "2026-10-17", { ...EMPTY_INPUT, memo: "途中" });
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await vi.waitFor(() => expect(loadDraft("u1", "2026-10-17")).toBeNull());
   });
 
@@ -33,6 +34,7 @@ describe("SignOutButton", () => {
     signOut.mockResolvedValue({ error: null });
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await vi.waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: "local" }));
   });
 
@@ -42,6 +44,7 @@ describe("SignOutButton", () => {
     saveDraft("u1", "2026-10-17", { ...EMPTY_INPUT, memo: "途中" });
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await vi.waitFor(() => expect(loadDraft("u1", "2026-10-17")).toBeNull());
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -52,6 +55,7 @@ describe("SignOutButton", () => {
     saveDraft("u1", "2026-10-17", { ...EMPTY_INPUT, memo: "途中" });
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await screen.findByRole("alert");
     expect(loadDraft("u1", "2026-10-17")).not.toBeNull();
   });
@@ -62,7 +66,21 @@ describe("SignOutButton", () => {
     saveDraft("u1", "2026-10-17", { ...EMPTY_INPUT, memo: "途中" });
     render(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    fireEvent.click(screen.getByRole("button", { name: "ログアウトする" }));
     await screen.findByRole("alert");
+    expect(loadDraft("u1", "2026-10-17")).not.toBeNull();
+  });
+
+  it("押しただけではログアウトせず、確認を出す。やめるとログインしたまま、下書きも残る(#532)", async () => {
+    signOut.mockResolvedValue({ error: null });
+    saveDraft("u1", "2026-10-17", { ...EMPTY_INPUT, memo: "途中" });
+    render(<SignOutButton />);
+    fireEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain("メールに届く数字でログインし直す");
+    expect(signOut).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
     expect(loadDraft("u1", "2026-10-17")).not.toBeNull();
   });
 });
