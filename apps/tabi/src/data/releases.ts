@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.6.4",
+    date: "2026-12-19",
+    title: "場所や記録を消すときの写真の扱いを直しました",
+    summary: "消すのに失敗したとき、写真だけが先に消えてしまうことがないようにしました。",
+    details: [
+      "場所や記録を消すときは、先に記録を消し、消せたら写真を消すようにしました",
+      "写真を消せなかったときは、あとで調べられるように記録するようにしました",
+    ],
+  },
+  {
     version: "0.6.3",
     date: "2026-12-19",
     title: "スタンプ帳の県のイラストを、描き込んで見やすくしました",

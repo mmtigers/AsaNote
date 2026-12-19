@@ -178,9 +178,9 @@ export function useOsake() {
   /** お酒を消す(記録も消える)。 */
   const removeDrink = useCallback(async (drinkId: string): Promise<boolean> => {
     try {
+      // 先に行を消し、消せたら自分の写真を消す(#492)。家族が付けた写真は、自分では消せない(Storage の権限)。
       const paths = (loadedRef.current?.tastings ?? []).filter((t) => t.drinkId === drinkId && t.createdBy === me && t.photoPath).map((t) => t.photoPath!);
-      await removePhotos(paths);
-      await deleteDrink(drinkId);
+      await deleteDrink(drinkId, paths);
       setLoaded((prev) =>
         prev ? { ...prev, drinks: prev.drinks.filter((d) => d.id !== drinkId), tastings: prev.tastings.filter((t) => t.drinkId !== drinkId) } : prev,
       );
@@ -197,9 +197,9 @@ export function useOsake() {
   /** 記録を1件消す。 */
   const removeTasting = useCallback(async (tastingId: string): Promise<boolean> => {
     try {
-      const path = loadedRef.current?.tastings.find((t) => t.id === tastingId)?.photoPath;
-      if (path) await removePhotos([path]);
-      await deleteTasting(tastingId);
+      const tasting = loadedRef.current?.tastings.find((t) => t.id === tastingId);
+      // 先に行を消し、消せたら写真を消す(#492)。自分の写真だけ(家族の写真は自分では消せない)。
+      await deleteTasting(tastingId, tasting?.photoPath && tasting.createdBy === me ? [tasting.photoPath] : []);
       setLoaded((prev) => (prev ? { ...prev, tastings: prev.tastings.filter((t) => t.id !== tastingId) } : prev));
       setError(null);
       return true;
@@ -209,7 +209,7 @@ export function useOsake() {
       setError(describeErrorForUser(e, "消すのに失敗しました"));
       return false;
     }
-  }, []);
+  }, [me]);
 
   return {
     me,

@@ -10,7 +10,7 @@ import type { Child, GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import {
   addPhotoRow, createPlace, deletePlace, deleteVisit, listDisplayNames, listPlaces, markVisited, recordVisit,
-  removePhotos, setMyRating, setPlaceShared, updatePlace, uploadPhoto,
+  setMyRating, setPlaceShared, updatePlace, uploadPhoto,
 } from "@/lib/db/places";
 import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";
 import { visitPhotoPath } from "@/lib/photoPath";
@@ -264,10 +264,10 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
 
   const removePlace = useCallback(
     async (placeId: string) => {
+      // 先に行を消し、消せたら自分の写真を消す(#492)。家族が付けた写真は、自分では消せない(Storage の権限)。
       const paths = (loadedRef.current?.places.find((p) => p.id === placeId)?.visits ?? []).filter((v) => v.createdBy === me).flatMap((v) => v.photoPaths);
       const ok = await guard("delete-place", "消すのに失敗しました", async () => {
-        await removePhotos(paths);
-        await deletePlace(placeId);
+        await deletePlace(placeId, paths);
         return true;
       });
       if (ok) setLoaded((prev) => (prev ? { ...prev, places: prev.places.filter((p) => p.id !== placeId) } : prev));
@@ -280,8 +280,8 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
     async (visitId: string) => {
       const paths = (loadedRef.current?.places.flatMap((p) => p.visits) ?? []).find((v) => v.id === visitId)?.photoPaths ?? [];
       const ok = await guard("delete-visit", "消すのに失敗しました", async () => {
-        await removePhotos(paths);
-        await deleteVisit(visitId);
+        // 先に行を消し、消せたら写真を消す(#492。記録の写真は、記録を付けた本人のもの)。
+        await deleteVisit(visitId, paths);
         return true;
       });
       if (ok) await reload();
