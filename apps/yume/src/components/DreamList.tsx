@@ -86,7 +86,13 @@ export function DreamList({
         >
           <summary className="flex cursor-pointer list-none justify-between px-4 py-3 text-sm font-bold text-[var(--sub)] [&::-webkit-details-marker]:hidden">
             <span>叶ったこと</span>
-            <span>{fulfilled.length}</span>
+            {/* 開け閉めできることが見て分かるよう、件数の右に印を出す(#587)。開閉の状態は details が読み上げに伝えるので、印は読ませない。 */}
+            <span className="flex items-center gap-2">
+              <span>{fulfilled.length}</span>
+              <span aria-hidden="true" data-testid="fulfilled-marker">
+                {fulfilledOpen ? "▾" : "▸"}
+              </span>
+            </span>
           </summary>
           <ul className="flex flex-col gap-2 border-t border-[var(--line)] p-3">
             {fulfilled.map((dream) => (
