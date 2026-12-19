@@ -17,6 +17,8 @@ const SAKUHIN_BUCKET = "sakuhin-works";
 const GOHAN_BUCKET = "gohan-photos";
 // ゆめノートのゆめの写真(apps/yume/supabase/schema.sql)。
 const YUME_BUCKET = "yume-photos";
+// かでんノートのできごとの写真(apps/kaden/supabase/schema.sql。#484)。
+const KADEN_BUCKET = "kaden-photos";
 // お酒ノートのラベルの写真(apps/osake/supabase/schema.sql)。
 const OSAKE_BUCKET = "osake-labels";
 // たびノートの記録の写真(apps/tabi/supabase/schema.sql)。
@@ -156,6 +158,22 @@ Deno.serve(async (request) => {
     },
     removeYumePhotos: async (paths) => {
       const { error } = await db.storage.from(YUME_BUCKET).remove(paths);
+      if (error) throw error;
+    },
+    kadenPhotoPaths: async (id) => {
+      // 家の所有は leaveGroup の後に確定する(家族へ移った家は、ここで外れる)。誰が足した写真かは問わない。
+      const { data, error } = await db
+        .from("kaden_event_photos")
+        .select("path, kaden_homes!inner(created_by)")
+        .eq("kaden_homes.created_by", id);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((row) => String(row.path)).filter(Boolean);
+    },
+    removeKadenPhotos: async (paths) => {
+      const { error } = await db.storage.from(KADEN_BUCKET).remove(paths);
       if (error) throw error;
     },
     osakePhotoPaths: async (id) => {

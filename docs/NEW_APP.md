@@ -40,6 +40,7 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
 - [ ] **本番への適用**: 共有の本番DBへ流すアプリは、`.github/workflows/db-deploy-production.yml` の対象に足す(`scripts/db/deploy-plan.mjs` の `TARGETS`・`scripts/db/apply-schemas.sh` の `ORDER`・workflow の `paths`・手動実行の `options`。順序は共通表の正の後ろ。`dbDeploy.test.ts` が3か所の一致を見る)。**`main` へのマージで本番 DB に自動適用される**ので、
       最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。
       同じ DB に流すものは1本のワークフローにまとめ、順序を保つ(#360)。
+- [ ] **Storage のバケットを足したら、退会の削除にも足す**: `supabase/functions/_shared/deleteAccountHandler.ts`(消す順と、家族へ引き継ぐものの扱い)と `supabase/functions/delete-account/index.ts`(バケットの定数と、消すパスの読み出し)。家族へ引き継ぐ記録の写真は残し、退会で連鎖して消える行の写真だけを消す(ほかのアプリの手順と同じ考え方)。`deleteAccountBuckets.test.ts` が、schema の `insert into storage.buckets` と退会で消すバケットの一致を見る(#484)。Edge Function は手動デプロイ(`apps/asa/docs/push-notifications-setup.md` の「退会」)。
 
 ## 5. Vercel・Supabase の設定(オーナーの手作業)
 
