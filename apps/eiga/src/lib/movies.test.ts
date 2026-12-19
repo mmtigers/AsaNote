@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@note/core/platform/date";
-import { canCreateFromQuery, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
+import { canCreateFromQuery, defaultPlace, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
 import { KIDS, TODAY, mkMovie, mkWatch } from "./fixtures";
 
 describe("観たい・観た", () => {
@@ -110,5 +110,18 @@ describe("題名の表記ゆれ(#609)", () => {
     expect(canCreateFromQuery(ms, "spy")).toBe(false);
     expect(canCreateFromQuery(ms, "ねこと夏")).toBe(false);
     expect(canCreateFromQuery(ms, "ねこの島")).toBe(true);
+  });
+});
+
+describe("観た記録の「どこで」の最初の選択(#606)", () => {
+  it("公開中(公開日から60日以内)なら映画館", () => {
+    expect(defaultPlace(mkMovie("1", { releaseOn: TODAY }), TODAY)).toBe("theater");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, -60) }), TODAY)).toBe("theater");
+  });
+  it("公開日がない・公開から日がたった・まだ公開前・新しく足す映画なら家", () => {
+    expect(defaultPlace(mkMovie("1"), TODAY)).toBe("home");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, -61) }), TODAY)).toBe("home");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, 3) }), TODAY)).toBe("home");
+    expect(defaultPlace(undefined, TODAY)).toBe("home");
   });
 });

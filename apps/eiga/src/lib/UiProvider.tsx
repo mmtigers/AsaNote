@@ -7,7 +7,9 @@ import { NO_FILTER, type RankFilter } from "@/lib/ranking";
 // 画面をまたいで覚えておく状態(端末だけ。保存はしない): 全画面・シートの開閉、観たいの絞り込み、ランキングの絞り込み。
 export type Overlay =
   | { kind: "movie"; movieId: string | null; title?: string }
-  | { kind: "record"; movieId: string; /** 「はじめての映画として記録」で作った映画(やめたら消す) */ fresh?: boolean }
+  | { kind: "record"; movieId: string }
+  /** 「はじめての映画として記録」。映画はまだ作らず、記録を保存するときに映画と記録をまとめて作る(やめたら何も残らない。#605)。 */
+  | { kind: "record"; movieId: null; title: string }
   | { kind: "watch"; watchId: string }
   | { kind: "rank"; movieId: string }
   | { kind: "omakase"; movieIds: string[] }

@@ -1,7 +1,7 @@
 // 観たい・観た・公開中・誰と観るの候補・今日なに観た?の一覧(docs/SPEC.md §6)。画面から切り離した計算だけを置く。
 import { diffInDays } from "@note/core/platform/date";
 import { nowStage } from "./age";
-import { STAGES, type Child, type Movie, type Stage, type Watch } from "./types";
+import { STAGES, type Child, type Movie, type Place, type Stage, type Watch } from "./types";
 
 export type WithFilter = "me" | "couple" | "family";
 export type Release = "now" | "soon" | null;
@@ -23,6 +23,9 @@ export function releaseState(m: Pick<Movie, "releaseOn">, today: string): Releas
   if (m.releaseOn <= today) return diffInDays(m.releaseOn, today) <= 60 ? "now" : null;
   return diffInDays(today, m.releaseOn) <= 30 ? "soon" : null;
 }
+
+/** 観た記録の「どこで」の最初の選択(#606)。公開中の映画なら映画館、ほか(公開日なし・公開から日がたった・新しく足す映画)は家。 */
+export const defaultPlace = (m: Pick<Movie, "releaseOn"> | null | undefined, today: string): Place => (m && releaseState(m, today) === "now" ? "theater" : "home");
 
 /** 公開から何日目か(公開日が1日目)。 */
 export const releaseDay = (m: Pick<Movie, "releaseOn">, today: string): number => (m.releaseOn ? diffInDays(m.releaseOn, today) + 1 : 0);
