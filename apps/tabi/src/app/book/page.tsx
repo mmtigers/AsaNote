@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useToast } from "@note/core/platform/components/Toast";
 import { PREF_IDS, PREF_NAMES, REGIONS, prefName } from "@note/core/map/japan";
 import { Screen } from "@/components/Screen";
 import { Sheet } from "@/components/Sheet";
@@ -30,6 +31,7 @@ const chipCls = (on: boolean, done = false) =>
 // スタンプ帳(1番目のタブ。docs/SPEC.md §5.6): 行く前から枠が並んでいて、行くと埋まる帳面。
 export default function BookPage() {
   const { places, me } = useTabi();
+  const toast = useToast();
   const [book, setBook] = useState<Book>("pref");
   const [page, setPage] = useState(0);
   const [colSel, setColSel] = useState(0);
@@ -158,7 +160,10 @@ export default function BookPage() {
                           {hit ? (
                             <Link href={`/place/${hit.id}`}><Stamp place={hit} me={me} size={76} /></Link>
                           ) : (
-                            <EmptyStamp label={c.icon} size={76} />
+                            // まだ行っていない枠: 押すと知らせるだけ(旗を立てる入口は作らない。docs/SPEC.md §5.6・§10。#620)
+                            <button type="button" aria-label={`${it[0]}・まだ行っていない場所`} className="rounded-full" onClick={() => toast("まだ行っていない場所です")}>
+                              <EmptyStamp label={c.icon} size={76} />
+                            </button>
                           )}
                           <span className="w-full truncate text-center text-[12px] text-[var(--sub)]">{it[0]}</span>
                         </div>
