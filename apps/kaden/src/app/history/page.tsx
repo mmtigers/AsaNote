@@ -5,12 +5,13 @@ import { useState } from "react";
 import { KadenAvatar } from "@/components/KadenAvatar";
 import { EventRow, Loading, today } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
+import { useDoCare } from "@/components/useDoCare";
 import { careItems, CARE_LABEL } from "@/lib/care";
 import { CATALOG, EVENT_KINDS, EVENT_KIND_ORDER, MOOD, type EventKind } from "@/lib/catalog";
 import { daysBetween, ds } from "@/lib/dates";
 import { displayName, newestFirst } from "@/lib/events";
-import { addEvent, type KadenState } from "@/lib/state";
-import { updateState, useKadenState } from "@/lib/store";
+import type { KadenState } from "@/lib/state";
+import { useKadenState } from "@/lib/store";
 import { fmtH, stats, yen } from "@/lib/work";
 
 // 履歴の上にまとめる: お手入れの時期と、今月のはたらき(小さめ)。
@@ -20,10 +21,7 @@ function Summary({ state }: { state: KadenState }) {
   const careList = careItems(state, t).filter((x) => x.status === "due" || x.status === "soon").slice(0, 4);
   const list = stats(state, t);
   const total = list.reduce((s, x) => s + x.m.sum, 0);
-  const doCare = (empId: string, careKey: string, label: string) => {
-    updateState((s) => addEvent(s, { emp: empId, kind: "care", date: ds(t), memo: null, amount: null, shop: null, careKey, warrantyUntil: null }).state);
-    shell.toast(`${label}、残しました`);
-  };
+  const doCare = useDoCare();
   if (state.emps.length === 0) {
     return (
       <section className="card">
