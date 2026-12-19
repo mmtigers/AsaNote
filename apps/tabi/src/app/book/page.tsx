@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { PREF_IDS, PREF_NAMES, REGIONS, prefName } from "@note/core/map/japan";
 import { Screen } from "@/components/Screen";
 import { Sheet } from "@/components/Sheet";
+import { PrefArt } from "@/components/PrefArt";
 import { EmptyStamp, Stamp } from "@/components/Stamp";
 import { computeBadges, regionProgress } from "@/lib/badges";
 import { COLLECTIONS, collectionProgress, itemsByPref, itemsByRegion, matchItem } from "@/lib/collections";
@@ -53,10 +54,21 @@ export default function BookPage() {
     return (
       <button key={id} type="button" disabled={!rep} onClick={() => setList({ title: name, places: ps })} className="flex flex-col items-center gap-1">
         <span className="relative">
-          {rep ? <Stamp place={rep} me={me} size={92} /> : <EmptyStamp label={name} size={92} />}
+          {rep ? (
+            // 行った県: 墨色の絵の上に、スタンプを押す。
+            <span className="relative flex items-center justify-center" style={{ width: 92, height: 92 }}>
+              <PrefArt id={id} size={56} className="absolute text-[var(--sumi)] opacity-60" />
+              <Stamp place={rep} me={me} size={92} />
+            </span>
+          ) : (
+            // まだの県: 点線の丸に、うすい絵(県名は下のラベルに出す)。
+            <span aria-hidden="true" className="flex items-center justify-center rounded-full border-2 border-dashed text-[var(--sumi-light)]" style={{ width: 92, height: 92, borderColor: "var(--vac)" }}>
+              <PrefArt id={id} size={56} className="opacity-70" />
+            </span>
+          )}
           {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
         </span>
-        <span className="text-[12px] text-[var(--sub)]">{rep ? `${ps.length}か所` : name}</span>
+        <span className="text-[12px] text-[var(--sub)]">{rep ? `${name} ${ps.length}か所` : name}</span>
       </button>
     );
   };
@@ -116,7 +128,7 @@ export default function BookPage() {
               );
             })}
           </div>
-          <div role="group" aria-label="地方" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+          <div role="group" aria-label="地方" className="flex flex-wrap gap-2">
             {REGIONS.map((r, i) => {
               const p = collectionProgress(c, places, regionItems[i] ?? []);
               return (
@@ -166,7 +178,7 @@ export default function BookPage() {
     const y = yearSummary(places, sel);
     return (
       <div className="flex flex-col gap-3">
-        <div role="group" aria-label="年" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div role="group" aria-label="年" className="flex flex-wrap gap-2">
           {years.map((x) => (
             <button key={x.year} type="button" aria-pressed={sel === x.year} className={chipCls(sel === x.year)} onClick={() => setYear(x.year)}>
               {x.year}年 <small className="font-normal">{x.visits}回</small>
@@ -215,7 +227,7 @@ export default function BookPage() {
       </div>
 
       {book === "pref" && (
-        <div role="group" aria-label="ページ" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div role="group" aria-label="ページ" className="flex flex-wrap gap-2">
           {REGIONS.map((r, i) => {
             const p = regs[i];
             const done = !!p && p.done === p.total;

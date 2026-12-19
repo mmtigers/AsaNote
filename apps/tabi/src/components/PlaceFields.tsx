@@ -77,7 +77,7 @@ export function PlaceFields({
           {mode === "pref" && !disabled && (
             <>
               <p className="text-[13px] text-[var(--sub)]">県をタップして選びます</p>
-              <div role="group" aria-label="地方" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              <div role="group" aria-label="地方" className="flex flex-wrap gap-2">
                 <button type="button" aria-pressed={region === null} className={chipCls(region === null)} onClick={() => setRegion(null)}>
                   全国
                 </button>

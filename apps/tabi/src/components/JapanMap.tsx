@@ -1,6 +1,7 @@
 "use client";
 
-import { JAPAN_MAP, okinawaInset, prefName, regionBox } from "@note/core/map/japan";
+import { JAPAN_MAP, okinawaInset, prefName } from "@note/core/map/japan";
+import { mapBox } from "@/lib/mapBox";
 import { heatLevel } from "@/lib/stats";
 
 const HEAT = ["var(--land)", "var(--h1)", "var(--h2)", "var(--h3)", "var(--h4)"] as const;
@@ -26,7 +27,7 @@ export function JapanMap({
   selected?: string | null;
   onPick?: (pref: string) => void;
 }) {
-  const [x, y, w, h] = regionBox(region);
+  const [x, y, w, h] = mapBox(region);
   const oki = okinawaInset();
   const fillOf = (id: string): string => {
     if (mode === "want") return wanted.includes(id) ? "var(--want)" : "var(--land)";
