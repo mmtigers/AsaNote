@@ -319,6 +319,7 @@ export default function RecordPage() {
           history={history ?? []}
           yesterday={yesterday ?? null}
           childName={selectedChild?.name ?? null}
+          isToday={form.recordDate === liveToday}
           childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
           initialPhotoIds={initialPhotoIds}
           saving={saving}
