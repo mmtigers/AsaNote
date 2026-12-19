@@ -5,17 +5,20 @@ const TOKEN = "a".repeat(40);
 const SESSION = "11111111-2222-3333-4444-555555555555";
 const okUser = () => new Response(JSON.stringify({ id: "u1" }), { status: 200 });
 
-function deps(over: Partial<PlacesDeps> & { google?: () => Response } = {}): { d: PlacesDeps; calls: { url: string; init?: RequestInit }[] } {
+// quota: 共有の DB の回数の関数の返事(既定は「使ってよい」)。
+function deps(over: Partial<PlacesDeps> & { google?: () => Response; quota?: () => Response | Promise<Response> } = {}): { d: PlacesDeps; calls: { url: string; init?: RequestInit }[] } {
   const calls: { url: string; init?: RequestInit }[] = [];
+  const { google, quota, ...rest } = over;
   const f = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     const u = String(url);
     calls.push({ url: u, init });
     if (u.includes("/auth/v1/user")) return okUser();
-    return over.google ? over.google() : new Response("{}", { status: 200 });
+    if (u.includes("/rest/v1/rpc/")) return quota ? quota() : new Response("true", { status: 200 });
+    return google ? google() : new Response("{}", { status: 200 });
   }) as unknown as typeof fetch;
   return {
     calls,
-    d: { fetch: f, env: { googleKey: "KEY", supabaseUrl: "https://x.supabase.co", supabaseAnonKey: "anon" }, now: () => 1_000_000, ...over },
+    d: { fetch: f, env: { googleKey: "KEY", supabaseUrl: "https://x.supabase.co", supabaseAnonKey: "anon" }, now: () => 1_000_000, ...rest },
   };
 }
 const req = (body: unknown, auth: string | null = `Bearer ${TOKEN}`) =>
@@ -85,6 +88,33 @@ describe("handleAutocomplete", () => {
     for (let i = 0; i < 60; i++) await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d);
     expect((await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d)).status).toBe(429);
   });
+
+  it("回数は共有の DB で数える。本人のトークンで、回数の関数を呼ぶ", async () => {
+    const { d, calls } = deps();
+    expect((await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d)).status).toBe(200);
+    const q = calls.find((c) => c.url.includes("/rest/v1/rpc/"))!;
+    expect(q.url).toBe("https://x.supabase.co/rest/v1/rpc/tabi_take_places_api_quota");
+    expect(q.init!.method).toBe("POST");
+    const headers = q.init!.headers as Record<string, string>;
+    expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    expect(headers.apikey).toBe("anon");
+  });
+
+  it("DB が上限と答えたら 429(このサーバーではまだ数えていなくても)。Google は呼ばない", async () => {
+    const { d, calls } = deps({ quota: () => new Response("false", { status: 200 }) });
+    expect((await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d)).status).toBe(429);
+    expect(calls.filter((c) => c.url.includes("googleapis"))).toHaveLength(0);
+  });
+
+  it("DB に問い合わせられないときは、このサーバーの中での数え方で続ける", async () => {
+    for (const quota of [() => new Response("err", { status: 500 }), () => new Response("{}", { status: 200 }), () => Promise.reject(new Error("network"))]) {
+      resetRateLimitForTest();
+      const { d } = deps({ quota });
+      expect((await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d)).status).toBe(200);
+      for (let i = 0; i < 59; i++) await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d);
+      expect((await handleAutocomplete(req({ input: "姫路", sessionToken: SESSION }), d)).status).toBe(429);
+    }
+  });
 });
 
 describe("handleDetails", () => {
@@ -97,6 +127,11 @@ describe("handleDetails", () => {
     const g = calls.find((c) => c.url.includes("/v1/places/"))!;
     expect((g.init!.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe("id,displayName,addressComponents");
     expect(g.url).toContain("sessionToken=");
+  });
+
+  it("DB が上限と答えたら 429", async () => {
+    const { d } = deps({ quota: () => new Response("false", { status: 200 }) });
+    expect((await handleDetails(req({ placeId: "ChIJabcdefghij", sessionToken: SESSION }), d)).status).toBe(429);
   });
 
   it("IDの形が変なら 400。中身が読めなければ 404", async () => {

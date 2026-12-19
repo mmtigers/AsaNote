@@ -22,7 +22,10 @@ export const defaultDeps = (): PlacesDeps => ({
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// ---- 回数の上限(1つのサーバーの中での目安。本当の上限は Google 側のキーの割り当てと予算のアラートで守る) ----
+// ---- 回数の上限(1人1分60回) ----
+// 数えるのは共有の DB(tabi_take_places_api_quota。apps/tabi/supabase/schema.sql)。サーバーの実体が複数あっても、同じ数を数える。
+// 下のメモリでの数え方は、DB へ問い合わせる前の手前の歯止めで、DB に問い合わせられないとき(通信の失敗など)だけ、これに頼る。
+// 最後の歯止めは、Google 側のキーの割り当てと予算のアラート(docs/SPEC.md §9.3)。
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 60;
 const MAX_TRACKED_USERS = 5000;
@@ -46,10 +49,34 @@ export function resetRateLimitForTest() {
   hits.clear();
 }
 
+/**
+ * 共有の DB で、ログイン中の人の回数を1つ数える(本人のトークンで呼ぶので、数えるのは本人の分だけ)。
+ * true: 使ってよい / false: 上限 / null: 確かめられなかった(通信の失敗・関数がまだ無いなど)。
+ */
+export async function takeSharedQuota(token: string, deps: PlacesDeps): Promise<boolean | null> {
+  const { supabaseUrl, supabaseAnonKey } = deps.env;
+  if (!supabaseUrl || !supabaseAnonKey) return null;
+  try {
+    const res = await deps.fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/tabi_take_places_api_quota`, {
+      method: "POST",
+      headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const body: unknown = await res.json();
+    return typeof body === "boolean" ? body : null;
+  } catch {
+    return null;
+  }
+}
+
+const BEARER_RE = /^Bearer\s+([A-Za-z0-9._-]{20,4096})$/;
+
 /** Authorization: Bearer <Supabase のアクセストークン> を、Supabase の認証に問い合わせて、ログイン中の人の id を返す。 */
 export async function authenticate(req: Request, deps: PlacesDeps): Promise<string | null> {
   const { supabaseUrl, supabaseAnonKey } = deps.env;
-  const m = /^Bearer\s+([A-Za-z0-9._-]{20,4096})$/.exec(req.headers.get("authorization") ?? "");
+  const m = BEARER_RE.exec(req.headers.get("authorization") ?? "");
   if (!m || !supabaseUrl || !supabaseAnonKey) return null;
   try {
     const res = await deps.fetch(`${supabaseUrl.replace(/\/$/, "")}/auth/v1/user`, {
@@ -84,6 +111,9 @@ async function gate(req: Request, deps: PlacesDeps): Promise<Response | null> {
   const user = await authenticate(req, deps);
   if (!user) return json({ error: "unauthorized" }, 401);
   if (!allowRequest(user, deps.now())) return json({ error: "rate_limited" }, 429);
+  // authenticate を通ったので、トークンはある。
+  const token = BEARER_RE.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token || (await takeSharedQuota(token, deps)) === false) return json({ error: "rate_limited" }, 429);
   return null;
 }
 
