@@ -3,9 +3,10 @@
 import { ChildAvatar } from "../../family/components/ChildAvatar";
 import { useChildAvatarUrls } from "../../family/db/childAvatars";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Child } from "../../family/types/group";
 import { WEEKDAYS } from "../../platform/date";
+import { useToast } from "../../platform/components/Toast";
 import { runAction } from "../../family/group/runAction";
 import { fetchLiaisonSettings, saveLiaisonSettings } from "../db/liaisonMemos";
 import {
@@ -104,6 +105,28 @@ export function LiaisonSection({ childList, currentUserId, onError, onEnabled, m
   );
 }
 
+// 設定を保存するときに送る形と、変わったかどうかを比べるための形(サーバーが空白を削る・空の見本を落とすのに合わせる)。
+function withMaskedNames(draft: LiaisonSettings, namesText: string): LiaisonSettings {
+  return { ...draft, maskedNames: parseMaskedNames(namesText) };
+}
+function comparable(s: LiaisonSettings): string {
+  return JSON.stringify([
+    s.enabled,
+    s.weekday,
+    s.hour,
+    s.targetChars,
+    s.recipientLabel.trim(),
+    s.includeMemo,
+    s.styleExamples.map((e) => e.trim()).filter(Boolean),
+    s.maskedNames.map((n) => n.trim()).filter(Boolean),
+  ]);
+}
+
+// 保存のしかたは「変えたらその場で保存」にそろえる(#548 の案A)。
+// - オン/オフ・曜日・時刻・文字数・メモ欄も使う: 変えた瞬間に保存する(オンは同意の確認のあと)。
+// - 宛先の呼び名・書き方の見本・伏せたい名前(文字の欄): 入力を終えて欄を離れたときに保存する(1文字ごとに送らない)。
+//   欄を離れずに画面を移ったときも、この部品が外れるときに保存する。
+// - 保存できたことは、毎回共通のトーストで知らせる。続けて変えたときは、保存を1つずつ順に送る(古い結果で上書きしない)。
 function LiaisonChildCard({
   child,
   showName,
@@ -123,31 +146,85 @@ function LiaisonChildCard({
   onSaved: (next: LiaisonSettings) => void;
   onEnabled: () => Promise<void>;
 }) {
+  const showToast = useToast();
   const [draft, setDraft] = useState(value);
   // 伏せたい名前は、入力中の区切り(改行・読点)を崩さないよう、文字列のまま持ち、保存するときに配列にする。
   const [namesText, setNamesText] = useState(value.maskedNames.join("\n"));
   const [askingConsent, setAskingConsent] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
-  async function save(next: LiaisonSettings, message: string) {
-    onError(null);
-    setSaving(true);
-    setSavedMessage(null);
-    const withNames = { ...next, maskedNames: parseMaskedNames(namesText) };
-    const result = await runAction(() => saveLiaisonSettings(withNames), "連絡メモの設定の保存に失敗しました", onError);
-    setSaving(false);
-    if (!result.ok) return false;
-    setDraft(result.value);
-    setNamesText(result.value.maskedNames.join("\n"));
-    onSaved(result.value);
-    setSavedMessage(message);
-    return true;
+  // 非同期の保存の途中でも最新の入力を読めるよう、画面の値を ref にも持つ。
+  const localRef = useRef({ draft: value, namesText: value.maskedNames.join("\n") });
+  const lastSavedRef = useRef(comparable(value));
+  const inFlightRef = useRef(false);
+  const queuedRef = useRef<string | null>(null);
+  const callbacksRef = useRef({ onError, onSaved, showToast });
+  useEffect(() => {
+    callbacksRef.current = { onError, onSaved, showToast };
+  });
+
+  function update(patch: Partial<LiaisonSettings>) {
+    const next = { ...localRef.current.draft, ...patch };
+    localRef.current = { ...localRef.current, draft: next };
+    setDraft(next);
   }
+  function updateNames(text: string) {
+    localRef.current = { ...localRef.current, namesText: text };
+    setNamesText(text);
+  }
+
+  // いまの入力を保存する。保存中に呼ばれたら、終わったあとにもう一度だけ最新の入力を保存する。
+  const commit = useCallback(async (message = "保存しました"): Promise<boolean> => {
+    if (inFlightRef.current) {
+      queuedRef.current = message;
+      return true;
+    }
+    // 変わっていなければ送らない(選び直して元に戻した・欄を離れただけ、など)。
+    if (comparable(withMaskedNames(localRef.current.draft, localRef.current.namesText)) === lastSavedRef.current) return true;
+    inFlightRef.current = true;
+    setSaving(true);
+    let ok = true;
+    let nextMessage: string | null = message;
+    while (nextMessage !== null) {
+      const sending = withMaskedNames(localRef.current.draft, localRef.current.namesText);
+      const key = comparable(sending);
+      if (key === lastSavedRef.current) break;
+      const { onError: reportError } = callbacksRef.current;
+      reportError(null);
+      const result = await runAction(() => saveLiaisonSettings(sending), "連絡メモの設定の保存に失敗しました", reportError);
+      if (!result.ok) {
+        ok = false;
+        break;
+      }
+      lastSavedRef.current = comparable(result.value);
+      // 保存のあいだに入力が進んでいなければ、サーバーの値(空白を削ったもの・同意した人)で表示をそろえる。
+      if (comparable(withMaskedNames(localRef.current.draft, localRef.current.namesText)) === key) {
+        localRef.current = { draft: result.value, namesText: result.value.maskedNames.join("\n") };
+        setDraft(result.value);
+        setNamesText(result.value.maskedNames.join("\n"));
+      } else {
+        // 同意した人・日時だけは、表示中の入力に取り込む。
+        update({ consentedAt: result.value.consentedAt, consentedBy: result.value.consentedBy });
+      }
+      callbacksRef.current.onSaved(result.value);
+      callbacksRef.current.showToast(nextMessage);
+      nextMessage = queuedRef.current;
+      queuedRef.current = null;
+    }
+    inFlightRef.current = false;
+    setSaving(false);
+    return ok;
+    // update は ref と setState だけを使うので、作り直さない。
+  }, []);
+
+  // 文字の欄を離れずに画面を移ったときも、入力を失わないよう保存する。
+  useEffect(() => () => void commit(), [commit]);
 
   async function enable() {
     setAskingConsent(false);
-    if (await save({ ...draft, enabled: true }, "オンにしました")) await onEnabled();
+    update({ enabled: true });
+    if (await commit("オンにしました")) await onEnabled();
+    else update({ enabled: false });
   }
 
   const label = showName ? `${child.name}の連絡メモ` : "連絡メモの下書き";
@@ -167,8 +244,12 @@ function LiaisonChildCard({
           checked={draft.enabled}
           disabled={saving}
           onChange={(event) => {
-            if (event.target.checked) setAskingConsent(true);
-            else void save({ ...draft, enabled: false }, "オフにしました");
+            if (event.target.checked) {
+              setAskingConsent(true);
+            } else {
+              update({ enabled: false });
+              void commit("オフにしました");
+            }
           }}
           className="h-5 w-5 accent-[var(--accent)]"
         />
@@ -208,7 +289,10 @@ function LiaisonChildCard({
               曜日
               <select
                 value={draft.weekday}
-                onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })}
+                onChange={(e) => {
+                  update({ weekday: Number(e.target.value) });
+                  void commit();
+                }}
                 className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base text-[var(--ink)]"
               >
                 {WEEKDAYS.map((w, i) => (
@@ -222,7 +306,10 @@ function LiaisonChildCard({
               時刻
               <select
                 value={draft.hour}
-                onChange={(e) => setDraft({ ...draft, hour: Number(e.target.value) })}
+                onChange={(e) => {
+                  update({ hour: Number(e.target.value) });
+                  void commit();
+                }}
                 className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base text-[var(--ink)]"
               >
                 {HOUR_OPTIONS.map((h) => (
@@ -236,7 +323,10 @@ function LiaisonChildCard({
               文字数(おうちでのご様子)
               <select
                 value={draft.targetChars}
-                onChange={(e) => setDraft({ ...draft, targetChars: Number(e.target.value) })}
+                onChange={(e) => {
+                  update({ targetChars: Number(e.target.value) });
+                  void commit();
+                }}
                 className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base text-[var(--ink)]"
               >
                 {TARGET_CHARS_OPTIONS.map((n) => (
@@ -251,7 +341,8 @@ function LiaisonChildCard({
               <input
                 value={draft.recipientLabel}
                 maxLength={RECIPIENT_LABEL_MAX}
-                onChange={(e) => setDraft({ ...draft, recipientLabel: e.target.value })}
+                onChange={(e) => update({ recipientLabel: e.target.value })}
+                onBlur={() => void commit()}
                 className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base text-[var(--ink)]"
               />
             </label>
@@ -262,7 +353,10 @@ function LiaisonChildCard({
             <input
               type="checkbox"
               checked={draft.includeMemo}
-              onChange={(e) => setDraft({ ...draft, includeMemo: e.target.checked })}
+              onChange={(e) => {
+                update({ includeMemo: e.target.checked });
+                void commit();
+              }}
               className="h-5 w-5 accent-[var(--accent)]"
             />
           </label>
@@ -282,8 +376,9 @@ function LiaisonChildCard({
                 onChange={(e) => {
                   const next = [...exampleSlots];
                   next[i] = e.target.value;
-                  setDraft({ ...draft, styleExamples: next });
+                  update({ styleExamples: next });
                 }}
+                onBlur={() => void commit()}
                 className="mt-2 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base"
               />
             ))}
@@ -299,26 +394,16 @@ function LiaisonChildCard({
               value={namesText}
               rows={3}
               placeholder={"例: ともくん\n田中"}
-              onChange={(e) => setNamesText(e.target.value)}
+              onChange={(e) => updateNames(e.target.value)}
+              onBlur={() => void commit()}
               className="mt-2 w-full rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2 py-1.5 text-base"
             />
           </details>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void save(draft, "保存しました")}
-            className="rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
-          >
-            保存する
-          </button>
+          <p className="text-xs text-[var(--sub)]">
+            変えた内容は、その場で保存されます(文字の欄は、入力を終えて欄を離れたときに保存します)。
+          </p>
         </>
-      )}
-
-      {savedMessage && (
-        <p className="text-xs text-[var(--sub)]" role="status">
-          {savedMessage}
-        </p>
       )}
     </div>
   );

@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LIAISON_SETTINGS, type LiaisonSettings } from "../liaisonMemo";
+import { ToastProvider } from "../../platform/components/Toast";
 
 const mocks = vi.hoisted(() => ({
   fetchLiaisonSettings: vi.fn(),
@@ -55,29 +56,89 @@ describe("LiaisonSection", () => {
     expect((screen.getByLabelText("文字数(おうちでのご様子)") as HTMLSelectElement).value).toBe("80");
   });
 
-  it("項目を変えて保存する", async () => {
-    mocks.fetchLiaisonSettings.mockResolvedValue(
-      new Map([["c1", { ...off, enabled: true, consentedBy: "uB", consentedAt: "2026-11-01T00:00:00Z" }]])
+  const enabledOn = { ...off, enabled: true, consentedBy: "uB", consentedAt: "2026-11-01T00:00:00Z" };
+  function renderInToast() {
+    return render(
+      <ToastProvider>
+        <LiaisonSection childList={[CHILD]} currentUserId="uA" onError={() => {}} onEnabled={async () => {}} memoHref="/memo" />
+      </ToastProvider>
     );
-    renderSection();
+  }
+
+  it("選ぶ欄は、変えた瞬間に保存し、共通のトーストで知らせる(#548。「保存する」ボタンは無い)", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", enabledOn]]));
+    renderInToast();
     expect(await screen.findByText(/家族の方が/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "保存する" })).toBeNull();
     fireEvent.change(screen.getByLabelText("時刻"), { target: { value: "20" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
     await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ hour: 20 })));
+    expect(await screen.findByText("保存しました")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /メモ欄も使う/ }));
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hour: 20, includeMemo: false })));
+  });
+
+  it("オフも、押した瞬間に保存し、同じトーストで知らせる", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", enabledOn]]));
+    renderInToast();
+    fireEvent.click(await screen.findByRole("switch", { name: "連絡メモの下書き" }));
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: false })));
+    expect(await screen.findByText("オフにしました")).toBeTruthy();
+  });
+
+  it("文字の欄は、入力中は送らず、欄を離れたときに保存する", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", enabledOn]]));
+    renderInToast();
+    const field = await screen.findByLabelText("宛先の呼び名");
+    fireEvent.change(field, { target: { value: "〇〇先生" } });
+    expect(mocks.saveLiaisonSettings).not.toHaveBeenCalled();
+    fireEvent.blur(field);
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ recipientLabel: "〇〇先生" })));
+    expect(mocks.saveLiaisonSettings).toHaveBeenCalledTimes(1);
+
+    // 変えずに欄を離れただけなら送らない。
+    fireEvent.blur(field);
+    await waitFor(() => expect(screen.queryByRole("switch", { name: "連絡メモの下書き" })).toBeTruthy());
+    expect(mocks.saveLiaisonSettings).toHaveBeenCalledTimes(1);
   });
 
   it("伏せたい名前を、改行・読点で区切って保存する(#299)", async () => {
-    mocks.fetchLiaisonSettings.mockResolvedValue(
-      new Map([["c1", { ...off, enabled: true, consentedBy: "uB", consentedAt: "2026-11-01T00:00:00Z", maskedNames: ["ともくん"] }]])
-    );
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", { ...enabledOn, maskedNames: ["ともくん"] }]]));
     renderSection();
     const field = (await screen.findByLabelText("伏せたい名前")) as HTMLTextAreaElement;
     expect(field.value).toBe("ともくん");
     fireEvent.change(field, { target: { value: "ともくん\n田中、 佐藤\n\n田中" } });
-    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    fireEvent.blur(field);
     await waitFor(() =>
       expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ maskedNames: ["ともくん", "田中", "佐藤"] }))
     );
+  });
+
+  it("欄を離れずに画面を移った(部品が外れた)ときも、入力を保存する", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", enabledOn]]));
+    const { unmount } = renderInToast();
+    fireEvent.change(await screen.findByLabelText("書き方の見本1"), { target: { value: "いつもお世話になっております。" } });
+    unmount();
+    await waitFor(() =>
+      expect(mocks.saveLiaisonSettings).toHaveBeenCalledWith(expect.objectContaining({ styleExamples: ["いつもお世話になっております。", "", ""] }))
+    );
+  });
+
+  it("保存中に続けて変えても、古い結果で上書きせず、最後は全部の変更を送る", async () => {
+    mocks.fetchLiaisonSettings.mockResolvedValue(new Map([["c1", enabledOn]]));
+    let release!: () => void;
+    mocks.saveLiaisonSettings.mockImplementationOnce(
+      (s: LiaisonSettings) => new Promise((resolve) => (release = () => resolve({ ...s })))
+    );
+    renderInToast();
+    fireEvent.change(await screen.findByLabelText("曜日"), { target: { value: "3" } });
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText("時刻"), { target: { value: "21" } });
+    release();
+    await waitFor(() => expect(mocks.saveLiaisonSettings).toHaveBeenCalledTimes(2));
+    expect(mocks.saveLiaisonSettings).toHaveBeenLastCalledWith(expect.objectContaining({ weekday: 3, hour: 21 }));
+    expect((screen.getByLabelText("時刻") as HTMLSelectElement).value).toBe("21");
+    expect((screen.getByLabelText("曜日") as HTMLSelectElement).value).toBe("3");
   });
 });
 

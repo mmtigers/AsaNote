@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
+import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
@@ -10,6 +11,7 @@ import { ErrorNote } from "@/components/ErrorNote";
 import { OriginSection } from "@/components/OriginSection";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { KINDS, KIND_ICON, KIND_LABEL, type Kind } from "@/lib/kinds";
+import { emptyFilterMessage } from "@/lib/emptyFilter";
 import { dominantCountry, drankDrinks, monthKey, monthStats, searchDrinks } from "@/lib/stats";
 import { useOsake } from "@/lib/useOsake";
 
@@ -137,7 +139,16 @@ export default function LogPage() {
             <section aria-label="飲んだお酒">
               <h2 className="mb-1 text-sm font-bold">飲んだお酒</h2>
               {list.length === 0 ? (
-                <p className="py-6 text-center text-sm text-[var(--sub)]">まだ記録がありません。下の「きろくする」から、最初の1杯を残しましょう。</p>
+                // 絞り込み中に0件なら、記録が無いのではなく条件に合うものが無いと分かる文と「しぼり込みをはずす」を出す(#542)。
+                kind !== "all" || day ? (
+                  <EmptyState
+                    className="mt-1"
+                    title={emptyFilterMessage(kind, day)}
+                    action={{ label: "しぼり込みをはずす", onClick: () => (kind !== "all" ? changeKind("all") : setDay(null)) }}
+                  />
+                ) : (
+                  <p className="py-6 text-center text-sm text-[var(--sub)]">まだ記録がありません。下の「きろくする」から、最初の1杯を残しましょう。</p>
+                )
               ) : (
                 <>
                   <div>{visible.map((s) => <DrinkRow key={s.drink.id} item={s} />)}</div>

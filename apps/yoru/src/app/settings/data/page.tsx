@@ -8,7 +8,9 @@ import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { addDays, formatDateLabel, toDateInputValue } from "@note/core/platform/date";
+import { addDays, formatDateLabel } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
+import { useDateFollowingToday } from "@note/core/platform/useDayRollover";
 import { useChildren } from "@/lib/db/children";
 import { useGroupMembers } from "@note/core/family/db/groups";
 import type { LocalRecord } from "@/lib/db/localDb";
@@ -69,9 +71,10 @@ export default function ExportPage() {
   };
   const childNames = useMemo(() => new Map(childList.map((c) => [c.id, c.name])), [childList]);
 
-  const today = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わったら「今日」を更新し、期間の終わりも(手で変えていなければ)今日へ合わせる(#551)。
+  const today = useToday();
   const [startDate, setStartDate] = useState(() => addDays(today, -30));
-  const [endDate, setEndDate] = useState(today);
+  const [endDate, setEndDate] = useDateFollowingToday(today);
   const [childId, setChildId] = useState<string | null>(null);
   const [includePartner, setIncludePartner] = useState(true);
   const [includePhotos, setIncludePhotos] = useState(false);
