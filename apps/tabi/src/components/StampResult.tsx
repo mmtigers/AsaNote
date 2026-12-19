@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useModalBehavior } from "@note/core/platform/components/Dialog";
 import { prefName, REGIONS, regionIndexOfPref } from "@note/core/map/japan";
 import { Stamp } from "@/components/Stamp";
@@ -10,14 +10,35 @@ import { visitCount } from "@/lib/places";
 import { stampTilt } from "@/lib/stamps";
 import type { RecordResult } from "@/lib/TabiProvider";
 
-/** スタンプを押す演出(docs/SPEC.md §5.5)。保存したあと、全画面で大きなスタンプが押され、新しいスタンプ・称号・枠を知らせる。 */
-export function StampResult({ result, me, onBook, onClose }: { result: RecordResult; me: string; onBook: () => void; onClose: () => void }) {
-  const place = result.after.find((p) => p.id === result.placeId);
+type Props = {
+  result: RecordResult;
+  me: string;
+  onBook: () => void;
+  onClose: () => void;
+  /** 送れなかった写真(result.failed)を送り直す(#617)。全部送れたら true。 */
+  onRetryPhotos?: () => Promise<boolean>;
+};
+
+/**
+ * スタンプを押す演出(docs/SPEC.md §5.5)。保存したあと、全画面で大きなスタンプが押され、新しいスタンプ・称号・枠を知らせる。
+ * 写真を送れなかったときは、その枚数と「写真をもう一度送る」を出す(#617)。
+ */
+export function StampResult(props: Props) {
+  const place = props.result.after.find((p) => p.id === props.result.placeId);
   if (!place) return null;
-  return <StampResultBody result={result} me={me} onBook={onBook} onClose={onClose} />;
+  return <StampResultBody {...props} />;
 }
 
-function StampResultBody({ result, me, onBook, onClose }: { result: RecordResult; me: string; onBook: () => void; onClose: () => void }) {
+function StampResultBody({ result, me, onBook, onClose, onRetryPhotos }: Props) {
+  const [sending, setSending] = useState(false);
+  const [sentAll, setSentAll] = useState(false);
+  const retry = async () => {
+    if (!onRetryPhotos || sending) return;
+    setSending(true);
+    const ok = await onRetryPhotos();
+    setSending(false);
+    setSentAll(ok);
+  };
   // 開いたらとじるへフォーカスを移し、Tab を中に閉じ込め、Esc で閉じる(#525)。
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +85,16 @@ function StampResultBody({ result, me, onBook, onClose }: { result: RecordResult
           </ul>
         </div>
       )}
-      {result.photoFailed && <p className="text-[13px] text-[var(--danger)]">写真は送れませんでした。場所の画面から、もう一度足してください。</p>}
+      <div role="status" className="flex flex-col items-center gap-2 empty:hidden">
+        {result.failed.length > 0 && <p className="text-[13px] text-[var(--danger)]">写真{result.failed.length}枚を送れませんでした(記録は保存しました)。</p>}
+        {result.unreadable > 0 && <p className="text-[13px] text-[var(--danger)]">写真{result.unreadable}枚は、大きすぎるか形式が合わず、読み込めませんでした。</p>}
+        {sentAll && <p className="text-[13px]">写真を送りました。</p>}
+      </div>
+      {result.failed.length > 0 && onRetryPhotos && (
+        <button type="button" onClick={() => void retry()} disabled={sending} className="h-12 w-full max-w-xs rounded-xl border border-[var(--accent)] bg-[var(--surface)] font-bold text-[var(--accent-text)] disabled:opacity-60">
+          {sending ? "送っています…" : "📷 写真をもう一度送る"}
+        </button>
+      )}
       <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
         <button type="button" onClick={onBook} className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]">📒 スタンプ帳を見る</button>
         <button ref={closeRef} type="button" onClick={onClose} className="h-12 rounded-xl border border-[var(--line)] bg-[var(--surface)] font-bold">とじる</button>

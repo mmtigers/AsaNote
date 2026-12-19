@@ -29,14 +29,25 @@ export interface RecordIds {
   visitId: string;
 }
 
-export interface RecordResult {
+/** 記録に付ける写真と、その並び順(何枚目か。0 から)。 */
+export interface PendingPhoto {
+  blob: Blob;
+  position: number;
+}
+
+/** 写真を送った結果(#617)。failed は送れなかった写真(送り直せる)、unreadable は読み込めず縮小できなかった枚数(送り直しても直らない)。 */
+export interface PhotoSendResult {
+  failed: PendingPhoto[];
+  unreadable: number;
+}
+
+export interface RecordResult extends PhotoSendResult {
   placeId: string;
   visitId: string;
   before: Place[];
   after: Place[];
   /** 場所を新しく作ったか */
   isNewPlace: boolean;
-  photoFailed: boolean;
 }
 
 interface Loaded {
@@ -65,6 +76,8 @@ interface TabiValue {
   reload: () => Promise<Place[]>;
   /** ids は入力の画面ごとに1回決める(保存をやり直しても同じ行になる)。 */
   record: (draft: RecordDraft, photos: Blob[], ids: RecordIds) => Promise<RecordResult | null>;
+  /** 送れなかった写真を、同じ記録に送り直す(#617)。 */
+  retryPhotos: (placeId: string, visitId: string, photos: PendingPhoto[]) => Promise<PhotoSendResult>;
   addWant: (input: { name: string; gPlaceId?: string | null; country: string; pref: string | null; city: string | null; note: string }) => Promise<boolean>;
   rate: (visitId: string, rating: Rating) => Promise<boolean>;
   toggleShared: (placeId: string, shared: boolean) => Promise<boolean>;
@@ -161,6 +174,49 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
     [],
   );
 
+  /** 写真は、先に端末で縮小して置いてから行を足す(行があるのに写真が無い、を作らない)。1枚ずつ試し、失敗しても残りは続ける。 */
+  const sendPhotos = useCallback(
+    async (placeId: string, visitId: string, photos: PendingPhoto[]): Promise<PhotoSendResult> => {
+      const failed: PendingPhoto[] = [];
+      let unreadable = 0;
+      if (!me) return { failed: [...photos], unreadable };
+      for (const photo of photos) {
+        let jpeg: Blob;
+        try {
+          jpeg = await resizeToJpeg(photo.blob);
+        } catch (e) {
+          // 大きすぎる・読めない写真は、送り直しても直らないので分けて数える
+          if (e instanceof ImageResizeError) unreadable += 1;
+          else {
+            failed.push(photo);
+            reportHandledError("tabi/photo", e);
+          }
+          continue;
+        }
+        try {
+          const photoId = crypto.randomUUID();
+          const path = visitPhotoPath(me, placeId, visitId, photoId);
+          await uploadPhoto(path, jpeg);
+          await addPhotoRow({ id: photoId, visitId, path, position: photo.position });
+        } catch (e) {
+          failed.push(photo);
+          reportHandledError("tabi/photo", e);
+        }
+      }
+      return { failed, unreadable };
+    },
+    [me],
+  );
+
+  const retryPhotos = useCallback(
+    async (placeId: string, visitId: string, photos: PendingPhoto[]): Promise<PhotoSendResult> => {
+      const r = await sendPhotos(placeId, visitId, photos);
+      if (r.failed.length < photos.length) await reload();
+      return r;
+    },
+    [sendPhotos, reload],
+  );
+
   const record = useCallback(
     async (draft: RecordDraft, photos: Blob[], ids: RecordIds): Promise<RecordResult | null> => {
       const problem = validateDraft(draft, today);
@@ -189,22 +245,10 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
           }));
           isNewPlace = !draft.placeId;
         }
-        // 写真は、先に端末で縮小して置いてから行を足す(行があるのに写真が無い、を作らない)。失敗しても記録は残す。
-        let photoFailed = false;
-        for (const [i, blob] of photos.entries()) {
-          try {
-            const jpeg = await resizeToJpeg(blob);
-            const photoId = crypto.randomUUID();
-            const path = visitPhotoPath(me, placeId, visitId, photoId);
-            await uploadPhoto(path, jpeg);
-            await addPhotoRow({ id: photoId, visitId, path, position: i });
-          } catch (e) {
-            photoFailed = true;
-            if (!(e instanceof ImageResizeError)) reportHandledError("tabi/photo", e);
-          }
-        }
+        // 失敗しても記録は残す。送れなかった写真は、スタンプの画面から送り直せる(#617)。
+        const sent = await sendPhotos(placeId, visitId, photos.map((blob, position) => ({ blob, position })));
         const after = await reload();
-        return { placeId, visitId, before, after, isNewPlace, photoFailed };
+        return { placeId, visitId, before, after, isNewPlace, ...sent };
       } catch (e) {
         console.error(e);
         reportHandledError("tabi/record", e);
@@ -213,7 +257,7 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
         return null;
       }
     },
-    [today, me, reload],
+    [today, me, reload, sendPhotos],
   );
 
   const addWant = useCallback(
@@ -320,6 +364,7 @@ export function TabiProvider({ children: kids }: { children: ReactNode }) {
     nameOf,
     reload,
     record,
+    retryPhotos,
     addWant,
     rate,
     toggleShared,

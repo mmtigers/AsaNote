@@ -1,20 +1,22 @@
 "use client";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Dialog } from "@note/core/platform/components/Dialog";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
+import { PhotoPicker, type PickedPhoto } from "@/components/PhotoPicker";
 import { PlaceFields } from "@/components/PlaceFields";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { StampResult } from "@/components/StampResult";
-import { suggestPlaces } from "@/lib/places";
-import { MAX_PHOTOS, draftForPlace, draftFromWanted, newDraft, type RecordDraft } from "@/lib/record";
+import { findSamePlace, suggestPlaces } from "@/lib/places";
+import { MAX_PHOTOS, clearPlace, draftForPlace, draftFromWanted, newDraft, withPlace, type RecordDraft } from "@/lib/record";
 import { useTabi, type RecordIds, type RecordResult } from "@/lib/TabiProvider";
-import { RATING_LABELS, WITH_WHOM_LABELS, type Rating, type WithWhom } from "@/lib/types";
+import { RATING_LABELS, WITH_WHOM_LABELS, type Place, type Rating, type WithWhom } from "@/lib/types";
 
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
 const chipCls = (on: boolean) =>
@@ -39,12 +41,17 @@ function RecordInner() {
   const [edit, setEdit] = useState<RecordDraft | null>(null);
   const d = edit ?? initial;
   const set = (patch: Partial<RecordDraft>) => setEdit({ ...d, ...patch });
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  // 登録済みの場所に自動で切り替えたときの知らせ(#615。読み上げにも伝える)
+  const [switchNote, setSwitchNote] = useState("");
+  // 保存の前に見つけた、同じ名前・都道府県の登録済みの場所(#616)。足すか、新しい場所にするかを選んでもらう。
+  const [sameAsKnown, setSameAsKnown] = useState<Place | null>(null);
+  const sameTitleId = useId();
+  const nameRef = useRef<HTMLDivElement>(null);
   // 新しい場所・記録の id(保存をやり直しても同じ行になり、二重にならない。#487)。
   const [ids] = useState<RecordIds>(() => ({ placeId: crypto.randomUUID(), visitId: crypto.randomUUID() }));
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<RecordResult | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const fixedPlace = !!d.placeId || !!d.wantedId;
   const suggestions = fixedPlace ? [] : suggestPlaces(tabi.places, d.name);
   const back = () => (window.history.length > 1 ? router.back() : router.push("/"));
@@ -55,10 +62,30 @@ function RecordInner() {
   const draftKey = tabi.ready && tabi.signedIn ? `tabi:record-draft:${placeParam ? `place:${placeParam}` : fromParam ? `from:${fromParam}` : "new"}` : null;
   const formDraft = useFormDraft(draftKey, d, { dirty: valuesDirty, isValid: isRecordDraft, onRestore: setEdit });
 
-  const save = async () => {
+  /** 登録済みの場所に「行った日を足す」形にする。入れた行った日・誰と・ひとこと・評価は残す(#615)。 */
+  const switchToKnown = (p: Place, note: string) => {
+    setEdit(withPlace(d, p));
+    setSwitchNote(note);
+  };
+  /** 「別の場所にする」: 場所の項目だけを空に戻し、名前の欄へ移る(#615)。 */
+  const otherPlace = () => {
+    setEdit(clearPlace(d));
+    setSwitchNote("");
+    requestAnimationFrame(() => nameRef.current?.querySelector("input")?.focus());
+  };
+
+  const save = async (draft: RecordDraft = d, checkSame = true) => {
     if (saving) return;
+    // 手で入れた名前・都道府県が登録済みの場所と同じなら、そちらに足すかを先に確かめる(#616)。
+    if (checkSame && !draft.placeId && !draft.wantedId && draft.name.trim()) {
+      const known = findSamePlace(tabi.places, { name: draft.name, country: draft.country, pref: draft.pref, gPlaceId: draft.gPlaceId });
+      if (known) {
+        setSameAsKnown(known);
+        return;
+      }
+    }
     setSaving(true);
-    const r = await tabi.record(d, photos, ids);
+    const r = await tabi.record(draft, photos.map((p) => p.file), ids);
     setSaving(false);
     if (r) {
       formDraft.clear();
@@ -93,43 +120,45 @@ function RecordInner() {
             )}
 
             <section className="flex flex-col gap-2">
-              {!fixedPlace && (
+              {d.placeId && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
+                  <p className="min-w-0 text-[14px]">📍 登録済みの「<b>{d.name}</b>」に行った日を足します</p>
+                  <button type="button" className="min-h-11 rounded-[10px] border border-[var(--line)] bg-[var(--bg)] px-3 text-sm font-bold" onClick={otherPlace}>
+                    別の場所にする
+                  </button>
+                </div>
+              )}
+              <p role="status" className="text-[12px] text-[var(--sub)] empty:hidden">{d.placeId ? switchNote : ""}</p>
+              <div ref={nameRef}>
                 <PlaceSearch
+                  value={d.name}
+                  disabled={fixedPlace}
+                  onChange={(name) => set({ name, placeId: null, gPlaceId: null })}
                   onPick={(g) => {
-                    // 登録済みの同じ場所(同じ Google の場所ID)なら、その場所に行った日を足す。
-                    const known = tabi.places.find((p) => p.gPlaceId === g.placeId && !p.wanted);
-                    if (known) setEdit(draftForPlace(known, tabi.today));
+                    // 登録済みの同じ場所(同じ Google の場所ID、または同じ名前・都道府県)なら、その場所に行った日を足す(#616)。
+                    const known = findSamePlace(tabi.places, { name: g.name, country: g.country, pref: g.pref, gPlaceId: g.placeId });
+                    if (known) switchToKnown(known, `「${known.name}」は登録済みの場所なので、行った日を足します。`);
                     else set({ placeId: null, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city });
                   }}
-                />
-              )}
-              <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
-                場所の名前
-                <input
-                  className={field}
-                  value={d.name}
-                  maxLength={80}
-                  disabled={fixedPlace}
-                  placeholder="例: 清水寺、海老名SA"
-                  onChange={(e) => set({ name: e.target.value, placeId: null, gPlaceId: null })}
-                />
-              </label>
-              {suggestions.length > 0 && (
-                <ul aria-label="登録済みの場所" className="overflow-hidden rounded-xl border border-[var(--line)]">
-                  {suggestions.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        className="flex w-full items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-left last:border-b-0"
-                        onClick={() => setEdit(draftForPlace(p, tabi.today))}
-                      >
-                        <span className="truncate font-bold">{p.name}</span>
-                        <span className="text-[12px] text-[var(--sub)]">登録済み・行った日を足す</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                >
+                  {suggestions.length > 0 && (
+                    <ul aria-label="登録済みの場所" className="overflow-hidden rounded-xl border border-[var(--line)]">
+                      {suggestions.map((p) => (
+                        <li key={p.id}>
+                          <button
+                            type="button"
+                            className="flex min-h-11 w-full items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-left last:border-b-0"
+                            onClick={() => switchToKnown(p, "")}
+                          >
+                            <span className="truncate font-bold">{p.name}</span>
+                            <span className="flex-none text-[12px] text-[var(--sub)]">登録済み・行った日を足す</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </PlaceSearch>
+              </div>
               <PlaceFields country={d.country} pref={d.pref} city={d.city} disabled={fixedPlace} heat onChange={(n) => set(n)} />
             </section>
 
@@ -159,29 +188,7 @@ function RecordInner() {
               <textarea className={field} rows={3} maxLength={500} value={d.memo} onChange={(e) => set({ memo: e.target.value })} />
             </label>
 
-            <div className="flex flex-col gap-2">
-              <span className="text-[13px] text-[var(--sub)]">写真 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></span>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  const picked = Array.from(e.target.files ?? []);
-                  setPhotos((prev) => [...prev, ...picked].slice(0, MAX_PHOTOS));
-                  e.target.value = "";
-                }}
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={chipCls(false)} onClick={() => fileRef.current?.click()} disabled={photos.length >= MAX_PHOTOS}>📷 写真を足す</button>
-                {photos.map((f, i) => (
-                  <button key={`${f.name}-${i}`} type="button" className="rounded-[10px] bg-[var(--surface-2)] px-2 py-1 text-[12px]" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={`${f.name}を外す`}>
-                    {f.name.slice(0, 10)} ✕
-                  </button>
-                ))}
-              </div>
-            </div>
+            <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_PHOTOS} />
 
             <fieldset className="flex flex-col gap-2">
               <legend className="text-[13px] text-[var(--sub)]">どうだった? <small className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] text-[var(--accent-text)]">必須</small></legend>
@@ -217,8 +224,52 @@ function RecordInner() {
           me={tabi.me}
           onBook={() => router.replace("/book")}
           onClose={() => router.replace("/")}
+          onRetryPhotos={async () => {
+            const r = await tabi.retryPhotos(result.placeId, result.visitId, result.failed);
+            setResult({ ...result, failed: r.failed, unreadable: result.unreadable + r.unreadable });
+            return r.failed.length === 0 && r.unreadable === 0;
+          }}
         />
       )}
+      <Dialog
+        open={sameAsKnown !== null}
+        onClose={() => setSameAsKnown(null)}
+        labelledBy={sameTitleId}
+        overlayClassName="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+        className="mx-4 mb-24 w-full max-w-sm rounded-2xl bg-[var(--surface)] p-5 sm:mb-0"
+      >
+        <h2 id={sameTitleId} className="text-base font-bold text-[var(--ink)]">登録済みの「{sameAsKnown?.name}」に足しますか</h2>
+        <p className="mt-2 text-sm text-[var(--ink)]">同じ名前・都道府県の場所が、もう登録されています。そこに行った日を足すと、スタンプの回数が増えます。</p>
+        <div className="mt-4 flex flex-col gap-2">
+          <button
+            type="button"
+            className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]"
+            onClick={() => {
+              const known = sameAsKnown;
+              setSameAsKnown(null);
+              if (!known) return;
+              const next = withPlace(d, known);
+              setEdit(next);
+              void save(next, false);
+            }}
+          >
+            登録済みの場所に足す
+          </button>
+          <button
+            type="button"
+            className="h-12 rounded-xl border border-[var(--line)] bg-[var(--surface)] font-bold"
+            onClick={() => {
+              setSameAsKnown(null);
+              void save(d, false);
+            }}
+          >
+            新しい場所として記録する
+          </button>
+          <button type="button" className="min-h-11 text-sm text-[var(--sub)] underline" onClick={() => setSameAsKnown(null)}>
+            やめる
+          </button>
+        </div>
+      </Dialog>
       {guard.dialog}
     </>
   );

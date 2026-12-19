@@ -26,11 +26,13 @@ export function AddWantSheet({ onClose, onAdded }: { onClose: () => void; onAdde
       <h2 className="hand mb-3 text-[21px]">行きたい場所を足す</h2>
       <div className="flex flex-col gap-3">
         {error && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p>}
-        <PlaceSearch onPick={(g) => setF({ ...f, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city })} />
-        <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
-          場所の名前
-          <input className={field} value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value, gPlaceId: null })} />
-        </label>
+        {/* 記録と同じく、名前の欄は1つ。打つと地図サービスの候補が下に出る(#616) */}
+        <PlaceSearch
+          value={f.name}
+          placeholder="例: 姫路城"
+          onChange={(name) => setF({ ...f, name, gPlaceId: null })}
+          onPick={(g) => setF({ ...f, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city })}
+        />
         <PlaceFields country={f.country} pref={f.pref} city={f.city} onChange={(n) => setF({ ...f, ...n })} />
         <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
           <span>行きたい理由 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px]">任意</small></span>

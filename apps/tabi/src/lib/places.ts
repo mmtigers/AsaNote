@@ -19,6 +19,14 @@ export function isSamePlace(a: PlaceKey, b: PlaceKey): boolean {
   return (a.pref ?? "") === (b.pref ?? "");
 }
 
+/**
+ * 記録で入れた場所と同じ、登録済みの「行った」場所(#616)。場所のIDが同じか、IDのない場所なら名前(正規化)と都道府県(海外は国)が同じもの。
+ * 行きたいの場所は対象にしない(行きたいからの記録は別の流れ)。
+ */
+export function findSamePlace(places: Place[], key: PlaceKey): Place | null {
+  return places.find((p) => !p.wanted && isSamePlace(p, key)) ?? null;
+}
+
 /** 登録の入力で出す、登録済みの場所の候補(名前の部分一致。前方一致を先に)。 */
 export function suggestPlaces(places: Place[], input: string, limit = 5): Place[] {
   const q = normalizeName(input);
