@@ -14,6 +14,7 @@ import { OUTCOME_COLOR_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/groups";
+import { useSharedDisplayNames } from "@note/core/family/group/useSharedDisplayNames";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useMorningRecords, type MorningOutcome } from "@/lib/db/morning";
 import { useRecordsTimeline } from "@/lib/db/queries";
@@ -181,6 +182,7 @@ export default function StatsPage() {
   const { session, loading: authLoading } = useAuth();
   const members = useGroupMembers();
   const emailMap = useMemo(() => buildMemberEmailMap(members), [members]);
+  const memberNames = useSharedDisplayNames(members);
   const [detail, setDetail] = useState<{ title: string; records: LocalRecord[] } | null>(null);
   const records = useRecordsTimeline();
   const children = useChildren();
@@ -427,6 +429,7 @@ export default function StatsPage() {
           currentUserId={session?.user.id ?? null}
           authLoading={authLoading}
           emailMap={emailMap}
+          memberNames={memberNames}
           childNames={childNames}
           childAvatars={childAvatars}
           onClose={() => setDetail(null)}

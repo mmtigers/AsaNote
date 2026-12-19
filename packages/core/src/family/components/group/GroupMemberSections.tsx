@@ -18,7 +18,8 @@ export function GroupMemberSections({
   admin: GroupAdmin;
   currentUserId: string;
   /**
-   * メンバーの呼び名(user_id → 呼び名。#545)。呼び名を保存しているアプリ(ゆめ・ごはん・いえ・お酒・えいが・たび)が渡す。
+   * メンバーの呼び名(user_id → 呼び名。#545)。ゆめ・ごはん・いえ・お酒・えいが・たびは各アプリの表から、
+   * あさ・よる・かざる・かでんは共通表 user_profiles(listSharedDisplayNames)から読んで渡す。
    * 呼び名がある人は呼び名で、無い人だけメールアドレスで並べる。
    */
   displayNames?: ReadonlyMap<string, string>;

@@ -7,7 +7,7 @@ import type { Database } from "./shared.types";
 // 生成結果にはあさノートの表(records など)も入るので、core が触る表・関数だけに絞る。
 // 共通表の列の改名・削除は、ここ(と、これを使う core の db/・clientErrors)の型検査で見つかる。
 type Pub = Database["public"];
-export type SharedTableName = "children" | "group_members" | "group_invites" | "groups" | "liaison_memos" | "liaison_memo_settings" | "client_errors";
+export type SharedTableName = "children" | "group_members" | "group_invites" | "groups" | "liaison_memos" | "liaison_memo_settings" | "client_errors" | "user_profiles";
 export type SharedFunctionName = "create_group" | "redeem_group_invite" | "get_group_members";
 
 export type SharedDatabase = {
