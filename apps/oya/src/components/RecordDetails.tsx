@@ -1,5 +1,5 @@
 import {
-  ACTIVITY_CHOICES,
+  ACTIVITY_CHOICES_BY_KEY,
   ACTIVITY_KEYS,
   ACTIVITY_LABELS,
   choiceLabel,
@@ -16,7 +16,7 @@ export function RecordDetails({ record }: { record: DailyRecord }) {
   const rows: [string, string][] = [
     ...MEAL_KEYS.map((key): [string, string] => [MEAL_LABELS[key], choiceLabel(MEAL_CHOICES, record[key])]),
     ["お薬", choiceLabel(MEDICATION_CHOICES, record.medication)],
-    ...ACTIVITY_KEYS.map((key): [string, string] => [ACTIVITY_LABELS[key], choiceLabel(ACTIVITY_CHOICES, record[key])]),
+    ...ACTIVITY_KEYS.map((key): [string, string] => [ACTIVITY_LABELS[key], choiceLabel(ACTIVITY_CHOICES_BY_KEY[key], record[key])]),
     ["体調", choiceLabel(CONDITION_CHOICES, record.condition)],
   ];
   return (

@@ -91,6 +91,15 @@ describe("RecordForm", () => {
     ]);
   });
 
+  it("病院の選択肢は「行った/行かなかった」で、保存する値は true/false のまま(#576)", async () => {
+    await renderForm();
+    expect(within(screen.getByRole("radiogroup", { name: "外出" })).getByRole("radio", { name: "した" })).toBeTruthy();
+    choose("病院", "行った");
+    expect(loadDraft("u1", DATE)?.input).toMatchObject({ hospital: true });
+    choose("病院", "行かなかった");
+    expect(loadDraft("u1", DATE)?.input).toMatchObject({ hospital: false });
+  });
+
   it("「途中で保存する」は、完了にせず保存する", async () => {
     await renderForm();
     choose("体調", "ふつう");

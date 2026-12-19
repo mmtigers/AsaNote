@@ -35,6 +35,20 @@ describe("RecordViewer", () => {
     expect(mocks.fetchRecord).toHaveBeenCalledWith("p1", "2026-10-17");
   });
 
+  it("病院は「行った/行かなかった」、外出・買い物は「した/しなかった」で出す(値の true/false の対応は同じ。#576)", async () => {
+    mocks.fetchRecord.mockResolvedValue({ ...base, wentOut: true, shopping: false, hospital: true });
+    render(<RecordViewer userId="p1" recordDate="2026-10-17" />);
+    await screen.findByText("途中まで(完了していません)");
+    expect(valueOf("外出")).toBe("した");
+    expect(valueOf("買い物")).toBe("しなかった");
+    expect(valueOf("病院")).toBe("行った");
+    cleanup();
+    mocks.fetchRecord.mockResolvedValue({ ...base, hospital: false });
+    render(<RecordViewer userId="p1" recordDate="2026-10-17" />);
+    await screen.findByText("途中まで(完了していません)");
+    expect(valueOf("病院")).toBe("行かなかった");
+  });
+
   it("途中までの日・記録の無い日", async () => {
     mocks.fetchRecord.mockResolvedValue(base);
     render(<RecordViewer userId="p1" recordDate="2026-10-17" />);

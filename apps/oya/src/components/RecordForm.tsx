@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  ACTIVITY_CHOICES,
+  ACTIVITY_CHOICES_BY_KEY,
   ACTIVITY_KEYS,
   ACTIVITY_LABELS,
   CONDITION_CHOICES,
@@ -176,7 +176,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       <section className="flex flex-col gap-5 rounded-2xl bg-[var(--surface)] p-4">
         <h2 className="text-xl font-bold">今日したこと</h2>
         {ACTIVITY_KEYS.map((key) => (
-          <ChoiceGroup key={key} label={ACTIVITY_LABELS[key]} choices={ACTIVITY_CHOICES} value={input[key]} onChange={(value) => update({ [key]: value })} disabled={busy} />
+          <ChoiceGroup key={key} label={ACTIVITY_LABELS[key]} choices={ACTIVITY_CHOICES_BY_KEY[key]} value={input[key]} onChange={(value) => update({ [key]: value })} disabled={busy} />
         ))}
       </section>
 
