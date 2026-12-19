@@ -619,6 +619,94 @@ create policy "child avatars are deletable by those who can see the child or own
     )
   );
 
+-- ---------------------------------------------------------------------
+-- Storage の写真の後片づけ(#492)
+-- ---------------------------------------------------------------------
+-- 写真の行(子どもの顔写真・各アプリの記録の写真)が消えたとき、Storage のファイルは消えない。端末からは自分のフォルダの
+-- ファイルしか消せない(家族が付けた写真・家族が登録した顔写真は消せない)うえ、親の行の削除による連鎖では、端末は
+-- どの写真が消えたかを知らない。そのため、行が消えたら(直接の削除でも、連鎖でも、パスの差し替えでも)、DB のトリガーが
+-- 「消す予定」の表へ、バケットとパスを書く。権限のある Edge Function(cleanup-storage。service role)が定期実行(cron)で
+-- この表を少しずつ読み、パスを使う行がもう無いことを確かめてから Storage API で消し、消せた行をこの表から消す
+-- (docs/storage-cleanup.md)。Storage のファイルは SQL では消せない(Supabase は storage.objects の直接の削除を拒む)。
+--
+-- 共通表にしたのは、全アプリの写真を1つの関数で片づけるため。アプリの schema.sql は、自分の表に
+-- 「after update of <パスの列> or delete」のトリガー(関数は下の storage_cleanup_enqueue)を置くだけ(安全検査は、
+-- 自分の表へのトリガーとして通す)。新しいバケットを足したら、トリガーと Edge Function の参照の一覧
+-- (supabase/functions/_shared/storageCleanupHandler.ts の STORAGE_REFERENCES)にも足す(docs/NEW_APP.md「4. DB」)。
+--
+-- サーバー専用: RLS を有効にしてポリシーを置かない。anon / authenticated の表の権限も外す(読めない・書けない)。
+-- 同じバケット・パスは1行だけ(もう一度消されたら、登録の時刻を新しくする。後から同じパスの行が作られて、また消えた場合)。
+create table if not exists storage_cleanup_queue (
+  id uuid primary key default uuid_generate_v4(),
+  bucket text not null,
+  path text not null,
+  -- 消す予定に入れた時刻。Edge Function は、ここから一定の時間(1時間)が過ぎたものだけを消す(ほかの端末が、消えた記録の
+  -- 写真をまだ表示している間に消さないように。署名付き URL の期限と同じ長さ)。
+  created_at timestamptz not null default now(),
+  -- 消すのに失敗した回数。失敗が続くものは後回しにし、上限を超えたら自動では試さない(docs/storage-cleanup.md)。
+  attempts integer not null default 0,
+  constraint storage_cleanup_queue_bucket_path_key unique (bucket, path)
+);
+
+create index if not exists idx_storage_cleanup_queue_due on storage_cleanup_queue(attempts, created_at);
+
+alter table storage_cleanup_queue enable row level security;
+
+-- トリガー関数(アプリの schema.sql からも使う)。引数: 1つめがバケット、2つめ以降がパスの列の名前。
+-- 削除では、消えた行の各列のパスを、更新では、値が変わった列の古いパスを登録する(null・空は登録しない)。
+-- 呼んだ利用者は消す予定の表に書けないので security definer。行の削除そのものは止めない(登録は1行の upsert だけ)。
+create or replace function storage_cleanup_enqueue()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_bucket text := tg_argv[0];
+  v_old jsonb := to_jsonb(old);
+  v_new jsonb := case when tg_op = 'UPDATE' then to_jsonb(new) end;
+  v_path text;
+  i integer;
+begin
+  for i in 1 .. tg_nargs - 1 loop
+    v_path := v_old ->> tg_argv[i];
+    if v_path is not null and v_path <> ''
+       and (tg_op = 'DELETE' or v_path is distinct from (v_new ->> tg_argv[i])) then
+      insert into storage_cleanup_queue (bucket, path)
+      values (v_bucket, v_path)
+      on conflict (bucket, path) do update set created_at = now(), attempts = 0;
+    end if;
+  end loop;
+  return null;
+end;
+$$;
+
+-- トリガー専用の関数。anon / authenticated などから直接呼べる状態にしない(#496)。
+revoke all on function storage_cleanup_enqueue() from public;
+
+do $$
+declare
+  v_role text;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = v_role) then
+      execute format('revoke all on function storage_cleanup_enqueue() from %I', v_role);
+      execute format('revoke all on table storage_cleanup_queue from %I', v_role);
+    end if;
+  end loop;
+
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select, insert, update, delete on table storage_cleanup_queue to service_role;
+  end if;
+end
+$$;
+
+-- 子どもの顔写真(child-avatars)。家族が顔写真を差し替えたとき・子どもを消したとき、ほかの人のフォルダの写真は端末から消せない。
+drop trigger if exists children_storage_cleanup on children;
+create trigger children_storage_cleanup
+  after update of avatar_path or delete on children
+  for each row execute function storage_cleanup_enqueue('child-avatars', 'avatar_path');
+
 -- records: 本人 + 同じグループのメンバーの記録を閲覧可能。編集・削除は本人のみ
 -- (パートナーの記録はタイムラインで「表示のみ」になる)。
 drop policy if exists "records are readable by owner or group members" on records;
