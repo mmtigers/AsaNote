@@ -56,6 +56,12 @@ export function wantCandidates(
   return [...byGenre].sort((a, b) => order(a) - order(b) || b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * 題名を比べるための形にそろえる(#609)。全角・半角(NFKC)、大文字・小文字、空白の違いを無視する。
+ * ひらがな・カタカナの違いはそろえない(別の題名を同じ映画とみなさないため)。
+ */
+export const normalizeTitle = (title: string): string => title.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+
 export interface PickRow {
   movie: Movie;
   kind: "want" | "watched";
@@ -70,8 +76,8 @@ export interface PickRow {
  * (自分に見える映画だけを渡すこと。見えるかどうかはサーバーの RLS が決める)
  */
 export function pickRows(movies: readonly Movie[], watches: readonly Watch[], query: string, today: string): PickRow[] {
-  const q = query.trim();
-  const hit = (m: Movie) => !q || m.title.includes(q);
+  const q = normalizeTitle(query);
+  const hit = (m: Movie) => !q || normalizeTitle(m.title).includes(q);
   const wantRows: PickRow[] = wants(movies, watches)
     .filter(hit)
     .map((movie) => ({ movie, kind: "want" as const, showing: releaseState(movie, today) === "now" }))
@@ -86,8 +92,8 @@ export function pickRows(movies: readonly Movie[], watches: readonly Watch[], qu
   return [...wantRows, ...watchedRows];
 }
 
-/** 入力した題名とまったく同じ映画が無いときだけ「はじめての映画として記録」を出す。 */
+/** 入力した題名と同じ映画(表記ゆれは無視)が無いときだけ「はじめての映画として記録」を出す。 */
 export const canCreateFromQuery = (movies: readonly Movie[], query: string): boolean => {
-  const q = query.trim();
-  return q !== "" && !movies.some((m) => m.title === q);
+  const q = normalizeTitle(query);
+  return q !== "" && !movies.some((m) => normalizeTitle(m.title) === q);
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@note/core/platform/date";
-import { canCreateFromQuery, isShared, kidOk, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
+import { canCreateFromQuery, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
 import { KIDS, TODAY, mkMovie, mkWatch } from "./fixtures";
 
 describe("観たい・観た", () => {
@@ -89,5 +89,26 @@ describe("今日なに観た?の一覧", () => {
     expect(canCreateFromQuery(ms, "犬の島")).toBe(false);
     expect(canCreateFromQuery(ms, "犬")).toBe(true);
     expect(canCreateFromQuery(ms, "  ")).toBe(false);
+  });
+});
+
+describe("題名の表記ゆれ(#609)", () => {
+  const ms = [mkMovie("1", { title: "SPY" }), mkMovie("2", { title: "ねこと 夏" }), mkMovie("3", { title: "ネコの島" })];
+  it("全角・半角、大文字・小文字、空白をそろえる(かなはそろえない)", () => {
+    expect(normalizeTitle("ＳＰＹ")).toBe("spy");
+    expect(normalizeTitle(" Spy ")).toBe("spy");
+    expect(normalizeTitle("ねこと　夏")).toBe("ねこと夏");
+    expect(normalizeTitle("ｶﾞｯｺｳ")).toBe("ガッコウ");
+    expect(normalizeTitle("ねこ")).not.toBe(normalizeTitle("ネコ"));
+  });
+  it("表記ゆれのある入力でも、登録済みの映画が候補に出る", () => {
+    for (const q of ["ＳＰＹ", "spy", "Sp"]) expect(pickRows(ms, [], q, TODAY).map((r) => r.movie.id)).toEqual(["1"]);
+    expect(pickRows(ms, [], "ねこと夏", TODAY).map((r) => r.movie.id)).toEqual(["2"]);
+  });
+  it("表記ゆれだけがちがう題名では はじめての映画として記録 を出さない", () => {
+    expect(canCreateFromQuery(ms, "ＳＰＹ")).toBe(false);
+    expect(canCreateFromQuery(ms, "spy")).toBe(false);
+    expect(canCreateFromQuery(ms, "ねこと夏")).toBe(false);
+    expect(canCreateFromQuery(ms, "ねこの島")).toBe(true);
   });
 });
