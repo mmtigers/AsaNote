@@ -91,11 +91,12 @@ function RecordCard({
         </div>
         {preview && <p className="mt-1.5 text-[13px] leading-relaxed">{preview}</p>}
         {editable && (
-          <div className="mt-2 flex gap-3 text-xs">
-            <Link href={editHref} className="font-semibold text-[var(--accent-text)]">
+          // 押せる範囲は高さ 44px、編集と削除の間は 8px 以上あける(#527)。
+          <div className="-mb-2 mt-1 flex gap-4 text-xs">
+            <Link href={editHref} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-text)]">
               ✏️ 編集
             </Link>
-            <button type="button" onClick={onDelete} className="text-[var(--sub)] underline underline-offset-2">
+            <button type="button" onClick={onDelete} className="inline-flex min-h-11 items-center text-[var(--sub)] underline underline-offset-2">
               削除
             </button>
           </div>

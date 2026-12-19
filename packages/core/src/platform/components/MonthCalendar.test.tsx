@@ -158,3 +158,27 @@ describe("MonthCalendar(結果ごとの色は、アプリから渡されたも�
     expect(container.querySelectorAll(".dot-reluctant")).toHaveLength(1);
   });
 });
+
+describe("MonthCalendar の押せる範囲(#527)", () => {
+  it("月送りは 44px 四方、日付のボタンは高さ 44px で、日付の丸は 36px のまま", () => {
+    render(
+      <MonthCalendar
+        year={2026}
+        month={9}
+        todayValue="2026-09-14"
+        statusByDate={statusByDate}
+        onMonthChange={() => {}}
+        selectedDate="2026-09-14"
+        onSelectDate={() => {}}
+      />
+    );
+    for (const name of ["前の月", "次の月"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.className).toContain("h-11");
+      expect(button.className).toContain("w-11");
+    }
+    const day = screen.getByRole("button", { name: /^13/ });
+    expect(day.className).toContain("h-11");
+    expect(day.firstElementChild?.className).toContain("h-9");
+  });
+});

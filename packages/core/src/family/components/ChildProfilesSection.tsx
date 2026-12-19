@@ -186,7 +186,7 @@ export function ChildProfilesSection({
                     <button
                       type="button"
                       onClick={() => startEdit(profile)}
-                      className="flex-none rounded-full px-3 py-1 text-xs text-[var(--sub)] underline underline-offset-2"
+                      className="inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-xs text-[var(--sub)] underline underline-offset-2"
                     >
                       直す
                     </button>
@@ -195,7 +195,7 @@ export function ChildProfilesSection({
                       <button
                         type="button"
                         onClick={() => setPendingDelete(profile)}
-                        className="flex-none rounded-full px-3 py-1 text-xs text-[var(--danger)] underline underline-offset-2"
+                        className="inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-xs text-[var(--danger)] underline underline-offset-2"
                       >
                         削除
                       </button>

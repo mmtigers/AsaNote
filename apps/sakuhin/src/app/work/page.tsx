@@ -31,7 +31,7 @@ function WorkPageContent() {
           <button
             type="button"
             onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
-            className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--sub)]"
+            className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]"
           >
             ← もどる
           </button>

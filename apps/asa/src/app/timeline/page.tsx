@@ -200,14 +200,14 @@ export default function TimelinePage() {
                       </span>
                     )}
                     {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
-                    {/* 編集・削除を隣接配置する(#2-1)。誤タップを防ぐため gap-3 で間隔を空ける。 */}
+                    {/* 編集・削除を隣接配置する(#2-1)。誤タップを防ぐため gap-3 で間隔を空ける。押せる範囲は 44px(#527)。 */}
                     <div className="ml-auto flex flex-none items-center gap-3">
                       <RecordFeedbackActions />
                       {canEdit && (
                         <Link
                           href={editHref}
                           aria-label={`${formatDateShort(record.recordDate)}の記録を編集する`}
-                          className="-my-1 rounded-full px-2 py-1 text-base leading-none text-[var(--sub)]"
+                          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none text-[var(--sub)]"
                         >
                           ✏️
                         </Link>
@@ -217,7 +217,7 @@ export default function TimelinePage() {
                           type="button"
                           onClick={() => setDeleteTarget(record)}
                           aria-label={`${formatDateShort(record.recordDate)}の記録を削除する`}
-                          className="-my-1 rounded-full px-2 py-1 text-base leading-none text-[var(--sub)]"
+                          className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-base leading-none text-[var(--sub)]"
                         >
                           🗑
                         </button>

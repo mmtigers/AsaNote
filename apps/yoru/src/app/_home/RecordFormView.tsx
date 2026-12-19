@@ -135,7 +135,8 @@ export function RecordFormView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-38 pt-4">
       <header className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onBack} className="text-[13px] text-[var(--sub)]">
+        {/* 戻るは、あさノートの記録の画面と同じ形(枠付きの丸いボタン。押せる高さ 44px。#527・#537)。 */}
+        <button type="button" onClick={onBack} className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]">
           ← もどる
         </button>
         <h1 className="text-center text-base font-bold">

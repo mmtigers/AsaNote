@@ -101,7 +101,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
         退会
       </h2>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="self-start text-xs text-[var(--sub)] underline underline-offset-2">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center self-start text-xs text-[var(--sub)] underline underline-offset-2">
           退会する(アカウントと記録をすべて削除)
         </button>
       ) : (

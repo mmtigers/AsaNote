@@ -106,7 +106,7 @@ export default function LogPage() {
                   className="h-11 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 pr-10 text-[15px]"
                 />
                 {query && (
-                  <button type="button" aria-label="消す" onClick={() => { setQuery(""); setPicked(null); setDay(null); setMonth(null); }} className="absolute top-1/2 right-2 h-8 w-8 -translate-y-1/2 text-[var(--sub)]">✕</button>
+                  <button type="button" aria-label="消す" onClick={() => { setQuery(""); setPicked(null); setDay(null); setMonth(null); }} className="absolute top-1/2 right-0 h-11 w-11 -translate-y-1/2 text-[var(--sub)]">✕</button>
                 )}
               </div>
               {suggestions.length > 0 && (

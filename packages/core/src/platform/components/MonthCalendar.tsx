@@ -2,6 +2,7 @@
 
 import { WEEKDAYS, toMonthOf } from "../date";
 import { getHolidayName } from "../holidays";
+import { TAP_AREA_44 } from "../tapTarget";
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -71,7 +72,7 @@ export function MonthCalendar<V extends string>({
           type="button"
           onClick={goPrevMonth}
           aria-label="前の月"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--sub)]"
+          className="-my-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--sub)]"
         >
           ◀
         </button>
@@ -83,7 +84,7 @@ export function MonthCalendar<V extends string>({
             <button
               type="button"
               onClick={goToday}
-              className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[12px] text-[var(--sub)]"
+              className={`relative rounded-full border border-[var(--line)] px-2 py-0.5 text-[12px] text-[var(--sub)] ${TAP_AREA_44}`}
             >
               {onSelectDate ? "今日" : "今月"}
             </button>
@@ -93,13 +94,15 @@ export function MonthCalendar<V extends string>({
           type="button"
           onClick={goNextMonth}
           aria-label="次の月"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--sub)]"
+          className="-my-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--sub)]"
         >
           ▶
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-1 text-center">
+      {/* 日付を選べるカレンダーでは、行の高さを 44px にして押せる範囲を広げ、日付の丸(36px)は今の大きさのまま(#527)。
+          隣の日との当たり判定は重ならない(各日のボタンは自分の枠の中だけ)。 */}
+      <div className={`grid grid-cols-7 text-center ${onSelectDate ? "" : "gap-y-1"}`}>
         {WEEKDAYS.map((w, i) => (
           <span
             key={w}
@@ -169,10 +172,12 @@ export function MonthCalendar<V extends string>({
               aria-current={isToday ? "date" : undefined}
               aria-label={holidayLabel}
               title={holidayLabel}
-              className={`${cellClassName} ${isFuture ? "opacity-40" : ""}`}
+              className={`flex h-11 w-full items-center justify-center ${isFuture ? "opacity-40" : ""}`}
             >
-              <span>{day}</span>
-              {dot}
+              <span className={cellClassName}>
+                <span>{day}</span>
+                {dot}
+              </span>
             </button>
           );
         })}
