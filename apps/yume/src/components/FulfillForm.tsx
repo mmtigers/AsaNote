@@ -147,7 +147,7 @@ export function FulfillForm({
       )}
       {showRestored ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
-          <span>前に入力していた途中の内容を出しています</span>
+          <span>前に入力していた途中の内容を出しています(写真は残っていません)</span>
           <button type="button" onClick={() => setConfirmStartOver(true)} className="flex-none underline">
             最初からにする
           </button>

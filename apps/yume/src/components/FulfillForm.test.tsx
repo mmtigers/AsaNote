@@ -196,7 +196,7 @@ describe("FulfillForm(感想を直す)", () => {
     saveFulfillDraft("u1", "d1", { on: "2026-08-11", note: "下書き", savedAt: "" });
     renderForm(fulfilled);
     expect((screen.getByLabelText("叶った日") as HTMLInputElement).value).toBe("2026-08-11");
-    expect(screen.getByText("前に入力していた途中の内容を出しています")).toBeTruthy();
+    expect(screen.getByText("前に入力していた途中の内容を出しています(写真は残っていません)")).toBeTruthy();
   });
 });
 
