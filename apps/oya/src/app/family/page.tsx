@@ -12,7 +12,7 @@ export default function FamilyPage() {
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 pt-8 pb-10">
       {/* 戻るは、記録・閲覧の画面と同じく見出しの上に置く(#537)。 */}
       <header className="flex flex-col gap-3">
-        <Link href="/" className="inline-flex min-h-12 items-center self-start text-base text-[var(--accent)] underline underline-offset-2">
+        <Link href="/" className="inline-flex min-h-12 items-center self-start text-base text-[var(--accent-text)] underline underline-offset-2">
           ← ホームに戻る
         </Link>
         <h1 className="text-xl font-bold">家族</h1>

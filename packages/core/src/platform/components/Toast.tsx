@@ -116,7 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   setToast(null);
                   action?.onClick();
                 }}
-                className="shrink-0 whitespace-nowrap font-bold underline underline-offset-2 focus:ring-2 focus:ring-[var(--accent)]"
+                className="shrink-0 whitespace-nowrap font-bold underline underline-offset-2"
               >
                 {toast.action.label}
               </button>

@@ -7,7 +7,7 @@ import type { ComponentType, ReactNode } from "react";
 // 「← もどる」の共通の形(#537)。どの画面でも、画面の上の同じ位置・同じ形(枠付きの丸いボタン。押せる高さ 44px)にそろえる。
 
 const BACK_BUTTON_CLASS =
-  "inline-flex min-h-11 flex-none items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)] focus:ring-2 focus:ring-[var(--accent)]";
+  "inline-flex min-h-11 flex-none items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]";
 
 /**
  * 戻るボタン。

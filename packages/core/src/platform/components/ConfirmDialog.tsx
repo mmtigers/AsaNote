@@ -66,7 +66,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel 
           ref={cancelRef}
           type="button"
           onClick={onCancel}
-          className={`flex-1 rounded-full bg-[var(--surface-2)] ${s.button} font-semibold text-[var(--ink)] focus:ring-2 focus:ring-[var(--accent)]`}
+          className={`flex-1 rounded-full bg-[var(--surface-2)] ${s.button} font-semibold text-[var(--ink)]`}
         >
           {cancelLabel}
         </button>
@@ -74,7 +74,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel 
           type="button"
           onClick={onConfirm}
           data-tone={tone}
-          className={`flex-1 rounded-full ${CONFIRM_TONE[tone]} ${s.button} font-semibold focus:ring-2 focus:ring-[var(--accent)]`}
+          className={`flex-1 rounded-full ${CONFIRM_TONE[tone]} ${s.button} font-semibold`}
         >
           {confirmLabel}
         </button>
