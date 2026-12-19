@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { Dialog } from "../../platform/components/Dialog";
 import {
   cropBitmapToJpeg,
   cropRectFromView,
@@ -39,6 +40,7 @@ export function ChildPhotoCropper({
   const viewRef = useRef(view);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef<{ distance: number; zoom: number } | null>(null);
+  const headingId = useId();
 
   useEffect(() => {
     viewRef.current = view;
@@ -62,15 +64,6 @@ export function ChildPhotoCropper({
       loaded?.close();
     };
   }, [file]);
-
-  // Escape で閉じる。
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onCancel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -153,68 +146,73 @@ export function ChildPhotoCropper({
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="顔写真の範囲を決める" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onCancel}>
-      <div className="w-full max-w-sm rounded-2xl bg-[var(--surface)] p-5" onClick={(event) => event.stopPropagation()}>
-        <p className="text-sm font-bold text-[var(--ink)]">顔写真の範囲を決める</p>
-        <p className="mt-1 text-xs text-[var(--sub)]">ドラッグで位置を合わせ、ピンチ・つまみで拡大できます。丸い枠の中が顔写真になります。</p>
-        {error ? (
-          <p role="alert" className="mt-4 text-sm text-[var(--danger)]">
-            {error}
-          </p>
-        ) : (
-          <>
-            <div
-              ref={frameRef}
-              role="group"
-              aria-label="写真の表示範囲。矢印キーで動かせます"
-              tabIndex={0}
-              className="relative mx-auto mt-4 touch-none select-none overflow-hidden rounded-lg bg-[var(--surface-2)]"
-              style={{ width: FRAME_PX, height: FRAME_PX, maxWidth: "100%" }}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerEnd}
-              onPointerCancel={onPointerEnd}
-              onKeyDown={(event) => {
-                const move: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-                const m = move[event.key];
-                if (!m || !bitmap) return;
-                event.preventDefault();
-                setView((v) => ({ ...v, cx: clamp(v.cx + m[0] * KEY_MOVE, 0, 1), cy: clamp(v.cy + m[1] * KEY_MOVE, 0, 1) }));
-              }}
-            >
-              <canvas ref={canvasRef} width={CANVAS_PX} height={CANVAS_PX} className="h-full w-full" />
-              {/* 丸の外を暗くして、顔写真として切り取られる範囲を示す */}
-              <div aria-hidden className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: "0 0 0 999px rgba(0,0,0,0.45)", outline: "2px solid rgba(255,255,255,0.9)" }} />
-            </div>
-            <label className="mt-4 flex items-center gap-3 text-xs text-[var(--sub)]">
-              拡大
-              <input
-                type="range"
-                min={1}
-                max={MAX_AVATAR_ZOOM}
-                step={0.01}
-                value={view.zoom}
-                aria-label="拡大"
-                onChange={(event) => setZoom(Number(event.target.value))}
-                className="flex-1"
-              />
-            </label>
-          </>
-        )}
-        <div className="mt-4 flex gap-3">
-          <button type="button" onClick={onCancel} className="flex-1 rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--ink)]">
-            キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={decide}
-            disabled={!bitmap || busy}
-            className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+    // フォーカスの閉じ込め・戻し先・Esc・背面のスクロールの固定は共通の土台(#525)。
+    <Dialog
+      open
+      onClose={onCancel}
+      labelledBy={headingId}
+      overlayClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="w-full max-w-sm rounded-2xl bg-[var(--surface)] p-5"
+    >
+      <h2 id={headingId} className="text-sm font-bold text-[var(--ink)]">顔写真の範囲を決める</h2>
+      <p className="mt-1 text-xs text-[var(--sub)]">ドラッグで位置を合わせ、ピンチ・つまみで拡大できます。丸い枠の中が顔写真になります。</p>
+      {error ? (
+        <p role="alert" className="mt-4 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]">
+          {error}
+        </p>
+      ) : (
+        <>
+          <div
+            ref={frameRef}
+            role="group"
+            aria-label="写真の表示範囲。矢印キーで動かせます"
+            tabIndex={0}
+            className="relative mx-auto mt-4 touch-none select-none overflow-hidden rounded-lg bg-[var(--surface-2)]"
+            style={{ width: FRAME_PX, height: FRAME_PX, maxWidth: "100%" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
+            onKeyDown={(event) => {
+              const move: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+              const m = move[event.key];
+              if (!m || !bitmap) return;
+              event.preventDefault();
+              setView((v) => ({ ...v, cx: clamp(v.cx + m[0] * KEY_MOVE, 0, 1), cy: clamp(v.cy + m[1] * KEY_MOVE, 0, 1) }));
+            }}
           >
-            決める
-          </button>
-        </div>
+            <canvas ref={canvasRef} width={CANVAS_PX} height={CANVAS_PX} className="h-full w-full" />
+            {/* 丸の外を暗くして、顔写真として切り取られる範囲を示す */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-full" style={{ boxShadow: "0 0 0 999px rgba(0,0,0,0.45)", outline: "2px solid rgba(255,255,255,0.9)" }} />
+          </div>
+          <label className="mt-4 flex items-center gap-3 text-xs text-[var(--sub)]">
+            拡大
+            <input
+              type="range"
+              min={1}
+              max={MAX_AVATAR_ZOOM}
+              step={0.01}
+              value={view.zoom}
+              aria-label="拡大"
+              onChange={(event) => setZoom(Number(event.target.value))}
+              className="flex-1"
+            />
+          </label>
+        </>
+      )}
+      <div className="mt-4 flex gap-3">
+        <button type="button" onClick={onCancel} className="flex-1 rounded-full bg-[var(--surface-2)] py-3 text-sm font-semibold text-[var(--ink)]">
+          キャンセル
+        </button>
+        <button
+          type="button"
+          onClick={decide}
+          disabled={!bitmap || busy}
+          className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+        >
+          決める
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

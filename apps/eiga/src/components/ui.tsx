@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { BottomSheet, useModalBehavior } from "@note/core/platform/components/Dialog";
 
 // 小さな共通部品(docs/SPEC.md §5.3・§5.4)。角は控えめ(カード12・ボタン10・チップ8・札4)、押せる所は高さ44px以上。
 
@@ -56,14 +57,17 @@ export function PlainButton({ children, onClick }: { children: ReactNode; onClic
   );
 }
 
-/** 下から出るシート(記録の入力・どっちがよかった?・おまかせ)。外側を押すと閉じる。 */
-export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+/** 下から出るシート(どっちがよかった?・おまかせ)。外側のタップと Esc で閉じる。フォーカスの扱いは core の BottomSheet(#525)。 */
+export function Sheet({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-20 flex items-end bg-black/45" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" className="mx-auto max-h-[90vh] w-full max-w-md overflow-auto rounded-t-2xl bg-[var(--surface)] px-4 pb-7 pt-[18px]">
-        {children}
-      </div>
-    </div>
+    <BottomSheet
+      title={title}
+      onClose={onClose}
+      overlayClassName="fixed inset-0 z-20 flex items-end bg-black/45"
+      className="mx-auto max-h-[90vh] w-full max-w-md overflow-auto overscroll-contain rounded-t-2xl bg-[var(--surface)] px-4 pb-7 pt-[18px]"
+    >
+      {children}
+    </BottomSheet>
   );
 }
 
@@ -74,7 +78,10 @@ const hasPageEntry = () => !!(window.history.state as { eigaPage?: number } | nu
  * 全画面の画面(映画・観た記録)。もどるは親指の届く下のバーの左、主な操作は右(docs/SPEC.md §5)。
  * 端末の「戻る」でも閉じられるよう、開くときに履歴を1つ積む。
  */
-export function FullPage({ children, onClose, action }: { children: ReactNode; onClose: () => void; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
+export function FullPage({ title, children, onClose, action }: { title: string; children: ReactNode; onClose: () => void; action?: { label: string; onClick: () => void; disabled?: boolean } }) {
+  // 開いたら画面そのものへフォーカスを移し(名前が読まれる)、Tab を中に閉じ込め、Esc で閉じる。閉じたら開く前のボタンへ戻す(#525)。
+  const pageRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(pageRef, { onClose });
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -101,7 +108,7 @@ export function FullPage({ children, onClose, action }: { children: ReactNode; o
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-[15] overflow-auto bg-[var(--bg)]">
+    <div ref={pageRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="fixed inset-0 z-[15] overflow-auto bg-[var(--bg)] outline-none">
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">{children}</div>
       <div className="fixed inset-x-0 bottom-0 z-[16] border-t border-[var(--line)] bg-[var(--surface)] px-3.5 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
         <div className="mx-auto flex max-w-md gap-2.5">

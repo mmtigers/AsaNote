@@ -95,13 +95,6 @@ export function Shell({ children }: { children: ReactNode }) {
     confetti,
   };
 
-  useEffect(() => {
-    if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheet]);
-
   return (
     <ShellContext.Provider value={api}>
       <Header state={state} onHire={api.openHire} />

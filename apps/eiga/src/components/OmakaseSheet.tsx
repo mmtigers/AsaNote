@@ -13,7 +13,7 @@ export function OmakaseSheet({ movieIds }: { movieIds: string[] }) {
   const movie = data.movies.find((m) => m.id === movieIds[i]);
   if (!movie) return null;
   return (
-    <Sheet onClose={close}>
+    <Sheet title="おまかせで選ぶ" onClose={close}>
       <p className="text-[13px] text-[var(--sub)]">今日はこれはどう?</p>
       <p className="hand my-3 text-center text-[26px]">{movie.title}</p>
       <div className="flex gap-2.5">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sheet } from "@/components/Sheet";
+import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { MAX_CHECK_LENGTH, MAX_TITLE_LENGTH } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 

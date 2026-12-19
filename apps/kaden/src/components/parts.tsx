@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { Dialog } from "@note/core/platform/components/Dialog";
 import { CATALOG, EVENT_KINDS } from "@/lib/catalog";
 import { mdLabel, noon } from "@/lib/dates";
 import { displayName } from "@/lib/events";
@@ -25,30 +26,24 @@ export function Loading() {
   );
 }
 
+/** 下から出るシート。フォーカスの閉じ込め・戻し先・Esc・背面のスクロールの固定は core の Dialog(#525)。見た目は globals.css の .scrim・.sheet。 */
 export function Sheet({ title, children }: { title: string; children: ReactNode }) {
   const shell = useShell();
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => closeRef.current?.focus(), []);
+  const headingId = useId();
   return (
-    <div
-      className="scrim"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) shell.close();
-      }}
-    >
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="grab" />
-        <div className="sh">
-          <h2>{title}</h2>
-          <button ref={closeRef} className="x" type="button" onClick={shell.close} aria-label="閉じる">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-        {children}
+    <Dialog open onClose={shell.close} labelledBy={headingId} initialFocusRef={closeRef} overlayClassName="scrim" className="sheet">
+      <div className="grab" />
+      <div className="sh">
+        <h2 id={headingId}>{title}</h2>
+        <button ref={closeRef} className="x" type="button" onClick={shell.close} aria-label="閉じる">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
       </div>
-    </div>
+      {children}
+    </Dialog>
   );
 }
 

@@ -47,14 +47,28 @@ describe("Dialog / BottomSheet(#525)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("開くと中の最初の操作にフォーカスが移り、見出しが名前になる", () => {
+  it("開くとシートそのものにフォーカスが移り(名前=見出しが読まれる)、Tab で中の最初の操作へ進む", () => {
     render(<Harness />);
     const opener = screen.getByRole("button", { name: "開く" });
     opener.focus();
     fireEvent.click(opener);
     const dialog = screen.getByRole("dialog", { name: "項目の詳細" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "一つ目" }));
+    expect(document.activeElement).toBe(dialog);
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "とじる" }));
+  });
+
+  it("initialFocusRef・data-autofocus があればそこへ移す", () => {
+    render(
+      <Dialog open onClose={vi.fn()} label="x">
+        <button type="button">前</button>
+        <button type="button" data-autofocus>
+          ここ
+        </button>
+      </Dialog>
+    );
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "ここ" }));
   });
 
   it("中の autoFocus は尊重する", () => {

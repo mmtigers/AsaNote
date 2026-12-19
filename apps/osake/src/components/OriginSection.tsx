@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { CountryChips } from "@/components/CountryChips";
 import { DrinkRow } from "@/components/DrinkRow";
 import { OriginMap } from "@/components/OriginMap";
-import { Sheet } from "@/components/Sheet";
+import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { AREAS, JAPAN, countryName, flag, prefName } from "@/lib/origins";
 import { PREF_TOTAL, countriesByCount, originCounts, prefCount, type DrinkSummary } from "@/lib/stats";
 

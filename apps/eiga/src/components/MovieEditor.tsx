@@ -45,7 +45,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
 
   if (movieId && !movie) {
     return (
-      <FullPage onClose={close}>
+      <FullPage title="映画" onClose={close}>
         <p className="py-6 text-[var(--sub)]">この映画は見つかりません(消されたか、家族から見えなくなりました)。</p>
       </FullPage>
     );
@@ -53,7 +53,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
 
   if (movie && !mine) {
     return (
-      <FullPage onClose={close} action={{ label: "🎫 観た", onClick: () => open({ kind: "record", movieId: movie.id }) }}>
+      <FullPage title={movie.title} onClose={close} action={{ label: "🎫 観た", onClick: () => open({ kind: "record", movieId: movie.id }) }}>
         <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie.title}</h3>
         <div>
           {movie.genres.map((g) => (
@@ -100,7 +100,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
   };
 
   return (
-    <FullPage onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
+    <FullPage title={movie ? movie.title : "観たい映画を足す"} onClose={close} action={{ label: movie ? "保存する" : "観たいに足す", onClick: () => void save(), disabled: busy }}>
       <h3 className="hand my-2 text-[26px] leading-[1.35]">{movie ? movie.title : "観たい映画を足す"}</h3>
       {problem && (
         <p role="alert" className="mb-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">

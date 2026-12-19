@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useModalBehavior } from "@note/core/platform/components/Dialog";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import {
@@ -163,21 +164,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         </ul>
       )}
 
-      {viewing && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="補足写真"
-          onClick={() => setViewing(null)}
-          className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
-          <img src={urls.get(viewing.imagePath)} alt="補足写真(拡大)" className="max-h-full max-w-full object-contain" />
-          <button type="button" onClick={() => setViewing(null)} className="absolute right-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-bold text-black">
-            とじる
-          </button>
-        </div>
-      )}
+      {viewing && <PhotoZoom url={urls.get(viewing.imagePath)} onClose={() => setViewing(null)} />}
 
       <ConfirmDialog
         title="補足写真を削除しますか"
@@ -189,5 +176,21 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         onCancel={() => setPendingDelete(null)}
       />
     </section>
+  );
+}
+
+/** 補足写真の拡大。どこを押しても閉じる。フォーカス・Esc・背面のスクロールの固定は core の土台(#525)。 */
+function PhotoZoom({ url, onClose }: { url: string | undefined; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalBehavior(ref, { onClose, initialFocusRef: closeRef });
+  return (
+    <div ref={ref} role="dialog" aria-modal="true" aria-label="補足写真" tabIndex={-1} onClick={onClose} className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 outline-none">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 署名付き URL の写真(最適化の対象にしない) */}
+      <img src={url} alt="補足写真(拡大)" className="max-h-full max-w-full object-contain" />
+      <button ref={closeRef} type="button" onClick={onClose} className="absolute right-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-bold text-black">
+        とじる
+      </button>
+    </div>
   );
 }

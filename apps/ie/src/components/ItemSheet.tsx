@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckLine } from "@/components/CheckLine";
-import { Sheet } from "@/components/Sheet";
+import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, checksOf, progressOf, yearsOf, type Item } from "@/lib/progress";
 import type { useIe } from "@/lib/useIe";
 

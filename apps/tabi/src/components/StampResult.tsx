@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+import { useModalBehavior } from "@note/core/platform/components/Dialog";
 import { prefName, REGIONS, regionIndexOfPref } from "@note/core/map/japan";
 import { Stamp } from "@/components/Stamp";
 import { regionProgress, newlyEarned } from "@/lib/badges";
@@ -12,6 +14,15 @@ import type { RecordResult } from "@/lib/TabiProvider";
 export function StampResult({ result, me, onBook, onClose }: { result: RecordResult; me: string; onBook: () => void; onClose: () => void }) {
   const place = result.after.find((p) => p.id === result.placeId);
   if (!place) return null;
+  return <StampResultBody result={result} me={me} onBook={onBook} onClose={onClose} />;
+}
+
+function StampResultBody({ result, me, onBook, onClose }: { result: RecordResult; me: string; onBook: () => void; onClose: () => void }) {
+  // 開いたらとじるへフォーカスを移し、Tab を中に閉じ込め、Esc で閉じる(#525)。
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalBehavior(panelRef, { onClose, initialFocusRef: closeRef });
+  const place = result.after.find((p) => p.id === result.placeId)!;
   const n = visitCount(place);
   const prefFirst =
     place.country === "JP" && !!place.pref && !result.before.some((p) => p.id !== place.id && !p.wanted && p.visits.length > 0 && p.country === "JP" && p.pref === place.pref);
@@ -20,7 +31,7 @@ export function StampResult({ result, me, onBook, onClose }: { result: RecordRes
   const badges = newlyEarned(result.before, result.after, me);
   const hits = itemsHitBy(place).filter((h) => collectionProgress(h.collection, result.after).done > collectionProgress(h.collection, result.before).done);
   return (
-    <div role="dialog" aria-modal="true" aria-label="スタンプを押しました" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 overflow-auto bg-[var(--paper)] px-6 py-8 text-center">
+    <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="スタンプを押しました" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 overflow-auto bg-[var(--paper)] px-6 py-8 text-center">
       <p className="hand text-[22px]">{n <= 1 ? "あたらしいスタンプ" : `${n}回目のスタンプ`}</p>
       <div className="stamp-press" style={{ ["--tilt" as string]: `${stampTilt(place.id)}deg` }}>
         <Stamp place={place} me={me} size={180} />
@@ -56,7 +67,7 @@ export function StampResult({ result, me, onBook, onClose }: { result: RecordRes
       {result.photoFailed && <p className="text-[13px] text-[var(--danger)]">写真は送れませんでした。場所の画面から、もう一度足してください。</p>}
       <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
         <button type="button" onClick={onBook} className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]">📒 スタンプ帳を見る</button>
-        <button type="button" onClick={onClose} className="h-12 rounded-xl border border-[var(--line)] bg-[var(--surface)] font-bold">とじる</button>
+        <button ref={closeRef} type="button" onClick={onClose} className="h-12 rounded-xl border border-[var(--line)] bg-[var(--surface)] font-bold">とじる</button>
       </div>
     </div>
   );

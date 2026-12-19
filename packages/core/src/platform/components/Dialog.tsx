@@ -60,7 +60,10 @@ function unlockBodyScroll() {
 export interface ModalBehaviorOptions {
   /** Escape(と、部品によっては背景のタップ)で閉じるときに呼ぶ。 */
   onClose: () => void;
-  /** 開いたときにフォーカスを置く要素。無ければ、中の `data-autofocus` の要素 → 最初の操作 → 容器そのもの。 */
+  /**
+   * 開いたときにフォーカスを置く要素。無ければ、中の `data-autofocus` の要素 → 容器そのもの(名前=見出しが読まれる)。
+   * 最初の入力欄へ自動で移さないのは、スマホで開いた途端にキーボードが出ないようにするため。
+   */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Escape で閉じる(既定 true)。 */
   closeOnEscape?: boolean;
@@ -93,7 +96,7 @@ export function useModalBehavior(containerRef: RefObject<HTMLElement | null>, { 
 
     // 初期フォーカス。中の autoFocus がすでに効いていれば、それを尊重する。
     if (!container.contains(document.activeElement)) {
-      const target = initialFocusRef?.current ?? container.querySelector<HTMLElement>("[data-autofocus]") ?? focusableElements(container)[0] ?? container;
+      const target = initialFocusRef?.current ?? container.querySelector<HTMLElement>("[data-autofocus]") ?? container;
       target.focus();
     }
 

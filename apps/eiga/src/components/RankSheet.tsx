@@ -38,7 +38,7 @@ export function RankSheet({ movieId }: { movieId: string }) {
   if (!movie) return null;
   const other = data.movies.find((m) => m.id === state.list[midIndex(state)]);
   return (
-    <Sheet onClose={close}>
+    <Sheet title="ランキングに入れる" onClose={close}>
       {failed ? (
         <>
           <p className="my-2 text-[var(--danger)]">順位を保存できませんでした。</p>

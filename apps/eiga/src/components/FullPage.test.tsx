@@ -13,7 +13,7 @@ function App() {
   useEffect(() => {
     go = setPage;
   }, []);
-  return page ? <FullPage key={page} onClose={() => setPage(null)}><span data-page={page} /></FullPage> : null;
+  return page ? <FullPage key={page} title="テスト" onClose={() => setPage(null)}><span data-page={page} /></FullPage> : null;
 }
 
 // history.back() と popstate は非同期に届く
