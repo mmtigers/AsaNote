@@ -220,6 +220,11 @@ select yoru_t.denied('未ログインは、写真の行を読めない', 'select
 
 :as_mom
 select yoru_t.eq('ママは、自分の写真の行を消せる', yoru_t.count($$delete from evening_photos where id = 'f0000000-0000-0000-0000-000000000005' returning 1$$), 1::bigint);
+:as_postgres
+select yoru_t.eq('写真の行を消すと、写真の実体が消す予定に入る(#492)',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['evening-photos:11111111-1111-1111-1111-111111111111/eeeeeeee-0000-0000-0000-000000000001/f5.jpg']);
+:as_mom
 select yoru_t.eq('ママは、自分の写真の実体を消せる', yoru_t.count($$delete from storage.objects where bucket_id = 'evening-photos' returning 1$$), 1::bigint);
 
 -- =====================================================================
@@ -342,6 +347,14 @@ select yoru_t.eq('退会した人の写真の行・ひとこと・設定は消�
   + (select count(*) from evening_notification_settings where user_id = '11111111-1111-1111-1111-111111111111')
   + (select count(*) from evening_push_subscriptions where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select yoru_t.eq('ほかの人の記録は残る', (select count(*) from evening_records), 1::bigint);
+select yoru_t.eq('退会で連鎖して消えた写真の行も、消す予定に入る(#492)',
+  (select array_agg(path order by path) from storage_cleanup_queue where bucket = 'evening-photos'),
+  (select array_agg('11111111-1111-1111-1111-111111111111/eeeeeeee-0000-0000-0000-000000000001/f' || g || '.jpg' order by g) from generate_series(1, 5) g));
+:as_dad
+select yoru_t.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select yoru_t.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('evening-photos', 'x.jpg')$$, 'permission denied');
+:as_anon
+select yoru_t.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 \o
 \echo 'yoru RLS tests: all passed'

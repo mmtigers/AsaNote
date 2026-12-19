@@ -325,6 +325,13 @@ select tabi_t.eq('未ログインでは、写真は見えない', tabi_t.count($
 :as_mom
 select tabi_t.eq('ママは、使われていない自分の写真を消せる', tabi_t.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg' returning 1$$), 1::bigint);
 
+-- パパも、ママの場所Bの自分の記録に写真を付ける(パパのフォルダ。ママは消せない)。
+:as_dad
+select tabi_t.eq('(パパが、自分のフォルダへ写真を送る)', tabi_t.count($$insert into storage.objects (bucket_id, name) values ('tabi-photos', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1/22222222-aaaa-0000-0000-000000000001.jpg') returning 1$$), 1::bigint);
+select tabi_t.eq('パパは、自分の記録に写真を付けられる', tabi_t.count($$insert into tabi_visit_photos (id, visit_id, path) values ('22222222-aaaa-0000-0000-000000000001', 'dd000000-0000-0000-0000-0000000000e1', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1/22222222-aaaa-0000-0000-000000000001.jpg') returning 1$$), 1::bigint);
+:as_postgres
+select tabi_t.eq('写真を付けただけでは、消す予定には入らない(#492)', (select count(*) from storage_cleanup_queue), 0::bigint);
+
 -- =====================================================================
 -- 7. 場所を消す
 -- =====================================================================
@@ -334,6 +341,16 @@ select tabi_t.eq('場所を消すと、その場所の記録(パパの分も)・
 :as_postgres
 select tabi_t.eq('Bの記録は残っていない', (select count(*) from tabi_visits where place_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'), 0::bigint);
 select tabi_t.eq('Bの写真の行は残っていない', (select count(*) from tabi_visit_photos), 0::bigint);
+select tabi_t.eq('場所を消すと、記録の写真が(パパが付けた写真も)消す予定に入る(#492)',
+  (select array_agg(bucket || ':' || path order by path) from storage_cleanup_queue),
+  array['tabi-photos:11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-0000000000b1/11000000-0000-0000-0000-0000000000e2/11111111-aaaa-0000-0000-000000000001.jpg',
+        'tabi-photos:22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1/22222222-aaaa-0000-0000-000000000001.jpg']);
+delete from storage_cleanup_queue;
+:as_dad
+select tabi_t.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select tabi_t.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('tabi-photos', 'x.jpg')$$, 'permission denied');
+:as_anon
+select tabi_t.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 -- =====================================================================
 -- 8. 退会
