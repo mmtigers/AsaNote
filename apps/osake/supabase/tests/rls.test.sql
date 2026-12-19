@@ -295,6 +295,14 @@ select osake_t.eq('未ログインでは、写真は見えない', osake_t.count
 :as_mom
 select osake_t.eq('ママは、使われていない自分の写真を消せる', osake_t.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/unused.jpg' returning 1$$), 1::bigint);
 
+-- パパも、共有されたBの自分の記録に写真を付ける(パパのフォルダ。ママは消せない)。
+:as_dad
+select osake_t.eq('(パパが、自分のフォルダへ写真を送る)', osake_t.count($$insert into storage.objects (bucket_id, name) values ('osake-labels', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1.jpg') returning 1$$), 1::bigint);
+select osake_t.eq('パパは、自分の記録に写真を付けられる', osake_t.count($$update osake_tastings set photo_path = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1.jpg' where id = 'dd000000-0000-0000-0000-0000000000e1' returning 1$$), 1::bigint);
+:as_postgres
+select osake_t.eq('写真を付けただけでは、消す予定には入らない(#492)', (select count(*) from storage_cleanup_queue), 0::bigint);
+:as_mom
+
 -- =====================================================================
 -- 6. お酒を消す
 -- =====================================================================
@@ -302,6 +310,16 @@ select osake_t.eq('ママは、自分のお酒を消せる(Cは記録なし)', o
 select osake_t.eq('お酒を消すと、そのお酒の記録も(パパの分も)消える', osake_t.count($$delete from osake_drinks where id = 'bbbbbbbb-0000-0000-0000-0000000000b1' returning 1$$), 1::bigint);
 :as_postgres
 select osake_t.eq('Bの記録は残っていない', (select count(*) from osake_tastings where drink_id = 'bbbbbbbb-0000-0000-0000-0000000000b1'), 0::bigint);
+select osake_t.eq('お酒を消すと、記録の写真が(パパが付けた写真も)消す予定に入る(#492)',
+  (select array_agg(bucket || ':' || path order by path) from storage_cleanup_queue),
+  array['osake-labels:11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-0000000000b1/11000000-0000-0000-0000-0000000000e3.jpg',
+        'osake-labels:22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-0000000000b1/dd000000-0000-0000-0000-0000000000e1.jpg']);
+delete from storage_cleanup_queue;
+:as_dad
+select osake_t.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select osake_t.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('osake-labels', 'x.jpg')$$, 'permission denied');
+:as_anon
+select osake_t.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 -- =====================================================================
 -- 7. 退会

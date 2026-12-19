@@ -243,10 +243,19 @@ grant update (tasted_on, rating, body, axis, cups, scene, memo, photo_path)
 -- ---------------------------------------------------------------------
 -- 置き場所は `<記録した人の id>/<お酒の id>/<記録の id>.jpg`。
 -- 端末は、写真を先に送ってから行を作る(行があるのに写真が無い、を作らない)。
--- 消すときは、写真の実体を先に消してから行を消す(お酒の削除も同じ)。
+-- 消すときは、行を先に消し、消せたら自分のフォルダの写真の実体を消す(#492)。家族が付けた写真と、連鎖で消えた行の写真は、
+-- 下のトリガーで「消す予定」に入れ、Edge Function(cleanup-storage)が後で消す。
 insert into storage.buckets (id, name, public)
 values ('osake-labels', 'osake-labels', false)
 on conflict (id) do nothing;
+
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists osake_tastings_storage_cleanup on osake_tastings;
+create trigger osake_tastings_storage_cleanup
+  after update of photo_path or delete on osake_tastings
+  for each row execute function storage_cleanup_enqueue('osake-labels', 'photo_path');
 
 create or replace function osake_storage_path_in_use(p_name text)
 returns boolean

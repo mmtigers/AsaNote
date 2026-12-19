@@ -291,6 +291,14 @@ insert into storage.buckets (id, name, public)
 values ('kaden-photos', 'kaden-photos', false)
 on conflict (id) do nothing;
 
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists kaden_event_photos_storage_cleanup on kaden_event_photos;
+create trigger kaden_event_photos_storage_cleanup
+  after update of path or delete on kaden_event_photos
+  for each row execute function storage_cleanup_enqueue('kaden-photos', 'path');
+
 create or replace function kaden_storage_path_in_use(p_name text)
 returns boolean
 language sql

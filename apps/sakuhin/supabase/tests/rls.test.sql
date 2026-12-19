@@ -361,6 +361,10 @@ select sk_test.eq('パパは、ママが足した補足写真の実体を消せ�
   sk_test.count($$delete from storage.objects where name = '11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000001_extra.jpg' returning 1$$), 1::bigint);
 select sk_test.eq('パパは、補足写真を消せる',
   sk_test.count($$delete from sakuhin_work_photos where id = 'dddddddd-0000-0000-0000-000000000003' returning 1$$), 1::bigint);
+:as_postgres
+select sk_test.eq('補足写真を消すと、ママのフォルダの写真が消す予定に入る(#492)',
+  (select array_agg(bucket || ':' || path) from storage_cleanup_queue),
+  array['sakuhin-works:11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000003_extra.jpg']);
 
 :as_outsider
 select sk_test.eq('別の家族の人からは、補足写真が見えない', sk_test.count('select * from sakuhin_work_photos'), 0::bigint);
@@ -398,6 +402,17 @@ select sk_test.eq('子どもを削除できなくても、作品は消せる(作
   sk_test.count($$delete from sakuhin_works where id = 'bbbbbbbb-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
 select sk_test.eq('作品が無くなった子どもは削除できる',
   sk_test.count($$delete from children where id = 'aaaaaaaa-0000-0000-0000-000000000002' returning 1$$), 1::bigint);
+:as_postgres
+select sk_test.eq('作品を消すと、本体とサムネイルの写真が消す予定に入る(#492)',
+  (select array_agg(path order by path) from storage_cleanup_queue where bucket = 'sakuhin-works'),
+  array['11111111-1111-1111-1111-111111111111/dddddddd-0000-0000-0000-000000000003_extra.jpg',
+        '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000002.jpg',
+        '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000002_thumb.jpg']);
+:as_dad
+select sk_test.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select sk_test.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('sakuhin-works', 'x.jpg')$$, 'permission denied');
+:as_anon
+select sk_test.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 -- =====================================================================
 -- 8. 退会(アカウントの削除。service role のため auth.uid() が無い)

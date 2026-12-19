@@ -503,6 +503,14 @@ insert into storage.buckets (id, name, public)
 values ('yume-photos', 'yume-photos', false)
 on conflict (id) do nothing;
 
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists yume_item_photos_storage_cleanup on yume_item_photos;
+create trigger yume_item_photos_storage_cleanup
+  after update of image_path or delete on yume_item_photos
+  for each row execute function storage_cleanup_enqueue('yume-photos', 'image_path');
+
 -- その写真を使っている写真の行があるか(RLS に関係なく調べる)。家族を抜けた人が、自分のフォルダにある写真
 -- (残った家族のゆめが使っている)を消せないようにするため。
 create or replace function yume_storage_path_in_use(p_name text)
