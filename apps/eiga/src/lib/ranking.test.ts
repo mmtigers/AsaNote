@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_FILTER, answer, filterRanking, insertAt, isDone, isUnfiltered, midIndex, move, pruneRanking, questionsLeft, startInsert } from "./ranking";
+import { answer, filterRanking, filterSummary, insertAt, isDone, isUnfiltered, midIndex, move, NO_FILTER, pruneRanking, questionsLeft, startInsert } from "./ranking";
 import { mkMovie, mkWatch } from "./fixtures";
 
 /** 「いまの並びのどこに入るか」を、好みの本当の位置 target(0始まり)で答え続けて決める。 */
@@ -76,5 +76,15 @@ describe("並べ替え・後始末", () => {
   it("映画を消した・記録がなくなった映画はランキングから外す", () => {
     const ws = [mkWatch("a", "1"), mkWatch("b", "3")];
     expect(pruneRanking(["1", "2", "3", "9"], ws, new Set(["1", "2", "3"]))).toEqual(["1", "3"]);
+  });
+});
+
+describe("絞り込みの要約(#613)", () => {
+  it("選んだ条件だけを「・」でつなぐ", () => {
+    expect(filterSummary({ year: 2026, genre: "アニメ", place: "theater", with: "all" })).toBe("2026年・アニメ・映画館");
+    expect(filterSummary({ ...NO_FILTER, with: "family" })).toBe("家族で");
+  });
+  it("何も絞っていなければ空", () => {
+    expect(filterSummary(NO_FILTER)).toBe("");
   });
 });
