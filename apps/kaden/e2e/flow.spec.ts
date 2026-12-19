@@ -32,9 +32,10 @@ async function start(page: Page, fake: FakeSupabase) {
 }
 
 async function record(page: Page, empName: string, kind: string) {
+  // ①やることをえらぶ → ②家電をえらぶ → ③中身
   await page.getByRole("link", { name: "記録する" }).click();
-  await page.getByRole("button", { name: empName, exact: true }).click();
   await page.getByRole("button", { name: new RegExp(`^${kind}`) }).click();
+  await page.getByRole("button", { name: empName, exact: true }).click();
 }
 
 test("ログインしていないと、どの画面もログインの案内を出す", async ({ page }) => {
@@ -104,6 +105,24 @@ test("買ったを残すと、履歴と家電のくわしい画面に出て、�
   await expect(page.getByText("冷蔵庫を買った")).toBeVisible();
   await page.reload();
   await expect(page.getByText("冷蔵庫を買った")).toBeVisible();
+});
+
+test("きろくする: やること→家電→中身の順。買ったからは新しい家電もふやせる", async ({ page }) => {
+  const fake = new FakeSupabase();
+  await start(page, fake);
+  await page.getByRole("link", { name: "記録する" }).click();
+  await expect(page.getByRole("heading", { name: /① やることをえらぶ/ })).toBeVisible();
+  await page.getByRole("button", { name: /^買った/ }).click();
+  await expect(page).toHaveURL(/\/\?kind=bought$/);
+  await expect(page.getByRole("heading", { name: /② 家電をえらぶ/ })).toBeVisible();
+  await page.getByRole("button", { name: "＋ 新しい家電をふやす" }).click();
+  const dialog = page.getByRole("dialog", { name: "家電をふやす" });
+  await dialog.getByRole("button", { name: "テレビ" }).click();
+  await dialog.getByRole("button", { name: "家電をふやす" }).click();
+  await expect(page.getByRole("heading", { name: /③ 中身/ })).toBeVisible();
+  await expect(page).toHaveURL(/kind=bought&emp=/);
+  await page.getByRole("button", { name: "‹ 家電をえらびなおす" }).click();
+  await expect(page.getByRole("heading", { name: /② 家電をえらぶ/ })).toBeVisible();
 });
 
 test("こわれた→故障中、なおした→使用中に戻る", async ({ page }) => {

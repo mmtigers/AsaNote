@@ -6,7 +6,7 @@ import { EventForm } from "./EventForm";
 import { KadenAvatar } from "./KadenAvatar";
 import { useShell } from "./shellContext";
 import { EVENT_KINDS, EVENT_KIND_ORDER, MOOD, isEventKind, type EventKind } from "@/lib/catalog";
-import { currentEmps, displayName, statusOf } from "@/lib/events";
+import { currentEmps, displayName } from "@/lib/events";
 import { useKadenState } from "@/lib/store";
 import { badgeOf, monthOf } from "@/lib/work";
 import { Loading, today } from "./parts";
@@ -19,13 +19,32 @@ const KIND_NOTE: Record<EventKind, string> = {
   disposed: "買い替え・譲る・捨てる",
 };
 
-// きろくする(ホーム「/」の中身): ①家電を選ぶ → ②できごとを選ぶ → ③中身を入れる(docs/SPEC.md v0.3)。
-// 家電の画面から来たときは ?emp=<id>(&kind=<種類>)で、選んだ状態から始める。
+// きろくする(ホーム「/」の中身): ①やることを選ぶ → ②家電を選ぶ → ③中身を入れる。
+// URL: /(①) → /?kind=<種類>(②) → /?kind=<種類>&emp=<id>(③)。
+// 家電の画面から来たときは ?emp=<id>(&kind=<種類>)で、選んだ状態から始める(?emp だけのときは種類えらびから)。
 export function RecordFlow() {
   return (
     <Suspense fallback={<Loading />}>
       <Record />
     </Suspense>
+  );
+}
+
+function KindPicker({ onPick }: { onPick: (k: EventKind) => void }) {
+  return (
+    <div className="kinds">
+      {EVENT_KIND_ORDER.map((k) => (
+        <button key={k} type="button" onClick={() => onPick(k)}>
+          <span className={`kdot k-${EVENT_KINDS[k].tone}`} aria-hidden="true">
+            {EVENT_KINDS[k].icon}
+          </span>
+          <span>
+            {EVENT_KINDS[k].label}
+            <small>{KIND_NOTE[k]}</small>
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -41,18 +60,65 @@ function Record() {
   const emp = empId ? currentEmps(state).find((e) => e.id === empId) : undefined;
   const kind = isEventKind(kindParam) ? kindParam : null;
 
-  if (!emp) {
+  // ③ 中身
+  if (emp && kind) {
+    return (
+      <main className="view">
+        <section className="card enter">
+          <h2>
+            {EVENT_KINDS[kind].icon} {displayName(emp)}を{EVENT_KINDS[kind].label}
+            <small>③ 中身</small>
+          </h2>
+          <EventForm
+            key={`${emp.id}:${kind}`}
+            state={state}
+            emp={emp}
+            kind={kind}
+            onDone={() => router.push(kind === "disposed" ? "/appliances" : `/appliance?id=${emp.id}`)}
+          />
+          <div className="stack">
+            <button className="btn block" type="button" onClick={() => router.push(`/?kind=${kind}`)}>
+              ‹ 家電をえらびなおす
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  // 家電の画面から来た(家電だけ分かっている): 種類を選んで③へ
+  if (emp) {
+    return (
+      <main className="view">
+        <section className="card enter">
+          <h2>📝 {displayName(emp)}<small>やることをえらぶ</small></h2>
+          <KindPicker onPick={(k) => router.push(`/?kind=${k}&emp=${emp.id}`)} />
+          <div className="stack">
+            <button className="btn block" type="button" onClick={() => router.push(`/appliance?id=${emp.id}`)}>
+              ‹ {displayName(emp)}にもどる
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  // ② 家電をえらぶ
+  if (kind) {
     const list = currentEmps(state);
     return (
       <main className="view">
         <section className="card enter">
-          <h2>📝 きろくする<small>① 家電をえらぶ</small></h2>
+          <h2>
+            {EVENT_KINDS[kind].icon} {EVENT_KINDS[kind].label}
+            <small>② 家電をえらぶ</small>
+          </h2>
           {list.length ? (
             <div className="pick">
               {list.map((e) => {
                 const b = badgeOf(state, e, monthOf(state, e, t), t);
                 return (
-                  <button key={e.id} type="button" onClick={() => router.push(`/?emp=${e.id}`)}>
+                  <button key={e.id} type="button" onClick={() => router.push(`/?kind=${kind}&emp=${e.id}`)}>
                     <KadenAvatar kind={e.key} mood={MOOD[b.kind]} size={46} />
                     {displayName(e)}
                   </button>
@@ -63,37 +129,11 @@ function Record() {
             <p className="note">家電がまだありません。</p>
           )}
           <div className="stack">
-            <button className="btn block" type="button" onClick={shell.openHire}>
+            <button className="btn block" type="button" onClick={kind === "bought" ? shell.openHireForBought : shell.openHire}>
               ＋ 新しい家電をふやす
             </button>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  const broken = statusOf(state, emp.id) === "broken";
-  if (!kind) {
-    return (
-      <main className="view">
-        <section className="card enter">
-          <h2>📝 {displayName(emp)}<small>② どうしたの？</small></h2>
-          <div className="kinds">
-            {EVENT_KIND_ORDER.map((k) => (
-              <button key={k} type="button" aria-pressed={k === "repaired" && broken} onClick={() => router.push(`/?emp=${emp.id}&kind=${k}`)}>
-                <span className={`kdot k-${EVENT_KINDS[k].tone}`} aria-hidden="true">
-                  {EVENT_KINDS[k].icon}
-                </span>
-                <span>
-                  {EVENT_KINDS[k].label}
-                  <small>{KIND_NOTE[k]}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="stack">
             <button className="btn block" type="button" onClick={() => router.push("/")}>
-              ‹ 家電をえらびなおす
+              ‹ やることをえらびなおす
             </button>
           </div>
         </section>
@@ -101,25 +141,12 @@ function Record() {
     );
   }
 
+  // ① やることをえらぶ
   return (
     <main className="view">
       <section className="card enter">
-        <h2>
-          {EVENT_KINDS[kind].icon} {displayName(emp)}を{EVENT_KINDS[kind].label}
-          <small>③ 中身</small>
-        </h2>
-        <EventForm
-          key={`${emp.id}:${kind}`}
-          state={state}
-          emp={emp}
-          kind={kind}
-          onDone={() => router.push(kind === "disposed" ? "/appliances" : `/appliance?id=${emp.id}`)}
-        />
-        <div className="stack">
-          <button className="btn block" type="button" onClick={() => router.push(`/?emp=${emp.id}`)}>
-            ‹ できごとをえらびなおす
-          </button>
-        </div>
+        <h2>📝 きろくする<small>① やることをえらぶ</small></h2>
+        <KindPicker onPick={(k) => router.push(`/?kind=${k}`)} />
       </section>
     </main>
   );

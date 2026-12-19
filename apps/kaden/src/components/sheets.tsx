@@ -154,12 +154,13 @@ function EmpFields({ init, onSubmit, label, extra }: { init?: Emp; onSubmit: (v:
   );
 }
 
-export function HireSheet() {
+export function HireSheet({ forBought }: { forBought?: boolean }) {
   const shell = useShell();
+  const router = useRouter();
   return (
     <Sheet title="家電をふやす">
       <EmpFields
-        extra
+        extra={!forBought}
         label="家電をふやす"
         onSubmit={(v) => {
           let created: Emp | null = null;
@@ -173,6 +174,8 @@ export function HireSheet() {
           shell.close();
           shell.confetti();
           shell.toast(`${created ? displayName(created) : "家電"}をふやしました`);
+          // きろくする「買った」から来たときは、そのまま「買った」の中身へ。
+          if (forBought && created) router.push(`/?kind=bought&emp=${(created as Emp).id}`);
         }}
       />
     </Sheet>

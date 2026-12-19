@@ -26,7 +26,7 @@ const NAV_ITEMS: readonly BottomNavItem[] = [
 type SheetState =
   | { kind: "event"; id: string }
   | { kind: "empEdit"; id: string }
-  | { kind: "hire" }
+  | { kind: "hire"; forBought?: boolean }
   | { kind: "start" }
   | null;
 
@@ -88,6 +88,7 @@ export function Shell({ children }: { children: ReactNode }) {
     openEvent: (id) => setSheet({ kind: "event", id }),
     openEmpEdit: (id) => setSheet({ kind: "empEdit", id }),
     openHire: () => setSheet({ kind: "hire" }),
+    openHireForBought: () => setSheet({ kind: "hire", forBought: true }),
     openStart: () => setSheet({ kind: "start" }),
     close: () => setSheet(null),
     toast,
@@ -223,6 +224,6 @@ function SheetHost({ state, sheet }: { state: KadenState | null; sheet: NonNulla
     case "empEdit":
       return <EmpEditSheet state={state} id={sheet.id} />;
     case "hire":
-      return <HireSheet />;
+      return <HireSheet forBought={sheet.forBought} />;
   }
 }
