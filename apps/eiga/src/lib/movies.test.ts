@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@note/core/platform/date";
-import { canCreateFromQuery, isShared, kidOk, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
+import { canCreateFromQuery, defaultPlace, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wantWithHint, wants } from "./movies";
 import { KIDS, TODAY, mkMovie, mkWatch } from "./fixtures";
 
 describe("観たい・観た", () => {
@@ -89,5 +89,58 @@ describe("今日なに観た?の一覧", () => {
     expect(canCreateFromQuery(ms, "犬の島")).toBe(false);
     expect(canCreateFromQuery(ms, "犬")).toBe(true);
     expect(canCreateFromQuery(ms, "  ")).toBe(false);
+  });
+});
+
+describe("題名の表記ゆれ(#609)", () => {
+  const ms = [mkMovie("1", { title: "SPY" }), mkMovie("2", { title: "ねこと 夏" }), mkMovie("3", { title: "ネコの島" })];
+  it("全角・半角、大文字・小文字、空白をそろえる(かなはそろえない)", () => {
+    expect(normalizeTitle("ＳＰＹ")).toBe("spy");
+    expect(normalizeTitle(" Spy ")).toBe("spy");
+    expect(normalizeTitle("ねこと　夏")).toBe("ねこと夏");
+    expect(normalizeTitle("ｶﾞｯｺｳ")).toBe("ガッコウ");
+    expect(normalizeTitle("ねこ")).not.toBe(normalizeTitle("ネコ"));
+  });
+  it("表記ゆれのある入力でも、登録済みの映画が候補に出る", () => {
+    for (const q of ["ＳＰＹ", "spy", "Sp"]) expect(pickRows(ms, [], q, TODAY).map((r) => r.movie.id)).toEqual(["1"]);
+    expect(pickRows(ms, [], "ねこと夏", TODAY).map((r) => r.movie.id)).toEqual(["2"]);
+  });
+  it("表記ゆれだけがちがう題名では はじめての映画として記録 を出さない", () => {
+    expect(canCreateFromQuery(ms, "ＳＰＹ")).toBe(false);
+    expect(canCreateFromQuery(ms, "spy")).toBe(false);
+    expect(canCreateFromQuery(ms, "ねこと夏")).toBe(false);
+    expect(canCreateFromQuery(ms, "ねこの島")).toBe(true);
+  });
+});
+
+describe("観た記録の「どこで」の最初の選択(#606)", () => {
+  it("公開中(公開日から60日以内)なら映画館", () => {
+    expect(defaultPlace(mkMovie("1", { releaseOn: TODAY }), TODAY)).toBe("theater");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, -60) }), TODAY)).toBe("theater");
+  });
+  it("公開日がない・公開から日がたった・まだ公開前・新しく足す映画なら家", () => {
+    expect(defaultPlace(mkMovie("1"), TODAY)).toBe("home");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, -61) }), TODAY)).toBe("home");
+    expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, 3) }), TODAY)).toBe("home");
+    expect(defaultPlace(undefined, TODAY)).toBe("home");
+  });
+});
+
+describe("観たいの「誰と」が0件・全件になる理由(#608)", () => {
+  const ms = [mkMovie("1", { recommendFamily: true }), mkMovie("2")];
+  const watchedRec = [mkWatch("a", "1")];
+  it("夫婦で: 家族グループに入っていなければ、そのことを伝える", () => {
+    expect(wantWithHint(ms, [], { with: "couple", inGroup: false, childCount: 2 })).toBe("couple-no-group");
+  });
+  it("夫婦で: 家族グループに入っていて、家族にオススメの観たい映画が無ければ、付け方を伝える", () => {
+    expect(wantWithHint(ms, watchedRec, { with: "couple", inGroup: true, childCount: 0 })).toBe("couple-none");
+  });
+  it("家族で: お子さまが未登録なら、全件を出していることを伝える", () => {
+    expect(wantWithHint(ms, [], { with: "family", inGroup: true, childCount: 0 })).toBe("family-no-kids");
+  });
+  it("条件を満たしているときは理由を出さない", () => {
+    expect(wantWithHint(ms, [], { with: "couple", inGroup: true, childCount: 0 })).toBeNull();
+    expect(wantWithHint(ms, [], { with: "family", inGroup: false, childCount: 1 })).toBeNull();
+    expect(wantWithHint(ms, [], { with: "me", inGroup: false, childCount: 0 })).toBeNull();
   });
 });

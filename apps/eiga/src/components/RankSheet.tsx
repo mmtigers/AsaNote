@@ -52,9 +52,12 @@ export function RankSheet({ movieId }: { movieId: string }) {
       ) : (
         <>
           <p className="text-[13px] text-[var(--sub)]">ランキングのどこに入れる?(あと{questionsLeft(state)}回)</p>
-          <p className="hand my-2 text-[18px]">どっちが好き?</p>
+          <h3 className="hand my-2 text-[20px]">どっちがよかった?</h3>
+          {/* 2つは同じ見た目にする(見た目の強いほうが選ばれやすく、順位が片寄らないように。#611)。並びは、今回観た映画が上。 */}
           <div className="flex flex-col gap-2.5">
-            <PrimaryButton onClick={() => setState(answer(state, true))}>{movie.title}</PrimaryButton>
+            <PrimaryButton ghost onClick={() => setState(answer(state, true))}>
+              {movie.title}
+            </PrimaryButton>
             <PrimaryButton ghost onClick={() => setState(answer(state, false))}>
               {other.title}
             </PrimaryButton>

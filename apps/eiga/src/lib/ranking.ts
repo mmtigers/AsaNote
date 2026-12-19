@@ -1,5 +1,5 @@
 // 自分だけのランキング(docs/SPEC.md §5.2・§6)。順位は「すべての期間」で1本の並び(movieId の配列、先頭が1位)。
-import type { Movie, Place, With, Watch } from "./types";
+import { PLACE_LABELS, WITH_LABELS, type Movie, type Place, type With, type Watch } from "./types";
 
 export interface RankFilter {
   year: number | "all";
@@ -9,6 +9,16 @@ export interface RankFilter {
 }
 export const NO_FILTER: RankFilter = { year: "all", genre: "all", place: "all", with: "all" };
 export const isUnfiltered = (f: RankFilter): boolean => f.year === "all" && f.genre === "all" && f.place === "all" && f.with === "all";
+
+/** 絞り込みの要約(「2026年・アニメ・映画館」。選んだ条件だけを並べる。何も絞っていなければ空。#613)。 */
+export function filterSummary(f: RankFilter): string {
+  const parts: string[] = [];
+  if (f.year !== "all") parts.push(`${f.year}年`);
+  if (f.genre !== "all") parts.push(f.genre);
+  if (f.place !== "all") parts.push(PLACE_LABELS[f.place]);
+  if (f.with !== "all") parts.push(WITH_LABELS[f.with]);
+  return parts.join("・");
+}
 
 /** 二分探索で順位を決める途中の状態。lo〜hi の間に入る(hi は含まない)。 */
 export interface InsertState {

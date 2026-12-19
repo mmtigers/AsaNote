@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { BottomSheet, useModalBehavior } from "@note/core/platform/components/Dialog";
 import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { ActionError } from "@note/core/platform/components/FormError";
@@ -20,12 +20,15 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
   );
 }
 
-/** 左に項目名、右にチップを横スクロールで1行(折り返さない)。観たい・観た・ランキングで同じ形。 */
+/** 左に項目名、右にチップを横スクロールで1行(折り返さない)。観たい・観た・ランキングで同じ形。チップの群は項目名の付いたまとまり(#612)。 */
 export function FilterRow<T extends string | number>({ label, options, value, onChange }: { label: string; options: ReadonlyArray<readonly [T, string]>; value: T; onChange: (v: T) => void }) {
+  const labelId = useId();
   return (
     <div className="-mr-4 flex items-center gap-2">
-      <span className="w-[4em] flex-none text-[13px] text-[var(--sub)]">{label}</span>
-      <div className="my-[3px] flex gap-1.5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <span id={labelId} className="w-[4em] flex-none text-[13px] text-[var(--sub)]">
+        {label}
+      </span>
+      <div role="group" aria-labelledby={labelId} className="my-[3px] flex gap-1.5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {options.map(([v, l]) => (
           <Chip key={String(v)} on={value === v} onClick={() => onChange(v)}>
             {l}
@@ -33,6 +36,16 @@ export function FilterRow<T extends string | number>({ label, options, value, on
         ))}
       </div>
     </div>
+  );
+}
+
+/** 入力画面のチップの群(どこで・誰と・ジャンルなど)。見出しの名前の付いたまとまりとして読まれる(#612)。 */
+export function ChipGroup({ legend, wrap = true, className = "", children }: { legend: string; wrap?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className={`block text-[13px] text-[var(--sub)] ${className}`}>{legend}</legend>
+      <div className={`mb-2.5 mt-1 flex gap-1.5 ${wrap ? "flex-wrap" : ""}`}>{children}</div>
+    </fieldset>
   );
 }
 

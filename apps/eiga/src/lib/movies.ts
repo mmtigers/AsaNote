@@ -1,7 +1,7 @@
 // 観たい・観た・公開中・誰と観るの候補・今日なに観た?の一覧(docs/SPEC.md §6)。画面から切り離した計算だけを置く。
 import { diffInDays } from "@note/core/platform/date";
 import { nowStage } from "./age";
-import { STAGES, type Child, type Movie, type Stage, type Watch } from "./types";
+import { STAGES, type Child, type Movie, type Place, type Stage, type Watch } from "./types";
 
 export type WithFilter = "me" | "couple" | "family";
 export type Release = "now" | "soon" | null;
@@ -23,6 +23,9 @@ export function releaseState(m: Pick<Movie, "releaseOn">, today: string): Releas
   if (m.releaseOn <= today) return diffInDays(m.releaseOn, today) <= 60 ? "now" : null;
   return diffInDays(today, m.releaseOn) <= 30 ? "soon" : null;
 }
+
+/** 観た記録の「どこで」の最初の選択(#606)。公開中の映画なら映画館、ほか(公開日なし・公開から日がたった・新しく足す映画)は家。 */
+export const defaultPlace = (m: Pick<Movie, "releaseOn"> | null | undefined, today: string): Place => (m && releaseState(m, today) === "now" ? "theater" : "home");
 
 /** 公開から何日目か(公開日が1日目)。 */
 export const releaseDay = (m: Pick<Movie, "releaseOn">, today: string): number => (m.releaseOn ? diffInDays(m.releaseOn, today) + 1 : 0);
@@ -56,6 +59,32 @@ export function wantCandidates(
   return [...byGenre].sort((a, b) => order(a) - order(b) || b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * 題名を比べるための形にそろえる(#609)。全角・半角(NFKC)、大文字・小文字、空白の違いを無視する。
+ * ひらがな・カタカナの違いはそろえない(別の題名を同じ映画とみなさないため)。
+ */
+export const normalizeTitle = (title: string): string => title.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+
+/**
+ * 観たいタブの「誰と」が、黙って0件・全件になる理由(#608)。理由が無ければ null。
+ * - couple-no-group: 「夫婦で」なのに家族グループに入っていない(「家族にもオススメ」を付けられないので、いつも0件)
+ * - couple-none: 「夫婦で」で、家族にオススメした観たい映画がまだ無い
+ * - family-no-kids: 「家族で」なのにお子さまが登録されていない(条件が空になり、すべての観たい映画が出る)
+ */
+export type WantWithHint = "couple-no-group" | "couple-none" | "family-no-kids";
+export function wantWithHint(
+  movies: readonly Movie[],
+  watches: readonly Watch[],
+  opts: { with: WithFilter; inGroup: boolean; childCount: number },
+): WantWithHint | null {
+  if (opts.with === "couple") {
+    if (!opts.inGroup) return "couple-no-group";
+    return wants(movies, watches).some((m) => m.recommendFamily) ? null : "couple-none";
+  }
+  if (opts.with === "family" && opts.childCount === 0) return "family-no-kids";
+  return null;
+}
+
 export interface PickRow {
   movie: Movie;
   kind: "want" | "watched";
@@ -70,8 +99,8 @@ export interface PickRow {
  * (自分に見える映画だけを渡すこと。見えるかどうかはサーバーの RLS が決める)
  */
 export function pickRows(movies: readonly Movie[], watches: readonly Watch[], query: string, today: string): PickRow[] {
-  const q = query.trim();
-  const hit = (m: Movie) => !q || m.title.includes(q);
+  const q = normalizeTitle(query);
+  const hit = (m: Movie) => !q || normalizeTitle(m.title).includes(q);
   const wantRows: PickRow[] = wants(movies, watches)
     .filter(hit)
     .map((movie) => ({ movie, kind: "want" as const, showing: releaseState(movie, today) === "now" }))
@@ -86,8 +115,8 @@ export function pickRows(movies: readonly Movie[], watches: readonly Watch[], qu
   return [...wantRows, ...watchedRows];
 }
 
-/** 入力した題名とまったく同じ映画が無いときだけ「はじめての映画として記録」を出す。 */
+/** 入力した題名と同じ映画(表記ゆれは無視)が無いときだけ「はじめての映画として記録」を出す。 */
 export const canCreateFromQuery = (movies: readonly Movie[], query: string): boolean => {
-  const q = query.trim();
-  return q !== "" && !movies.some((m) => m.title === q);
+  const q = normalizeTitle(query);
+  return q !== "" && !movies.some((m) => normalizeTitle(m.title) === q);
 };

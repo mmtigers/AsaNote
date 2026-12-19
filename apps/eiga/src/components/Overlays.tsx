@@ -15,7 +15,7 @@ export function Overlays() {
     case "movie":
       return <MovieEditor key={`m-${o.movieId ?? "new"}`} movieId={o.movieId} initialTitle={o.title} />;
     case "record":
-      return <RecordSheet key={`r-${o.movieId}`} movieId={o.movieId} fresh={o.fresh} />;
+      return o.movieId === null ? <RecordSheet key={`r-new-${o.title}`} movieId={null} newTitle={o.title} /> : <RecordSheet key={`r-${o.movieId}`} movieId={o.movieId} />;
     case "watch":
       return <WatchPage key={`w-${o.watchId}`} watchId={o.watchId} />;
     case "rank":
