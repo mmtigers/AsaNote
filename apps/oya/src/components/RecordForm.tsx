@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import {
   ACTIVITY_CHOICES_BY_KEY,
   ACTIVITY_KEYS,
@@ -40,6 +41,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
   const [message, setMessage] = useState<Message>(null);
   const [completion, setCompletion] = useState<{ photo: RevealedPhoto | null } | null>(null);
   const [needsCompleteRetry, setNeedsCompleteRetry] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,7 +131,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
   if (!loaded) return <p className="text-base text-[var(--sub)]">読み込み中...</p>;
 
   if (completion) {
-    return <CompletionPanel photo={completion.photo} onClose={() => setCompletion(null)} />;
+    return <CompletionPanel photo={completion.photo} onReview={() => setCompletion(null)} />;
   }
 
   const completed = Boolean(record?.completedAt);
@@ -139,6 +141,11 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        // 何も選ばずに完了しようとしたときだけ、一言確かめる(誤って押して、空の記録が家族に「完了」と見えないように。#577)。
+        if (!completed && isEmptyInput(input)) {
+          setConfirmEmpty(true);
+          return;
+        }
         void save(!completed);
       }}
     >
@@ -244,7 +251,29 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmEmpty}
+        title="何も選ばれていません"
+        message="何も選ばれていません。このまま完了しますか?"
+        confirmLabel="完了する"
+        cancelLabel="入力に戻る"
+        tone="primary"
+        size="base"
+        onConfirm={() => {
+          setConfirmEmpty(false);
+          void save(true);
+        }}
+        onCancel={() => setConfirmEmpty(false)}
+      />
     </form>
+  );
+}
+
+/** 食事・お薬・今日したこと・体調がすべて未入力で、メモも空か。 */
+export function isEmptyInput(input: DailyRecordInput): boolean {
+  return (Object.keys(EMPTY_INPUT) as (keyof DailyRecordInput)[]).every((key) =>
+    key === "memo" ? input.memo.trim() === "" : input[key] === null
   );
 }
 

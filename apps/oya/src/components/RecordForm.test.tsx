@@ -124,6 +124,7 @@ describe("RecordForm", () => {
   it("完了だけできなかったときは、保存済みと伝えて、完了をもう一度押せるようにする", async () => {
     server.outcome = { status: "saved-not-completed", record: savedRecord(), error: new TypeError("Failed to fetch") };
     await renderForm();
+    choose("体調", "よい");
     fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/記録は保存しました。ただ、完了にできませんでした/);
     expect(screen.getByRole("button", { name: "記録を完了する" })).toBeTruthy();
@@ -170,8 +171,48 @@ describe("RecordForm", () => {
   it("写真が無い日も、完了したことを伝える", async () => {
     server.outcome = { status: "completed", record: savedRecord({ completedAt: "t" }), completedAt: "t", photo: null };
     await renderForm();
+    choose("体調", "よい");
     fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
     expect(await screen.findByText(/今日の写真はありません。記録は保存されています/)).toBeTruthy();
+  });
+
+  it("何も選ばずに「記録を完了する」を押すと確認を出し、「入力に戻る」なら完了しない(#577)", async () => {
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog.textContent).toMatch(/何も選ばれていません。このまま完了しますか/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "入力に戻る" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(server.saveCalls).toEqual([]);
+  });
+
+  it("何も選ばずに完了するときも、確認で「完了する」を押せば完了する(#577)", async () => {
+    server.outcome = { status: "completed", record: savedRecord({ completedAt: "t" }), completedAt: "t", photo: null };
+    await renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "完了する" }));
+    expect(await screen.findByText("記録しました。おつかれさまでした")).toBeTruthy();
+    expect(server.saveCalls).toEqual([{ complete: true, input: EMPTY_INPUT }]);
+  });
+
+  it("1つでも入力があれば、確認なしに完了する(メモだけでもよい。#577)", async () => {
+    server.outcome = { status: "completed", record: savedRecord({ completedAt: "t" }), completedAt: "t", photo: null };
+    await renderForm();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "元気" } });
+    fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(await screen.findByText("記録しました。おつかれさまでした")).toBeTruthy();
+  });
+
+  it("完了後の画面に「ホームへ」があり、「記録を見直す」で同じ日のフォームに戻る(#577)", async () => {
+    server.outcome = { status: "completed", record: savedRecord({ completedAt: "t" }), completedAt: "t", photo: null };
+    await renderForm();
+    choose("体調", "よい");
+    fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
+    await screen.findByText("記録しました。おつかれさまでした");
+    expect(screen.getByRole("link", { name: "ホームへ" }).getAttribute("href")).toBe("/");
+    fireEvent.click(screen.getByRole("button", { name: "記録を見直す" }));
+    expect(screen.getByText(/この日の記録は完了しています/)).toBeTruthy();
   });
 
   it("保存済みの記録を読み込めなくても、下書きから入力を続けられる", async () => {
