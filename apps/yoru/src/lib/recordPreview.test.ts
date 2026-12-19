@@ -7,6 +7,7 @@ const EMPTY: PreviewInput = {
   dinner: null,
   dinnerWhy: [],
   free: [],
+  friend: [],
   trigger: [],
   behavior: [],
   response: [],
@@ -51,6 +52,33 @@ describe("buildRecordPreview", () => {
   it("穏やかな日は、荒れの項目が残っていても文章にしない", () => {
     const text = buildRecordPreview({ ...EMPTY, outcome: "calm", trigger: ["宿題"], behavior: ["号泣"], response: ["放置"] });
     expect(text).toBe("穏やかな夜。");
+  });
+
+  it("夕食の時刻・お風呂・友達も1日の流れの順で文章にする(#562)", () => {
+    const text = buildRecordPreview({
+      ...EMPTY,
+      outcome: "calm",
+      times: { arrive: "mid", dinner: "18:00", bath: "mid", bed: "late" },
+      dinner: "ate",
+      free: ["外遊び"],
+      friend: ["約束あり"],
+    });
+    expect(text).toBe(
+      "穏やかな夜。14〜15時に帰宅。夕食は18時ごろ、食べた。お風呂は17〜19時。" +
+        "自由時間は「外遊び」。友達: 約束あり。21時以降に消灯。"
+    );
+  });
+
+  it("夕食は時刻だけでも文章にし、ちょうどでない時刻は分まで出す。お風呂の「ほか」の時刻は「ごろ」", () => {
+    expect(buildRecordPreview({ ...EMPTY, outcome: "calm", times: { dinner: "17:30", bath: "20:30" } })).toBe(
+      "穏やかな夜。夕食は17:30ごろ。お風呂は20:30ごろ。"
+    );
+  });
+
+  it("友達のタグが複数なら「・」でつなぐ", () => {
+    expect(buildRecordPreview({ ...EMPTY, outcome: "calm", friend: ["約束あり", "公園"] })).toBe(
+      "穏やかな夜。友達: 約束あり・公園。"
+    );
   });
 
   it("「ほか」で選んだ時刻は「ごろ」を付けて文章にする", () => {

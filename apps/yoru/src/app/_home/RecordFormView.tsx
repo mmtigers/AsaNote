@@ -16,12 +16,13 @@ import {
 import { ChildName } from "@note/core/family/components/ChildName";
 import { formatDateLabel } from "@note/core/platform/date";
 import { ActionError } from "@note/core/platform/components/FormError";
+import { useToast } from "@note/core/platform/components/Toast";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
 import { countTagUsage, rankTagOptions } from "@/lib/tagOptions";
 import { collectMilestoneHistory, rankTimeCandidates, timeMenuOptions } from "@/lib/timeCandidates";
-import { formFromRecord, type FormState } from "./formState";
+import { carryOverFromPrevious, type FormState } from "./formState";
 import { BandRow } from "./BandRow";
 import { MilestoneRow } from "./MilestoneRow";
 import { PhotoStrip } from "./PhotoStrip";
@@ -32,9 +33,11 @@ interface RecordFormViewProps {
   onChange: (patch: Partial<FormState>) => void;
   /** 選択肢・時刻候補を使用頻度順にするための、自分の過去の記録(この子の分)。 */
   history: LocalRecord[];
-  /** 前日の記録。あれば「昨日と同じにする」を出す。 */
+  /** 前日の記録。あれば「前日と同じにする」を出す。 */
   yesterday: LocalRecord | null;
   childName: string | null;
+  /** 記録の日付が今日か。様子の見出しを「今夜は」/「この日の夜は」で変える(#567)。 */
+  isToday: boolean;
   childAvatarUrl?: string | null;
   /** フォームを開いた時点で既にあった(保存済みの記録の)写真の id。 */
   initialPhotoIds?: readonly string[];
@@ -66,6 +69,7 @@ export function RecordFormView({
   history,
   yesterday,
   childName,
+  isToday,
   childAvatarUrl,
   initialPhotoIds = [],
   saving,
@@ -74,6 +78,7 @@ export function RecordFormView({
   onBack,
 }: RecordFormViewProps) {
   const photos = useRecordPhotos(form.id);
+  const showToast = useToast();
 
   // 時刻で選ぶ節目(夕食)の候補ボタン。時間帯で選ぶ節目には要らない。
   const dinnerMilestone = MILESTONES.find((m) => m.key === "dinner");
@@ -125,11 +130,16 @@ export function RecordFormView({
   );
 
   const rough = isRoughOutcome(form.outcome);
+  // 夜の記録なので「今夜は」。過去の日を開いたときは「この日の夜は」(#567。ホームのボタンの言葉と合わせる)。
+  const outcomeTitle = isToday ? "今夜はどうだった?" : "この日の夜はどうだった?";
   const preview = buildRecordPreview({ ...form, photoCount: (photos ?? []).filter((p) => !form.removedPhotoIds?.includes(p.id)).length });
 
+  // 前日の値は、まだ入れていない節目・自由時間にだけ入れる(入力済みは残す。#566)。
   function carryOverFromYesterday() {
     if (!yesterday) return;
-    onChange({ times: formFromRecord(yesterday).times, free: yesterday.free });
+    const patch = carryOverFromPrevious(form, yesterday);
+    if (patch) onChange(patch);
+    else showToast("入力済みの項目はそのままにしました");
   }
 
   return (
@@ -146,7 +156,7 @@ export function RecordFormView({
         <span className="w-12" aria-hidden />
       </header>
 
-      <Section title="今日はどうだった?">
+      <Section title={outcomeTitle}>
         <div className="grid grid-cols-3 gap-2">
           {OUTCOME_OPTIONS.map((o) => {
             const on = form.outcome === o.value;
@@ -170,13 +180,13 @@ export function RecordFormView({
 
       {yesterday && (
         <div className="flex items-center justify-between px-0.5 text-xs text-[var(--sub)]">
-          <span>前日の時刻・自由時間を引き継げます</span>
+          <span>前日の時刻・自由時間を、まだ入れていない項目に入れます</span>
           <button
             type="button"
             onClick={carryOverFromYesterday}
-            className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
+            className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-bold text-[var(--accent-text)]"
           >
-            昨日と同じにする
+            前日と同じにする
           </button>
         </div>
       )}
@@ -268,7 +278,7 @@ export function RecordFormView({
           value={form.memo}
           maxLength={MEMO_MAX_LENGTH}
           onChange={(e) => onChange({ memo: e.target.value })}
-          placeholder="自由に書けます(例: 友達を家に呼べた / 明日はこらくるで5人と約束)"
+          placeholder="自由に書けます(例: 友達を家に呼べた / 明日は公園で友達と約束)"
           className="min-h-24 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-base"
         />
         <p className="mb-3 mt-0.5 text-right text-[12px] text-[var(--sub)]">
@@ -302,7 +312,7 @@ export function RecordFormView({
             ✓ この日の記録を保存する
           </button>
           {!form.outcome && (
-            <p className="mt-1 text-center text-xs text-[var(--sub)]">「今日はどうだった?」を選ぶと保存できます</p>
+            <p className="mt-1 text-center text-xs text-[var(--sub)]">「{outcomeTitle}」を選ぶと保存できます</p>
           )}
         </div>
       </div>

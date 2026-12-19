@@ -122,14 +122,24 @@ describe("countTags / responseEffectStats", () => {
 
   it("対応タグごとの効き具合。効き具合が未入力の記録は対象外", () => {
     const stats = responseEffectStats([
-      rec({ response: ["時間を宣言", "放置"], responseEffect: "good" }),
-      rec({ response: ["時間を宣言"], responseEffect: "bad" }),
-      rec({ response: ["放置"], responseEffect: null }),
+      rec({ outcome: "rough", response: ["時間を宣言", "放置"], responseEffect: "good" }),
+      rec({ outcome: "storm", response: ["時間を宣言"], responseEffect: "bad" }),
+      rec({ outcome: "rough", response: ["放置"], responseEffect: null }),
     ]);
     expect(stats).toEqual([
       { tag: "時間を宣言", total: 2, effects: { good: 1, mid: 0, bad: 1 } },
       { tag: "放置", total: 1, effects: { good: 1, mid: 0, bad: 0 } },
     ]);
+  });
+
+  it("穏やかな日・様子が未入力の記録に残った対応は数えない(#561)", () => {
+    const data = [
+      rec({ outcome: "calm", response: ["放置"], responseEffect: "good" }),
+      rec({ outcome: null, response: ["放置"], responseEffect: "bad" }),
+      rec({ outcome: "rough", response: ["放置"], responseEffect: "mid" }),
+    ];
+    expect(responseEffectStats(data)).toEqual([{ tag: "放置", total: 1, effects: { good: 0, mid: 1, bad: 0 } }]);
+    expect(recordsForResponseTag(data, "放置")).toHaveLength(1);
   });
 });
 

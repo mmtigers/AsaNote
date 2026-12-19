@@ -120,6 +120,8 @@ export function PhotoStrip({
         </div>
       )}
       {count < PHOTO_MAX_PER_RECORD && (
+        // 入力は見た目だけ隠す(sr-only)。hidden だと Tab で移れず、読み上げからも押せない(#569)。
+        // フォーカスの枠は、入力が受けたフォーカスを label に出す(has-[:focus-visible])。
         <label className="block cursor-pointer rounded-2xl border border-dashed border-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-text)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--accent-text)]">
           {busy ? "処理しています…" : "📷 写真を追加(カメラ / アルバム)"}
           <input
@@ -127,12 +129,20 @@ export function PhotoStrip({
             type="file"
             accept="image/*"
             multiple
-            hidden
-            disabled={busy}
+            className="sr-only"
+            // 処理中は disabled にせず(フォーカスが外れて、どこにいるか分からなくなる)、選ぶ画面を開かないだけにする。
+            aria-disabled={busy || undefined}
+            onClick={(e) => {
+              if (busy) e.preventDefault();
+            }}
             onChange={(e) => void onPick(e.target.files)}
           />
         </label>
       )}
+      {/* 処理中であることを読み上げる(フォーカスしたままでも分かるように)。 */}
+      <span role="status" className="sr-only">
+        {busy ? "写真を処理しています" : ""}
+      </span>
       {error && <p role="alert" className="mt-2 text-xs text-[var(--danger)]">{error}</p>}
       <p className="mt-2 text-xs text-[var(--sub)]">
         1日{PHOTO_MAX_PER_RECORD}枚まで。保存時に自動で縮小します。圏外でも端末に保存され、通信できると同期します。

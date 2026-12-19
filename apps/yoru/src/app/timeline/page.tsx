@@ -9,8 +9,8 @@ import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete
 import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { EmptyState } from "@note/core/platform/components/EmptyState";
-import { OUTCOME_OPTIONS } from "@/constants/choices";
-import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
+import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
+import { OUTCOME_BADGE_STYLES, OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { formatDateShort } from "@note/core/platform/date";
 import { useChildren } from "@/lib/db/children";
@@ -121,6 +121,8 @@ export default function TimelinePage() {
   const members = useGroupMembers();
   const feedback = useRecordFeedback(FEEDBACK_TABLES);
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
+  // 様子の絞り込み(#563。あさノートと同じ形)。null は「すべて」。
+  const [filterOutcome, setFilterOutcome] = useState<Outcome | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LocalRecord | null>(null);
   // 消した記録はすぐ一覧から外し、「元に戻す」のトーストが消えるまで本当の削除(写真も)を待つ(#517)。
   const undoable = useUndoableDelete<string>();
@@ -136,8 +138,14 @@ export default function TimelinePage() {
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = useMemo(() => (records ?? []).some((r) => !r.childId), [records]);
   const visible = useMemo(
-    () => (records ?? []).filter((r) => !undoable.hidden.has(r.id) && matchesChildFilter(r.childId, filterChildId)),
-    [records, filterChildId, undoable.hidden]
+    () =>
+      (records ?? []).filter(
+        (r) =>
+          !undoable.hidden.has(r.id) &&
+          matchesChildFilter(r.childId, filterChildId) &&
+          (filterOutcome === null || r.outcome === filterOutcome)
+      ),
+    [records, filterChildId, filterOutcome, undoable.hidden]
   );
 
   return (
@@ -156,6 +164,37 @@ export default function TimelinePage() {
         />
       )}
 
+      {/* 様子の絞り込み(#563)。選んでいるものは、色に加えて ✓ と aria-pressed でも伝える(#528)。押せる高さは 44px(#527)。 */}
+      <div className="flex flex-wrap gap-1" role="group" aria-label="様子でしぼり込む">
+        <button
+          type="button"
+          onClick={() => setFilterOutcome(null)}
+          aria-pressed={filterOutcome === null}
+          className={`inline-flex min-h-11 flex-none items-center rounded-full px-3 text-[13px] font-semibold ${
+            filterOutcome === null
+              ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
+              : "bg-[var(--surface-2)] text-[var(--sub)]"
+          }`}
+        >
+          {filterOutcome === null && <span aria-hidden="true" className="mr-1">✓</span>}
+          すべて
+        </button>
+        {OUTCOME_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => setFilterOutcome(o.value)}
+            aria-pressed={filterOutcome === o.value}
+            className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold ${
+              filterOutcome === o.value ? OUTCOME_BADGE_STYLES[o.value] : "bg-[var(--surface-2)] text-[var(--sub)]"
+            }`}
+          >
+            {filterOutcome === o.value && <span aria-hidden="true" className="mr-1">✓</span>}
+            {o.emoji} {o.shortLabel}
+          </button>
+        ))}
+      </div>
+
       {records === undefined || authLoading ? (
         <SkeletonGroup className="flex flex-col gap-3">
           <Skeleton className="h-20 w-full" />
@@ -166,7 +205,13 @@ export default function TimelinePage() {
         records.length > 0 ? (
           <EmptyState
             title="この条件に一致する記録がありません。"
-            action={{ label: "しぼり込みをはずす", onClick: () => setFilterChildId(null) }}
+            action={{
+              label: "しぼり込みをはずす",
+              onClick: () => {
+                setFilterOutcome(null);
+                setFilterChildId(null);
+              },
+            }}
           />
         ) : (
           <EmptyState

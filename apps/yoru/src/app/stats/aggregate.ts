@@ -1,6 +1,6 @@
 // 傾向ページ(#2)の集計ロジック。画面から切り離した純関数として置き、テストで固定する
 // (件数の数え間違いは画面がエラーにならず静かに嘘をつくため)。
-import { type BandMilestoneKey, type MilestoneKey, type Outcome, type ResponseEffect } from "@/constants/choices";
+import { isRoughOutcome, type BandMilestoneKey, type MilestoneKey, type Outcome, type ResponseEffect } from "@/constants/choices";
 import { bandsOf, toBandId } from "@/lib/timeBands";
 
 // 集計に必要なフィールドだけを要求する(テストで最小のオブジェクトを渡せるようにするため)。
@@ -88,7 +88,7 @@ export function recordsForTag<T extends AggregatableRecord>(records: T[], pick: 
 }
 
 export function recordsForResponseTag<T extends AggregatableRecord>(records: T[], tag: string): T[] {
-  return newestFirst(records.filter((r) => !!r.responseEffect && r.response.includes(tag)));
+  return newestFirst(records.filter((r) => countsForResponseEffect(r) && r.response.includes(tag)));
 }
 
 export interface OutcomeBucket {
@@ -161,12 +161,18 @@ export interface ResponseEffectStat {
   effects: Record<ResponseEffect, number>;
 }
 
+// 「効いた対応」に数える記録か。荒れた日(少し荒れた・大荒れ)で、効き具合を入力したものだけ。
+// 以前の版で穏やかな日に残って保存された荒れの項目は、ここで無視する(データは書き換えない。#561)。
+function countsForResponseEffect(r: AggregatableRecord): boolean {
+  return isRoughOutcome(r.outcome) && !!r.responseEffect;
+}
+
 // 対応タグごとの「効いた/少し/効かず」の件数。効き具合は記録単位(1件につき1つ)なので、
-// その記録に付いた対応タグすべてに同じ評価を数える。効き具合が未入力の記録は対象外。
+// その記録に付いた対応タグすべてに同じ評価を数える。効き具合が未入力の記録と、荒れていない日の記録は対象外。
 export function responseEffectStats(records: AggregatableRecord[]): ResponseEffectStat[] {
   const byTag = new Map<string, Record<ResponseEffect, number>>();
   for (const r of records) {
-    if (!r.responseEffect) continue;
+    if (!countsForResponseEffect(r) || !r.responseEffect) continue;
     for (const tag of new Set(r.response)) {
       const effects = byTag.get(tag) ?? { good: 0, mid: 0, bad: 0 };
       effects[r.responseEffect] += 1;

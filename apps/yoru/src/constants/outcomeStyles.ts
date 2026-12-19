@@ -18,3 +18,10 @@ export const OUTCOME_SOFT_STYLES: Record<Outcome, string> = {
   rough: "bg-[var(--amber-soft)]",
   storm: "bg-[var(--calm-soft)]",
 };
+
+// 文字つきのバッジ(これまでの記録の絞り込みボタンなど)。淡い背景の上は、読める濃さの文字色にする(#520)。
+export const OUTCOME_BADGE_STYLES: Record<Outcome, string> = {
+  calm: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
+  rough: "bg-[var(--amber-soft)] text-[var(--amber-text)]",
+  storm: "bg-[var(--calm-soft)] text-[var(--calm-text)]",
+};

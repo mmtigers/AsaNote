@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { addDays, diffInDays, isFutureDate, toDateInputValue, toMonthOf } from "@note/core/platform/date";
@@ -24,6 +24,7 @@ import { emptyForm, formFromRecord, formToInput, type FormState, type Step } fro
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
+import { RestoredDraftNotice, restoredDraftMessage } from "./_home/RestoredDraftNotice";
 
 // 「ホーム(日付を選ぶ)」と「フォーム(入力する)」は同一ルートの2状態。フォームへ進むと
 // history.pushState で履歴を1つ積み、ブラウザ/端末の戻るボタンで home へ戻れる(アプリごと閉じない)。
@@ -39,6 +40,11 @@ export default function RecordPage() {
   const showToast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 記録を開けなかったとき、ホームの記録ボタンの上に出す文(#568。以前は window.alert)。
+  const [openError, setOpenError] = useState<string | null>(null);
+  // 起動時に下書きから開いたとき、その記録の日付(どの日の入力かを一言で知らせる。#570)。
+  const [restoredDate, setRestoredDate] = useState<string | null>(null);
+  const dismissRestored = useCallback(() => setRestoredDate(null), []);
 
   // popstate など非同期の経路から最新値を読むための参照。
   const formRef = useRef<FormState | null>(null);
@@ -103,15 +109,17 @@ export default function RecordPage() {
     setForm((f) => (f ? { ...f, recordDate: liveToday } : f));
     setSelectedDate(liveToday);
     setViewMonth(toMonthOf(liveToday));
+    setRestoredDate(null);
     dismissAsk();
   }
 
   async function openForm(date: string, forChildId: string | null, entryPoint: "home" | "link" = "home") {
+    setOpenError(null);
     try {
       await openFormUnsafe(date, forChildId, entryPoint);
     } catch (e) {
       console.error(e);
-      window.alert(describeErrorForUser(e, "記録を開けませんでした"));
+      setOpenError(describeErrorForUser(e, "記録を開けませんでした"));
     }
   }
 
@@ -124,6 +132,7 @@ export default function RecordPage() {
     savedRef.current = false;
     baselineRef.current = JSON.stringify(next);
     setError(null);
+    setRestoredDate(null);
     setForm(next);
     window.history.pushState({ appStep: "form" }, "");
     setStep("form");
@@ -174,6 +183,7 @@ export default function RecordPage() {
       setSelectedDate(draft.form.recordDate);
       setViewMonth(toMonthOf(draft.form.recordDate));
       setForm(draft.form);
+      setRestoredDate(draft.form.recordDate);
       window.history.pushState({ appStep: "form" }, "");
       setStep("form");
       track("evening_record_flow_resumed", {}, { userId, recordId: draft.form.id });
@@ -218,6 +228,7 @@ export default function RecordPage() {
       }
       setForm(null);
       setError(null);
+      setRestoredDate(null);
       setStep("home");
     }
     window.addEventListener("popstate", onPopState);
@@ -313,12 +324,22 @@ export default function RecordPage() {
             <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />
           </div>
         )}
+        {restoredDate && (
+          <div className="mx-auto max-w-md px-4 pt-4">
+            <RestoredDraftNotice message={restoredDraftMessage(restoredDate, liveToday)} onDismiss={dismissRestored} />
+          </div>
+        )}
         <RecordFormView
           form={form}
-          onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
+          onChange={(patch) => {
+            // フォームで何か操作したら、下書きを開いた一言は消す(#570)。
+            setRestoredDate(null);
+            setForm((f) => (f ? { ...f, ...patch } : f));
+          }}
           history={history ?? []}
           yesterday={yesterday ?? null}
           childName={selectedChild?.name ?? null}
+          isToday={form.recordDate === liveToday}
           childAvatarUrl={selectedChild?.avatar_path ? avatarUrls.get(selectedChild.avatar_path) : null}
           initialPhotoIds={initialPhotoIds}
           saving={saving}
@@ -343,6 +364,7 @@ export default function RecordPage() {
       onSelectChild={setSelectedChildId}
       ownRecord={ownRecord}
       onStart={() => startForm(selectedDate, childId)}
+      openError={openError}
       draftNotice={
         pausedDraft?.step === "home" ? (
           <>
