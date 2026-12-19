@@ -175,7 +175,7 @@ export function FamilyHome() {
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span>{date === today ? `今日(${formatDateLabel(date)})` : formatDateLabel(date)}</span>
-                    <span className={state === "completed" ? "font-bold text-[var(--calm)]" : "text-[var(--sub)]"}>{DAY_STATE_LABELS[state]}</span>
+                    <span className={state === "completed" ? "font-bold text-[var(--calm-text)]" : "text-[var(--sub)]"}>{DAY_STATE_LABELS[state]}</span>
                   </span>
                   {record && <span className="mt-1 text-sm text-[var(--sub)]">{recordSummary(record)}</span>}
                 </Link>

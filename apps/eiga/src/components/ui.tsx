@@ -34,7 +34,7 @@ export function FilterRow<T extends string | number>({ label, options, value, on
 }
 
 export function Tag({ tone = "accent", children }: { tone?: "accent" | "gray" | "warn"; children: ReactNode }) {
-  const cls = tone === "warn" ? "bg-[var(--amber-soft)] text-[var(--amber)]" : tone === "gray" ? "bg-[var(--line)] text-[var(--sub)]" : "bg-[var(--accent-soft)] text-[var(--accent-text)]";
+  const cls = tone === "warn" ? "bg-[var(--amber-soft)] text-[var(--amber-text)]" : tone === "gray" ? "bg-[var(--line)] text-[var(--sub)]" : "bg-[var(--accent-soft)] text-[var(--accent-text)]";
   return <span className={`mr-1 mt-1 inline-block rounded-[4px] px-[7px] text-[12px] leading-[21px] ${cls}`}>{children}</span>;
 }
 

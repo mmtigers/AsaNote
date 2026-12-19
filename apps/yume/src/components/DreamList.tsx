@@ -14,7 +14,7 @@ import {
 } from "@/lib/dreams";
 
 function LabelTag({ dream, names }: { dream: Dream; names: ReadonlyMap<string, string> }) {
-  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
+  const tone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber-text)]";
   return <span className={`rounded-full px-2 py-px text-[11px] font-bold ${tone}`}>{labelText(dream, names)}</span>;
 }
 

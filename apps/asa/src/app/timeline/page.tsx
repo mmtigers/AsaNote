@@ -27,8 +27,8 @@ const FEEDBACK_TABLES = { reads: "record_reads", comments: "record_comments" } a
 
 const OUTCOME_BADGE_STYLES = {
   accent: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
-  amber: "bg-[var(--amber-soft)] text-[var(--amber)]",
-  calm: "bg-[var(--calm-soft)] text-[var(--calm)]",
+  amber: "bg-[var(--amber-soft)] text-[var(--amber-text)]",
+  calm: "bg-[var(--calm-soft)] text-[var(--calm-text)]",
 } as const;
 
 // フィルタボタン専用の短縮ラベル。記録カードのバッジ本体や入力フォームでは

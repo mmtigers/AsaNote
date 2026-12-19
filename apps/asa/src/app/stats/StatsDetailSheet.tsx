@@ -12,8 +12,8 @@ import { computeDetailStats, groupRecordsByPeriod, type PeriodUnit } from "@note
 
 const OUTCOME_BADGE_STYLES = {
   accent: "bg-[var(--accent-soft)] text-[var(--accent-text)]",
-  amber: "bg-[var(--amber-soft)] text-[var(--amber)]",
-  calm: "bg-[var(--calm-soft)] text-[var(--calm)]",
+  amber: "bg-[var(--amber-soft)] text-[var(--amber-text)]",
+  calm: "bg-[var(--calm-soft)] text-[var(--calm-text)]",
 } as const;
 
 const PERIOD_OPTIONS: { value: PeriodUnit; label: string }[] = [

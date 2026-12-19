@@ -53,7 +53,7 @@ export function ParentHome({ userId }: { userId: string }) {
                 className="flex min-h-12 items-center justify-between rounded-2xl bg-[var(--surface)] px-4 py-3 text-base focus:ring-2 focus:ring-[var(--accent)]"
               >
                 <span>{date === today ? `今日(${formatDateLabel(date)})` : formatDateLabel(date)}</span>
-                <span className={state === "completed" ? "font-bold text-[var(--calm)]" : "text-[var(--sub)]"}>{state ? STATE_LABELS[state] : "…"}</span>
+                <span className={state === "completed" ? "font-bold text-[var(--calm-text)]" : "text-[var(--sub)]"}>{state ? STATE_LABELS[state] : "…"}</span>
               </Link>
             </li>
           );

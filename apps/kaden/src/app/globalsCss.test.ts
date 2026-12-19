@@ -10,8 +10,11 @@ import { describe, expect, it } from "vitest";
 // この指定が外れると、core へ移した部品のスタイルが本番だけ静かに欠ける(ビルドも型検査も通る)ため、固定する。
 const GLOBALS_CSS = fileURLToPath(new URL("./globals.css", import.meta.url));
 
-// このアプリだけが使う文字と背景の組(共通の組は COMMON_CONTRAST_PAIRS)。
-const APP_CONTRAST_PAIRS: readonly ContrastPair[] = [];
+// このアプリだけが使う文字と背景の組。勤務のタグ・「よかった」のチップの文字 --calm-text・--hot-text(#520)
+const APP_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  ...["--calm-soft", "--surface"].map((bg) => ["--calm-text", bg] as const),
+  ...["--hot-soft", "--surface"].map((bg) => ["--hot-text", bg] as const),
+];
 
 describe("globals.css", () => {
   it("@note/core の部品のクラスを Tailwind が拾うよう、packages/core/src を @source に指定している", () => {

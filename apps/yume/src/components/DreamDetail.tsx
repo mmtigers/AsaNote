@@ -133,13 +133,13 @@ export function DreamDetail({
     router.replace("/");
   }
 
-  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber)]";
+  const tagTone = dream.label === "family" ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--amber-soft)] text-[var(--amber-text)]";
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
       {banner}
       {notice && (
-        <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber)]">
+        <p role="status" className="rounded-xl bg-[var(--amber-soft)] px-4 py-3 text-sm leading-relaxed text-[var(--amber-text)]">
           {notice}
         </p>
       )}

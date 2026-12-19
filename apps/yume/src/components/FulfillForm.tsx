@@ -138,14 +138,14 @@ export function FulfillForm({
         </p>
       )}
       {showRestored ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
           <span>前に入力していた途中の内容を出しています</span>
           <button type="button" onClick={startOver} className="flex-none underline">
             最初からにする
           </button>
         </div>
       ) : (
-        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber)]">入力の途中は、この端末に残ります</p>
+        <p className="rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">入力の途中は、この端末に残ります</p>
       )}
 
       <div className="flex flex-col gap-1.5">
