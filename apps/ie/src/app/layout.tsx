@@ -4,6 +4,7 @@ import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWor
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
+import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
@@ -33,14 +34,14 @@ export const viewport: Viewport = {
 };
 
 // ログインはほかのノートと同じ Supabase(@note/core/platform/auth)。下のタブは core の BottomNav(docs/SPEC.md §5)。
-// 想定外のエラーと、画面で受け止めたエラーは client_errors へ送る(app="ie")。
+// 想定外のエラーと、画面で受け止めたエラーは client_errors へ送る(送り先は appConfig.ts の CLIENT_ERROR_APP。#485)。
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-[var(--bg)] text-[var(--ink)]">
         <ServiceWorkerRegister />
         <InstallBridge appId="ie" />
-        <ClientErrorReporter app="ie" appVersion={releases[0]?.version} />
+        <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
           <div className="flex-1 pb-28">{children}</div>
           <AppBottomNav />

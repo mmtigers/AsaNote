@@ -1283,12 +1283,12 @@ alter table client_errors add column if not exists context jsonb;
 alter table client_errors drop constraint if exists client_errors_context_check;
 alter table client_errors add constraint client_errors_context_check
   check (char_length(context::text) <= 2000);
--- app: 送ってくるアプリ。型(packages/core/src/platform/clientErrors.ts の CLIENT_ERROR_APPS)と同じ一覧にする(足し忘れると、
+-- app: 送ってくるアプリ。型(packages/core/src/platform/clientErrorApps.ts の CLIENT_ERROR_APPS)と同じ一覧にする(足し忘れると、
 -- そのアプリのエラーは insert が丸ごと失敗して1件も届かない。#356。clientErrors.test.ts が一致を検査する)。
 -- not valid: 既存の行は検査せず、これから入る行だけ検査する(再適用しても同じ結果になるよう、作り直す)。
 alter table client_errors drop constraint if exists client_errors_app_check;
 alter table client_errors add constraint client_errors_app_check
-  check (app in ('asa', 'yoru', 'sakuhin', 'yume', 'gohan', 'ie', 'osake', 'eiga', 'tabi')) not valid;
+  check (app in ('asa', 'yoru', 'sakuhin', 'yume', 'gohan', 'ie', 'kaden', 'osake', 'eiga', 'tabi')) not valid;
 alter table client_errors drop constraint if exists client_errors_source_check;
 alter table client_errors add constraint client_errors_source_check
   check (source in ('error-boundary', 'window-error', 'unhandled-rejection', 'sync-failure', 'local-db', 'handled-error'));

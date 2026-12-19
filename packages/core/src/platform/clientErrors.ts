@@ -1,8 +1,9 @@
 
-// client_errors.app を送るアプリ。supabase/schema.sql の client_errors_app_check と同じ一覧にする(#356。test が一致を検査する)。
-// 新しいアプリで報告を使うときは、ここと schema.sql の両方へ足し、そのアプリの layout.tsx に ClientErrorReporter を置く。
-export const CLIENT_ERROR_APPS = ["asa", "yoru", "sakuhin", "yume", "gohan", "ie", "osake", "eiga", "tabi"] as const;
-export type ClientErrorApp = (typeof CLIENT_ERROR_APPS)[number];
+import type { ClientErrorApp } from "./clientErrorApps";
+
+// client_errors.app を送るアプリの一覧は clientErrorApps.ts(各アプリの appConfig.ts からも読むため、分けている。#485)。
+export { CLIENT_ERROR_APPS, clientErrorAppOf, type ClientErrorApp } from "./clientErrorApps";
+
 // handled-error は、try/catch で受け止めて画面に出す(または黙って続ける)ことにしたエラーで、場所は context.where で区別する(#213)。
 // sync-failure / local-db は、画面側で握りつぶして表示だけしているエラー(同期の失敗・端末DBが使えない)。
 export type ClientErrorSource =
@@ -206,7 +207,7 @@ export function reportClientError(
 
     // 付帯情報(未同期の件数・Service Worker の状態・ストレージなど)は、送ると決めた時にだけ集める。
     // 非同期で、取れなくても(タイムアウト含め)送信は止めない。優先度が低いので、大きすぎれば先に落とされる。
-    // Supabase の SDK は送るときに初めて読み込む(静的に import すると、DB を持たない kaden のバンドルにも入る。#365)。
+    // Supabase の SDK は送るときに初めて読み込む(静的に import すると、client_errors を使わないおやノートのバンドルにも入る。#365)。
     void import("./db/shared")
       .then(({ sharedDb }) => {
         const supabase = sharedDb();
