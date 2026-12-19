@@ -352,6 +352,85 @@ begin
 end
 $$;
 
+-- 家族に見せる呼び名(例: ママ、パパ。#545)。あさ・よる・かざる・かでんで共通の値。
+-- 既読・コメント・記録の印・設定のメンバー一覧で、メールアドレスの代わりに出す(無い人だけメールを出す)。
+-- ゆめ・ごはん・いえ・お酒・えいが・たびは、それぞれの <app>_user_settings.display_name を使い続ける(この表とは同期しない)。
+-- 退会(auth.users の削除)で一緒に消える。
+create table if not exists user_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade default auth.uid(),
+  display_name text check (display_name is null or char_length(btrim(display_name)) between 1 and 20),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table user_profiles enable row level security;
+
+drop policy if exists "user_profiles are readable by self or fellow group members" on user_profiles;
+drop policy if exists "user_profiles are insertable by self" on user_profiles;
+drop policy if exists "user_profiles are updatable by self" on user_profiles;
+drop policy if exists "user_profiles are deletable by self" on user_profiles;
+
+-- 読めるのは本人と、同じ家族のメンバーだけ。group_members の行は、同じグループのものしか見えない(上のポリシー)。
+create policy "user_profiles are readable by self or fellow group members"
+  on user_profiles for select
+  to authenticated
+  using (
+    user_id = auth.uid()
+    or exists (
+      select 1 from group_members gm
+      where gm.user_id = user_profiles.user_id
+        and is_fellow_group_member(gm.group_id)
+    )
+  );
+
+create policy "user_profiles are insertable by self"
+  on user_profiles for insert
+  to authenticated
+  with check (user_id = auth.uid());
+
+create policy "user_profiles are updatable by self"
+  on user_profiles for update
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+create policy "user_profiles are deletable by self"
+  on user_profiles for delete
+  to authenticated
+  using (user_id = auth.uid());
+
+-- 書き換えられるのは呼び名だけ(user_id・作成日時は変えさせない)。
+revoke all on user_profiles from anon;
+revoke update on user_profiles from authenticated;
+grant select, insert, delete on user_profiles to authenticated;
+grant update (display_name) on user_profiles to authenticated;
+
+create or replace function user_profiles_touch_updated_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+revoke all on function user_profiles_touch_updated_at() from public;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    revoke all on function user_profiles_touch_updated_at() from anon, authenticated;
+  end if;
+end
+$$;
+
+drop trigger if exists user_profiles_touch_updated_at on user_profiles;
+create trigger user_profiles_touch_updated_at
+  before update on user_profiles
+  for each row execute function user_profiles_touch_updated_at();
+
 -- 空グループと、期限切れで未使用の招待コードの掃除(Issue #128)。
 -- 最後のメンバーが脱退しても groups 行と有効期限内の招待コードが残るため、定期的に消す。
 --

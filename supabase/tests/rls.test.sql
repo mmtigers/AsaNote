@@ -388,6 +388,44 @@ select common_t.raises('上限に達すると、エラーを送れない',
 delete from client_errors where message = 'fill';
 
 -- =====================================================================
+-- 10b. 家族に見せる呼び名(user_profiles。#545)
+-- =====================================================================
+-- この時点で、ママとパパは家族A、outsider は家族B、solo はどの家族にも入っていない。
+:as_mom
+select common_t.eq('本人は、自分の呼び名を登録できる',
+  common_t.count($$insert into user_profiles (display_name) values ('ママ') returning 1$$), 1::bigint);
+select common_t.eq('本人は、自分の呼び名を直せる',
+  common_t.count($$update user_profiles set display_name = 'おかあさん' where user_id = auth.uid() returning 1$$), 1::bigint);
+select common_t.raises('ほかの人の呼び名として登録することはできない',
+  format($$insert into user_profiles (user_id, display_name) values (%L, 'なりすまし')$$, :dad), 'row-level security');
+select common_t.raises('呼び名は20文字まで',
+  $$update user_profiles set display_name = repeat('あ', 21) where user_id = auth.uid()$$, 'check constraint');
+select common_t.raises('空白だけの呼び名は登録できない',
+  $$update user_profiles set display_name = '   ' where user_id = auth.uid()$$, 'check constraint');
+select common_t.raises('user_id は書き換えられない',
+  format($$update user_profiles set user_id = %L where user_id = auth.uid()$$, :solo), 'permission denied');
+:as_dad
+select common_t.ok('パパも自分の呼び名を登録できる', $$insert into user_profiles (display_name) values ('パパ')$$);
+select common_t.eq('同じ家族のパパには、ママの呼び名が見える',
+  (select display_name from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), 'おかあさん');
+select common_t.denied('パパは、ママの呼び名を書き換えられない',
+  format($$update user_profiles set display_name = 'x' where user_id = %L returning 1$$, :mom));
+select common_t.denied('パパは、ママの呼び名を消せない',
+  format($$delete from user_profiles where user_id = %L returning 1$$, :mom));
+:as_outsider
+select common_t.ok('別の家族の人も、自分の呼び名を登録できる', $$insert into user_profiles (display_name) values ('よその人')$$);
+select common_t.eq('別の家族の人には、家族Aの呼び名は見えない(自分のものだけ)', common_t.count('select * from user_profiles'), 1::bigint);
+:as_mom
+select common_t.eq('ママには、別の家族の人の呼び名は見えない', common_t.count('select * from user_profiles'), 2::bigint);
+:as_solo
+select common_t.eq('家族に入っていない人には、ほかの人の呼び名は見えない', common_t.count('select * from user_profiles'), 0::bigint);
+:as_anon
+select common_t.denied('未ログインは、呼び名を読めない', 'select * from user_profiles');
+:as_postgres
+select common_t.eq('呼び名を直すと、更新日時が新しくなる',
+  (select updated_at >= created_at from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), true);
+
+-- =====================================================================
 -- 11. 家族を抜ける・退会する
 -- =====================================================================
 -- ママが抜けると、ママが登録した子どもは、残ったパパへ移る(残った家族から見え続ける)。
@@ -407,6 +445,7 @@ delete from auth.users where id = '11111111-1111-1111-1111-111111111111';
 select common_t.eq('退会しても、グループは残る(作成者は空になる)',
   (select created_by from groups where id = current_setting('common_t.group_a')::uuid), null::uuid);
 select common_t.eq('退会した人の記録は消える', (select count(*) from records where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
+select common_t.eq('退会した人の呼び名は消える', (select count(*) from user_profiles where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint);
 select common_t.eq('退会した人が発行した招待コードは残る(発行者は空になる)',
   (select count(*) from group_invites where code = 'CODEAAAA' and created_by is null), 1::bigint);
 

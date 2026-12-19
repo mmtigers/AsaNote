@@ -11,6 +11,8 @@ export interface RecordFeedbackProps {
   ownerUserId: string | null | undefined;
   /** グループのメンバー(userId → メールアドレス)。表示名と、相手が誰かの判定に使う。 */
   memberEmails: Map<string, string | null>;
+  /** 家族の呼び名(userId → 呼び名。#545)。ある人は呼び名で、無い人だけメールアドレスの @ より前で出す。 */
+  memberNames?: ReadonlyMap<string, string>;
   /** この記録の分だけに絞った「読んだ」とコメント。 */
   reads: RecordRead[];
   comments: RecordComment[];
@@ -36,7 +38,10 @@ interface FeedbackModel extends Omit<RecordFeedbackProps, "disabled" | "children
 
 const FeedbackContext = createContext<FeedbackModel | null>(null);
 
-function displayName(email: string | null | undefined): string {
+function displayName(email: string | null | undefined, nickname?: string): string {
+  // 呼び名(例: ママ)はそのまま出す。メールアドレスしか無いときは @ より前に「さん」を付ける(#545)。
+  const chosen = nickname?.trim();
+  if (chosen) return chosen;
   const name = (email ?? "").split("@")[0]?.trim();
   return name ? `${name}さん` : "パートナー";
 }
@@ -132,6 +137,7 @@ export function RecordFeedbackBody() {
     currentUserId,
     ownerUserId,
     memberEmails,
+    memberNames,
     reads,
     comments,
     editing,
@@ -152,7 +158,7 @@ export function RecordFeedbackBody() {
   const otherComments = comments.filter((c) => c.userId !== currentUserId);
   const isOwner = !ownerUserId || ownerUserId === currentUserId;
   const hasPartner = [...memberEmails.keys()].some((id) => id !== currentUserId);
-  const nameOf = (userId: string) => displayName(memberEmails.get(userId));
+  const nameOf = (userId: string) => displayName(memberEmails.get(userId), memberNames?.get(userId));
   const showUnreadHint = isOwner && hasPartner && othersRead.length === 0;
   const trimmedLength = draft.trim().length;
 
