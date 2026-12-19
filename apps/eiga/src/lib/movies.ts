@@ -65,6 +65,26 @@ export function wantCandidates(
  */
 export const normalizeTitle = (title: string): string => title.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
+/**
+ * 観たいタブの「誰と」が、黙って0件・全件になる理由(#608)。理由が無ければ null。
+ * - couple-no-group: 「夫婦で」なのに家族グループに入っていない(「家族にもオススメ」を付けられないので、いつも0件)
+ * - couple-none: 「夫婦で」で、家族にオススメした観たい映画がまだ無い
+ * - family-no-kids: 「家族で」なのにお子さまが登録されていない(条件が空になり、すべての観たい映画が出る)
+ */
+export type WantWithHint = "couple-no-group" | "couple-none" | "family-no-kids";
+export function wantWithHint(
+  movies: readonly Movie[],
+  watches: readonly Watch[],
+  opts: { with: WithFilter; inGroup: boolean; childCount: number },
+): WantWithHint | null {
+  if (opts.with === "couple") {
+    if (!opts.inGroup) return "couple-no-group";
+    return wants(movies, watches).some((m) => m.recommendFamily) ? null : "couple-none";
+  }
+  if (opts.with === "family" && opts.childCount === 0) return "family-no-kids";
+  return null;
+}
+
 export interface PickRow {
   movie: Movie;
   kind: "want" | "watched";

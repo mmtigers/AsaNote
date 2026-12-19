@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@note/core/platform/date";
-import { canCreateFromQuery, defaultPlace, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wants } from "./movies";
+import { canCreateFromQuery, defaultPlace, isShared, kidOk, normalizeTitle, pickRows, releaseDay, releaseState, wantCandidates, wantWithHint, wants } from "./movies";
 import { KIDS, TODAY, mkMovie, mkWatch } from "./fixtures";
 
 describe("観たい・観た", () => {
@@ -123,5 +123,24 @@ describe("観た記録の「どこで」の最初の選択(#606)", () => {
     expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, -61) }), TODAY)).toBe("home");
     expect(defaultPlace(mkMovie("1", { releaseOn: addDays(TODAY, 3) }), TODAY)).toBe("home");
     expect(defaultPlace(undefined, TODAY)).toBe("home");
+  });
+});
+
+describe("観たいの「誰と」が0件・全件になる理由(#608)", () => {
+  const ms = [mkMovie("1", { recommendFamily: true }), mkMovie("2")];
+  const watchedRec = [mkWatch("a", "1")];
+  it("夫婦で: 家族グループに入っていなければ、そのことを伝える", () => {
+    expect(wantWithHint(ms, [], { with: "couple", inGroup: false, childCount: 2 })).toBe("couple-no-group");
+  });
+  it("夫婦で: 家族グループに入っていて、家族にオススメの観たい映画が無ければ、付け方を伝える", () => {
+    expect(wantWithHint(ms, watchedRec, { with: "couple", inGroup: true, childCount: 0 })).toBe("couple-none");
+  });
+  it("家族で: お子さまが未登録なら、全件を出していることを伝える", () => {
+    expect(wantWithHint(ms, [], { with: "family", inGroup: true, childCount: 0 })).toBe("family-no-kids");
+  });
+  it("条件を満たしているときは理由を出さない", () => {
+    expect(wantWithHint(ms, [], { with: "couple", inGroup: true, childCount: 0 })).toBeNull();
+    expect(wantWithHint(ms, [], { with: "family", inGroup: false, childCount: 1 })).toBeNull();
+    expect(wantWithHint(ms, [], { with: "me", inGroup: false, childCount: 0 })).toBeNull();
   });
 });
