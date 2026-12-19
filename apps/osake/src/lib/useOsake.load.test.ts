@@ -13,6 +13,9 @@ vi.mock("@/lib/db/drinks", () => ({
   deleteTasting: vi.fn(),
   removePhotos: vi.fn(),
   setDrinkShared: vi.fn(),
+  setTastingPhoto: vi.fn(),
+  updateDrink: vi.fn(),
+  updateTasting: vi.fn(),
   uploadPhoto: vi.fn(),
 }));
 vi.mock("@note/core/family/db/groups", () => ({ getGroupMembers: m.getGroupMembers, getMyGroup: m.getMyGroup }));

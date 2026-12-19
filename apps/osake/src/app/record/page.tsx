@@ -12,7 +12,7 @@ import { RecordForm } from "@/components/RecordForm";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { setRecordedKind } from "@/lib/flash";
 import { takePrefillDrink, takePrefillFamous } from "@/lib/prefill";
-import { newDraft, validateDraftField, type DraftField, type RecordDraft } from "@/lib/record";
+import { isRecordDraft, newDraft, validateDraftField, type DraftField, type RecordDraft } from "@/lib/record";
 import { useOsake } from "@/lib/useOsake";
 
 // 記録のシート(docs/SPEC.md §4・§5)。下に固定したバーに 左「← もどる」・右「保存する」。
@@ -115,9 +115,4 @@ export default function RecordPage() {
       {guard.dialog}
     </>
   );
-}
-
-function isRecordDraft(v: unknown): v is RecordDraft {
-  const d = v as Partial<RecordDraft> | null;
-  return !!d && typeof d.kind === "string" && typeof d.name === "string" && typeof d.tastedOn === "string" && typeof d.memo === "string" && typeof d.origin === "object" && d.origin !== null;
 }

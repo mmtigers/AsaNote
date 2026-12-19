@@ -16,7 +16,7 @@ import { setPrefillDrink } from "@/lib/prefill";
 import { removeDrinkMessage, removeTastingMessage } from "@/lib/deleteMessages";
 import { useOsake } from "@/lib/useOsake";
 
-// お酒を開いた画面(docs/SPEC.md §5)。記録の一覧・もう一度飲んだ・家族への共有・消す。下のバーに 左「← もどる」・右「🍷 もう一度飲んだ」。
+// お酒を開いた画面(docs/SPEC.md §5)。記録の一覧・もう一度飲んだ・家族への共有・直す(#599)・消す。下のバーに 左「← もどる」・右「🍷 もう一度飲んだ」。
 export default function DrinkPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -118,7 +118,17 @@ export default function DrinkPage() {
                     )}
                     {t.memo && <p className="mt-1 text-sm whitespace-pre-wrap">{t.memo}</p>}
                     {t.createdBy === osake.me && (
-                      <button type="button" onClick={() => setTastingToRemove(t.id)} className="mt-1 inline-flex min-h-11 items-center text-xs text-[var(--sub)] underline">この記録を消す</button>
+                      <div className="mt-1 flex items-center gap-4">
+                        {/* 直す(#599)。自分の記録だけ。記録の画面を、この記録の内容が入った状態で開く。 */}
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/record/edit?id=${encodeURIComponent(t.id)}`)}
+                          className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line)] bg-[var(--surface)] px-4 text-[13px] font-medium"
+                        >
+                          ✏️ 直す
+                        </button>
+                        <button type="button" onClick={() => setTastingToRemove(t.id)} className="inline-flex min-h-11 items-center text-xs text-[var(--sub)] underline">この記録を消す</button>
+                      </div>
                     )}
                   </li>
                 ))}

@@ -1,4 +1,4 @@
-// 検討中に出す、まだ飲んでいない有名なお酒(docs/SPEC.md §5.5)。アプリが持つ固定のリスト。DB には持たない。
+// 「飲みたい」に出す、まだ飲んでいない有名なお酒(docs/SPEC.md §5.5)。アプリが持つ固定のリスト。DB には持たない。
 // 味のめやす(axis = 種類ごとの味、body = 飲みごたえ)は 1〜5。
 import { KINDS, type Kind, type Step, type WineColor } from "./kinds";
 import { JAPAN, SCOTLAND } from "./origins";
@@ -115,7 +115,7 @@ export type FamousEntry = { drink: FamousDrink; near: boolean };
 export const NEAR_BADGES = 3;
 
 /**
- * 検討中の一覧。自分がまだ記録していないものを、種類ごとにまとめて出す(すべて のとき)。
+ * 「飲みたい」の一覧。自分がまだ記録していないものを、種類ごとにまとめて出す(すべて のとき)。
  * 種類の中は、その種類の好みがあれば好みに近い順(上位3本に near)、なければリストの順。
  */
 export function famousToConsider(

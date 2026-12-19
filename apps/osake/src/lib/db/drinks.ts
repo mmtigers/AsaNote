@@ -4,6 +4,7 @@ import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
+import { JAPAN } from "@/lib/origins";
 import type { Cups, Kind, Rating, Scene, Step, WineColor } from "@/lib/kinds";
 import type { Drink, Origin, Tasting } from "@/lib/types";
 
@@ -153,6 +154,65 @@ export async function createTasting(input: NewTasting): Promise<Tasting> {
       scene: input.scene,
       memo: input.memo.trim() || null,
     })
+    .select(TASTING_COLUMNS)
+    .single();
+  if (error) throw error;
+  return toTasting(data as unknown as TastingRow);
+}
+
+export type DrinkChanges = Pick<NewDrink, "kind" | "name" | "wineColor" | "origin">;
+
+/** お酒の名前・種類・ワインの色・産地を直す(登録した本人だけ。RLS と列の権限が守る。#599)。 */
+export async function updateDrink(drinkId: string, input: DrinkChanges): Promise<Drink> {
+  const { data, error } = await getSupabaseClient()
+    .from("osake_drinks")
+    .update({
+      kind: input.kind,
+      name: input.name.trim(),
+      wine_color: input.kind === "wine" ? input.wineColor : null,
+      origin_country: input.origin.country,
+      origin_pref: input.origin.country === JAPAN ? input.origin.pref : null,
+      origin_region: input.origin.region,
+    })
+    .eq("id", drinkId)
+    .select(DRINK_COLUMNS)
+    .single();
+  if (error) throw error;
+  return toDrink(data as unknown as DrinkRow);
+}
+
+export type TastingChanges = Omit<NewTasting, "id" | "photoPath" | "drinkId">;
+
+/**
+ * 記録を直す(付けた本人だけ。#599)。photoPath を渡したときだけ写真の欄も変える(null で外す)。
+ * どのお酒の記録か(drink_id)は変えない(列の権限でも書き換えられない)。
+ */
+export async function updateTasting(tastingId: string, input: TastingChanges, photoPath?: string | null): Promise<Tasting> {
+  const { data, error } = await getSupabaseClient()
+    .from("osake_tastings")
+    .update({
+      tasted_on: input.tastedOn,
+      rating: input.rating,
+      body: input.body,
+      axis: input.axis,
+      cups: input.cups,
+      scene: input.scene,
+      memo: input.memo.trim() || null,
+      ...(photoPath !== undefined ? { photo_path: photoPath } : {}),
+    })
+    .eq("id", tastingId)
+    .select(TASTING_COLUMNS)
+    .single();
+  if (error) throw error;
+  return toTasting(data as unknown as TastingRow);
+}
+
+/** 記録の写真の欄だけを変える(#599。写真を置いたあとに付ける)。 */
+export async function setTastingPhoto(tastingId: string, photoPath: string | null): Promise<Tasting> {
+  const { data, error } = await getSupabaseClient()
+    .from("osake_tastings")
+    .update({ photo_path: photoPath })
+    .eq("id", tastingId)
     .select(TASTING_COLUMNS)
     .single();
   if (error) throw error;

@@ -3,12 +3,26 @@ import type { CSSProperties } from "react";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
 import type { Work } from "@/lib/db/works";
+import type { FrameStyle } from "@/constants/works";
+import type { SortOrder } from "@/lib/rooms";
 
 /** 詳細の画面で「前の作品・次の作品」をたどる範囲(どの一覧から開いたか)。 */
 export type WorkListContext = "room" | "featured";
 
-export function workHref(id: string, from: WorkListContext): string {
-  return `/work?id=${encodeURIComponent(id)}&from=${from}`;
+/** 一覧で選んでいた並び順と額縁の絞り込み(#580)。詳細の前後も、この並びでたどる。 */
+export interface WorkListView {
+  order: SortOrder;
+  /** 額縁の絞り込み(null なら すべて) */
+  frame: FrameStyle | null;
+}
+
+export const DEFAULT_LIST_VIEW: WorkListView = { order: "newest", frame: null };
+
+/** 作品の詳細への URL。並び順・絞り込みは、既定(新しい順・すべて)のときは付けない。 */
+export function workHref(id: string, from: WorkListContext, view: WorkListView = DEFAULT_LIST_VIEW): string {
+  const order = view.order === "oldest" ? "&order=oldest" : "";
+  const frame = view.frame ? `&frame=${encodeURIComponent(view.frame)}` : "";
+  return `/work?id=${encodeURIComponent(id)}&from=${from}${order}${frame}`;
 }
 
 /** 2点ずつ、棚の1段に並べる。 */
@@ -34,6 +48,7 @@ export function WorkGrid({
   thumbUrls,
   emptyMessage,
   context,
+  view = DEFAULT_LIST_VIEW,
   onToggleFavorite,
   pendingIds,
 }: {
@@ -41,6 +56,8 @@ export function WorkGrid({
   thumbUrls: Map<string, string>;
   emptyMessage: string;
   context: WorkListContext;
+  /** 一覧の並び順と絞り込み(詳細へ引き継ぐ。#580) */
+  view?: WorkListView;
   /** 作品名の右の☆を押したとき(お気に入りのオン・オフ)。 */
   onToggleFavorite: (work: Work) => void;
   /** ☆を保存している作品の id(押せなくする)。 */
@@ -80,7 +97,7 @@ export function WorkGrid({
                 <span aria-hidden="true" className="museum-shelf" />
                 <div className="museum-caption">
                   <div className="museum-caption-row">
-                    <Link href={workHref(work.id, context)} className="museum-caption-link">
+                    <Link href={workHref(work.id, context, view)} className="museum-caption-link">
                       <b className="museum-caption-title">{title}</b>
                     </Link>
                     <FavoriteStar

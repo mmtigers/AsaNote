@@ -11,7 +11,7 @@ import { describeErrorForUser } from "@note/core/platform/errors";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
 import { ExtraPhotos } from "@/components/work/ExtraPhotos";
-import { workHref, type WorkListContext } from "@/components/gallery/WorkGrid";
+import { DEFAULT_LIST_VIEW, workHref, type WorkListContext, type WorkListView } from "@/components/gallery/WorkGrid";
 import {
   FRAMES,
   MAX_MEMO_LENGTH,
@@ -52,6 +52,7 @@ export function WorkDetail({
   work,
   siblings,
   context,
+  view = DEFAULT_LIST_VIEW,
   profiles,
   onChanged,
   fallbackUrl,
@@ -60,6 +61,8 @@ export function WorkDetail({
   /** 前後をたどる範囲の作品(並び順どおり)。 */
   siblings: Work[];
   context: WorkListContext;
+  /** 一覧の並び順と絞り込み(前後へ移るときも引き継ぐ。#580) */
+  view?: WorkListView;
   profiles: ChildProfile[];
   /** 保存・削除のあとに、一覧を読み直す。 */
   onChanged: () => Promise<void>;
@@ -114,7 +117,7 @@ export function WorkDetail({
     if (!target) return;
     guard.confirmLeave(() => {
       setEditing(null);
-      router.replace(workHref(target.id, context));
+      router.replace(workHref(target.id, context, view));
     });
   }
 
@@ -153,7 +156,7 @@ export function WorkDetail({
       // 消した作品の次(無ければ前)へ移ってから、一覧を読み直す(先に読み直すと「見つかりません」が一瞬出る)。
       // どちらも無ければ一覧へ戻る。
       const target = next ?? prev;
-      if (target) router.replace(workHref(target.id, context));
+      if (target) router.replace(workHref(target.id, context, view));
       else router.replace(context === "featured" ? "/featured" : "/");
       await onChanged();
     } catch (e) {

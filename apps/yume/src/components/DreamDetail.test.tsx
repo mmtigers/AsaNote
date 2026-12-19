@@ -142,6 +142,13 @@ describe("DreamDetail", () => {
     expect(screen.getByRole("status", { name: "写真とリンクを読み込んでいます" }).getAttribute("aria-busy")).toBe("true");
   });
 
+  it("本文にも「✏️ 直す」があり、直す画面へ移る(高さ44px以上。#583)", () => {
+    renderDetail();
+    const edit = screen.getByRole("link", { name: "✏️ 直す" });
+    expect(edit.getAttribute("href")).toBe("/edit?id=d1");
+    expect(edit.className).toContain("min-h-11");
+  });
+
   it("まだ叶っていなければ「🎉 叶った!」から叶った画面へ。戻すボタンは出さない", () => {
     renderDetail();
     expect(screen.getByRole("link", { name: "🎉 叶った!" }).getAttribute("href")).toBe("/fulfill?id=d1");
@@ -246,8 +253,11 @@ describe("DreamDetail(通信できないとき。SPEC §11 Y59)", () => {
     );
     expect(screen.getByText("帯")).toBeTruthy();
     expect(screen.queryByText("通信できないため、いまは使えません")).toBeNull();
+    expect(screen.getByRole("link", { name: "✏️ 直す" })).toBeTruthy();
     act(() => setOffline(true));
     expect(screen.queryByRole("link", { name: /叶った/ })).toBeNull();
+    // 本文の「直す」も、通信できないときは出さない(ヘッダーと同じ。#583)。
+    expect(screen.queryByRole("link", { name: "✏️ 直す" })).toBeNull();
     expect((screen.getByRole("button", { name: /叶った/ }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "このゆめを削除する" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("通信できないため、いまは使えません")).toBeTruthy();

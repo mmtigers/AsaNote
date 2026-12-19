@@ -7,12 +7,30 @@ import { useToday } from "@note/core/platform/useToday";
 import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
 import type { GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { createDrink, createTasting, deleteDrink, deleteTasting, listDisplayNames, listDrinks, listTastings, removePhotos, setDrinkShared, uploadPhoto } from "@/lib/db/drinks";
+import {
+  createDrink,
+  createTasting,
+  deleteDrink,
+  deleteTasting,
+  listDisplayNames,
+  listDrinks,
+  listTastings,
+  removePhotos,
+  setDrinkShared,
+  setTastingPhoto,
+  updateDrink as updateDrinkRow,
+  updateTasting as updateTastingRow,
+  uploadPhoto,
+  type DrinkChanges,
+} from "@/lib/db/drinks";
 import { ImageResizeError, resizeToJpeg } from "@/lib/imageResize";
 import type { Kind } from "@/lib/kinds";
 import { tastingPhotoPath } from "@/lib/photoPath";
-import { findSameDrink, validateDraft, type RecordDraft } from "@/lib/record";
+import { drinkFieldsChanged, findSameDrink, validateDraft, validateEditDraftField, type RecordDraft } from "@/lib/record";
 import type { Drink, Tasting } from "@/lib/types";
+
+/** 直すときの写真の扱い(#599)。keep: そのまま / remove: 外す / replace: とりかえる。 */
+export type PhotoChange = { type: "keep" } | { type: "remove" } | { type: "replace"; file: Blob };
 
 export interface Person {
   id: string;
@@ -162,6 +180,111 @@ export function useOsake() {
     [loaded, today, reload, me],
   );
 
+  /** お酒の名前・種類・ワインの色・産地を直す(登録した本人だけ。#599)。成功したら直したお酒、失敗したら null。 */
+  const updateDrink = useCallback(async (drinkId: string, changes: DrinkChanges): Promise<Drink | null> => {
+    try {
+      const saved = await updateDrinkRow(drinkId, changes);
+      setLoaded((prev) => (prev ? { ...prev, drinks: prev.drinks.map((d) => (d.id === saved.id ? saved : d)) } : prev));
+      setError(null);
+      return saved;
+    } catch (e) {
+      console.error(e);
+      reportHandledError("osake/update-drink", e);
+      setError(describeErrorForUser(e, "保存に失敗しました"));
+      return null;
+    }
+  }, []);
+
+  /**
+   * 自分の記録を直す(#599)。お酒を登録した本人なら、お酒の名前・種類・ワインの色・産地も一緒に直す。
+   * 写真をとりかえる・外すときは、先に記録の行から写真を外してから古い写真を消す(行が無い写真を指さない。#492)。
+   * 写真の置き場所は記録ごとに1つに決まっている(DB の制約)ので、とりかえるときは古い写真を消してから新しい写真を置く。
+   * 成功したら true。失敗したら false(エラーは error に入る)。
+   */
+  const updateTasting = useCallback(
+    async (tastingId: string, draft: RecordDraft, photo: PhotoChange = { type: "keep" }): Promise<boolean> => {
+      const tasting = loadedRef.current?.tastings.find((t) => t.id === tastingId) ?? null;
+      const drink = tasting ? (loadedRef.current?.drinks.find((d) => d.id === tasting.drinkId) ?? null) : null;
+      if (!tasting || !drink || !me || tasting.createdBy !== me) {
+        setError("この記録は直せません");
+        return false;
+      }
+      const canEditDrink = drink.createdBy === me;
+      const problem = validateEditDraftField(draft, today, canEditDrink);
+      if (problem) {
+        setError(problem.message);
+        return false;
+      }
+      // 写真は、何かを書き換える前に端末で縮小しておく(読めない写真なら、何も変えずにやめる)。
+      let jpeg: Blob | null = null;
+      if (photo.type === "replace") {
+        try {
+          jpeg = await resizeToJpeg(photo.file);
+        } catch (e) {
+          setError(e instanceof ImageResizeError && e.reason === "too-large" ? "写真が大きすぎます" : "写真を読み込めませんでした");
+          return false;
+        }
+      }
+      try {
+        let savedDrink = drink;
+        if (canEditDrink && drinkFieldsChanged(drink, draft)) {
+          savedDrink = await updateDrinkRow(drink.id, { kind: draft.kind, name: draft.name, wineColor: draft.wineColor, origin: draft.origin });
+        }
+        const changesPhoto = photo.type !== "keep";
+        let saved = await updateTastingRow(
+          tastingId,
+          { tastedOn: draft.tastedOn, rating: draft.rating!, body: draft.body!, axis: draft.axis!, cups: draft.cups, scene: draft.scene, memo: draft.memo },
+          changesPhoto ? null : undefined,
+        );
+        let photoFailed = false;
+        if (changesPhoto) {
+          // 行から外したので、古い写真(と、とりかえるときは新しい写真の置き場所)を消す。
+          const path = tastingPhotoPath(me, tasting.drinkId, tasting.id);
+          const stale = [...new Set([...(tasting.photoPath ? [tasting.photoPath] : []), ...(jpeg ? [path] : [])])];
+          await removePhotos(stale);
+          if (jpeg) {
+            try {
+              await uploadPhoto(path, jpeg);
+              try {
+                saved = await setTastingPhoto(tasting.id, path);
+              } catch (e) {
+                await removePhotos([path]);
+                throw e;
+              }
+            } catch (e) {
+              console.error(e);
+              reportHandledError("osake/update-photo", e);
+              photoFailed = true;
+            }
+          }
+        }
+        const nextTasting = saved;
+        setLoaded((prev) =>
+          prev
+            ? {
+                ...prev,
+                drinks: prev.drinks.map((d) => (d.id === savedDrink.id ? savedDrink : d)),
+                tastings: prev.tastings.map((t) => (t.id === nextTasting.id ? nextTasting : t)),
+              }
+            : prev,
+        );
+        if (photoFailed) {
+          setError("記録は直しましたが、写真を保存できませんでした。通信のよいところで、写真をもう一度選んでください。");
+          return false;
+        }
+        setError(null);
+        return true;
+      } catch (e) {
+        console.error(e);
+        reportHandledError("osake/update-tasting", e);
+        setError(describeErrorForUser(e, "保存に失敗しました"));
+        await reload();
+        return false;
+      }
+    },
+    [today, reload, me],
+  );
+
   /** 家族への共有を切り替える。 */
   const toggleShared = useCallback(
     async (drinkId: string, shared: boolean): Promise<boolean> => {
@@ -231,6 +354,8 @@ export function useOsake() {
     setError,
     reload,
     record,
+    updateTasting,
+    updateDrink,
     toggleShared,
     removeDrink,
     removeTasting,

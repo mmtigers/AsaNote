@@ -34,12 +34,14 @@ export function OriginMap({
           const entry = JAPAN_MAP.prefs[id];
           if (!entry) return null;
           const on = id === selectedPref;
+          // 地方を選んでいるときは、その地方の県だけをキーボードで移る(#602)。
+          const inArea = area === null || shown.includes(id);
           return (
             <path
               key={id}
               d={entry.d}
               role="button"
-              tabIndex={0}
+              tabIndex={inArea ? 0 : -1}
               aria-label={`${prefName(id)}${count ? ` ${count}本` : ""}`}
               aria-pressed={on}
               onClick={() => onPref?.(id)}

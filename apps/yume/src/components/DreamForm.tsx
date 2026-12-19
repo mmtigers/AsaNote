@@ -246,6 +246,7 @@ export function DreamForm({
   }
 
   const busy = saving || photos.preparing;
+  const needsTitle = !form.title.trim();
   const target = targetYearOf(form.when, people);
 
   return (
@@ -253,7 +254,7 @@ export function DreamForm({
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
       {showRestored ? (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amber-soft)] px-3 py-1.5 text-xs font-bold text-[var(--amber-text)]">
-          <span>前に入力していた途中の内容を出しています</span>
+          <span>前に入力していた途中の内容を出しています(写真は残っていません)</span>
           <button type="button" onClick={() => setConfirmStartOver(true)} className="flex-none underline">
             最初からにする
           </button>
@@ -406,6 +407,8 @@ export function DreamForm({
           onAdd={(files) => void addPhotos(files)}
           onRemove={photos.remove}
         />
+        {/* 写真は下書きに残さない(Y33)。選んだ写真があるときに、そう書く(#586。叶った画面と同じ言葉)。 */}
+        {photos.addedImages.length > 0 && <p className="text-xs text-[var(--sub)]">写真は、入力の途中の内容としては残りません。</p>}
         {fulfilledPhotos.length > 0 && (
           <p className="text-xs text-[var(--sub)]">
             叶ったときの写真({fulfilledPhotos.length}枚)と合わせて{MAX_PHOTOS}枚までです。叶ったときの写真は「感想を直す」で直せます。
@@ -423,11 +426,22 @@ export function DreamForm({
         </p>
       )}
     </main>
-      <BackBar backHref={backHref}>
+      <BackBar
+        backHref={backHref}
+        notice={
+          // 押せない理由を、ボタンのすぐ上に出す(題名の欄は画面の上で、ボタンから離れているため。#585)。
+          needsTitle ? (
+            <p id="dream-save-hint" className="text-center text-[13px] text-[var(--sub)]">
+              {mode === "new" ? "やりたいことを書くと、空へ放てます" : "やりたいことを書くと、保存できます"}
+            </p>
+          ) : null
+        }
+      >
         <button
           type="button"
           onClick={() => void save()}
-          disabled={busy || !form.title.trim()}
+          disabled={busy || needsTitle}
+          aria-describedby={needsTitle ? "dream-save-hint" : undefined}
           className="h-[52px] rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
         >
           {savingMedia && saving ? "写真とリンクを保存しています…" : saving ? "保存しています…" : mode === "new" ? "🎈 空へ放つ" : "保存"}

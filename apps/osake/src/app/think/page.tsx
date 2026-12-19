@@ -14,7 +14,7 @@ import { setPrefillFamous } from "@/lib/prefill";
 import { preferenceOf, tastePoints } from "@/lib/taste";
 import { useOsake } from "@/lib/useOsake";
 
-// 検討中: まだ飲んでいない有名なお酒(docs/SPEC.md §5.5)。好みに近い順。タップで詳細、「飲んだ」で記録へ。
+// 「飲みたい」: まだ飲んでいない有名なお酒(docs/SPEC.md §5.5)。好みに近い順。タップで詳細、「飲んだ」で記録へ。
 export default function ThinkPage() {
   const router = useRouter();
   const osake = useOsake();
@@ -51,7 +51,7 @@ export default function ThinkPage() {
             <Skeleton className="h-60 w-full rounded-2xl" />
           </SkeletonGroup>
         ) : !osake.signedIn ? (
-          <SignInPrompt message="検討中を見るには、ログインしてください。" />
+          <SignInPrompt message="まだ飲んでいない有名なお酒を見るには、ログインしてください。" />
         ) : (
           <>
             <ErrorNote message={osake.error} />

@@ -196,6 +196,20 @@ describe("FulfillForm(感想を直す)", () => {
     saveFulfillDraft("u1", "d1", { on: "2026-08-11", note: "下書き", savedAt: "" });
     renderForm(fulfilled);
     expect((screen.getByLabelText("叶った日") as HTMLInputElement).value).toBe("2026-08-11");
-    expect(screen.getByText("前に入力していた途中の内容を出しています")).toBeTruthy();
+    expect(screen.getByText("前に入力していた途中の内容を出しています(写真は残っていません)")).toBeTruthy();
+  });
+});
+
+describe("FulfillForm の下の固定バー(#584)", () => {
+  it("「← もどる」と保存のボタンを、画面下の固定バーに並べる。叶った日が空なら押せない", () => {
+    renderForm();
+    const save = screen.getByRole("button", { name: "叶ったことにする" });
+    const bar = save.closest(".fixed");
+    expect(bar).not.toBeNull();
+    expect(bar!.textContent).toContain("← もどる");
+    fireEvent.change(screen.getByLabelText("叶った日"), { target: { value: "" } });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    // 戻せることの案内は本文の最後に残す。
+    expect(screen.getByText("まちがえたら、あとで「まだ叶っていない」に戻せます").closest(".fixed")).toBeNull();
   });
 });

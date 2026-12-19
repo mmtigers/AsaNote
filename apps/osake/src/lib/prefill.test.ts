@@ -10,7 +10,7 @@ describe("prefill", () => {
   });
 });
 
-describe("prefill(検討中から)", () => {
+describe("prefill(飲みたいから)", () => {
   it("渡したお酒の名前・種類・産地は、一度だけ取り出せる", async () => {
     const { setPrefillFamous, takePrefillFamous } = await import("./prefill");
     expect(takePrefillFamous()).toBeNull();

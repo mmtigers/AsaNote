@@ -26,3 +26,17 @@ describe("OriginMap", () => {
     expect(screen.getByRole("button", { name: "ロワール" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+describe("OriginMap のキーボードの移動(#602)", () => {
+  it("地方を選んでいるときは、その地方の県だけが Tab で移れる", () => {
+    // 関東(AREAS[2]: 08〜14)
+    render(<OriginMap country="392" area={2} prefCounts={new Map()} regionCounts={new Map()} selectedPref={null} selectedRegion={null} onPref={() => {}} />);
+    const focusable = screen.getAllByRole("button").filter((b) => b.getAttribute("tabindex") === "0");
+    expect(focusable.map((b) => b.getAttribute("aria-label"))).toEqual(["茨城", "栃木", "群馬", "埼玉", "千葉", "東京", "神奈川"]);
+  });
+
+  it("全国のときは、すべての県が Tab で移れる(これまでの地図と同じ)", () => {
+    render(<OriginMap country="392" area={null} prefCounts={new Map()} regionCounts={new Map()} selectedPref={null} selectedRegion={null} onPref={() => {}} />);
+    expect(screen.getAllByRole("button").every((b) => b.getAttribute("tabindex") === "0")).toBe(true);
+  });
+});

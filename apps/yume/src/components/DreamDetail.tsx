@@ -203,6 +203,16 @@ export function DreamDetail({
         {mediaError && <p className="text-xs text-[var(--danger)]">{mediaError}</p>}
       </article>
 
+      {/* 直す入口を本文にも置く(ヘッダーの「直す」より見つけやすく、押しやすい。#583)。通信できないときは出さない(ヘッダーと同じ)。 */}
+      {!offline && (
+        <Link
+          href={`/edit?id=${dream.id}`}
+          className="flex min-h-11 w-full items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[15px] font-bold text-[var(--ink)]"
+        >
+          ✏️ 直す
+        </Link>
+      )}
+
       {!isFulfilled &&
         (offline ? (
           <button
