@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CountryChips } from "@/components/CountryChips";
 import { OriginMap } from "@/components/OriginMap";
-import { AREAS, JAPAN, countryName, flag, originText, regionsOf } from "@/lib/origins";
+import { AREAS, JAPAN, areaIndexOfPref, countryName, flag, originText, prefName, regionsOf } from "@/lib/origins";
 import { NO_ORIGIN, type Origin } from "@/lib/types";
 import type { Kind } from "@/lib/kinds";
 
@@ -12,10 +12,15 @@ const NONE = new Map<string, number>();
 // 産地の入力(docs/SPEC.md §4.1)。国を選ぶと、その国の地図が出る。産地は地図をタップして選ぶ(任意)。
 // 日本酒は国を選ばず、日本の地方→県で選ぶ。
 export function OriginPicker({ kind, origin, onChange }: { kind: Kind; origin: Origin; onChange: (origin: Origin) => void }) {
-  const [area, setArea] = useState<number | null>(null);
+  // 県が入っていれば(直すとき・有名なお酒から来たとき)、その地方を開いておく。
+  const [area, setArea] = useState<number | null>(() => {
+    const i = areaIndexOfPref(origin.pref);
+    return i >= 0 ? i : null;
+  });
   const country = origin.country;
   const sakeOnly = kind === "sake";
   const chosen = originText(origin);
+  const pickPref = (id: string) => onChange({ country: JAPAN, pref: origin.pref === id ? null : id, region: null });
   const clear = () => onChange(sakeOnly ? { country: JAPAN, pref: null, region: null } : NO_ORIGIN);
 
   return (
@@ -38,8 +43,27 @@ export function OriginPicker({ kind, origin, onChange }: { kind: Kind; origin: O
             regionCounts={NONE}
             selectedPref={origin.pref}
             selectedRegion={null}
-            onPref={(id) => onChange({ country: JAPAN, pref: origin.pref === id ? null : id, region: null })}
+            onPref={pickPref}
           />
+          {/* 県名のボタン(#602)。小さな県も押しまちがえずに選べる。地図の県と同じ動き。 */}
+          {area === null ? (
+            <p className="text-[13px] text-[var(--sub)]">地方を選ぶと、県名からも選べます。</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${AREAS[area]?.name ?? ""}の県`}>
+              {(AREAS[area]?.prefs ?? []).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={origin.pref === id}
+                  onClick={() => pickPref(id)}
+                  className={`min-h-11 rounded-[10px] border px-3 text-[13px] ${origin.pref === id ? "border-[var(--ink)] bg-[var(--accent-soft)] font-bold" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                >
+                  {origin.pref === id && <span aria-hidden>✓ </span>}
+                  {prefName(id)}
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
 
