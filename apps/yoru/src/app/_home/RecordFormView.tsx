@@ -287,7 +287,7 @@ export function RecordFormView({
             type="button"
             disabled={!form.outcome || saving}
             onClick={onSave}
-            className="w-full rounded-full bg-[var(--accent)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-40"
+            className="w-full rounded-full bg-[var(--accent-strong)] py-3.5 text-[15px] font-bold text-[var(--accent-ink)] shadow-lg focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-40"
           >
             ✓ この日の記録を保存する
           </button>

@@ -38,7 +38,7 @@ export default function DataSettingsPage() {
     <SettingsPage title="データ" description="レシピ・版・記録を書き出します。写真とスクショそのものは含みません。" requireLogin signedIn={book.signedIn} loading={book.loading}>
       <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void copy()} className="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+          <button type="button" onClick={() => void copy()} className="rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
             コピーする
           </button>
           <button type="button" onClick={download} className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-sm font-bold">

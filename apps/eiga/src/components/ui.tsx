@@ -10,7 +10,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex-none whitespace-nowrap rounded-lg border px-[13px] py-1.5 text-[14px] leading-6 ${on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
+      className={`flex-none whitespace-nowrap rounded-lg border px-[13px] py-1.5 text-[14px] leading-6 ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
     >
       {children}
     </button>
@@ -40,7 +40,7 @@ export function Tag({ tone = "accent", children }: { tone?: "accent" | "gray" | 
 
 export function PrimaryButton({ children, onClick, ghost, small, disabled, className = "" }: { children: ReactNode; onClick: () => void; ghost?: boolean; small?: boolean; disabled?: boolean; className?: string }) {
   const base = small ? "min-h-9 px-3.5 text-[13px]" : "min-h-11 px-4";
-  const look = ghost ? "bg-transparent text-[var(--accent-text)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--accent)] text-[var(--accent-ink)]";
+  const look = ghost ? "bg-transparent text-[var(--accent-text)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : "bg-[var(--accent-strong)] text-[var(--accent-ink)]";
   return (
     <button type="button" disabled={disabled} onClick={onClick} className={`rounded-[10px] font-bold disabled:opacity-50 ${base} ${look} ${className}`}>
       {children}
@@ -109,7 +109,7 @@ export function FullPage({ children, onClose, action }: { children: ReactNode; o
             ← もどる
           </button>
           {action && (
-            <button type="button" disabled={action.disabled} onClick={action.onClick} className="h-[52px] flex-[1.4] rounded-[10px] bg-[var(--accent)] text-[17px] font-bold text-[var(--accent-ink)] disabled:opacity-50">
+            <button type="button" disabled={action.disabled} onClick={action.onClick} className="h-[52px] flex-[1.4] rounded-[10px] bg-[var(--accent-strong)] text-[17px] font-bold text-[var(--accent-ink)] disabled:opacity-50">
               {action.label}
             </button>
           )}

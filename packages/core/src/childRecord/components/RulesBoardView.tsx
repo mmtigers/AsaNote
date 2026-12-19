@@ -11,7 +11,7 @@ import { describeErrorForUser } from "../../platform/errors";
 
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
 const INPUT = "w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5 text-sm";
-const BTN = "rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
+const BTN = "rounded-full bg-[var(--accent-strong)] px-4 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50";
 const SUBTLE = "text-xs font-semibold text-[var(--sub)]";
 
 // 前後比較の1期間ぶんの表示。数え方(何を「荒れた」「行き渋った」とするか、どの時刻を見るか)はアプリごとに違うので、

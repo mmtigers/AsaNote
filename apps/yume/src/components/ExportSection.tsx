@@ -37,7 +37,7 @@ const PERIODS: readonly { value: PeriodFilter; name: string }[] = [
 ];
 
 const PILL =
-  "flex-none rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]";
+  "flex-none rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
 const DATE_INPUT = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-base";
 
 function PillGroup<T extends string>({
@@ -159,7 +159,7 @@ export function ExportSection({ dreams, people, names, me, today, currentYear }:
         type="button"
         onClick={() => void run()}
         disabled={busy || empty || noMatch}
-        className="self-start rounded-full bg-[var(--accent)] px-5 py-2 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+        className="self-start rounded-full bg-[var(--accent-strong)] px-5 py-2 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
       >
         {busy ? "書き出しています…" : `${exportFilename(today, format)} を書き出す`}
       </button>

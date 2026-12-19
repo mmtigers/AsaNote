@@ -207,7 +207,7 @@ export function FulfillForm({
         type="button"
         onClick={() => void save()}
         disabled={busy || !form.on}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)] disabled:opacity-60"
       >
         {saving ? "保存しています…" : editing ? "保存" : "叶ったことにする"}
       </button>

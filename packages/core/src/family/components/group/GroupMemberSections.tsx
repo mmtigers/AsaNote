@@ -45,7 +45,7 @@ export function GroupMemberSections({
               <button
                 type="button"
                 onClick={() => void admin.shareInvite()}
-                className="flex-1 rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+                className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
               >
                 共有する
               </button>
@@ -67,7 +67,7 @@ export function GroupMemberSections({
             type="button"
             onClick={() => void admin.issueInvite()}
             disabled={admin.issuingInvite}
-            className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+            className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
           >
             {admin.issuingInvite ? "発行中..." : "招待コードを発行する"}
           </button>

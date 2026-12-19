@@ -106,7 +106,7 @@ export function OtpLoginView() {
           <button
             type="submit"
             disabled={busy || cooldown > 0}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
           >
             {busy ? "送信中..." : cooldown > 0 ? `${cooldown}秒後に送れます` : "コードを送る"}
           </button>
@@ -129,7 +129,7 @@ export function OtpLoginView() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
           >
             {busy ? "確認中..." : "ログインする"}
           </button>

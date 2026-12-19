@@ -53,7 +53,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
             type="button"
             aria-pressed={y === viewYear}
             onClick={() => pickYear(y)}
-            className={`rounded-full px-3 py-1 text-[13px] ${y === viewYear ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--accent-soft)] text-[var(--sub)]"}`}
+            className={`rounded-full px-3 py-1 text-[13px] ${y === viewYear ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--accent-soft)] text-[var(--sub)]"}`}
           >
             {y}
           </button>
@@ -81,7 +81,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
               onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && void add()}
               className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base outline-none focus:ring-2 focus:ring-[var(--accent)]"
             />
-            <button type="button" onClick={() => void add()} className="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">
+            <button type="button" onClick={() => void add()} className="rounded-full bg-[var(--accent-strong)] px-4 py-2 text-sm font-bold text-[var(--accent-ink)]">
               足す
             </button>
           </div>
@@ -125,7 +125,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
       )}
 
       <div className="mt-5 flex items-center gap-3">
-        <button type="button" onClick={onClose} className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+        <button type="button" onClick={onClose} className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
           とじる
         </button>
         {editable && (

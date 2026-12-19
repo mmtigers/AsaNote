@@ -17,7 +17,7 @@ export function CheckLine({ check, onToggle, onRemove }: { check: Check; onToggl
       >
         <span
           aria-hidden="true"
-          className={`flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border-2 border-[var(--accent)] text-[15px] ${done ? "bg-[var(--accent)] text-[var(--accent-ink)]" : ""}`}
+          className={`flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border-2 border-[var(--accent)] text-[15px] ${done ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : ""}`}
         >
           {done ? "✓" : ""}
         </span>

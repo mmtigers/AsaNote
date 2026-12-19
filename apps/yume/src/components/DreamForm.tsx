@@ -48,7 +48,7 @@ function toLinkDrafts(links: readonly DreamLink[]): LinkDraft[] {
 const FIELD = "rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5 text-base";
 const INPUT = `w-full ${FIELD}`;
 const PILL =
-  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent)] aria-pressed:text-[var(--accent-ink)]";
+  "flex-none rounded-full bg-[var(--surface-2)] px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[var(--sub)] aria-pressed:bg-[var(--accent-strong)] aria-pressed:text-[var(--accent-ink)]";
 
 const WHEN_KINDS: readonly { value: WhenKind; name: string }[] = [
   { value: "year", name: "年" },
@@ -415,7 +415,7 @@ export function DreamForm({
           type="button"
           onClick={() => void save()}
           disabled={busy || !form.title.trim()}
-          className="h-[52px] rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+          className="h-[52px] rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
         >
           {savingMedia && saving ? "写真とリンクを保存しています…" : saving ? "保存しています…" : mode === "new" ? "🎈 空へ放つ" : "保存"}
         </button>

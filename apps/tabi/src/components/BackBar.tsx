@@ -22,7 +22,7 @@ export function PrimaryButton({ onClick, disabled, children }: { onClick: () => 
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-[52px] rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+      className="h-[52px] rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)] disabled:opacity-50"
     >
       {children}
     </button>

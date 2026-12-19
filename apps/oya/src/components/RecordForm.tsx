@@ -199,7 +199,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             <button
               type="submit"
               disabled={busy}
-              className="min-h-14 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="min-h-14 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {busy ? "保存中..." : "修正を保存する"}
             </button>
@@ -217,7 +217,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
             <button
               type="submit"
               disabled={busy}
-              className="min-h-14 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="min-h-14 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {busy ? "保存中..." : "記録を完了する"}
             </button>

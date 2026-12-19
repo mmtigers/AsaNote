@@ -33,7 +33,7 @@ export default function Home() {
           </p>
           <Link
             href="/login"
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-center text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-center text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
           >
             ログインする
           </Link>
@@ -55,7 +55,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => void refresh()}
-            className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)]"
+            className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)]"
           >
             もう一度読み込む
           </button>

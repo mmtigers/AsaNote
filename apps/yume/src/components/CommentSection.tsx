@@ -216,7 +216,7 @@ export function CommentSection({
                           type="button"
                           onClick={() => void saveEdit()}
                           disabled={savingEdit || !editing.text.trim()}
-                          className="rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                          className="rounded-full bg-[var(--accent-strong)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
                         >
                           {savingEdit ? "保存しています…" : "保存"}
                         </button>
@@ -256,7 +256,7 @@ export function CommentSection({
           type="button"
           onClick={() => void send()}
           disabled={offline || sending || !text.trim()}
-          className="h-[42px] flex-none rounded-full bg-[var(--accent)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+          className="h-[42px] flex-none rounded-full bg-[var(--accent-strong)] px-4 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {sending ? "送っています…" : "送る"}
         </button>

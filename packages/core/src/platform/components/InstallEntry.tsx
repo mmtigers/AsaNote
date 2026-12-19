@@ -86,7 +86,7 @@ export function InstallEntry({ current }: { current: NoteAppId }) {
               type="button"
               disabled={selected.size === 0 || starting}
               onClick={() => void start()}
-              className="w-full rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+              className="w-full rounded-2xl bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
             >
               {selected.size === 0 ? "入れるノートを選んでください" : `選んだ${selected.size}個を入れる`}
             </button>

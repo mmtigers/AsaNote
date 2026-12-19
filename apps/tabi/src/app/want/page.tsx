@@ -20,7 +20,7 @@ export default function WantPage() {
 
   return (
     <Screen notice>
-      <button type="button" onClick={() => setAdding(true)} className="h-12 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)]">＋ 行きたい場所を足す</button>
+      <button type="button" onClick={() => setAdding(true)} className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]">＋ 行きたい場所を足す</button>
       <section aria-label="行きたい場所の地図" className="flex flex-col gap-2">
         <p className="text-sm font-bold">行きたい {wants.length}か所</p>
         <JapanMap mode="want" wanted={prefs} />

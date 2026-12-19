@@ -29,7 +29,7 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
           onClick={() => onSelect(null)}
           className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
             selectedId === null
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+              ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
@@ -43,7 +43,7 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
           onClick={() => onSelect(child.id)}
           className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
             child.id === selectedId
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+              ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >
@@ -56,7 +56,7 @@ export function ChildSwitcher({ childList, selectedId, onSelect, allowAll = fals
           onClick={() => onSelect(UNASSIGNED_FILTER)}
           className={`flex-none rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${
             selectedId === UNASSIGNED_FILTER
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+              ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >

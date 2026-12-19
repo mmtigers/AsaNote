@@ -150,7 +150,7 @@ export default function ExportPage() {
           type="button"
           onClick={handlePrint}
           disabled={entries.length === 0}
-          className="rounded-full bg-[var(--accent)] py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           🖨️ 印刷する(PDFとして保存も可能)
         </button>

@@ -53,7 +53,7 @@ export default function ItemsPage() {
               </ul>
             )}
             <div>
-              <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+              <button type="button" onClick={() => setAdding(true)} className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
                 ＋ 毎年のことを足す
               </button>
             </div>

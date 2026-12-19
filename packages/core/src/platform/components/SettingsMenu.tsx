@@ -73,7 +73,7 @@ export function SettingsPage({
           <p className="text-sm text-[var(--sub)]">この設定を使うにはログインが必要です。</p>
           <Link
             href="/login"
-            className="rounded-full bg-[var(--accent)] py-3 text-center text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+            className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
           >
             ログインする
           </Link>

@@ -20,7 +20,7 @@ export function PresetPrompt({ ie }: { ie: Ie }) {
       <button
         type="button"
         onClick={() => void ie.actions.createPresets(PRESETS)}
-        className="rounded-full bg-[var(--accent)] py-3 text-center text-sm font-bold text-[var(--accent-ink)]"
+        className="rounded-full bg-[var(--accent-strong)] py-3 text-center text-sm font-bold text-[var(--accent-ink)]"
       >
         この5つを入れる
       </button>

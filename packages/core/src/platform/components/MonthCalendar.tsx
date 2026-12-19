@@ -128,7 +128,7 @@ export function MonthCalendar<V extends string>({
                 : "text-[var(--ink)]";
           const cellClassName = `relative mx-auto flex h-9 w-9 flex-col items-center justify-center gap-0.5 rounded-full text-[13px] ${
             isSelected
-              ? "bg-[var(--accent)] font-bold text-[var(--accent-ink)]"
+              ? "bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]"
               : isToday
                 ? `border border-[var(--accent)] ${weekdayTextClassName} ${status ? softStyles[status] : ""}`
                 : `${weekdayTextClassName} ${status ? softStyles[status] : ""}`

@@ -68,7 +68,7 @@ export default function RecordPage() {
             type="button"
             onClick={save}
             disabled={saving || !osake.signedIn}
-            className="h-[52px] rounded-[12px] bg-[var(--accent)] text-[15px] font-bold text-[var(--accent-ink)] disabled:opacity-50"
+            className="h-[52px] rounded-[12px] bg-[var(--accent-strong)] text-[15px] font-bold text-[var(--accent-ink)] disabled:opacity-50"
           >
             {saving ? "保存中…" : "保存する"}
           </button>

@@ -98,7 +98,7 @@ header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub
 .sample{border-radius:24px;border:2px dashed var(--accent);background:var(--accent-soft);padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
 .sample span{flex:1}
 .btn{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);padding:0 16px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn.primary{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn.primary{border-color:var(--accent-strong);background:var(--accent-strong);color:var(--accent-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
 .btn.small{min-height:36px;padding:0 12px;font-size:13px}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.5;cursor:default}
@@ -143,7 +143,7 @@ header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub
 .big small{display:block;font-size:12px;color:var(--sub)}
 .big .n{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
 .big .n em{font-style:normal;font-size:18px;margin-left:2px}
-.yen{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:18px}
+.yen{display:inline-block;margin-top:6px;padding:3px 14px;border-radius:99px;background:var(--accent-strong);color:var(--accent-ink);font-weight:700;font-size:18px}
 .mrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .mrow b{font-size:14px} .mrow small{display:block;color:var(--sub);font-size:12px}
 .mrow .v{font-weight:700;font-variant-numeric:tabular-nums}
@@ -261,4 +261,4 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .t-nyuin{background:var(--hot-soft);color:var(--hot)}
 .chips2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .chips2 .chip{flex-shrink:0}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.chip[aria-pressed="true"]{background:var(--accent-strong);border-color:var(--accent-strong);color:var(--accent-ink);font-weight:700}

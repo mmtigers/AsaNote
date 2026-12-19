@@ -214,7 +214,7 @@ export function RecordFeedbackBody() {
                   type="button"
                   disabled={busy || trimmedLength === 0}
                   onClick={() => void handleSave()}
-                  className="rounded-full bg-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                  className="rounded-full bg-[var(--accent-strong)] px-3 py-1.5 font-semibold text-[var(--accent-ink)] disabled:opacity-60"
                 >
                   保存
                 </button>

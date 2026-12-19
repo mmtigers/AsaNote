@@ -65,7 +65,7 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
           type="button"
           disabled={saving || !title.trim()}
           onClick={() => void save()}
-          className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
+          className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-50"
         >
           {saving ? "足しています..." : "足す"}
         </button>

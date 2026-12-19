@@ -110,7 +110,7 @@ export default function TimelinePage() {
           onClick={() => setFilterOutcome(null)}
           className={`flex-none rounded-full px-3 py-1.5 text-[13px] font-semibold ${
             filterOutcome === null
-              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+              ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-2)] text-[var(--sub)]"
           }`}
         >

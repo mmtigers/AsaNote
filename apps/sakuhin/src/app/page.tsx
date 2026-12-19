@@ -104,7 +104,7 @@ export default function Home() {
             <p className="text-sm leading-relaxed text-[var(--sub)]">
               まだお子さまが登録されていません。「設定」から、お子さまを登録すると、その子の美術館ができます。
             </p>
-            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+            <Link href="/settings/children" className="self-center rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
               お子さまを登録する
             </Link>
           </section>

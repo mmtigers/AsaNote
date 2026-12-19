@@ -99,7 +99,7 @@ export function FamilyHome() {
             aria-pressed={parent.userId === selectedId}
             onClick={() => setSelectedId(parent.userId)}
             className={`min-h-14 rounded-2xl px-2 text-xl font-bold ${
-              parent.userId === selectedId ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
+              parent.userId === selectedId ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--ink)]"
             }`}
           >
             {parent.displayName}

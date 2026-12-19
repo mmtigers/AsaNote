@@ -47,7 +47,7 @@ export function ErrorView({
       <button
         type="button"
         onClick={() => retry()}
-        className={`rounded-full bg-[var(--accent)] py-3 ${TEXT_SIZE[size]} font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]`}
+        className={`rounded-full bg-[var(--accent-strong)] py-3 ${TEXT_SIZE[size]} font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]`}
       >
         やり直す
       </button>

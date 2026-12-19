@@ -53,7 +53,7 @@ export function AppBottomNav() {
             <Link
               href="/record"
               onClick={() => setChoosing(false)}
-              className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] text-lg font-bold text-[var(--accent-ink)]"
+              className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-[var(--accent-strong)] text-lg font-bold text-[var(--accent-ink)]"
             >
               <span aria-hidden="true">✓</span> 行った
             </Link>

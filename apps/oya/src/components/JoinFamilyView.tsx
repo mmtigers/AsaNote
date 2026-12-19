@@ -59,7 +59,7 @@ export function JoinFamilyView() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
+          className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)] disabled:opacity-60"
         >
           {busy ? "確認中..." : "参加する"}
         </button>

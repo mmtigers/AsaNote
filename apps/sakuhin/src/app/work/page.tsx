@@ -52,7 +52,7 @@ function WorkPageContent() {
           <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">
             {error ?? "この作品は見つかりませんでした。削除されたか、見られなくなった可能性があります。"}
           </p>
-          <Link href={backHref} className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+          <Link href={backHref} className="self-center rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
             美術館へもどる
           </Link>
         </main>

@@ -28,7 +28,7 @@ const SWIPE_MIN_PX = 50;
 
 const pill = (active: boolean) =>
   `flex-none rounded-full px-3.5 py-1.5 text-[13px] font-bold ${
-    active ? "bg-[var(--accent)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
+    active ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--surface-2)] text-[var(--sub)]"
   }`;
 
 function formatJapaneseDate(date: string): string {
@@ -278,7 +278,7 @@ export function WorkDetail({
               type="button"
               onClick={() => void saveEdit()}
               disabled={saving}
-              className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="flex-1 rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               {saving ? "保存中..." : "保存"}
             </button>

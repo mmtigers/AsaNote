@@ -36,7 +36,7 @@ export function AddWantSheet({ onClose, onAdded }: { onClose: () => void; onAdde
           <span>行きたい理由 <small className="rounded-[6px] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px]">任意</small></span>
           <input className={field} value={f.note} maxLength={200} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </label>
-        <button type="button" onClick={() => void submit()} className="h-12 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)]">旗を立てる</button>
+        <button type="button" onClick={() => void submit()} className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]">旗を立てる</button>
       </div>
     </Sheet>
   );

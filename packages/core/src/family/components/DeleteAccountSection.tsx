@@ -83,7 +83,7 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
         <button
           type="button"
           onClick={() => void finish()}
-          className="rounded-full bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-ink)]"
+          className="rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-semibold text-[var(--accent-ink)]"
         >
           閉じる
         </button>

@@ -209,7 +209,7 @@ export function ChildPhotoCropper({
             type="button"
             onClick={decide}
             disabled={!bitmap || busy}
-            className="flex-1 rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
+            className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-50"
           >
             決める
           </button>

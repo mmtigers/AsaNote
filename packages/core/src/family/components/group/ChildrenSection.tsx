@@ -57,7 +57,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
                         type="button"
                         onClick={() => void admin.saveName(child)}
                         disabled={admin.saving || !admin.editingName.trim()}
-                        className="flex-none rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                        className="flex-none rounded-full bg-[var(--accent-strong)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] disabled:opacity-60"
                       >
                         {admin.saving ? "保存中..." : "保存"}
                       </button>
@@ -124,7 +124,7 @@ export function ChildrenSection({ admin }: { admin: ChildrenAdmin }) {
             type="button"
             onClick={() => void admin.add()}
             disabled={admin.adding || !admin.nameInput.trim()}
-            className="self-end rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+            className="self-end rounded-full bg-[var(--accent-strong)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
           >
             {admin.adding ? "追加中..." : "＋追加"}
           </button>

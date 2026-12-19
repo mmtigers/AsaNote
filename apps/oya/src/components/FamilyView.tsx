@@ -189,7 +189,7 @@ export function FamilyView({ me, onChanged }: { me: Member; onChanged: () => Pro
             <button
               type="submit"
               disabled={busy}
-              className="min-h-12 rounded-full bg-[var(--accent)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="min-h-12 rounded-full bg-[var(--accent-strong)] py-4 text-lg font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               招待コードを発行する
             </button>

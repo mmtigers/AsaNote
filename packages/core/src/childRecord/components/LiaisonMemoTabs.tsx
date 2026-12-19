@@ -19,7 +19,7 @@ export function LiaisonMemoTabs({ value, onChange }: { value: LiaisonMemoTab; on
           role="tab"
           aria-selected={t.id === value}
           onClick={() => onChange(t.id)}
-          className={`flex-1 rounded-full px-4 py-2 text-sm ${t.id === value ? "bg-[var(--accent)] font-bold text-[var(--accent-ink)]" : "border border-[var(--line)]"}`}
+          className={`flex-1 rounded-full px-4 py-2 text-sm ${t.id === value ? "bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]" : "border border-[var(--line)]"}`}
         >
           {t.label}
         </button>

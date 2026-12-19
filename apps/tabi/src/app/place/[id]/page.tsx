@@ -138,7 +138,7 @@ export default function PlacePage() {
                     <PlaceFields country={form.country} pref={form.pref} city={form.city} heat onChange={(n) => setForm({ ...form, ...n })} />
                     <div className="flex gap-2">
                       <button type="button" className="h-11 flex-1 rounded-xl border border-[var(--line)] font-bold" onClick={() => setEditing(false)}>やめる</button>
-                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)]" onClick={async () => { if (await tabi.editPlace(place.id, form)) setEditing(false); }}>直す</button>
+                      <button type="button" className="h-11 flex-1 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]" onClick={async () => { if (await tabi.editPlace(place.id, form)) setEditing(false); }}>直す</button>
                     </div>
                   </div>
                 ) : (

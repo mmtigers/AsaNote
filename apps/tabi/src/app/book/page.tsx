@@ -66,7 +66,7 @@ export default function BookPage() {
               <PrefArt id={id} size={56} className="opacity-70" />
             </span>
           )}
-          {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
+          {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent-strong)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
         </span>
         <span className="text-[12px] text-[var(--sub)]">{rep ? `${name} ${ps.length}か所` : name}</span>
       </button>
@@ -87,7 +87,7 @@ export default function BookPage() {
                 <button key={c} type="button" onClick={() => setList({ title: countryName(c), places: ps })} className="flex flex-col items-center gap-1">
                   <span className="relative">
                     {rep && <Stamp place={rep} me={me} size={92} />}
-                    {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
+                    {ps.length > 1 && <span className="absolute -right-1 -top-1 rounded-full bg-[var(--accent-strong)] px-1.5 text-[11px] font-bold text-[var(--accent-ink)]">+{ps.length - 1}</span>}
                   </span>
                   <span className="text-[12px] text-[var(--sub)]">{flag(c)} {countryName(c)}</span>
                 </button>

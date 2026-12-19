@@ -118,7 +118,7 @@ export function StatsDetailSheet({
                         aria-pressed={unit === opt.value}
                         className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                           unit === opt.value
-                            ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                            ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]"
                             : "bg-[var(--surface-2)] text-[var(--sub)]"
                         }`}
                       >

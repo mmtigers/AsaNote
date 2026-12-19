@@ -101,7 +101,7 @@ export function HomeStepView({
         <button
           type="button"
           onClick={onStart}
-          className="rounded-full bg-[var(--accent)] py-4 text-[15px] font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
+          className="rounded-full bg-[var(--accent-strong)] py-4 text-[15px] font-bold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)]"
         >
           🌙 {isToday ? "今夜の様子を記録する" : "この日の様子を記録する"}
         </button>

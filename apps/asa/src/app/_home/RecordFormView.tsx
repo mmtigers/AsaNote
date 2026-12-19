@@ -146,7 +146,7 @@ export function RecordFormView({
               type="button"
               onClick={onSave}
               disabled={!loaded || !outcome}
-              className="flex-1 rounded-full bg-[var(--accent)] py-3 text-[14px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="flex-1 rounded-full bg-[var(--accent-strong)] py-3 text-[14px] font-bold text-[var(--accent-ink)] disabled:opacity-60"
             >
               このまま保存する
             </button>
@@ -157,7 +157,7 @@ export function RecordFormView({
           type="button"
           onClick={handleSaveClick}
           disabled={!loaded || !outcome}
-          className="sticky bottom-4 z-20 mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
+          className="sticky bottom-4 z-20 mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg disabled:opacity-60"
         >
           ✓ この日の記録を保存する
         </button>

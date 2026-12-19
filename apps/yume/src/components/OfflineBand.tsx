@@ -23,7 +23,7 @@ export function OfflineUnavailable({ backHref }: { backHref: string }) {
       <p role="status" className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm leading-relaxed text-[var(--sub)]">
         {OFFLINE_UNAVAILABLE}
       </p>
-      <a href={backHref} className="self-center rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
+      <a href={backHref} className="self-center rounded-full bg-[var(--accent-strong)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)]">
         もどる
       </a>
     </main>

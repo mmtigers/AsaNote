@@ -183,7 +183,7 @@ function LiaisonChildCard({
             <button
               type="button"
               onClick={() => void enable()}
-              className="flex-1 rounded-full bg-[var(--accent)] py-2 font-semibold text-[var(--accent-ink)]"
+              className="flex-1 rounded-full bg-[var(--accent-strong)] py-2 font-semibold text-[var(--accent-ink)]"
             >
               同意してオンにする
             </button>
@@ -308,7 +308,7 @@ function LiaisonChildCard({
             type="button"
             disabled={saving}
             onClick={() => void save(draft, "保存しました")}
-            className="rounded-full bg-[var(--accent)] py-2.5 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+            className="rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-semibold text-[var(--accent-ink)] disabled:opacity-60"
           >
             保存する
           </button>

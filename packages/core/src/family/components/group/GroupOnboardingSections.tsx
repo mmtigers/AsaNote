@@ -20,7 +20,7 @@ export function GroupOnboardingSections({
           type="button"
           onClick={() => void admin.create()}
           disabled={admin.creating}
-          className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
         >
           {admin.creating ? "作成中..." : "グループを作る"}
         </button>
@@ -40,7 +40,7 @@ export function GroupOnboardingSections({
           type="button"
           onClick={() => void admin.join()}
           disabled={admin.joining || !admin.joinCodeInput.trim()}
-          className="rounded-full bg-[var(--accent)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] py-3 text-sm font-semibold text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent)] disabled:opacity-60"
         >
           {admin.joining ? "参加中..." : "参加する"}
         </button>

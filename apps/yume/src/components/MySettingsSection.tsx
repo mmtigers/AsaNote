@@ -80,7 +80,7 @@ export function MySettingsSection({
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+          className="rounded-full bg-[var(--accent-strong)] px-6 py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
         >
           {saving ? "保存中..." : "保存"}
         </button>

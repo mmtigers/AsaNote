@@ -55,7 +55,7 @@ export function StampResult({ result, me, onBook, onClose }: { result: RecordRes
       )}
       {result.photoFailed && <p className="text-[13px] text-[var(--danger)]">写真は送れませんでした。場所の画面から、もう一度足してください。</p>}
       <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
-        <button type="button" onClick={onBook} className="h-12 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-ink)]">📒 スタンプ帳を見る</button>
+        <button type="button" onClick={onBook} className="h-12 rounded-xl bg-[var(--accent-strong)] font-bold text-[var(--accent-ink)]">📒 スタンプ帳を見る</button>
         <button type="button" onClick={onClose} className="h-12 rounded-xl border border-[var(--line)] bg-[var(--surface)] font-bold">とじる</button>
       </div>
     </div>

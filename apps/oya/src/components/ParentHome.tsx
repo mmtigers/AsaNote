@@ -35,7 +35,7 @@ export function ParentHome({ userId }: { userId: string }) {
     <section className="flex flex-col gap-4">
       <Link
         href={`/record?date=${today}`}
-        className="flex min-h-20 flex-col items-center justify-center rounded-3xl bg-[var(--accent)] px-4 py-5 text-center text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+        className="flex min-h-20 flex-col items-center justify-center rounded-3xl bg-[var(--accent-strong)] px-4 py-5 text-center text-[var(--accent-ink)] focus:ring-2 focus:ring-[var(--accent-soft)]"
       >
         <span className="text-2xl font-bold">{todayState === "completed" ? "今日の記録を見る・直す" : "今日の記録をつける"}</span>
         {todayState && <span className="mt-1 text-base">今日: {STATE_LABELS[todayState]}</span>}

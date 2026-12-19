@@ -167,7 +167,7 @@ export function ChildProfilesSection({
                         type="button"
                         onClick={() => void save(profile)}
                         disabled={saving || !form.name.trim()}
-                        className="flex-1 rounded-full bg-[var(--accent)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+                        className="flex-1 rounded-full bg-[var(--accent-strong)] py-2.5 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
                       >
                         {saving ? "保存中..." : "保存"}
                       </button>
@@ -239,7 +239,7 @@ export function ChildProfilesSection({
             type="button"
             onClick={() => void add()}
             disabled={adding || !nameInput.trim()}
-            className="self-end rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
+            className="self-end rounded-full bg-[var(--accent-strong)] px-4 py-3 text-sm font-bold text-[var(--accent-ink)] disabled:opacity-60"
           >
             {adding ? "追加中..." : "＋追加"}
           </button>

@@ -216,14 +216,14 @@ export function DreamDetail({
             type="button"
             disabled
             title={OFFLINE_UNAVAILABLE}
-            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] opacity-50"
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] opacity-50"
           >
             🎉 叶った!
           </button>
         ) : (
           <Link
             href={`/fulfill?id=${dream.id}`}
-            className="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent-strong)] px-4 py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-[0_8px_18px_-8px_var(--shadow)]"
           >
             🎉 叶った!
           </Link>
