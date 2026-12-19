@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { REGIONS, prefName } from "@note/core/map/japan";
+import { REGIONS, prefFullName, prefName, regionIndexOfPref } from "@note/core/map/japan";
 import { CityMap } from "@/components/CityMap";
 import { HeatLegend, JapanMap } from "@/components/JapanMap";
 import { COUNTRIES, flag } from "@/lib/countries";
@@ -16,6 +16,7 @@ const smallBtn = "rounded-[10px] border border-[var(--line)] bg-[var(--surface)]
 
 /**
  * 国・都道府県・市区町村の入力(docs/SPEC.md §5.3 の2)。国内は日本地図で県を選び、市区町村の地図で市区町村を選ぶ。
+ * 都道府県は、地図の上の「都道府県」のプルダウン(地方ごとに区切る)からも選べる。地図・検索で選んだ県もプルダウンに出る(#614)。
  * heat を付けると、行った回数の色が付く(「行きたい」を足すシートでは付けない)。海外は国のリストから選ぶ。
  */
 export function PlaceFields({
@@ -62,6 +63,30 @@ export function PlaceFields({
       </label>
       {country === "JP" && (
         <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1 text-[13px] text-[var(--sub)]">
+            都道府県
+            <select
+              className={field}
+              value={pref ?? ""}
+              disabled={disabled}
+              onChange={(e) => {
+                const next = e.target.value || null;
+                onChange({ country, pref: next, city: null });
+                // 地図で県を押したときと同じく、市区町村の地図へ進む(地図もその地方を拡大しておく)
+                setEditing(next ? "city" : "pref");
+                if (next) setRegion(regionIndexOfPref(next));
+              }}
+            >
+              <option value="">選んでください</option>
+              {REGIONS.map((r) => (
+                <optgroup key={r.name} label={r.name}>
+                  {r.prefs.map((id) => (
+                    <option key={id} value={id}>{prefFullName(id)}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           {mode === null && pref && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5">
               <p className="min-w-0 truncate text-[15px] font-bold">
@@ -76,7 +101,7 @@ export function PlaceFields({
           )}
           {mode === "pref" && !disabled && (
             <>
-              <p className="text-[13px] text-[var(--sub)]">県をタップして選びます</p>
+              <p className="text-[13px] text-[var(--sub)]">地図の県をタップするか、上の「都道府県」から選びます</p>
               <div role="group" aria-label="地方" className="flex flex-wrap gap-2">
                 <button type="button" aria-pressed={region === null} className={chipCls(region === null)} onClick={() => setRegion(null)}>
                   全国
@@ -116,6 +141,7 @@ export function PlaceFields({
               <CityMap
                 pref={pref}
                 counts={cities}
+                showCounts={heat}
                 selected={city}
                 onPick={(name) => {
                   onChange({ country, pref, city: name });

@@ -162,3 +162,8 @@ nav[aria-label="メインメニュー"] [data-testid="bottom-nav-primary"] {
 .map-svg {
   transition: none;
 }
+/* 地図の県・市区町村をキーボードで選ぶとき(#614)。SVG の形には outline が出ないブラウザがあるので、縁の線を太く濃くする。 */
+.map-svg [role="button"]:focus-visible {
+  stroke: var(--accent-text);
+  stroke-width: 3px;
+}
