@@ -69,7 +69,7 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
             key={c.id}
             check={c}
             onToggle={() => editable && void ie.actions.toggle(c)}
-            onRemove={editable ? () => void ie.actions.removeCheck(c) : undefined}
+            onRemove={editable ? () => ie.actions.removeCheck(c) : undefined}
           />
         ))}
         {editable && (

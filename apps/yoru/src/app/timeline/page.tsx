@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { OUTCOME_OPTIONS } from "@/constants/choices";
 import { OUTCOME_SOFT_STYLES } from "@/constants/outcomeStyles";
@@ -113,6 +115,10 @@ export default function TimelinePage() {
   const feedback = useRecordFeedback(FEEDBACK_TABLES);
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LocalRecord | null>(null);
+  // 消した記録はすぐ一覧から外し、「元に戻す」のトーストが消えるまで本当の削除(写真も)を待つ(#517)。
+  const undoable = useUndoableDelete<string>();
+  const [deleteError, setDeleteError] = useState(false);
+  const pendingPhotos = useRecordPhotos(pendingDelete?.id ?? null);
 
   const childList = useMemo(() => children ?? [], [children]);
   const childById = useMemo(() => new Map(childList.map((c) => [c.id, c])), [childList]);
@@ -121,8 +127,8 @@ export default function TimelinePage() {
   // 未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const hasUnassigned = useMemo(() => (records ?? []).some((r) => !r.childId), [records]);
   const visible = useMemo(
-    () => (records ?? []).filter((r) => matchesChildFilter(r.childId, filterChildId)),
-    [records, filterChildId]
+    () => (records ?? []).filter((r) => !undoable.hidden.has(r.id) && matchesChildFilter(r.childId, filterChildId)),
+    [records, filterChildId, undoable.hidden]
   );
 
   return (
@@ -177,17 +183,38 @@ export default function TimelinePage() {
         </p>
       )}
 
+      {deleteError && (
+        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
+          削除できませんでした。もう一度お試しください。
+        </p>
+      )}
+
       <ConfirmDialog
         title="記録を削除しますか"
-        tone="danger"
+        tone="primary"
         open={pendingDelete !== null}
-        message="この記録を削除します。写真も一緒に消えます。よろしいですか？"
-        confirmLabel="削除する"
+        message={
+          pendingDelete
+            ? deleteRecordMessage({
+                recordDate: pendingDelete.recordDate,
+                childName: pendingDelete.childId ? childById.get(pendingDelete.childId)?.name : null,
+                withPhotos: (pendingPhotos?.length ?? 0) > 0,
+              })
+            : ""
+        }
+        confirmLabel="記録を削除する"
         cancelLabel="やめる"
-        onConfirm={async () => {
+        onConfirm={() => {
           const target = pendingDelete;
           setPendingDelete(null);
-          if (target) await deleteRecord(target.id);
+          if (!target) return;
+          setDeleteError(false);
+          undoable.remove({
+            key: target.id,
+            message: "記録を削除しました",
+            commit: () => deleteRecord(target.id),
+            onError: () => setDeleteError(true),
+          });
         }}
         onCancel={() => setPendingDelete(null)}
       />

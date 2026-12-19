@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { AppHeader } from "@/components/AppHeader";
 import { DreamList } from "@/components/DreamList";
 import { DreamSky } from "@/components/DreamSky";
@@ -12,12 +15,35 @@ import { releases } from "@/data/releases";
 import { FILTERS, filterDreams, fulfilledDreams, groupDreams, planSky, type DreamFilter } from "@/lib/dreams";
 import { useLastSeenVersion } from "@/lib/releaseSeen";
 import { useDreamBoard } from "@/lib/useDreamBoard";
+import { commitDreamDelete, takeDreamDeleteHandoff } from "@/lib/pendingDreamDelete";
 
 // ホーム(docs/SPEC.md §6)。上に空(風船)、その下に時期の区切りの見出しで並べたリスト。
 // いちばん上の「誰の夢か」の絞り込みは、空とリストの両方に効く。
 export default function Home() {
   const lastSeenVersion = useLastSeenVersion();
-  const { loading, signedIn, me, dreams, people, names, currentYear, error, reload } = useDreamBoard();
+  const { loading, signedIn, me, dreams: allDreams, people, names, currentYear, error, reload } = useDreamBoard();
+  // 詳細の画面で削除したゆめは、ここで「元に戻す」を出し、トーストが消えるまで本当の削除を待つ(#517)。
+  const { hidden: deletedIds, remove: removeLater } = useUndoableDelete<string>();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  useEffect(() => {
+    // 開発時の二重実行(StrictMode)で受け取ってすぐ確定しないよう、描画のあとで受け取る。
+    const timer = setTimeout(() => {
+      const request = takeDreamDeleteHandoff();
+      if (!request) return;
+      removeLater({
+        key: request.id,
+        message: `「${request.title}」を削除しました`,
+        commit: () => commitDreamDelete(request),
+        onError: (e) => {
+          console.error(e);
+          reportHandledError("delete/yume-item", e);
+          setDeleteError(describeErrorForUser(e, "削除できませんでした。もう一度お試しください。"));
+        },
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [removeLater]);
+  const dreams = useMemo(() => allDreams.filter((d) => !deletedIds.has(d.id)), [allDreams, deletedIds]);
   const [filter, setFilter] = useState<DreamFilter>("all");
   const [fulfilledOpen, setFulfilledOpen] = useState(false);
 
@@ -55,9 +81,9 @@ export default function Home() {
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
         <OfflineBand onRetry={() => void reload()} />
-        {error && (
+        {(error || deleteError) && (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-            {error}
+            {error ?? deleteError}
           </p>
         )}
         {loading ? (

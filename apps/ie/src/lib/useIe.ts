@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { addCheck, addItem, addPreset, deleteCheck, deleteItem, loadItems, saveMemo, setCheckDone, updateItem, type NewItem } from "@/lib/db/items";
 import type { Preset } from "@/lib/presets";
@@ -72,6 +73,9 @@ export function useIe() {
   // 完了の知らせは、レイアウトにある共通のトースト(#524)。
   const flash = useToast();
 
+  // チェック項目の「✕」は確認なしですぐ消し、「元に戻す」を出す。サーバーの削除はトーストが消えるまで待つ(#517)。
+  const undoable = useUndoableDelete<string>();
+
   const patch = useCallback((id: string, fn: (item: Item) => Item) => setItems((list) => list.map((i) => (i.id === id ? fn(i) : i))), []);
 
   const actions = {
@@ -94,9 +98,16 @@ export function useIe() {
         patch(item.id, (i) => ({ ...i, checks: [...i.checks, created] }));
       }, "チェックの追加に失敗しました");
     },
-    async removeCheck(check: Check) {
-      patch(check.itemId, (i) => ({ ...i, checks: i.checks.filter((c) => c.id !== check.id) }));
-      await run(() => deleteCheck(check.id), "チェックの削除に失敗しました");
+    removeCheck(check: Check) {
+      undoable.remove({
+        key: check.id,
+        message: `「${check.text}」を消しました`,
+        hide: () => patch(check.itemId, (i) => ({ ...i, checks: i.checks.filter((c) => c.id !== check.id) })),
+        // 並びは sort で決まるので、足し戻せば元の位置に戻る。
+        restore: () => patch(check.itemId, (i) => (i.checks.some((c) => c.id === check.id) ? i : { ...i, checks: [...i.checks, check] })),
+        // 失敗したときは run がエラーを出し、サーバーの状態に読み直す。
+        commit: () => run(() => deleteCheck(check.id), "チェックの削除に失敗しました"),
+      });
     },
     async saveMemo(item: Item, year: number, body: string) {
       const text = body.trim();

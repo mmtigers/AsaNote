@@ -8,11 +8,12 @@ import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { Balloon } from "@/components/Balloon";
 import { PhotoViewer } from "@/components/PhotoViewer";
-import { deleteDream, unfulfillDream } from "@/lib/db/dreams";
+import { unfulfillDream } from "@/lib/db/dreams";
 import { linkLabel, splitPhotos, type DreamPhoto } from "@/lib/db/media";
-import { clearCommentDraft, clearDreamDraft, clearFulfillDraft } from "@/lib/dreamDraft";
+import { clearFulfillDraft } from "@/lib/dreamDraft";
 import { colorOf, emojiOf, fulfilledText, labelText, whenText, type AgePerson, type Dream } from "@/lib/dreams";
 import { OFFLINE_UNAVAILABLE, useOffline } from "@/lib/offlineState";
+import { handOffDreamDelete } from "@/lib/pendingDreamDelete";
 import type { LoadedMedia } from "@/lib/useDreamMedia";
 
 /** 写真を3列で並べる。押すと、その写真から拡大する(§11 Y35)。 */
@@ -114,22 +115,12 @@ export function DreamDetail({
     setUnfulfilling(null);
   }
 
-  async function remove() {
+  // 削除は一覧へ戻ってから「元に戻す」を出し、トーストが消えるまで本当の削除を待つ(#517)。
+  function remove() {
     setConfirming(false);
     setDeleting(true);
     setError(null);
-    try {
-      await deleteDream(dream.id);
-    } catch (e) {
-      console.error(e);
-      reportHandledError("delete/yume-item", e);
-      setError(describeErrorForUser(e, "削除できませんでした。もう一度お試しください。"));
-      setDeleting(false);
-      return;
-    }
-    clearDreamDraft(me, dream.id);
-    clearFulfillDraft(me, dream.id);
-    clearCommentDraft(me, dream.id);
+    handOffDreamDelete({ id: dream.id, title: dream.title, me });
     router.replace("/");
   }
 
@@ -277,13 +268,19 @@ export function DreamDetail({
       />
       <ConfirmDialog
         title="ゆめを削除しますか"
-        tone="danger"
+        tone="primary"
         confirmLabel="削除する"
         open={confirming}
-        message={`「${dream.title}」を削除しますか?家族の一覧からも消え、元に戻せません。`}
-        onConfirm={() => void remove()}
+        message={`「${dream.title}」を削除しますか?家族の一覧からも消えます。${deleteAlsoText(photos.length + fulfilledPhotos.length > 0, (media?.links.length ?? 0) > 0)}消したすぐあとなら、一覧の「元に戻す」で戻せます。`}
+        onConfirm={remove}
         onCancel={() => setConfirming(false)}
       />
     </main>
   );
+}
+
+/** 一緒に消えるもの(#516)。 */
+function deleteAlsoText(hasPhotos: boolean, hasLinks: boolean): string {
+  const parts = ["コメント", hasPhotos ? "写真" : null, hasLinks ? "リンク" : null].filter(Boolean);
+  return `${parts.join("・")}も一緒に消えます。`;
 }

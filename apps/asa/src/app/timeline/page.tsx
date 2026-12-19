@@ -6,6 +6,8 @@ import { matchesChildFilter } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { ChildName } from "@note/core/family/components/ChildName";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
+import { useUndoableDelete } from "@note/core/platform/components/UndoableDelete";
+import { deleteRecordMessage } from "@note/core/childRecord/deleteRecordMessage";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { PartnerAvatar } from "@note/core/childRecord/components/PartnerAvatar";
 import { RecordFeedback, RecordFeedbackActions, RecordFeedbackBody } from "@note/core/childRecord/components/RecordFeedback";
@@ -60,7 +62,9 @@ export default function TimelinePage() {
   // 表示フィルタ(スムーズ/行き渋り/行かなかった)。単一選択で、子ども切替と同じ
   // 「常にすべてから始める」方針に揃える。
   const [filterOutcome, setFilterOutcome] = useState<Outcome | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LocalRecord | null>(null);
+  // 消した記録はすぐ一覧から外し、「元に戻す」のトーストが消えるまで本当の削除を待つ(#517)。
+  const undoable = useUndoableDelete<string>();
   // カードに子どもの名前(顔写真つき)を出す(子どもが1人のときも出す)。
   const childMap = new Map((children ?? []).map((c) => [c.id, c]));
   const avatarUrls = useChildAvatarUrls(children);
@@ -70,19 +74,22 @@ export default function TimelinePage() {
 
   const visibleRecords = records?.filter(
     (r) =>
+      !undoable.hidden.has(r.id) &&
       matchesChildFilter(r.childId, filterChildId) &&
       (filterOutcome === null || r.outcome === filterOutcome)
   );
 
-  async function handleConfirmDelete() {
-    if (!deleteTarget) return;
-    setDeleteError(false);
-    try {
-      await deleteRecord(deleteTarget);
-    } catch {
-      setDeleteError(true);
-    }
+  function handleConfirmDelete() {
+    const target = deleteTarget;
     setDeleteTarget(null);
+    if (!target) return;
+    setDeleteError(false);
+    undoable.remove({
+      key: target.id,
+      message: "記録を削除しました",
+      commit: () => deleteRecord(target.id),
+      onError: () => setDeleteError(true),
+    });
   }
 
   return (
@@ -208,7 +215,7 @@ export default function TimelinePage() {
                       {canEdit && (
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget(record.id)}
+                          onClick={() => setDeleteTarget(record)}
                           aria-label={`${formatDateShort(record.recordDate)}の記録を削除する`}
                           className="-my-1 rounded-full px-2 py-1 text-base leading-none text-[var(--sub)]"
                         >
@@ -264,10 +271,17 @@ export default function TimelinePage() {
 
       <ConfirmDialog
         title="記録を削除しますか"
-        tone="danger"
-        confirmLabel="削除する"
+        tone="primary"
+        confirmLabel="記録を削除する"
         open={!!deleteTarget}
-        message="この記録を削除しますか？この操作は取り消せません。"
+        message={
+          deleteTarget
+            ? deleteRecordMessage({
+                recordDate: deleteTarget.recordDate,
+                childName: deleteTarget.childId ? childMap.get(deleteTarget.childId)?.name : null,
+              })
+            : ""
+        }
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />

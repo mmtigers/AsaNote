@@ -14,6 +14,7 @@ import { DreamDetail } from "./DreamDetail";
 import { loadCommentDraft, loadDreamDraft, loadFulfillDraft, saveCommentDraft, saveDreamDraft, saveFulfillDraft } from "@/lib/dreamDraft";
 import { UNDECIDED, type Dream } from "@/lib/dreams";
 import { setOffline } from "@/lib/offlineState";
+import { commitDreamDelete, takeDreamDeleteHandoff } from "@/lib/pendingDreamDelete";
 import { act } from "@testing-library/react";
 
 const dream: Dream = {
@@ -61,30 +62,29 @@ describe("DreamDetail", () => {
     expect(screen.getByText("小さな庭のある家")).toBeTruthy();
   });
 
-  it("確認してから削除し、一覧へ戻る。そのゆめの下書きも消す", async () => {
+  it("確認してから一覧へ戻り、削除を一覧へ渡す(一覧で「元に戻す」を出してから確定する。#517)", async () => {
     mocks.remove.mockResolvedValue(undefined);
     saveDreamDraft("u-papa", "d1", { form: { ...dream, when: dream.when }, savedAt: "" });
     saveCommentDraft("u-papa", "d1", "書きかけのコメント");
     renderDetail();
     fireEvent.click(screen.getByRole("button", { name: "このゆめを削除する" }));
     fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
-    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(takeDreamDeleteHandoff()).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "このゆめを削除する" }));
+    expect(screen.getByRole("alertdialog").textContent).not.toContain("元に戻せません");
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
+    // まだ消さない(一覧の「元に戻す」が消えるまで待つ)。
+    expect(mocks.remove).not.toHaveBeenCalled();
+    const request = takeDreamDeleteHandoff();
+    expect(request).toEqual({ id: "d1", title: dream.title, me: "u-papa" });
+
+    // 確定すると、ゆめとその下書きを消す。
+    await commitDreamDelete(request!);
     expect(mocks.remove).toHaveBeenCalledWith("d1");
     expect(loadDreamDraft("u-papa", "d1")).toBeNull();
     expect(loadCommentDraft("u-papa", "d1")).toBe("");
-  });
-
-  it("削除に失敗したら知らせ、画面に残る", async () => {
-    mocks.remove.mockRejectedValue(new Error("通信できません"));
-    renderDetail();
-    fireEvent.click(screen.getByRole("button", { name: "このゆめを削除する" }));
-    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("通信できません");
-    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("写真を並べ、押すと画面いっぱいに拡大する。前後へ移れ、閉じられる", () => {
