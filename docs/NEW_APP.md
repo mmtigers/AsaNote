@@ -47,6 +47,7 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
       最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。
       同じ DB に流すものは1本のワークフローにまとめ、順序を保つ(#360)。
 - [ ] **Storage のバケットを足したら、退会の削除にも足す**: `supabase/functions/_shared/deleteAccountHandler.ts`(消す順と、家族へ引き継ぐものの扱い)と `supabase/functions/delete-account/index.ts`(バケットの定数と、消すパスの読み出し)。家族へ引き継ぐ記録の写真は残し、退会で連鎖して消える行の写真だけを消す(ほかのアプリの手順と同じ考え方)。`deleteAccountBuckets.test.ts` が、schema の `insert into storage.buckets` と退会で消すバケットの一致を見る(#484)。Edge Function は手動デプロイ(`apps/asa/docs/push-notifications-setup.md` の「退会」)。
+- [ ] **一覧は全件読む関数を使う(#490)**。増え続ける表の一覧は、`select(...)` をそのまま待たずに `@note/core/platform/db/fetchAllRows` の `fetchAllRows` を通す。PostgREST は1回に返す行数に上限(Supabase の `max_rows`。既定 1000)があり、超えた分は**誤りにならずに黙って欠ける**。並び順は `order` で渡し、最後に一意な列(主キー。既定 `id`、複数の列の主キーは `unique` に全部)を `fetchAllRows` が足す(一意でないと、ページの境目で行が重なる・抜ける)。試験は `@note/core/platform/testing/fakeSupabase`(`maxRows`・`unstableTies`)で 1000 行を超えても全件返すことを確かめる。
 
 ## 5. Vercel・Supabase の設定(オーナーの手作業)
 

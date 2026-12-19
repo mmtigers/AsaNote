@@ -1,6 +1,7 @@
 "use client";
 
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { Database, Json } from "@/lib/db/database.types";
 import { BUILTINS, type Builtin } from "@/lib/builtins";
@@ -100,14 +101,13 @@ export async function listRecipes(): Promise<Recipe[]> {
   return ((data ?? []) as unknown as ListedRecipe[]).map(toRecipe);
 }
 
+/** 見られる記録をすべて読む(1回に返る行数の上限を超えても欠けないよう、ページに分ける。#490)。作った日の古い順。 */
 export async function listLogs(): Promise<Log[]> {
-  const { data, error } = await getSupabaseClient()
-    .from("gohan_logs")
-    .select("id, recipe_id, version, made_on, ratings, reactions, photo_path, created_at")
-    .order("made_on")
-    .order("created_at");
-  if (error) throw error;
-  return (data ?? []).map(toLog);
+  const supabase = getSupabaseClient();
+  const rows = await fetchAllRows(() => supabase.from("gohan_logs").select("id, recipe_id, version, made_on, ratings, reactions, photo_path, created_at"), {
+    order: [{ column: "made_on" }, { column: "created_at" }],
+  });
+  return rows.map(toLog);
 }
 
 async function requireUserId(): Promise<string> {

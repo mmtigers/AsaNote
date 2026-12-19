@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeSupabase } from "@note/core/platform/testing/fakeSupabase";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: mocks.from }) }));
@@ -70,13 +71,28 @@ describe("toDream", () => {
 });
 
 describe("listDreams", () => {
-  it("新しい順に読む", async () => {
-    const order = vi.fn().mockResolvedValue({ data: [row], error: null });
-    mocks.from.mockReturnValue({ select: () => ({ order }) });
+  it("新しい順に読む(並び順の最後に id を足し、ページに分ける。#490)", async () => {
+    const range = vi.fn().mockResolvedValue({ data: [row], error: null });
+    const order = vi.fn(() => query);
+    const query = { order, range };
+    mocks.from.mockReturnValue({ select: () => query });
     const dreams = await listDreams();
     expect(dreams.map((d) => d.id)).toEqual(["d1"]);
     expect(mocks.from).toHaveBeenCalledWith("yume_items");
-    expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
+    expect(order.mock.calls).toEqual([
+      ["created_at", { ascending: false }],
+      ["id", { ascending: true }],
+    ]);
+    expect(range).toHaveBeenCalledWith(0, 999);
+  });
+
+  it("1回に返る行数の上限(1000 行)を超えても、すべてのゆめを返す", async () => {
+    const fake = createFakeSupabase({ maxRows: 1000, unstableTies: true });
+    for (let i = 0; i < 1500; i++) fake.rows("yume_items").push({ ...row, id: `d${String(i).padStart(4, "0")}`, created_at: "2026-12-05T00:00:00Z" });
+    mocks.from.mockImplementation(fake.client.from);
+    const dreams = await listDreams();
+    expect(dreams).toHaveLength(1500);
+    expect(new Set(dreams.map((d) => d.id)).size).toBe(1500);
   });
 });
 

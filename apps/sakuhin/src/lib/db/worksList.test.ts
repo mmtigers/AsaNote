@@ -1,18 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ order2: vi.fn(), createSignedUrls: vi.fn(), select: vi.fn() }));
+import { createFakeSupabase } from "@note/core/platform/testing/fakeSupabase";
+
+const mocks = vi.hoisted(() => ({ order2: vi.fn(), createSignedUrls: vi.fn(), select: vi.fn(), client: null as unknown }));
 vi.mock("@note/core/platform/supabase/client", () => ({
-  getSupabaseClient: () => ({
-    from: () => ({ select: mocks.select }),
-    storage: { from: () => ({ createSignedUrls: mocks.createSignedUrls }) },
-  }),
+  getSupabaseClient: () =>
+    mocks.client ?? {
+      from: () => ({ select: mocks.select }),
+      storage: { from: () => ({ createSignedUrls: mocks.createSignedUrls }) },
+    },
 }));
 
 import { getPhotoUrls, listTrashedWorks, listWorks } from "./works";
 
 beforeEach(() => {
-  Object.values(mocks).forEach((m) => m.mockReset());
-  mocks.select.mockReturnValue({ is: () => ({ order: () => ({ order: mocks.order2 }) }), not: () => ({ order: mocks.order2 }) });
+  for (const m of [mocks.order2, mocks.createSignedUrls, mocks.select]) m.mockReset();
+  mocks.client = null;
+  // 一覧はページに分けて読む(order を重ねて range。#490)。range が1ページ分を返す。
+  const query = { order: () => query, range: mocks.order2 };
+  mocks.select.mockReturnValue({ is: () => query, not: () => query });
 });
 
 describe("listWorks", () => {
@@ -47,6 +53,24 @@ describe("listWorks", () => {
   it("サーバーのエラーはそのまま投げる", async () => {
     mocks.order2.mockResolvedValue({ data: null, error: new Error("rls") });
     await expect(listWorks()).rejects.toThrow("rls");
+  });
+});
+
+describe("listWorks: 1回に返る行数の上限を超えても(#490)", () => {
+  it("1000 行を超える作品を、欠けず重ならずに新しい順で返す", async () => {
+    const fake = createFakeSupabase({ maxRows: 1000, unstableTies: true });
+    const rows = fake.rows("sakuhin_works");
+    for (let i = 0; i < 2300; i++) {
+      rows.push({
+        id: `w${String(i).padStart(5, "0")}`, child_id: "c1", created_by: "u1", made_on: `2026-0${(i % 9) + 1}-01`, title: "", kind: "drawing", memo: "",
+        frame: "wood", is_featured: false, image_path: "p", thumb_path: "t", width: 1, height: 1, created_at: "2026-01-01T00:00:00Z", deleted_at: null,
+      });
+    }
+    mocks.client = fake.client;
+    const works = await listWorks();
+    expect(works).toHaveLength(2300);
+    expect(new Set(works.map((w) => w.id)).size).toBe(2300);
+    expect(works[0]!.madeOn).toBe("2026-09-01");
   });
 });
 

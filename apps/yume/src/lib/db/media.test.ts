@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeSupabase } from "@note/core/platform/testing/fakeSupabase";
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
@@ -228,19 +229,34 @@ describe("リンク", () => {
 });
 
 describe("listAllPhotos", () => {
-  it("見られる写真の行を、足した順に読む", async () => {
-    const order = vi.fn().mockResolvedValue({
+  it("見られる写真の行を、足した順に読む(並び順の最後に id を足し、ページに分ける。#490)", async () => {
+    const range = vi.fn().mockResolvedValue({
       data: [{ id: "p1", item_id: "d1", image_path: "u1/d1/p1.jpg", width: 10, height: 20, for_fulfilled: true }],
       error: null,
     });
-    mocks.from.mockReturnValue({ select: () => ({ order }) });
+    const order = vi.fn(() => query);
+    const query = { order, range };
+    mocks.from.mockReturnValue({ select: () => query });
     expect(await listAllPhotos()).toEqual([{ id: "p1", itemId: "d1", path: "u1/d1/p1.jpg", width: 10, height: 20, forFulfilled: true }]);
     expect(mocks.from).toHaveBeenCalledWith("yume_item_photos");
-    expect(order).toHaveBeenCalledWith("created_at", { ascending: true });
+    expect(order.mock.calls).toEqual([
+      ["created_at", { ascending: true }],
+      ["id", { ascending: true }],
+    ]);
+  });
+
+  it("1回に返る行数の上限(1000 行)を超えても、すべての写真を返す", async () => {
+    const fake = createFakeSupabase({ maxRows: 1000, unstableTies: true });
+    for (let i = 0; i < 1200; i++) {
+      fake.rows("yume_item_photos").push({ id: `p${i}`, item_id: "d1", image_path: `u1/d1/p${i}.jpg`, width: 1, height: 1, for_fulfilled: false, created_at: "2026-12-05T00:00:00Z" });
+    }
+    mocks.from.mockImplementation(fake.client.from);
+    expect(await listAllPhotos()).toHaveLength(1200);
   });
 
   it("読めなければ投げる", async () => {
-    mocks.from.mockReturnValue({ select: () => ({ order: vi.fn().mockResolvedValue({ data: null, error: new Error("boom") }) }) });
+    const query = { order: () => query, range: vi.fn().mockResolvedValue({ data: null, error: new Error("boom") }) };
+    mocks.from.mockReturnValue({ select: () => query });
     await expect(listAllPhotos()).rejects.toThrow("boom");
   });
 });

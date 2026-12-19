@@ -1,6 +1,7 @@
 "use client";
 
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { normalizeGenres } from "../genres";
 import type { Movie, Place, Stage, With, Watch } from "../types";
@@ -46,16 +47,24 @@ export interface EigaData {
 
 export async function loadAll(userId: string): Promise<EigaData> {
   const db = getSupabaseClient();
+  // 1回に返る行数の上限を超えても欠けないよう、どれもページに分けて全部読む(#490)。
   const [m, k, w, r] = await Promise.all([
-    db.from("eiga_movies").select("id, created_by, title, genres, release_on, recommend_family, memo, created_at"),
-    db.from("eiga_kid_recommends").select("movie_id, child_id, stage"),
-    db.from("eiga_watches").select("id, movie_id, watched_on, place, venue, with_whom, rating, kids_reaction, comment, created_by, created_at").eq("created_by", userId),
-    db.from("eiga_rankings").select("movie_id, rank_key").eq("user_id", userId).order("rank_key", { ascending: true }),
+    fetchAllRows(() => db.from("eiga_movies").select("id, created_by, title, genres, release_on, recommend_family, memo, created_at"), {
+      order: [{ column: "created_at" }],
+    }),
+    fetchAllRows(() => db.from("eiga_kid_recommends").select("movie_id, child_id, stage"), { unique: ["movie_id", "child_id"] }),
+    fetchAllRows(
+      () => db.from("eiga_watches").select("id, movie_id, watched_on, place, venue, with_whom, rating, kids_reaction, comment, created_by, created_at").eq("created_by", userId),
+      { order: [{ column: "created_at" }] },
+    ),
+    fetchAllRows(() => db.from("eiga_rankings").select("movie_id, rank_key").eq("user_id", userId), {
+      order: [{ column: "rank_key", ascending: true }],
+      unique: "movie_id",
+    }),
   ]);
-  for (const res of [m, k, w, r]) if (res.error) throw res.error;
   const kids = new Map<string, Record<string, Stage>>();
-  for (const row of (k.data ?? []) as KidRow[]) kids.set(row.movie_id, { ...(kids.get(row.movie_id) ?? {}), [row.child_id]: row.stage });
-  const movies: Movie[] = ((m.data ?? []) as MovieRow[]).map((row) => ({
+  for (const row of k as KidRow[]) kids.set(row.movie_id, { ...(kids.get(row.movie_id) ?? {}), [row.child_id]: row.stage });
+  const movies: Movie[] = (m as MovieRow[]).map((row) => ({
     id: row.id,
     createdBy: row.created_by,
     title: row.title,
@@ -66,7 +75,7 @@ export async function loadAll(userId: string): Promise<EigaData> {
     memo: row.memo,
     createdAt: row.created_at,
   }));
-  const watches: Watch[] = ((w.data ?? []) as WatchRow[]).map((row) => ({
+  const watches: Watch[] = (w as WatchRow[]).map((row) => ({
     id: row.id,
     movieId: row.movie_id,
     watchedOn: row.watched_on,
@@ -80,7 +89,7 @@ export async function loadAll(userId: string): Promise<EigaData> {
     createdAt: row.created_at,
   }));
   const seen = new Set(movies.map((x) => x.id));
-  const rank = ((r.data ?? []) as Array<{ movie_id: string }>).map((x) => x.movie_id).filter((id) => seen.has(id));
+  const rank = r.map((x) => x.movie_id).filter((id) => seen.has(id));
   return { movies, watches, rank };
 }
 

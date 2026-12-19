@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { isCatalogKey, isEventKind } from "@/lib/catalog";
 import type { Emp, KadenState } from "@/lib/state";
@@ -25,10 +26,13 @@ export async function loadHome(): Promise<LoadedHome | null> {
   const home = homes?.[0];
   if (!home) return null;
   const id = home.id;
+  // できごと・写真は増え続けるので、1回に返る行数の上限を超えても欠けないよう、ページに分けて全部読む(#490)。
   const [apps, events, photos] = await Promise.all([
     supabase.from("kaden_appliances").select("id, no, kind, name, maker, model, year, usage, room").eq("home_id", id).order("no"),
-    supabase.from("kaden_events").select("id, appliance_id, kind, date, memo, amount, shop, care_key, warranty_until").eq("home_id", id).order("created_at"),
-    supabase.from("kaden_event_photos").select("id, event_id, path").eq("home_id", id).order("created_at"),
+    fetchAllRows(() => supabase.from("kaden_events").select("id, appliance_id, kind, date, memo, amount, shop, care_key, warranty_until").eq("home_id", id), {
+      order: [{ column: "created_at" }],
+    }),
+    fetchAllRows(() => supabase.from("kaden_event_photos").select("id, event_id, path").eq("home_id", id), { order: [{ column: "created_at" }] }),
   ]);
   const emps: Emp[] = check(apps).flatMap((a): Emp[] =>
     isCatalogKey(a.kind)
@@ -39,12 +43,12 @@ export async function loadHome(): Promise<LoadedHome | null> {
     v: 3,
     company: { name: home.name, president: home.president, family: home.family, wage: home.wage },
     emps,
-    events: check(events).flatMap((e) =>
+    events: events.flatMap((e) =>
       isEventKind(e.kind)
         ? [{ id: e.id, emp: e.appliance_id, kind: e.kind, date: e.date, memo: e.memo, amount: e.amount, shop: e.shop, careKey: e.care_key, warrantyUntil: e.warranty_until }]
         : [],
     ),
-    photos: check(photos).map((p) => ({ id: p.id, event: p.event_id, path: p.path })),
+    photos: photos.map((p) => ({ id: p.id, event: p.event_id, path: p.path })),
   };
   return { homeId: id, state };
 }

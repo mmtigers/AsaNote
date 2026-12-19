@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/lib/photoPath";
 import type { Cups, Kind, Rating, Scene, Step, WineColor } from "@/lib/kinds";
@@ -68,24 +69,11 @@ export function toTasting(row: TastingRow): Tasting {
   };
 }
 
-// Supabase は1回に返す行数に上限(既定 1000)があるので、ページに分けて全部読む。
-const PAGE = 1000;
-
+// Supabase は1回に返す行数に上限(既定 1000)があるので、ページに分けて全部読む(並び順の最後に id。#490)。
 async function readAll<T>(table: "osake_drinks" | "osake_tastings", columns: string, order: string): Promise<T[]> {
   const supabase = getSupabaseClient();
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .order(order, { ascending: false })
-      .order("id")
-      .range(from, from + PAGE - 1);
-    if (error) throw error;
-    const page = (data ?? []) as unknown as T[];
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
+  const rows = await fetchAllRows(() => supabase.from(table).select(columns), { order: [{ column: order, ascending: false }] });
+  return rows as unknown as T[];
 }
 
 /** 見える(自分の、または家族が共有した)お酒。 */
