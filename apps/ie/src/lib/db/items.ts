@@ -1,6 +1,7 @@
 "use client";
 
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, cleanText, type Check, type Item } from "@/lib/progress";
 import type { Preset } from "@/lib/presets";
@@ -34,9 +35,9 @@ export async function loadItems(year: number): Promise<Item[]> {
   const supabase = getSupabaseClient();
   const { error: rollError } = await supabase.rpc("ie_roll_year", { p_year: year });
   if (rollError) throw rollError;
-  const { data, error } = await supabase.from("ie_items").select(ITEM_COLUMNS).order("month").order("created_at");
-  if (error) throw error;
-  return (data ?? []).map((row) => toItem(row as unknown as ListedItem));
+  // 1回に返る行数の上限を超えても欠けないよう、ページに分けて全部読む(#490)。
+  const rows = await fetchAllRows(() => supabase.from("ie_items").select(ITEM_COLUMNS), { order: [{ column: "month" }, { column: "created_at" }] });
+  return rows.map((row) => toItem(row as unknown as ListedItem));
 }
 
 export interface NewItem {

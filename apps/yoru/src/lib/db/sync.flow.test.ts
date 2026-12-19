@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearLocalData, localDb, type LocalPhoto, type LocalRecord } from "./localDb";
-import { pullFromCloud, syncPendingChanges, toRecordRow } from "./sync";
+import { isAlreadyUploaded, isDuplicateRow, pullFromCloud, syncPendingChanges, toRecordRow } from "./sync";
 
 // 送信中・取り込み中に同じ記録を保存し直したときの扱い(あさノートの sync.test.ts と同じ不具合の横展開)。
 const authGetUser = vi.fn();
 const fromMock = vi.fn();
+const uploadMock = vi.fn();
 
 vi.mock("@note/core/platform/supabase/client", () => ({
   getSupabaseClient: () => ({
     auth: { getUser: authGetUser, getSession: vi.fn().mockResolvedValue({ data: { session: null } }) },
     from: fromMock,
-    storage: { from: () => ({ upload: vi.fn().mockResolvedValue({ error: null }), remove: vi.fn() }) },
+    storage: { from: () => ({ upload: uploadMock, remove: vi.fn() }) },
   }),
 }));
 
@@ -47,11 +48,13 @@ function mockTables(tables: {
   upsertRecords?: (rows: unknown) => Promise<{ error: null }>;
   selectRecords?: () => Promise<Result>;
   selectPhotos?: () => Promise<Result>;
+  insertPhotos?: (row: unknown) => Promise<{ error: { code?: string; message?: string } | null }>;
 }) {
   fromMock.mockImplementation((table: string) => {
     const select = table === "evening_records" ? tables.selectRecords : tables.selectPhotos;
     return {
       upsert: table === "evening_records" && tables.upsertRecords ? tables.upsertRecords : vi.fn().mockResolvedValue({ error: null }),
+      insert: table === "evening_photos" && tables.insertPhotos ? tables.insertPhotos : vi.fn().mockResolvedValue({ error: null }),
       select: () => {
         const builder = {
           order: () => builder,
@@ -67,6 +70,7 @@ function mockTables(tables: {
 beforeEach(async () => {
   await clearLocalData();
   fromMock.mockReset();
+  uploadMock.mockReset().mockResolvedValue({ error: null });
   authGetUser.mockReset().mockResolvedValue({ data: { user: { id: "u1" } } });
   Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
 });
@@ -139,5 +143,78 @@ describe("pullFromCloud(取り込み中の送信)", () => {
     expect(await localDb.records.get("new")).toBeDefined();
     expect((await localDb.records.get("edited"))?.memo).toBe("新しい値");
     expect((await localDb.photos.get("p1"))?.blob).toBeDefined();
+  });
+});
+
+describe("syncPendingChanges(写真のやり直し。#495)", () => {
+  function makePhoto(overrides: Partial<LocalPhoto> = {}): LocalPhoto {
+    return {
+      id: "p1",
+      recordId: "r1",
+      blob: new Blob(["x"], { type: "image/jpeg" }),
+      storagePath: "",
+      userId: null,
+      createdAt: "2026-10-05T12:00:00.000Z",
+      syncStatus: "pending",
+      ...overrides,
+    };
+  }
+
+  it("写真の実体は上書きせずに送り、行は(更新ではなく)追加で作る", async () => {
+    await localDb.records.add(makeRecord({ syncStatus: "synced", userId: "u1" }));
+    await localDb.photos.add(makePhoto());
+    const insertPhotos = vi.fn().mockResolvedValue({ error: null });
+    mockTables({ insertPhotos });
+
+    await syncPendingChanges();
+
+    expect(uploadMock).toHaveBeenCalledWith("u1/r1/p1.jpg", expect.anything(), { contentType: "image/jpeg", upsert: false });
+    expect(insertPhotos).toHaveBeenCalledWith(expect.objectContaining({ id: "p1", record_id: "r1", user_id: "u1", storage_path: "u1/r1/p1.jpg" }));
+    expect((await localDb.photos.get("p1"))?.syncStatus).toBe("synced");
+  });
+
+  it("前回すでに送れていた実体・行(もうある)は、送れたものとして同期済みにする", async () => {
+    await localDb.records.add(makeRecord({ syncStatus: "synced", userId: "u1" }));
+    await localDb.photos.add(makePhoto());
+    uploadMock.mockResolvedValue({ error: { statusCode: "409", message: "The resource already exists" } });
+    const insertPhotos = vi.fn().mockResolvedValue({ error: { code: "23505", message: "duplicate key value violates unique constraint" } });
+    mockTables({ insertPhotos });
+
+    await syncPendingChanges();
+
+    const local = await localDb.photos.get("p1");
+    expect(local?.syncStatus).toBe("synced");
+    expect(local?.storagePath).toBe("u1/r1/p1.jpg");
+  });
+
+  it("ほかの失敗では、同期済みにせず、次の同期でやり直す", async () => {
+    await localDb.records.add(makeRecord({ syncStatus: "synced", userId: "u1" }));
+    await localDb.photos.add(makePhoto());
+    uploadMock.mockResolvedValue({ error: { statusCode: "403", message: "new row violates row-level security policy" } });
+    const insertPhotos = vi.fn().mockResolvedValue({ error: null });
+    mockTables({ insertPhotos });
+
+    await syncPendingChanges();
+
+    expect(insertPhotos).not.toHaveBeenCalled();
+    expect((await localDb.photos.get("p1"))?.syncStatus).toBe("pending");
+
+    uploadMock.mockResolvedValue({ error: null });
+    insertPhotos.mockResolvedValue({ error: { code: "42501", message: "new row violates row-level security policy" } });
+    await syncPendingChanges();
+
+    expect((await localDb.photos.get("p1"))?.syncStatus).toBe("pending");
+  });
+});
+
+describe("isAlreadyUploaded / isDuplicateRow", () => {
+  it("もうある、だけを見分ける", () => {
+    expect(isAlreadyUploaded({ statusCode: 409, message: "x" })).toBe(true);
+    expect(isAlreadyUploaded({ statusCode: "400", message: "Duplicate" })).toBe(true);
+    expect(isAlreadyUploaded({ statusCode: "403", message: "row-level security" })).toBe(false);
+    expect(isAlreadyUploaded(null)).toBe(false);
+    expect(isDuplicateRow({ code: "23505" })).toBe(true);
+    expect(isDuplicateRow({ code: "42501" })).toBe(false);
+    expect(isDuplicateRow(null)).toBe(false);
   });
 });

@@ -126,6 +126,21 @@ insert into children (id, created_by, name, birth_date) values
 \pset format unaligned
 \o /dev/null
 
+-- =====================================================================
+-- 関数の実行権限・search_path(共通表の正とこのアプリの schema.sql を合わせて。#495・#496)
+-- =====================================================================
+:as_postgres
+select gh_test.eq('public の security definer 関数は、どれも未ログイン(anon)から実行できない',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')), '');
+select gh_test.eq('public の関数(拡張のものを除く)は、どれも search_path を固定している',
+  (select coalesce(string_agg(p.oid::regprocedure::text, ', ' order by 1), '')
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+     and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '');
+
 \set R1 '''bbbbbbbb-0000-0000-0000-000000000001'''
 \set R3 '''bbbbbbbb-0000-0000-0000-000000000003'''
 \set R4 '''bbbbbbbb-0000-0000-0000-000000000004'''

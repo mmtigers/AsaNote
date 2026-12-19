@@ -17,8 +17,8 @@
 
 | ワークフロー | 対象 | 備考 |
 |---|---|---|
-| `ci.yml` | あさノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ 型ずれの検査 |
-| `ci-yoru.yml` | よるノート | 共通ジョブ(`_app-ci.yml`、`check-schema: true`)を呼ぶ(`e2e: true`)+ 型ずれの検査 |
+| `ci.yml` | あさノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ 共通表の正(ルートの `supabase/schema.sql`)の DB の権限(RLS)のテスト(`_db-rls-test.yml`。テストはルートの `supabase/tests/rls.test.sql`。#491)・型ずれの検査 |
+| `ci-yoru.yml` | よるノート | 共通ジョブ(`_app-ci.yml`、`check-schema: true`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`。#491)・型ずれの検査 |
 | `ci-oya.yml` | おやノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査 |
 | `ci-sakuhin.yml` | かざるノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/sakuhin` でも `npm run db:types`) |
 | `ci-yume.yml` | ゆめノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。型はルートの `supabase/schema.sql`(共通表の正)にも依存するので、ルートの `supabase/` の変更でも走る(ルートの schema.sql を変えたら `apps/yume` でも `npm run db:types`) |
@@ -29,7 +29,7 @@
 | `ci-eiga.yml` | えいがノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。お酒ノートと同じ形(共有の本番DBに `eiga_*` 表を置く。`apps/eiga/docs/SPEC.md` §8・§9.2)。DB の権限のテスト本体(`rls.test.sql`)は、実装タスク #3 で足す |
 | `ci-tabi.yml` | たびノート | 共通ジョブ(`_app-ci.yml`)を呼ぶ(`e2e: true`・`check-schema: true`)+ DB の権限(RLS)のテスト(`_db-rls-test.yml`)・型ずれの検査。えいがノートと同じ形(共有の本番DBに `tabi_*` 表を置く。`apps/tabi/docs/SPEC.md` §8・§9.4) |
 | `_app-ci.yml` | 共通(再利用ワークフロー) | 依存の検査・lint・型・単体テスト・ビルド、更新履歴の検査、E2E(`e2e: true` のとき。ビルドを1回にするため同じジョブで動かす。#364)。`app` で対象アプリを渡す。`working-directory` はアプリ、`npm ci` はルートで実行。**必須のステータスチェック(ruleset `protect-main`)は、このジョブの名前 `lint-build-test / lint-build-test` なので、E2E も必須になる**(以前は別ジョブで、必須ではなかった) |
-| `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。oya・sakuhin・yume・gohan・ie・osake が呼ぶ(#364) |
+| `_db-rls-test.yml` | 共通(再利用ワークフロー) | DB の権限(RLS・RPC)のテスト。`postgres:16` を立て、`app` のディレクトリの `scripts/test-db.sh` を実行する。asa(共通表の正。`scripts/db/test-db.sh --root`)・yoru・oya・sakuhin・yume・gohan・ie・kaden・osake・eiga・tabi が呼ぶ(#364・#491) |
 | `ci-core.yml` | 共通コード | `packages/core` の lint・型検査・テスト + 共通表の型(`src/platform/db/shared.types.ts`)の型ずれの検査(`_db-types-check.yml`。ルートの `supabase/schema.sql` から生成。#363) |
 | `ci-edge-functions.yml` | Edge Function(両アプリ) | `supabase/functions/*/index.ts`・`apps/yoru/supabase/functions/*/index.ts` の `deno check`(#301)。関数・その取り込み先の変更時だけ走る。ドラフトでは走らない。ローカルの `verify.steps` には含めない(Deno が要るため) |
 | `_db-types-check.yml` | 共通(再利用ワークフロー) | 型ずれの検査(素の Postgres 16 へ `schema.sql` を2回適用し、生成した型とコミット済みの型を比べる)。`ci.yml`・`ci-yoru.yml` が、SQL・型定義のパスを入力として渡して呼ぶ。Supabase CLI の版はここの1か所だけ |

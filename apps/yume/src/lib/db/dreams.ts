@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { MemberSettings } from "@/lib/agePeople";
 import { removeAllPhotoFiles, removeFulfilledPhotos } from "@/lib/db/media";
@@ -72,9 +73,10 @@ export function toDream(row: ListedRow): Dream {
 
 /** 見られるゆめ(作った順の新しい順)。 */
 export async function listDreams(): Promise<Dream[]> {
-  const { data, error } = await getSupabaseClient().from("yume_items").select(COLUMNS).order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []).map(toDream);
+  // 1回に返る行数の上限を超えても欠けないよう、ページに分けて全部読む(#490)。
+  const supabase = getSupabaseClient();
+  const rows = await fetchAllRows(() => supabase.from("yume_items").select(COLUMNS), { order: [{ column: "created_at", ascending: false }] });
+  return rows.map(toDream);
 }
 
 /** 見られる利用者の設定(自分と、同じ家族のメンバーのうち、設定を保存した人)。 */

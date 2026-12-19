@@ -51,6 +51,7 @@ grant execute on function yume_can_see_owner(uuid) to authenticated;
 create or replace function yume_touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at := now();
@@ -232,6 +233,7 @@ create trigger yume_items_check_when_target
 create or replace function yume_items_reset_lost_age_target()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 declare
   v_note text;

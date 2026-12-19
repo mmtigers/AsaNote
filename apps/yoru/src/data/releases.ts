@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの release-notes-check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.17.1",
+    date: "2026-12-19",
+    title: "写真の送り直しが、うまくいくようになりました",
+    summary: "写真を送る途中で通信が切れたとき、次の送り直しで止まったままになることがありました。",
+    details: [
+      "途中まで送れていた写真は、次に送るときに「送れた」として扱います",
+      "これまでは、一度途中で止まった写真が、いつまでも送れないままになることがありました",
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2026-12-18",
     title: "ほかのノートを、まとめてホーム画面に入れられるようになりました",

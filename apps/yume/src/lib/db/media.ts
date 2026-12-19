@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAllRows } from "@note/core/platform/db/fetchAllRows";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { ResizedImage } from "@/lib/image/resize";
 
@@ -65,12 +66,12 @@ export async function getDreamMedia(itemId: string): Promise<DreamMedia> {
 
 /** 見られるゆめの写真の行(足した順)。通信できないときの控えに使う(§9.3)。 */
 export async function listAllPhotos(): Promise<DreamPhoto[]> {
-  const { data, error } = await getSupabaseClient()
-    .from("yume_item_photos")
-    .select("id, item_id, image_path, width, height, for_fulfilled")
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
+  // 1回に返る行数の上限を超えても欠けないよう、ページに分けて全部読む(#490)。
+  const supabase = getSupabaseClient();
+  const rows = await fetchAllRows(() => supabase.from("yume_item_photos").select("id, item_id, image_path, width, height, for_fulfilled"), {
+    order: [{ column: "created_at" }],
+  });
+  return rows.map((r) => ({
     id: r.id,
     itemId: r.item_id,
     path: r.image_path,

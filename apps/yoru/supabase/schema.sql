@@ -62,11 +62,20 @@ create table if not exists evening_photos (
 create index if not exists idx_evening_photos_record_id on evening_photos(record_id);
 
 -- 1記録あたり5枚まで(src/constants/choices.ts の PHOTO_MAX_PER_RECORD と同じ値)。
+-- 同時に足しても上限を超えないよう、親の記録の行をロックしてから数える(ごはん・ゆめ・かでんと同じ形。#495)。
+-- for no key update は、写真の外部キーの確認(key share)とは衝突しない。写真を足せるのは記録の本人だけ
+-- (下の insert のポリシー)で、本人は記録を更新できるため、ロックも取れる。
+-- 送り直し(同じ id の写真がもうある)は数えない。行の重複は主キーで止まり、端末は「送れていた」と扱う(src/lib/db/sync.ts)。
 create or replace function enforce_evening_photo_limit()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
+  perform 1 from evening_records where id = new.record_id for no key update;
+  if exists (select 1 from evening_photos where id = new.id) then
+    return new;
+  end if;
   if (select count(*) from evening_photos where record_id = new.record_id) >= 5 then
     raise exception 'photo_limit_exceeded';
   end if;
@@ -78,6 +87,41 @@ drop trigger if exists evening_photos_limit on evening_photos;
 create trigger evening_photos_limit
   before insert on evening_photos
   for each row execute function enforce_evening_photo_limit();
+
+-- evening_records.child_id には、自分から見える子ども(作成者が自分、または同じグループのメンバーが作成)
+-- だけを指定できる(あさノートの records の trg_records_check_child_access と同じ形。#495)。
+-- グループを抜けた後に見えなくなった子どもの id が残る古い記録の送り直し(端末は upsert する)まで
+-- 拒否しないよう、「child_id が今回変わる場合だけ」確かめる。
+-- security invoker(既定)なので、下の select は children の RLS(見える子どもだけ)に従う。
+-- 既存の行には触れない(これからの insert / child_id の update だけが対象)。
+create or replace function evening_records_check_child_access()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.child_id is null then
+    return new;
+  end if;
+
+  -- 既存の記録で child_id が変わらない場合(upsert の insert 側を含む)は確かめない。
+  if new.child_id is not distinct from (select r.child_id from evening_records r where r.id = new.id) then
+    return new;
+  end if;
+
+  if not exists (select 1 from children c where c.id = new.child_id) then
+    raise exception 'child_not_accessible' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_evening_records_check_child_access on evening_records;
+create trigger trg_evening_records_check_child_access
+  before insert or update of child_id on evening_records
+  for each row
+  execute function evening_records_check_child_access();
 
 alter table evening_records enable row level security;
 alter table evening_photos enable row level security;
@@ -349,6 +393,7 @@ alter table evening_concerns enable row level security;
 create or replace function evening_prevent_owner_change()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if new.user_id is distinct from old.user_id then

@@ -44,6 +44,15 @@ jobs:
       e2e: true
       check-schema: true
 
+  # DB の権限(RLS・列の権限・Storage・RPC)のテスト。中身は _db-rls-test.yml と、このアプリの scripts/test-db.sh(#364・#491)。
+  # よるノートの表に加え、共通表の正を先に適用する。
+  db-test:
+    # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_db-rls-test.yml
+    with:
+      app: apps/yoru
+
   db-types-check:
     # ドラフトの PR では走らせない(Issue #225。ready にした時と、その後の push で走る)。
     if: ${{ !github.event.pull_request.draft }}

@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.16.2",
+    date: "2026-12-19",
+    title: "ゆめや写真が多くなっても、一覧から欠けないようにしました",
+    summary: "ゆめや写真が多くなっても、すべて読み込むようにしました。",
+    details: [
+      "ゆめや写真が1000件を超えると、一部が出なくなることがある不具合を直しました(データそのものは消えていません)",
+    ],
+  },
+  {
     version: "0.16.1",
     date: "2026-12-18",
     title: "「叶った星」の札の色を、空になじむ色にしました",
