@@ -10,6 +10,7 @@ import { LiaisonMemoNotice } from "@/components/LiaisonMemoNotice";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { formatDateLabel, toMonthOf } from "@note/core/platform/date";
+import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useRecordPhotos } from "@/lib/db/photos";
 import { buildRecordPreview } from "@/lib/recordPreview";
@@ -112,6 +113,16 @@ export function HomeStepView({
           🌙 {isToday ? "今夜の様子を記録する" : "この日の様子を記録する"}
         </button>
       )}
+
+      {/* 初めて使う人向けの説明(#543。あさノートと同じ形)。記録ボタンを押し下げないよう、その下に置く。閉じると二度と出ない。 */}
+      <FirstTimeTips
+        storageKey="yoru-note:first-time-tips"
+        tips={[
+          "夜のようすを選ぶだけで記録できます。時刻・きっかけ・試した対応・写真は、残せる日だけで大丈夫です。",
+          "記録はあとから直せます。カレンダーで日を選ぶと、その日の記録を開けます。",
+          "ログインすると、家族と記録を共有できます。ログインしないと、この端末の中だけに残ります。",
+        ]}
+      />
     </main>
   );
 }

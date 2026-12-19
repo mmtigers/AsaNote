@@ -26,6 +26,7 @@ import type { Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
 import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
+import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
 
@@ -340,6 +341,17 @@ export default function HomePage() {
               onRecordClick={handleRecordClick}
               onEditRecord={() => withPausedDraftCheck(date, startEditingExisting)}
               onStartRecording={() => withPausedDraftCheck(date, () => startRecording("home_start_button", diffInDays(todayValue, date)))}
+            />
+          )}
+          {/* 初めて使う人向けの説明(#543)。記録ボタンを押し下げないよう、その下に置く。閉じると二度と出ない。 */}
+          {step === "home" && (
+            <FirstTimeTips
+              storageKey="asa-note:first-time-tips"
+              tips={[
+                "毎朝のようすを選ぶだけで記録できます。理由やメモは、書ける日だけで大丈夫です。",
+                "記録はあとから直せます。記録ボタンを左右にスワイプすると、前の日・次の日に切り替わります。",
+                "ログインすると、家族と記録を共有できます。ログインしないと、この端末の中だけに残ります。",
+              ]}
             />
           )}
 
