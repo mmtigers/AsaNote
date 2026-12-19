@@ -23,7 +23,7 @@
 
 - [ ] `.github/workflows/ci-<name>.yml`(既存の `ci-yume.yml` などを複製)。共通ジョブ `_app-ci.yml` を `app: apps/<name>` で呼ぶ。`paths` に `apps/<name>/**`・`packages/core/**`・`scripts/**`・`package-lock.json` を含める。
       `e2e: true` で E2E も共通ジョブで走る。固有の `schema.sql` を持つなら `check-schema: true`。
-- [ ] `.claude/verify.steps` に `<name>-lint` / `-typegen` / `-typecheck` / `-test` / `-build` を足す(CI と同じ順)。
+- [ ] `.claude/verify.steps` に `<name>-lint` / `-typegen` / `-typecheck` / `-test` / `-build` を足す(CI と同じ順)。`check-schema: true` なら `<name>-schema`(`npm run check:schema`)も `-lint` の直後に足す(`newAppChecklist.test.ts` が見る。#493)。
 - [ ] `docs/MONOREPO.md` の CI の表と、`CLAUDE.md` の `verify.steps` の対象、ルート `package.json` の `description`・`dev:*` / `build:*` を更新する(`docsConsistency.test.ts` が数を見る)。
 - [ ] ブランチ保護(ruleset `protect-main`)の必須チェックは共通ジョブ名(`lint-build-test / lint-build-test`、`db-types-check / Supabase type drift check`)なので、新しいアプリでも足し直しは要らない。
 
