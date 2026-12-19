@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { BackButton } from "@note/core/platform/components/BackHeader";
 import { LoginStatus } from "@/components/LoginStatus";
 import { RuleComparisonPanel, RulesBoardView, type RulePeriodView } from "@note/core/childRecord/components/RulesBoardView";
 import type { Rule } from "@note/core/childRecord/board";
@@ -39,14 +40,20 @@ export default function RulesPage() {
   const children = useChildren();
   const records = useRecordsTimeline();
   return (
-    <RulesBoardView
-      api={boardApi}
-      signedIn={!!session}
-      authLoading={authLoading}
-      childList={children ?? []}
-      authStatus={<LoginStatus />}
-      rulePlaceholder="例: 前の晩に持ち物をそろえる"
-      renderComparison={(rule, today) => <RuleComparison rule={rule} records={records ?? []} today={today} />}
-    />
+    <>
+      {/* 設定のカードから開く画面(#554)。戻り先は来た画面(直接開いたときは設定)。 */}
+      <div className="mx-auto max-w-md px-4 pt-4">
+        <BackButton fallbackHref="/settings" />
+      </div>
+      <RulesBoardView
+        api={boardApi}
+        signedIn={!!session}
+        authLoading={authLoading}
+        childList={children ?? []}
+        authStatus={<LoginStatus />}
+        rulePlaceholder="例: 前の晩に持ち物をそろえる"
+        renderComparison={(rule, today) => <RuleComparison rule={rule} records={records ?? []} today={today} />}
+      />
+    </>
   );
 }

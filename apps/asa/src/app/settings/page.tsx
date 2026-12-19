@@ -9,6 +9,8 @@ const items = [
   { href: "/settings/notifications", icon: "🔔", title: "通知", description: "リマインド・パートナー" },
   settingsDataItem("書き出し(PDF・CSV)"),
   { href: "/settings/account", icon: "👤", title: "アカウント", description: "ログアウト・退会" },
+  // 「試したこと」は下のタブから外したので、設定から開けるようにする(#554)。
+  { href: "/rules", icon: "💡", title: "試したこと", description: "試したこと・検討事項" },
   { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "シリーズのほかのアプリ" },
   { href: "/updates", icon: "🆕", title: "更新履歴", description: "これまでの更新" },
 ] as const;
