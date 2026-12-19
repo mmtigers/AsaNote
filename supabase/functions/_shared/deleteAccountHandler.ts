@@ -12,7 +12,7 @@
 //      (外部キーのトリガーの作成順)に頼ることになるため、先に明示して消す。
 //   4. かざるノートの作品の写真の実体(Storage の sakuhin-works)。消すのは、引き継ぎの後もまだ退会者が
 //      所有している子ども(=次のアカウントの削除で連鎖して消える子ども)の作品の写真だけ。家族へ引き継がれた
-//      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 8. の連鎖で消える。
+//      子どもの作品と写真は、家族に残す(apps/sakuhin/docs/SPEC.md §11 D14)。作品の行は 9. の連鎖で消える。
 //      あわせて、その子どもの顔写真(child-avatars)も消す。
 //   5. ごはんノートの写真・スクショの実体(Storage の gohan-photos)。消すのは、引き継ぎの後もまだ退会者が所有している
 //      レシピ(=次のアカウントの削除で連鎖して消えるレシピ)のスクショと記録の写真だけ。家族へ移ったレシピのものは残す
@@ -20,9 +20,12 @@
 //   6. ゆめノートの写真の実体(Storage の yume-photos)。消すのは、引き継ぎの後もまだ退会者が所有しているゆめ(=次のアカウントの
 //      削除で連鎖して消えるゆめ)の写真だけ。誰が足した写真かは問わない。家族へ引き継がれたゆめの写真は、家族に残す
 //      (apps/yume/docs/SPEC.md §9.2)。
-//   7. お酒ノート(osake-labels)・たびノート(tabi-photos)の写真の実体。消すのは、退会者が付けた記録の写真(記録ごと連鎖して消える)だけ。
+//   7. かでんノートのできごとの写真の実体(Storage の kaden-photos)。消すのは、引き継ぎの後もまだ退会者が所有している家
+//      (=次のアカウントの削除で連鎖して消える家)の写真だけ。誰が足した写真かは問わない。家族へ移った家の写真は、家族に残す
+//      (家族を抜けるときに家を残るメンバーへ移すトリガー kaden_transfer_homes_on_group_leave。apps/kaden/supabase/schema.sql。#484)。
+//   8. お酒ノート(osake-labels)・たびノート(tabi-photos)の写真の実体。消すのは、退会者が付けた記録の写真(記録ごと連鎖して消える)だけ。
 //      家族が付けた記録の写真は残す。
-//   8. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
+//   9. アカウント(auth.users)。記録・子ども(引き継がれなかったもの)・通知の設定・コメントなどは、
 //      外部キーの on delete cascade で消える。グループ・招待コードの作成者などは null になる(#289)。
 // 途中で失敗したら、その先は行わずにエラーを返す(もう一度押せば、続きからやり直せる。消したものは戻らない)。
 
@@ -49,6 +52,9 @@ export interface DeleteAccountStore {
   // ゆめノート: 退会者がまだ所有しているゆめの写真(Storage の yume-photos)。感想の写真も含む。表がまだ無い DB では空にする。
   yumePhotoPaths(userId: string): Promise<string[]>;
   removeYumePhotos(paths: string[]): Promise<void>;
+  // かでんノート: 退会者がまだ所有している家のできごとの写真(Storage の kaden-photos)。誰が足した写真かは問わない。表がまだ無い DB では空にする。
+  kadenPhotoPaths(userId: string): Promise<string[]>;
+  removeKadenPhotos(paths: string[]): Promise<void>;
   // お酒ノート・たびノート: 退会者が付けた記録の写真(Storage の osake-labels・tabi-photos)。表がまだ無い DB では空にする。
   osakePhotoPaths(userId: string): Promise<string[]>;
   removeOsakePhotos(paths: string[]): Promise<void>;
@@ -98,6 +104,11 @@ export async function runDeleteAccount(store: DeleteAccountStore, userId: string
     const yumePaths = await store.yumePhotoPaths(userId);
     for (let i = 0; i < yumePaths.length; i += PHOTO_BATCH) {
       await store.removeYumePhotos(yumePaths.slice(i, i + PHOTO_BATCH));
+    }
+    step = "kaden-photos";
+    const kadenPaths = await store.kadenPhotoPaths(userId);
+    for (let i = 0; i < kadenPaths.length; i += PHOTO_BATCH) {
+      await store.removeKadenPhotos(kadenPaths.slice(i, i + PHOTO_BATCH));
     }
     step = "osake-photos";
     const osakePaths = await store.osakePhotoPaths(userId);

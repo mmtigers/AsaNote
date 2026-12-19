@@ -25,6 +25,8 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
     kidRecommends: movie?.kidRecommends ?? {},
     memo: movie?.memo ?? "",
   }));
+  // 新しく足す映画の id(保存をやり直しても同じ映画になり、二重にならない。#487)。
+  const [newId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -74,7 +76,7 @@ export function MovieEditor({ movieId, initialTitle }: { movieId: string | null;
       const p = validateMovie(form);
       if (p) return setProblem(p);
       if (movie) await updateMovie(movie.id, form, movie.kidRecommends);
-      else await createMovie(form);
+      else await createMovie(form, newId);
       await reload();
       close();
     });

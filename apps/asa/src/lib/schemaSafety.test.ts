@@ -83,6 +83,16 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
     expect(findUnsafeStatements(sql, config)).toEqual([]);
   });
 
+  it.each([
+    ["名前の途中に接頭辞を含むだけの関数", `create or replace function x${prefix}x() returns void as $$ select 1; $$ language sql;`],
+    ["接頭辞の後に _ が無い関数", `create or replace function ${prefix}x() returns void as $$ select 1; $$ language sql;`],
+    ["名前の途中に接頭辞を含むだけの関数の権限の取り消し", `revoke all on function x${prefix}x(uuid) from public;`],
+    ["名前の途中に接頭辞を含むだけの関数の実行権限", `grant execute on function x${prefix}x(uuid) to authenticated;`],
+  ])("関数は <prefix>_ で始まるものだけ: 違反として検出する: %s", (_name, sql) => {
+    // 以前は、名前に接頭辞を「含む」かで判定し、共通表の関数を上書きする文も通った(#494)。
+    expect(findUnsafeStatements(sql, config)).toHaveLength(1);
+  });
+
   it.runIf(!bucket)("写真を持たないアプリは、バケットを作れない", () => {
     expect(findUnsafeStatements(`insert into storage.buckets (id, name, public) values ('${prefix}-photos', '${prefix}-photos', false);`, config)).toHaveLength(1);
   });
@@ -102,4 +112,43 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
       expect(findUnsafeStatements("create trigger t before delete on children for each row execute function f();", config)).toHaveLength(1);
     });
   }
+});
+
+describe("接頭辞が短いアプリ(ie)と共通表の関数(#494)", () => {
+  // "client_errors_enforce_cap" は "cl(ie)nt" を含む。共通表の関数(ルートの supabase/schema.sql)を、アプリの schema から置き換えさせない。
+  const ie = APPS.ie;
+
+  it("ie の schema から client_errors_enforce_cap を作る文を拒否する", () => {
+    const sql = "create or replace function client_errors_enforce_cap() returns trigger language plpgsql as $$ begin return new; end; $$;";
+    expect(findUnsafeStatements(sql, ie)).toHaveLength(1);
+    expect(findUnsafeStatements(sql.replace("function ", "function public."), ie)).toHaveLength(1);
+  });
+
+  it("ie の schema から client_errors_enforce_cap の権限を変える文を拒否する", () => {
+    expect(findUnsafeStatements("revoke all on function client_errors_enforce_cap() from public, anon, authenticated;", ie)).toHaveLength(1);
+    expect(findUnsafeStatements("grant execute on function client_errors_enforce_cap() to authenticated;", ie)).toHaveLength(1);
+  });
+
+  it("この関数は、実際に共通表の正(ルートの supabase/schema.sql)にある(テストの前提)", () => {
+    expect(readFileSync(resolve(ROOT, "supabase/schema.sql"), "utf-8")).toMatch(/create or replace function (?:public\.)?client_errors_enforce_cap\(/i);
+  });
+});
+
+describe("接頭辞で始まらない関数の例外(APPS の functions)", () => {
+  it("例外は、そのアプリの設定に名前を書いたものだけ", () => {
+    const sql = "create or replace function enforce_evening_photo_limit() returns trigger language plpgsql as $$ begin return new; end; $$;";
+    expect(findUnsafeStatements(sql, APPS.yoru)).toEqual([]);
+    for (const [app, config] of apps.filter(([a]) => a !== "yoru")) {
+      expect(findUnsafeStatements(sql, config), app).toHaveLength(1);
+    }
+  });
+
+  it("例外の関数名は、共通表の正(ルートの supabase/schema.sql)の関数と重ならない", () => {
+    const root = readFileSync(resolve(ROOT, "supabase/schema.sql"), "utf-8");
+    for (const [app, config] of apps) {
+      for (const fn of ("functions" in config ? config.functions : undefined) ?? []) {
+        expect(root, `${app}: ${fn}`).not.toMatch(new RegExp(`function (?:public\\.)?${fn}\\(`, "i"));
+      }
+    }
+  });
 });

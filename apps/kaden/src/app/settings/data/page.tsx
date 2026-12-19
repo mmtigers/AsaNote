@@ -5,8 +5,10 @@ import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { copyText } from "@/components/parts";
 import { useShell } from "@/components/shellContext";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { parseState, type KadenState } from "@/lib/state";
+import { parseStateChecked, type KadenState } from "@/lib/state";
 import { clearLocalRecords, leftoverLocalRecords, resetState, saveState, useKadenState } from "@/lib/store";
+
+const withPeriod = (t: string) => (t.endsWith("。") ? t : `${t}。`);
 
 // 設定 › データ。書き出す・読み込む・この端末に残った前のバージョンの記録・ぜんぶ消す。
 export default function DataSettingsPage() {
@@ -23,17 +25,28 @@ function DataBody({ state }: { state: KadenState }) {
   const shell = useShell();
   const [data, setData] = useState<{ mode: "export" | "import"; text: string } | null>(null);
   const [askReset, setAskReset] = useState(false);
+  const [importing, setImporting] = useState(false);
   // 引き継がずに端末に残った前のバージョンの記録(docs/SPEC.md §9.5)。最初の描画のときに1回だけ読む。
   const [leftover] = useState(() => leftoverLocalRecords());
-  const doImport = () => {
-    const s = parseState(data?.text ?? "");
-    if (!s) {
-      shell.toast("読み込めませんでした。全部コピーされているか確かめてください");
+  // サーバーに保存し終えてから、結果を出す。失敗しても元の家はそのまま残る(#483)。貼った文字も残す。
+  const doImport = async () => {
+    const r = parseStateChecked(data?.text ?? "");
+    if (!r.ok) {
+      shell.toast(r.reason);
       return;
     }
-    void saveState(s);
-    setData(null);
-    shell.toast("読み込みました");
+    setImporting(true);
+    try {
+      const saved = await saveState(r.state, "読み込めませんでした");
+      if (!saved.ok) {
+        shell.toast(`${withPeriod(saved.message)}元の記録はそのまま残っています`);
+        return;
+      }
+      setData(null);
+      shell.toast("読み込みました");
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -87,9 +100,12 @@ function DataBody({ state }: { state: KadenState }) {
               <label htmlFor="imp">書き出した文字を貼り付けてください</label>
               <textarea id="imp" value={data.text} onChange={(e) => setData({ mode: "import", text: e.target.value })} />
             </div>
+            <p className="note" style={{ marginTop: 8 }}>
+              書き出した文字に写真は入っていません。読み込むと、いまの家電・履歴・写真は、読み込んだ記録に置き換わります（写真は消えます）。
+            </p>
             <div className="stack">
-              <button className="btn primary block" type="button" onClick={doImport}>
-                読み込む
+              <button className="btn primary block" type="button" disabled={importing} onClick={() => void doImport()}>
+                {importing ? "読み込んでいます…" : "読み込む"}
               </button>
             </div>
           </>

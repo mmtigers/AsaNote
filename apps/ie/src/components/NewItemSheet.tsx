@@ -13,11 +13,13 @@ export function NewItemSheet({ ie, onClose, onCreated }: { ie: Ie; onClose: () =
   const [month, setMonth] = useState(ie.now.month);
   const [lines, setLines] = useState("");
   const [saving, setSaving] = useState(false);
+  // 足す項目の id(保存をやり直しても同じ項目になり、二重にならない。#487)。
+  const [id] = useState(() => crypto.randomUUID());
 
   async function save() {
     if (!title.trim()) return;
     setSaving(true);
-    const created = await ie.actions.createItem({ title, month, checks: lines.split("\n").map((l) => l.slice(0, MAX_CHECK_LENGTH)) });
+    const created = await ie.actions.createItem({ id, title, month, checks: lines.split("\n").map((l) => l.slice(0, MAX_CHECK_LENGTH)) });
     setSaving(false);
     if (created) onCreated(created.id);
   }

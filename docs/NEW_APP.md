@@ -23,7 +23,7 @@
 
 - [ ] `.github/workflows/ci-<name>.yml`(既存の `ci-yume.yml` などを複製)。共通ジョブ `_app-ci.yml` を `app: apps/<name>` で呼ぶ。`paths` に `apps/<name>/**`・`packages/core/**`・`scripts/**`・`package-lock.json` を含める。
       `e2e: true` で E2E も共通ジョブで走る。固有の `schema.sql` を持つなら `check-schema: true`。
-- [ ] `.claude/verify.steps` に `<name>-lint` / `-typegen` / `-typecheck` / `-test` / `-build` を足す(CI と同じ順)。
+- [ ] `.claude/verify.steps` に `<name>-lint` / `-typegen` / `-typecheck` / `-test` / `-build` を足す(CI と同じ順)。`check-schema: true` なら `<name>-schema`(`npm run check:schema`)も `-lint` の直後に足す(`newAppChecklist.test.ts` が見る。#493)。
 - [ ] `docs/MONOREPO.md` の CI の表と、`CLAUDE.md` の `verify.steps` の対象、ルート `package.json` の `description`・`dev:*` / `build:*` を更新する(`docsConsistency.test.ts` が数を見る)。
 - [ ] ブランチ保護(ruleset `protect-main`)の必須チェックは共通ジョブ名(`lint-build-test / lint-build-test`、`db-types-check / Supabase type drift check`)なので、新しいアプリでも足し直しは要らない。
 
@@ -33,13 +33,14 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
 
 - [ ] **共通表**(`groups` / `group_members` / `group_invites` / `children` など)は、ルートの `supabase/schema.sql` が正。**アプリの `schema.sql` から共通表を変更しない**(安全検査が止める)。
 - [ ] アプリ固有の表・関数は `<prefix>_*` で `apps/<name>/supabase/schema.sql` に置く。何度流しても同じ結果になる(冪等)ように書く。
-- [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
+- [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。関数も `<prefix>_` で始まる名前にする(始まらない関数は検査が止める。#494)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
 - [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
       CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
 - [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。
 - [ ] **本番への適用**: 共有の本番DBへ流すアプリは、`.github/workflows/db-deploy-production.yml` の対象に足す(`scripts/db/deploy-plan.mjs` の `TARGETS`・`scripts/db/apply-schemas.sh` の `ORDER`・workflow の `paths`・手動実行の `options`。順序は共通表の正の後ろ。`dbDeploy.test.ts` が3か所の一致を見る)。**`main` へのマージで本番 DB に自動適用される**ので、
       最初は `<NAME>_DB_DEPLOY_ENABLED` のリポジトリ変数が `true` になるまで警告のみにし、適用前に `check-schema-safety` を通す。**自分自身のパスはトリガーに含めない**(ワークフローを足しただけで本番へ適用されないように)。
       同じ DB に流すものは1本のワークフローにまとめ、順序を保つ(#360)。
+- [ ] **Storage のバケットを足したら、退会の削除にも足す**: `supabase/functions/_shared/deleteAccountHandler.ts`(消す順と、家族へ引き継ぐものの扱い)と `supabase/functions/delete-account/index.ts`(バケットの定数と、消すパスの読み出し)。家族へ引き継ぐ記録の写真は残し、退会で連鎖して消える行の写真だけを消す(ほかのアプリの手順と同じ考え方)。`deleteAccountBuckets.test.ts` が、schema の `insert into storage.buckets` と退会で消すバケットの一致を見る(#484)。Edge Function は手動デプロイ(`apps/asa/docs/push-notifications-setup.md` の「退会」)。
 
 ## 5. Vercel・Supabase の設定(オーナーの手作業)
 

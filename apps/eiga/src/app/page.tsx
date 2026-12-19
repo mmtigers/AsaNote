@@ -15,11 +15,14 @@ export default function Home() {
   const { data, children: kids, inGroup, today, reload, setError } = useEiga();
   const { open } = useUi();
   const [q, setQ] = useState("");
+  // 「新しく足す」で使う映画の id。失敗してもう一度押しても同じ映画になる(二重にならない。#487)。足せたら次の id にする。
+  const [freshId, setFreshId] = useState(() => crypto.randomUUID());
   const rows = pickRows(data.movies, data.watches, q, today);
 
   async function createFresh() {
     try {
-      const id = await createMovie({ title: q.trim(), genres: [], releaseOn: null, recommendFamily: false, kidRecommends: {}, memo: "" });
+      const id = await createMovie({ title: q.trim(), genres: [], releaseOn: null, recommendFamily: false, kidRecommends: {}, memo: "" }, freshId);
+      setFreshId(crypto.randomUUID());
       await reload();
       open({ kind: "record", movieId: id, fresh: true });
       setQ("");

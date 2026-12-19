@@ -1,5 +1,6 @@
 "use client";
 
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import { MAX_CHECK_LENGTH, MAX_MEMO_LENGTH, MAX_TITLE_LENGTH, cleanText, type Check, type Item } from "@/lib/progress";
 import type { Preset } from "@/lib/presets";
@@ -39,26 +40,50 @@ export async function loadItems(year: number): Promise<Item[]> {
 }
 
 export interface NewItem {
+  /** 項目の id。足す画面ごとに決めておくと、やり直しても同じ項目になる(二重にならない。#487)。 */
+  id?: string;
   title: string;
   month: number;
   /** その年に入れるチェック。空なら、項目の名前を1つのチェックにする(SPEC §4)。 */
   checks: string[];
 }
 
-/** 項目を足し、その年のチェックも入れる。足した項目を返す。 */
+/** 重なり(同じ id の行がすでにある)の誤り。やり直しで、前の試行の項目が入っていたときに起きる。 */
+const isDuplicate = (error: { code?: string } | null) => error?.code === "23505";
+
+/**
+ * 項目を足し、その年のチェックも入れる。足した項目を返す。
+ * 2つの表に順に書くので(docs/MONOREPO.md「複数行の保存」。#487):
+ * - id を渡せば、やり直しても同じ項目になる(前の試行の項目が残っていれば、いまの入力に直し、チェックを入れ直す)。
+ * - チェックで失敗したら、足した項目を消して戻す(チェックの無い項目を残さない)。
+ */
 export async function addItem(input: NewItem, year: number): Promise<Item> {
   const title = cleanText(input.title, MAX_TITLE_LENGTH);
   if (!title) throw new Error("名前を入れてください");
   const texts = input.checks.flatMap((t) => cleanText(t, MAX_CHECK_LENGTH) ?? []);
   if (texts.length === 0) texts.push(title.slice(0, MAX_CHECK_LENGTH));
   const supabase = getSupabaseClient();
-  const id = crypto.randomUUID();
+  const id = input.id ?? crypto.randomUUID();
   const { error } = await supabase.from("ie_items").insert({ id, title, month: input.month });
-  if (error) throw error;
-  const rows = texts.map((text, sort) => ({ item_id: id, year, text, sort }));
-  const { data, error: checkError } = await supabase.from("ie_checks").insert(rows).select("id, item_id, year, text, sort, done_on, done_by");
-  if (checkError) throw checkError;
-  return toItem({ id, title, month: input.month, ie_checks: data ?? [], ie_memos: [] });
+  if (error && !isDuplicate(error)) throw error;
+  try {
+    if (error) {
+      const { data: updated, error: updateError } = await supabase.from("ie_items").update({ title, month: input.month }).eq("id", id).select("id");
+      if (updateError) throw updateError;
+      if ((updated ?? []).length === 0) throw error;
+      // 前の試行で入ったチェックがあれば、入れ直す(この項目は、まだ自分しか知らない新しい項目)。
+      const { error: clearError } = await supabase.from("ie_checks").delete().eq("item_id", id);
+      if (clearError) throw clearError;
+    }
+    const rows = texts.map((text, sort) => ({ item_id: id, year, text, sort }));
+    const { data, error: checkError } = await supabase.from("ie_checks").insert(rows).select("id, item_id, year, text, sort, done_on, done_by");
+    if (checkError) throw checkError;
+    return toItem({ id, title, month: input.month, ie_checks: data ?? [], ie_memos: [] });
+  } catch (e) {
+    const { error: undoError } = await supabase.from("ie_items").delete().eq("id", id);
+    if (undoError) reportHandledError("ie/item-undo", undoError);
+    throw e;
+  }
 }
 
 export async function addPreset(preset: Preset, year: number): Promise<Item> {

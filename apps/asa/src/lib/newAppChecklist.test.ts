@@ -97,6 +97,32 @@ describe.each(apps)("apps/%s: 新しいアプリの必須の配線", (app) => {
     }
   });
 
+  it("CI が schema の安全検査(check-schema: true)を動かすなら、verify.steps でも同じ位置(lint の直後)で動かす", () => {
+    // ローカルの検証が CI より緩いと、「ローカルでは通った」まま PR を出し、CI で初めて落ちる(#493)。
+    // 逆に、CI が動かさないのにローカルだけで動かしている状態も、ずれとして止める。
+    const yaml = read(`.github/workflows/${ciFile(app)}`);
+    const ciChecksSchema = /^\s*check-schema:\s*true\s*$/m.test(yaml);
+    const stepNames = read(".claude/verify.steps")
+      .split("\n")
+      .filter((l) => l.trim() !== "" && !l.trimStart().startsWith("#"))
+      .map((l) => l.split("|").map((c) => c.trim()));
+    const schemaStep = stepNames.find(([name]) => name === `${app}-schema`);
+    if (!ciChecksSchema) {
+      expect(schemaStep, `${app}-schema は CI(${ciFile(app)})に無い`).toBeUndefined();
+      return;
+    }
+    expect(schemaStep, `verify.steps に ${app}-schema が無い(${ciFile(app)} は check-schema: true)`).toEqual([
+      `${app}-schema`,
+      dir,
+      "npm run check:schema",
+    ]);
+    // _app-ci.yml の順(Lint → schema の検査 → typegen)と同じ位置にある。
+    const names = stepNames.map(([name]) => name);
+    const i = names.indexOf(`${app}-schema`);
+    expect(names[i - 1], `${app}-schema の直前`).toBe(`${app}-lint`);
+    expect(names[i + 1], `${app}-schema の直後`).toBe(`${app}-typegen`);
+  });
+
   it("docs/MONOREPO.md の CI の表に載っている", () => {
     expect(read("docs/MONOREPO.md"), `${ciFile(app)}`).toContain(`\`${ciFile(app)}\``);
   });

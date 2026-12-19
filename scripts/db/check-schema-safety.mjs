@@ -6,9 +6,11 @@
 // 共通表(groups / group_members / group_invites / children)やほかのアプリの表へ
 // DROP / ALTER / ポリシー追加をすると、ほかのアプリを壊す。人の注意に頼らず CI と、DB へ流す前に止める。
 //
-// 方針は許可リスト: 対象が <prefix>_ で始まる表・名前に <prefix> を含む関数に限り許可し、それ以外の
+// 方針は許可リスト: 対象が <prefix>_ で始まる表・関数に限り許可し、それ以外の
 // 文(未知の文を含む)はすべて違反として報告する。許可すべき文が増えたらここへ明示的に足すこと。
-// 例外(共通表の上に置くトリガー)はアプリごとに1つだけ、下の APPS に名前と表を明示する。
+// 例外(共通表の上に置くトリガー・接頭辞で始まらない古い名前の関数)は、下の APPS に名前を明示する。
+// 関数も、以前は名前に接頭辞を「含む」かで判定していて、接頭辞が短いアプリ(ie)では共通表の関数
+// (client_errors_enforce_cap。"cl(ie)nt")を置き換える文も通っていた(#494)。
 //
 //   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie | kaden | osake | eiga | tabi)
 //   新しいアプリは APPS に足す(docs/NEW_APP.md)。
@@ -18,8 +20,17 @@ import { pathToFileURL } from "node:url";
 
 // app: CLI で指す名前。prefix: 表・関数の接頭辞。bucket: Storage の写真バケット。
 // trigger: 共通表の上に置いてよいトリガー(無ければ省略)。
+// functions: <prefix>_ で始まらないが、作成・権限の変更を許す関数の名前(無ければ省略。共通表の正の関数と重ねない)。
 export const APPS = {
-  yoru: { label: "よるノート", prefix: "evening", bucket: "evening-photos", docs: "apps/yoru/docs/SPEC.md" },
+  yoru: {
+    label: "よるノート",
+    prefix: "evening",
+    bucket: "evening-photos",
+    // evening_photos の枚数の上限のトリガー関数。接頭辞の決まりより前からある名前で、本番 DB へ適用する schema にこの名前で入っているので、
+    // 名前を変えずに例外として許す(変えると、本番 DB に古い名前の関数が残る)。
+    functions: ["enforce_evening_photo_limit"],
+    docs: "apps/yoru/docs/SPEC.md",
+  },
   sakuhin: {
     label: "かざるノート",
     prefix: "sakuhin",
@@ -95,9 +106,9 @@ export function splitStatements(sql) {
 const NAME = String.raw`(?:public\.)?"?([a-z0-9_.]+)"?`;
 const ROLES = String.raw`(?:anon|authenticated|public)(?:\s*,\s*(?:anon|authenticated|public))*`;
 
-function buildRules({ prefix, bucket, trigger }) {
+function buildRules({ prefix, bucket, trigger, functions = [] }) {
   const own = (name) => name.startsWith(`${prefix}_`) || name.startsWith(`public.${prefix}_`);
-  const mentions = (name) => name.includes(prefix);
+  const ownFunction = (name) => own(name) || functions.includes(name.replace(/^public\./, ""));
   const onAllowedTrigger = (name, table) =>
     trigger !== undefined &&
     name === trigger.name &&
@@ -110,7 +121,7 @@ function buildRules({ prefix, bucket, trigger }) {
     { re: new RegExp(`^alter table (?:if exists )?(?:only )?${NAME}`, "i"), ok: (m) => own(m[1]) },
     { re: new RegExp(`^update (?:only )?${NAME} set\\b`, "i"), ok: (m) => own(m[1]) },
     { re: new RegExp(`^create (?:unique )?index (?:if not exists )?\\S+ on ${NAME}`, "i"), ok: (m) => own(m[1]) },
-    { re: new RegExp(`^create (?:or replace )?function ${NAME}`, "i"), ok: (m) => mentions(m[1]) },
+    { re: new RegExp(`^create (?:or replace )?function ${NAME}`, "i"), ok: (m) => ownFunction(m[1]) },
     {
       re: new RegExp(`^create (?:or replace )?trigger (\\S+) .* on ${NAME}`, "i"),
       ok: (m) => own(m[2]) || onAllowedTrigger(m[1], m[2]),
@@ -129,8 +140,8 @@ function buildRules({ prefix, bucket, trigger }) {
     // 自分の表の列の権限(更新できる列を絞る)と、自分の関数の実行権限だけ。
     { re: new RegExp(`^revoke (?:update|all) on (?:table )?${NAME} from ${ROLES}$`, "i"), ok: (m) => own(m[1]) },
     { re: new RegExp(`^grant update \\([a-z0-9_, ]+\\) on (?:table )?${NAME} to authenticated$`, "i"), ok: (m) => own(m[1]) },
-    { re: new RegExp(`^revoke all on function ${NAME}\\([^)]*\\) from ${ROLES}$`, "i"), ok: (m) => mentions(m[1]) },
-    { re: new RegExp(`^grant execute on function ${NAME}\\([^)]*\\) to authenticated$`, "i"), ok: (m) => mentions(m[1]) },
+    { re: new RegExp(`^revoke all on function ${NAME}\\([^)]*\\) from ${ROLES}$`, "i"), ok: (m) => ownFunction(m[1]) },
+    { re: new RegExp(`^grant execute on function ${NAME}\\([^)]*\\) to authenticated$`, "i"), ok: (m) => ownFunction(m[1]) },
   ];
 }
 
