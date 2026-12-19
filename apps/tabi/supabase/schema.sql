@@ -452,10 +452,19 @@ grant execute on function tabi_mark_visited(uuid, date, text[], text, uuid[], sm
 -- 写真の実体(Storage。非公開のバケット。SPEC §8)
 -- ---------------------------------------------------------------------
 -- 端末は、写真を先に送ってから行を作る(行があるのに写真が無い、を作らない)。
--- 消すときは、写真の実体を先に消してから行を消す(場所・記録の削除も同じ)。
+-- 消すときは、行を先に消し、消せたら自分のフォルダの写真の実体を消す(#492)。家族が付けた写真と、連鎖で消えた行の写真は、
+-- 下のトリガーで「消す予定」に入れ、Edge Function(cleanup-storage)が後で消す。
 insert into storage.buckets (id, name, public)
 values ('tabi-photos', 'tabi-photos', false)
 on conflict (id) do nothing;
+
+-- 写真の行が消えたら(直接の削除でも、親の行の削除による連鎖でも)、ファイルを「消す予定」に入れる。
+-- 端末からは自分のフォルダのファイルしか消せず、家族が付けた写真や、連鎖で消えた行の写真が残るため、
+-- 権限のある Edge Function(cleanup-storage)が後で消す(関数と表は共通表の正。ルートの supabase/schema.sql。#492)。
+drop trigger if exists tabi_visit_photos_storage_cleanup on tabi_visit_photos;
+create trigger tabi_visit_photos_storage_cleanup
+  after update of path or delete on tabi_visit_photos
+  for each row execute function storage_cleanup_enqueue('tabi-photos', 'path');
 
 create or replace function tabi_storage_path_in_use(p_name text)
 returns boolean
