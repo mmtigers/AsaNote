@@ -2,11 +2,13 @@
 
 import { useChildAvatarUrls } from "../../family/db/childAvatars";
 import { ChildName } from "../../family/components/ChildName";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ConfirmDialog } from "../../platform/components/ConfirmDialog";
 import { SkeletonList } from "../../platform/components/Skeleton";
 import { CONCERN_TITLE_MAX, RULE_TITLE_MAX, type BoardApi, type Concern, type Rule } from "../board";
-import { formatDateShort, toDateInputValue } from "../../platform/date";
+import { formatDateShort } from "../../platform/date";
+import { useToday } from "../../platform/useToday";
+import { useDateFollowingToday } from "../../platform/useDayRollover";
 import { describeErrorForUser } from "../../platform/errors";
 
 const CARD = "rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-sm";
@@ -159,14 +161,15 @@ export function RulesBoardView({
   /** 1件ぶんの前後比較の表示。today は "YYYY-MM-DD"。 */
   renderComparison: (rule: Rule, today: string) => ReactNode;
 }) {
-  const today = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わっても「やめた日」「始めた日」の今日を追う(#551)。始めた日は手で変えていなければ今日へ合わせる。
+  const today = useToday();
 
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [concerns, setConcerns] = useState<Concern[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [ruleTitle, setRuleTitle] = useState("");
-  const [ruleStart, setRuleStart] = useState(today);
+  const [ruleStart, setRuleStart] = useDateFollowingToday(today);
   const [ruleChild, setRuleChild] = useState<string>("");
   const [concernTitle, setConcernTitle] = useState("");
   const [concernChild, setConcernChild] = useState<string>("");

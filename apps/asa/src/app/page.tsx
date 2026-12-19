@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren, useEffectiveChildId } from "@/lib/db/children";
 import { setSelectedChildId } from "@/lib/db/selectedChild";
 import { useRecordStatusForMonth } from "@/lib/db/queries";
+import { findLatestOwnRecordForDate } from "@/lib/db/records";
 import { RecordHeader } from "./_home/RecordHeader";
 import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
@@ -23,6 +24,8 @@ import { useHasDraft } from "@/lib/draft";
 import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
 import type { Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
+import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
 
@@ -31,11 +34,10 @@ const SWIPE_THRESHOLD = 50;
 
 export default function HomePage() {
   const { session } = useAuth();
-  const todayValue = useMemo(() => toDateInputValue(new Date()), []);
-  const [date, setDate] = useState(todayValue);
+  const [date, setDate] = useState(() => toDateInputValue(new Date()));
   // カレンダーに表示中の月。通常は選択中の日付(date)の月と一致するが、
   // カレンダーの◀▶で日付を変えずに月だけ閲覧できるよう別のstateにしている。
-  const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
+  const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(date));
 
   // 選択中の日付を変える(カレンダーのタップ・記録ボタンのスワイプ・「今日」ショートカット
   // から呼ぶ)。表示中の月も選択した日付に合わせて追従させる。
@@ -45,6 +47,21 @@ export default function HomePage() {
   }
 
   const { step, stepTransition, goToStep, restoreStep, goBack, goHome } = useStepNavigation();
+
+  // 「今日」は開いたまま 0 時をまたいだり、翌朝アプリに戻ったりしたときに更新する(#551)。
+  // 今日を見ていて入力していなければ選択中の日付も今日へ移し、入力途中なら今日へ移すかを聞く。
+  const formIdRef = useRef<string | null>(null);
+  const rolloverRef = useRef<{ userId: string | null; childId: string | null }>({ userId: null, childId: null });
+  const { today: todayValue, askToday, dismissAsk } = useSelectedDateRollover({
+    selectedDate: date,
+    editing: step === "form",
+    onFollow: changeDate,
+    isSavedRecord: async (previousToday) => {
+      const { userId, childId } = rolloverRef.current;
+      const saved = await findLatestOwnRecordForDate(previousToday, userId, childId);
+      return !!saved && saved.id === formIdRef.current;
+    },
+  });
 
   // タイムラインの「編集する」から日付指定で遷移してきた場合は、その日付(+子ども)を
   // 開いた上で記録内容に応じたステップまで自動で進める(一度きり)。
@@ -104,6 +121,7 @@ export default function HomePage() {
     justSavedRef,
     isDirty,
     resumeDraft,
+    carryInputToDate,
   } = useRecordForm({
     date,
     today: todayValue,
@@ -116,6 +134,18 @@ export default function HomePage() {
   });
 
   useDraftPersistence({ loaded, date, step, form, childId: effectiveChildId, justSavedRef, isDirty });
+
+  useEffect(() => {
+    formIdRef.current = form.id;
+    rolloverRef.current = { userId: session?.user.id ?? null, childId: effectiveChildId };
+  });
+
+  // 入力途中に日付が変わって「今日にする」を選んだら、入力した内容のまま今日の記録にする。
+  function moveInputToToday() {
+    carryInputToDate(todayValue);
+    changeDate(todayValue);
+    dismissAsk();
+  }
 
   // 記録フローの途中で下部ナビの「記録する」を押したときは、下書きを消さずにフォームの先頭へ戻す(#514)。
   // (以前はホームへ戻していて、入力途中の印を押すほど入力が消えていた。)
@@ -247,6 +277,7 @@ export default function HomePage() {
       <RecordHeader step={step} dateLabel={formatDateLabel(date)} onBack={goBack} />
 
       <main className="flex min-h-[70vh] flex-col overflow-x-hidden px-4 py-5">
+        {step === "form" && askToday && <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />}
         {step === "home" && <ReleaseNotice />}
         {pausedDraft?.step === "home" && (
           <div className="mb-3">

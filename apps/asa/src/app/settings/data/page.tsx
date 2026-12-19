@@ -7,7 +7,9 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { addDays, formatDateLabel, toDateInputValue } from "@note/core/platform/date";
+import { addDays, formatDateLabel } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
+import { useDateFollowingToday } from "@note/core/platform/useDayRollover";
 import { useGroupMembers } from "@note/core/family/db/groups";
 import { isOwnRecord } from "@note/core/childRecord/ownership";
 import { useChildren } from "@/lib/db/children";
@@ -35,9 +37,10 @@ export default function ExportPage() {
   };
   const childNames = useMemo(() => new Map(childList.map((c) => [c.id, c.name])), [childList]);
 
-  const today = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わったら「今日」を更新し、期間の終わりも(手で変えていなければ)今日へ合わせる(#551)。
+  const today = useToday();
   const [startDate, setStartDate] = useState(() => addDays(today, -30));
-  const [endDate, setEndDate] = useState(today);
+  const [endDate, setEndDate] = useDateFollowingToday(today);
   const [includePartner, setIncludePartner] = useState(true);
   const [selectedChild, setSelectedChild] = useState<string | null>(null);
   // 子どもが1人以下になったら、選択が残っていても「すべて」として扱う。

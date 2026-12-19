@@ -14,7 +14,8 @@ import { buildMemberEmailMap, useGroupMembers } from "@note/core/family/db/group
 import type { LocalRecord } from "@/lib/db/localDb";
 import { useMorningRecords, type MorningOutcome } from "@/lib/db/morning";
 import { useRecordsTimeline } from "@/lib/db/queries";
-import { toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { toMonthOf } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
 import {
   outcomeByBedtime,
   recordsForBedtime,
@@ -182,7 +183,8 @@ export default function StatsPage() {
   const children = useChildren();
   const morningRecords = useMorningRecords();
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
-  const todayValue = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わっても、カレンダーの「今日」を追う(#551)。
+  const todayValue = useToday();
   const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
   // 子どもが複数いるときだけ、詳細シートの記録に子ども名を出す。未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
   const childNames = useMemo(

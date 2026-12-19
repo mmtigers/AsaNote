@@ -13,7 +13,8 @@ import { useRecordsTimeline } from "@/lib/db/queries";
 import type { LocalRecord } from "@/lib/db/localDb";
 import { OUTCOME_OPTIONS, type Outcome } from "@/constants/choices";
 import { OUTCOME_COLOR_STYLES } from "@/constants/outcomeStyles";
-import { toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { toMonthOf } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
 import { normalizeTags } from "@/lib/normalizeTag";
 import {
   outcomeByDate,
@@ -141,7 +142,8 @@ export default function StatsPage() {
   const emailMap = useMemo(() => buildMemberEmailMap(members), [members]);
   // タイムラインと同様、常に「すべて」から始める(独立したローカルstate)。
   const [filterChildId, setFilterChildId] = useState<string | null>(null);
-  const todayValue = useMemo(() => toDateInputValue(new Date()), []);
+  // 開いたまま日付が変わっても、カレンダーの「今日」を追う(#551)。
+  const todayValue = useToday();
   // カレンダーに表示中の月。◀▶で過去の月も振り返れるようにstateで持つ。
   const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(todayValue));
   // 子どもが複数いるときだけ、詳細シートの記録に子ども名を出す。未分類の記録があるときだけ「未分類」の絞り込みを出す(#127)。
