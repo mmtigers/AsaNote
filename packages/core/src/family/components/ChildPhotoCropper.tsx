@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { Dialog } from "../../platform/components/Dialog";
+import { userFacingDetail } from "../../platform/errors";
 import {
   cropBitmapToJpeg,
   cropRectFromView,
@@ -56,7 +57,7 @@ export function ChildPhotoCropper({
         setBitmap(b);
       },
       (e: unknown) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "この写真は読み込めませんでした。別の写真を選んでください");
+        if (!cancelled) setError(userFacingDetail(e) ?? "この写真は読み込めませんでした。別の写真を選んでください");
       },
     );
     return () => {
@@ -140,7 +141,7 @@ export function ChildPhotoCropper({
       const blob = await cropBitmapToJpeg(bitmap, cropRectFromView(bitmap.width, bitmap.height, view), OUTPUT_MAX, OUTPUT_QUALITY);
       onDone(new File([blob], "avatar.jpg", { type: "image/jpeg" }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "この写真は読み込めませんでした。別の写真を選んでください");
+      setError(userFacingDetail(e) ?? "この写真は読み込めませんでした。別の写真を選んでください");
       setBusy(false);
     }
   };

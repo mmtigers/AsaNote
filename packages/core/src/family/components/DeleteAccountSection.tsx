@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { DELETE_CONFIRM_PHRASE, deleteMyAccount } from "../db/account";
 import { getSupabaseClient } from "../../platform/supabase/client";
+import { reportHandledError } from "../../platform/clientErrors";
+import { userMessageOf } from "../../platform/errors";
 
 // 「退会」セクション(#290。あさノート・よるノートの「共有」画面の最後)。アカウントと、両アプリの記録をすべて消す。
 // 元に戻せないので、消えるものを一覧で示し、確認の文言を入力してから押してもらう。
@@ -49,7 +51,9 @@ export function DeleteAccountSection({ appName, otherAppName, exportHref, summar
       await deleteMyAccount(confirm.trim());
     } catch (e) {
       setDeleting(false);
-      setError(e instanceof Error ? e.message : "退会の処理に失敗しました");
+      // 英語の原文は画面に出さず、エラー報告に送る(#523)。
+      reportHandledError("account/delete", e);
+      setError(userMessageOf(e, "退会の処理に失敗しました"));
       return;
     }
     try {

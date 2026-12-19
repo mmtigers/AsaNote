@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useAuth } from "../auth";
-import { isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "../errors";
+import { reportHandledError } from "../clientErrors";
+import { describeErrorForUser } from "../errors";
 import { COOLDOWN_SECONDS, type OtpCooldown } from "../otpCooldown";
 import { getSupabaseClient } from "../supabase/client";
 
@@ -74,13 +75,9 @@ export function LoginView({
       setCooldown(COOLDOWN_SECONDS);
       setSent(true);
     } catch (error) {
-      setErrorMessage(
-        isNetworkError(error)
-          ? NETWORK_ERROR_MESSAGE_JA
-          : error instanceof Error
-            ? error.message
-            : "ログインリンクの送信に失敗しました"
-      );
+      // Supabase の英語の文は画面に出さず、エラー報告に送る(#523)。回数の上限・通信エラーなどは次の行動を添えた日本語にする。
+      reportHandledError("auth/login-otp", error);
+      setErrorMessage(describeErrorForUser(error, "ログインリンクの送信に失敗しました"));
     } finally {
       setSending(false);
     }

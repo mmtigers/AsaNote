@@ -104,7 +104,7 @@ describe("useNotificationSettings", () => {
       vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "");
       const { result, onError } = await setup();
       await act(() => result.current.setEnabled(true));
-      expect(onError).toHaveBeenLastCalledWith(expect.stringContaining("NEXT_PUBLIC_VAPID_PUBLIC_KEY"));
+      expect(onError).toHaveBeenLastCalledWith("いまは通知を使えません。時間をおいてお試しください。"); // 環境変数名は画面に出さない(#523)
       expect(mocks.requestPushSubscription).not.toHaveBeenCalled();
       expect(mocks.saveNotificationSettings).not.toHaveBeenCalled();
       expect(result.current.enabled).toBe(false);

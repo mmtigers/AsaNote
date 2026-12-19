@@ -10,6 +10,8 @@ const { useAuthMock, signInWithOtp, replace } = vi.hoisted(() => ({
 vi.mock("../auth", () => ({ useAuth: useAuthMock }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("../supabase/client", () => ({ getSupabaseClient: () => ({ auth: { signInWithOtp } }) }));
+const reportHandledError = vi.hoisted(() => vi.fn());
+vi.mock("../clientErrors", () => ({ reportHandledError }));
 
 import { LoginView } from "./LoginView";
 
@@ -51,14 +53,18 @@ describe("LoginView", () => {
     expect((screen.getByRole("button", { name: /20秒後に再送信できます/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("送信に失敗したら、エラーを出し、送信時刻は記録しない", async () => {
-    signInWithOtp.mockResolvedValue({ error: new Error("rate limit") });
+  it("送信に失敗したら、日本語のエラーを出し(英語の原文は出さない)、送信時刻は記録しない(#523)", async () => {
+    const limited = Object.assign(new Error("email rate limit exceeded"), { status: 429 });
+    signInWithOtp.mockResolvedValue({ error: limited });
     const cooldown = cooldownStub();
     render(<LoginView cooldown={cooldown} />);
 
     submit();
 
-    await screen.findByText("rate limit");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("ログインリンクの送信に失敗しました。しばらく時間をおいてから、もう一度お試しください。");
+    expect(alert.textContent).not.toContain("rate limit");
+    expect(reportHandledError).toHaveBeenCalledWith("auth/login-otp", limited);
     expect(cooldown.rememberSentAt).not.toHaveBeenCalled();
   });
 

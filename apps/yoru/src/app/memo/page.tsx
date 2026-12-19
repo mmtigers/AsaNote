@@ -9,7 +9,8 @@ import { LiaisonMemoTabs, type LiaisonMemoTab } from "@note/core/childRecord/com
 import { LiaisonSection } from "@note/core/childRecord/components/LiaisonSection";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { SkeletonList } from "@note/core/platform/components/Skeleton";
-import { describeErrorForUser } from "@note/core/platform/errors";
+import { describeErrorForUser, userMessageOf } from "@note/core/platform/errors";
+import { reportHandledError } from "@note/core/platform/clientErrors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useChildren } from "@/lib/db/children";
 import { useNotificationSettings } from "@/app/settings/notifications/useNotificationSettings";
@@ -207,7 +208,9 @@ function MemoBody({
     try {
       await requestLiaisonDraft(childId, instruction);
     } catch (e) {
-      onError(e instanceof Error ? e.message : "下書きを作れませんでした");
+      // 利用者向けの日本語の文(回数の上限など)はそのまま、英語の原文は出さずにエラー報告へ送る(#523)。
+      reportHandledError("liaison/request", e);
+      onError(userMessageOf(e, "下書きを作れませんでした"));
     }
     await onReload();
     setRequesting(false);
