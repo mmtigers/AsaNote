@@ -10,8 +10,8 @@ import { buildDiaryText } from "@/lib/recordPreview";
 import { track } from "@/lib/analytics";
 import { diffInDays } from "@note/core/platform/date";
 import { useToast } from "@note/core/platform/components/Toast";
-import { loadDraft, saveDraft } from "./draftStorage";
-import { emptyForm, type FormState, type Step } from "./types";
+import { draftMatches, loadDraft, saveDraft } from "./draftStorage";
+import { emptyForm, type Draft, type FormState, type Step } from "./types";
 
 interface Options {
   date: string;
@@ -20,6 +20,8 @@ interface Options {
   userId: string | null | undefined;
   // 複数の子ども対応(#3)。子どもを登録していない家庭では常にnull。
   childId: string | null;
+  // 子どもが2人以上の家庭か。子どもを持たない古い下書きを戻してよいかの判定に使う(#552)。
+  multipleChildren?: boolean;
   // タイムラインの「編集する」からの遷移かどうか。true→false化とrefの寿命は
   // 呼び出し側(URLの?date=パラメータを読むeffect)が管理する。
   cameFromEditLink: RefObject<boolean>;
@@ -34,7 +36,17 @@ interface Options {
 // 保存前の下書き(localStorage)があればそれを優先し、無ければDexieの既存記録
 // (無ければ空フォーム)を読み込む。タイムラインの「編集する」から来た場合は、
 // 記録フォームを開いた状態にする。
-export function useRecordForm({ date, today, userId, childId, cameFromEditLink, restoreStep, goHome, getIdleSeconds }: Options) {
+export function useRecordForm({
+  date,
+  today,
+  userId,
+  childId,
+  multipleChildren = false,
+  cameFromEditLink,
+  restoreStep,
+  goHome,
+  getIdleSeconds,
+}: Options) {
   const [form, setForm] = useState(emptyForm);
   const [loaded, setLoaded] = useState(false);
   const [customReasonTags, setCustomReasonTags] = useState<string[]>([]);
@@ -75,11 +87,11 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
     // 一旦「不明」へ戻す。
     existingOutcomeAtLoadRef.current = undefined;
 
-    // 保存前の下書きがこの日付のものなら、Dexieの内容より優先して復元する
-    // (他の画面を見て戻ってきても、入力途中のデータを失わないため)。
+    // 保存前の下書きがこの日付・この子どものものなら、Dexieの内容より優先して復元する
+    // (他の画面を見て戻ってきても、入力途中のデータを失わないため)。別の子の下書きは戻さない(#552)。
     // 「もどる」で離れて残した下書き(step が home)は、ホームの「続ける」から戻す(#514)。
     const draft = loadDraft();
-    if (draft && draft.date === date && draft.step === "form" && (draft.childId === undefined || draft.childId === childId)) {
+    if (draft && draft.step === "form" && draftMatches(draft, date, childId, multipleChildren)) {
       baselineRef.current = null;
       setForm({ ...draft.form, reasonTags: normalizeTags(draft.form.reasonTags) });
       if (draftRestoredKeyRef.current !== restoreKey) {
@@ -132,7 +144,7 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cameFromEditLink/restoreStepは日付が変わるたびの再実行対象ではない(refと安定したコールバック)
-  }, [date, userId, childId, restoreKey]);
+  }, [date, userId, childId, restoreKey, multipleChildren]);
 
   /** 読み込んだときから入力を変えたか(#514)。 */
   function isDirty(): boolean {
@@ -140,21 +152,24 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
   }
 
   /**
-   * ホームの「続ける」で、残した下書きを記録の画面へ戻す(#514)。
-   * いまの日付・子どもの下書きならすぐ戻して true。違えば下書きを記録の途中に戻して false を返す
-   * (呼び出し側が日付・子どもを切り替えると、上の読み込みで戻る)。
+   * 残した下書きを記録の画面へ戻す。ホームの「続ける」(#514)と、記録の画面の「そちらを開く」(#552)から呼ぶ。
+   * いまの日付・子どもの下書きならすぐ戻して here: true。違えば下書きを記録の途中に戻して here: false を返す
+   * (呼び出し側が draft の日付・子どもへ切り替えると、上の読み込みで戻る)。下書きが無ければ null。
+   * 子どもを持たない古い下書きは、利用者が選んで開いたので、いま選んでいる子の記録として続ける。
+   * inForm: すでに記録の画面にいるとき(履歴を積み直さない)。
    */
-  function resumeDraft(): boolean {
-    const draft = loadDraft();
-    if (!draft) return false;
-    saveDraft({ ...draft, step: "form" });
-    draftRestoredKeyRef.current = null;
-    if (draft.date === date && (draft.childId === undefined || draft.childId === childId)) {
+  function resumeDraft({ inForm = false }: { inForm?: boolean } = {}): { here: boolean; draft: Draft } | null {
+    const stored = loadDraft();
+    if (!stored) return null;
+    const draft: Draft = { ...stored, step: "form", childId: stored.childId == null ? childId : stored.childId };
+    saveDraft(draft);
+    draftRestoredKeyRef.current = inForm ? `${draft.date}:${draft.childId ?? ""}` : null;
+    if (draftMatches(draft, date, childId, multipleChildren)) {
       baselineRef.current = null;
       setForm({ ...draft.form, reasonTags: normalizeTags(draft.form.reasonTags) });
-      return true;
+      return { here: true, draft };
     }
-    return false;
+    return { here: false, draft };
   }
 
   // 理由は、自分の過去の記録(この子どもの分)での使用回数が多い順に並べる。追加タグも
@@ -236,7 +251,7 @@ export function useRecordForm({ date, today, userId, childId, cameFromEditLink, 
   // 呼び出し側がこのあと日付を変えると、上の effect が下書きを読み戻す。すでに記録画面にいるので、
   // 履歴(restoreStep)は積み直さない。
   function carryInputToDate(nextDate: string) {
-    saveDraft({ date: nextDate, step: "form", form });
+    saveDraft({ date: nextDate, step: "form", form, childId });
     draftRestoredKeyRef.current = `${nextDate}:${childId ?? ""}`;
   }
 
