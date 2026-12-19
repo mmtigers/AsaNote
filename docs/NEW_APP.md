@@ -33,7 +33,7 @@ DB を使わないアプリ(端末の localStorage だけ)は、この節を飛�
 
 - [ ] **共通表**(`groups` / `group_members` / `group_invites` / `children` など)は、ルートの `supabase/schema.sql` が正。**アプリの `schema.sql` から共通表を変更しない**(安全検査が止める)。
 - [ ] アプリ固有の表・関数は `<prefix>_*` で `apps/<name>/supabase/schema.sql` に置く。何度流しても同じ結果になる(冪等)ように書く。
-- [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
+- [ ] `scripts/db/check-schema-safety.mjs` の `APPS` に足す(接頭辞・Storage のバケット・共通表に置くトリガーがあれば名前と表)。関数も `<prefix>_` で始まる名前にする(始まらない関数は検査が止める。#494)。`schemaSafety.test.ts` が実際の `schema.sql` で確かめる。
 - [ ] 権限のテスト: `supabase/tests/rls.test.sql` を書き、`scripts/test-db.sh`(`scripts/db/test-db.sh` を呼ぶだけ。共通表を使うなら `--common`)と `test:db` を置く。
       CI は `ci-<name>.yml` から `_db-rls-test.yml` を呼ぶ。ローカルは `DB_URL=... bash scripts/test-db.sh`(要 Postgres)。
 - [ ] 型: `npm run db:types`(`scripts/gen-db-types.sh`。Docker が要る)で `src/lib/db/database.types.ts` を作り、`ci-<name>.yml` から `_db-types-check.yml` を呼ぶ。共通表の変更時は全アプリの型を作り直す。
