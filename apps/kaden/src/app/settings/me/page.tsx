@@ -5,7 +5,7 @@ import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { useShell } from "@/components/shellContext";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { updateCompany, type KadenState } from "@/lib/state";
-import { updateState, useKadenState } from "@/lib/store";
+import { commitState, useKadenState } from "@/lib/store";
 
 // 設定 › うちのこと。おうちの名前・あなたの名前・家族の人数。
 export default function MeSettingsPage() {
@@ -13,8 +13,7 @@ export default function MeSettingsPage() {
   const { session, loading } = useAuth();
   return (
     <SettingsPage title="うちのこと" requireLogin signedIn={!!session} loading={loading || !state}>
-      {/* 保存し直したとき(読み込み・リセット)に入力欄を作り直すため、内容で key を変える。 */}
-      {state && <MeForm key={`${state.company.name}|${state.company.president}|${state.company.family}`} state={state} />}
+      {state && <MeForm state={state} />}
     </SettingsPage>
   );
 }
@@ -25,15 +24,40 @@ function MeForm({ state }: { state: KadenState }) {
   const [name, setName] = useState(c.name);
   const [president, setPresident] = useState(c.president);
   const [family, setFamily] = useState(c.family);
-  const save = () => {
-    updateState((s) =>
-      updateCompany(s, {
-        name: name.trim() || s.company.name,
-        president: president.trim() || s.company.president,
-        family,
-      }),
-    );
-    shell.toast("保存しました");
+  const [busy, setBusy] = useState(false);
+  // 送れなかったときの理由(#588)。入れた内容は残し、ボタンを「もう一度送る」にする。
+  const [failed, setFailed] = useState<string | null>(null);
+  // 読み込み・リセットで家の値が変わったら、入力欄を合わせる。保存の途中と、送れなかったあとは、入れた内容を残す。
+  const companyKey = `${c.name}|${c.president}|${c.family}`;
+  const [seenKey, setSeenKey] = useState(companyKey);
+  if (companyKey !== seenKey) {
+    setSeenKey(companyKey);
+    if (!busy && !failed) {
+      setName(c.name);
+      setPresident(c.president);
+      setFamily(c.family);
+    }
+  }
+  // サーバーに保存し終えてから「保存しました」を出す(#588)。
+  const save = async () => {
+    setBusy(true);
+    setFailed(null);
+    try {
+      const result = await commitState((s) =>
+        updateCompany(s, {
+          name: name.trim() || s.company.name,
+          president: president.trim() || s.company.president,
+          family,
+        }),
+      );
+      if (!result.ok) {
+        setFailed(result.message);
+        return;
+      }
+      shell.toast("保存しました");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <section className="card">
@@ -56,8 +80,15 @@ function MeForm({ state }: { state: KadenState }) {
         </select>
       </div>
       <div className="stack">
-        <button className="btn primary block" type="button" onClick={save}>
-          保存する
+        {failed && (
+          <p role="alert" className="notice" id="meFailed" style={{ display: "block" }}>
+            {failed}
+            <br />
+            入れた内容は残っています。通信を確かめて、「もう一度送る」を押してください。
+          </p>
+        )}
+        <button className="btn primary block" type="button" disabled={busy} aria-describedby={failed ? "meFailed" : undefined} onClick={() => void save()}>
+          {busy ? "保存しています…" : failed ? "もう一度送る" : "保存する"}
         </button>
       </div>
     </section>

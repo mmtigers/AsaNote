@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { ShowToast } from "@note/core/platform/components/Toast";
 
 export interface ShellApi {
   openEvent: (id: string) => void;
@@ -10,7 +11,8 @@ export interface ShellApi {
   openHireForBought: () => void;
   openStart: () => void;
   close: () => void;
-  toast: (message: string) => void;
+  /** 共通のトースト(#524)。「取り消す」などのボタンも付けられる。 */
+  toast: ShowToast;
   confetti: () => void;
 }
 

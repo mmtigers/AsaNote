@@ -125,6 +125,38 @@ describe("書き込み", () => {
     expect(store.currentState().company.family).toBe(4);
   });
 
+  it("commitState は、サーバーへの書き込みが終わってから ok を返す(#588)", async () => {
+    server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
+    await store.setUser("user-1");
+    let releaseWrite: () => void = () => undefined;
+    vi.mocked(db.applyOps).mockImplementationOnce(async (_id, ops) => {
+      await new Promise<void>((r) => (releaseWrite = r));
+      server.ops.push(...ops);
+    });
+    let settled = false;
+    const saving = store.commitState((s) => updateCompany(s, { family: 5 })).then((r) => {
+      settled = true;
+      return r;
+    });
+    expect(store.currentState().company.family).toBe(5);
+    await flush();
+    expect(settled).toBe(false);
+    releaseWrite();
+    expect(await saving).toEqual({ ok: true });
+    expect(server.ops).toHaveLength(1);
+  });
+
+  it("commitState は、送れなかったら失敗の理由を返し、サーバーの状態に読み直す。画面の上の帯は出さない(#588)", async () => {
+    server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
+    await store.setUser("user-1");
+    server.failNext = true;
+    const r = await store.commitState((s) => updateCompany(s, { family: 5 }));
+    expect(r.ok).toBe(false);
+    expect(r.ok ? "" : r.message).toContain("保存できませんでした");
+    expect(store.currentState().company.family).toBe(4);
+    expect(store.getNoticeForTest()).toBeNull();
+  });
+
   it("はじめる(saveState)で家を作り、記録をぜんぶ消す(resetState)で家を消す", async () => {
     await store.setUser("user-1");
     expect(await store.saveState(startState({ surname: "鈴木", family: 2, picks: [{ key: "fridge", year: 2021 }] }))).toEqual({ ok: true });

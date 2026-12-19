@@ -8,8 +8,8 @@ import { CATALOG, EVENT_KINDS, type EventKind } from "@/lib/catalog";
 import { ds } from "@/lib/dates";
 import { PHOTO_MAX_SIDE, imageFiles, resizeImage } from "@/lib/images";
 import { AMOUNT, EVENT_DATE, WARRANTY_DATE, inDateRange, rangeLabel } from "@/lib/limits";
-import { addEvent, editEvent, removePhoto, type Emp, type KadenEvent, type KadenState } from "@/lib/state";
-import { attachPhoto, currentState, updateState } from "@/lib/store";
+import { addEvent, editEvent, randomId, removePhoto, type Emp, type KadenEvent, type KadenState } from "@/lib/state";
+import { attachPhoto, commitState, currentState } from "@/lib/store";
 import { PhotoThumbs, today } from "./parts";
 import { useShell } from "./shellContext";
 
@@ -71,6 +71,10 @@ export function EventForm({
   const [warranty, setWarranty] = useState(initial.warranty);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  // 送れなかったときの理由(#588)。入れた内容は残し、ボタンを「もう一度送る」にする。
+  const [failed, setFailed] = useState<string | null>(null);
+  // 新しく残すできごとの id。もう一度送るときも同じ id を使い、前の送信がサーバーに届いていたら二重に足さない(#588)。
+  const [newEventId] = useState(() => randomId());
   // 外す印を付けた保存済みの写真。「直す」を押したときに消す(押さずに閉じれば残る。#516)。
   const [removedPaths, setRemovedPaths] = useState<ReadonlySet<string>>(new Set());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -145,20 +149,24 @@ export function EventForm({
       warrantyUntil: kind === "bought" && warranty ? warranty : null,
     };
     setBusy(true);
+    setFailed(null);
     try {
+      // サーバーに保存し終えてから「残しました」を出す。送れなかったら画面を移らず、入れた内容を残す(#588)。
+      const id = event ? event.id : newEventId;
+      const result = await commitState((s) => {
+        if (event) return saved.filter((p) => removedPaths.has(p.path)).reduce((acc, p) => removePhoto(acc, p.id), editEvent(s, event.id, values));
+        // 前の送信が届いていたら(読み直した状態にある)、足さずに中身を合わせる。
+        if (s.events.some((e) => e.id === id)) return editEvent(s, id, values);
+        return addEvent(s, { emp: emp.id, kind, ...values }, () => id).state;
+      });
+      if (!result.ok) {
+        setFailed(result.message);
+        return;
+      }
+      await send(id);
       if (event) {
-        updateState((s) => editEvent(s, event.id, values));
-        for (const p of saved) if (removedPaths.has(p.path)) updateState((s) => removePhoto(s, p.id));
-        await send(event.id);
         shell.toast("直しました");
       } else {
-        let id = "";
-        updateState((s) => {
-          const r = addEvent(s, { emp: emp.id, kind, ...values });
-          id = r.event.id;
-          return r.state;
-        });
-        await send(id);
         draft.clear();
         shell.toast(`${EVENT_KINDS[kind].label}を残しました`);
         if (kind === "repaired") shell.confetti();
@@ -259,8 +267,15 @@ export function EventForm({
         )}
       </div>
       <div className="stack">
-        <button className="btn primary block" type="button" disabled={busy} onClick={() => void submit()} style={{ minHeight: 52 }}>
-          {event ? "直す" : `${EVENT_KINDS[kind].label}を残す`}
+        {failed && (
+          <p role="alert" className="notice" id="evFailed" style={{ display: "block" }}>
+            {failed}
+            <br />
+            入れた内容は残っています。通信を確かめて、「もう一度送る」を押してください。
+          </p>
+        )}
+        <button className="btn primary block" type="button" disabled={busy} aria-describedby={failed ? "evFailed" : undefined} onClick={() => void submit()} style={{ minHeight: 52 }}>
+          {busy ? "保存しています…" : failed ? "もう一度送る" : event ? "直す" : `${EVENT_KINDS[kind].label}を残す`}
         </button>
       </div>
     </div>
