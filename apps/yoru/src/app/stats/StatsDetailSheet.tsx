@@ -30,6 +30,8 @@ interface StatsDetailSheetProps {
   currentUserId: string | null | undefined;
   authLoading: boolean;
   emailMap: Map<string, string | null>;
+  /** 家族の呼び名(#545)。ある人は記録の印に呼び名の頭文字を出す。 */
+  memberNames?: ReadonlyMap<string, string>;
   // 子どものid→名前。子どもが複数いるときだけ渡す(渡さない/空なら子ども名は出さない)。
   childNames?: Map<string, string>;
   childAvatars?: Map<string, string>;
@@ -44,6 +46,7 @@ export function StatsDetailSheet({
   currentUserId,
   authLoading,
   emailMap,
+  memberNames,
   childNames,
   childAvatars,
   onClose,
@@ -166,7 +169,7 @@ export function StatsDetailSheet({
                           <ChildName name={childNames.get(record.childId)!} url={childAvatars?.get(record.childId)} size={16} />
                         </span>
                       )}
-                      {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} />}
+                      {!own && <PartnerAvatar email={emailMap.get(record.userId ?? "")} name={memberNames?.get(record.userId ?? "")} />}
                       {canEdit && <span className="ml-auto text-[12px] text-[var(--accent-text)]">編集する →</span>}
                     </div>
                   );

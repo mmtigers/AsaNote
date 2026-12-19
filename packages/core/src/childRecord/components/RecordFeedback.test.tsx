@@ -99,6 +99,16 @@ describe("RecordFeedback", () => {
       expect(screen.queryByText("まだ読まれていません")).toBeNull();
     });
 
+    it("呼び名がある人は、メールアドレスではなく呼び名で出す(#545)", () => {
+      setup({
+        ownerUserId: ME,
+        memberNames: new Map([[PARTNER, "ママ"]]),
+        reads: [{ recordId: "r1", userId: PARTNER, readAt: new Date(2026, 9, 22, 21, 30).toISOString() }],
+      });
+      expect(screen.getByText("✅ ママが読みました")).toBeTruthy();
+      expect(screen.queryByText(/hanako/)).toBeNull();
+    });
+
     it("自分の記録を相手がまだ読んでいなければ「まだ読まれていません」を出す", () => {
       setup({ ownerUserId: ME });
       expect(screen.getByText("まだ読まれていません")).toBeTruthy();
@@ -129,6 +139,11 @@ describe("RecordFeedback", () => {
       updatedAt: "2026-10-22T00:00:00Z",
     };
     const myComment = { ...partnerComment, userId: ME, body: "ありがとう" };
+
+    it("相手のコメントの名前も、呼び名があれば呼び名で出す(#545)", () => {
+      setup({ comments: [partnerComment], memberNames: new Map([[PARTNER, "ママ"]]) });
+      expect(screen.getByText("ママ:")).toBeTruthy();
+    });
 
     it("相手のコメントは名前つきで出し、編集・削除の導線は出さない", () => {
       setup({ comments: [partnerComment] });
