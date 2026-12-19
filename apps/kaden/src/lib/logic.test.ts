@@ -3,7 +3,7 @@ import { careItems, dueCount } from "./care";
 import { CATALOG, CATALOG_KEYS, EVENT_KINDS, isEventKind } from "./catalog";
 import { rankOf } from "./company";
 import { ageYears, currentEmps, goneEmps, lastCare, repairCount, sinceYear, statusAt, statusOf, totalCost, warrantyOf } from "./events";
-import { addEmp, addEvent, editEvent, parseState, removeEmp, removeEvent, removePhoto, addPhoto, startState, type KadenState, type NewEvent } from "./state";
+import { addEmp, addEvent, editEvent, parseState, parseStateChecked, removeEmp, removeEvent, removePhoto, addPhoto, startState, type KadenState, type NewEvent } from "./state";
 import { badgeOf, dayHours, fmtH, monthOf, stats, usualDay } from "./work";
 
 const TODAY = new Date(2026, 11, 4, 12);
@@ -262,5 +262,39 @@ describe("parseState(端末・書き出しの読み込み)", () => {
     json.events = [{ id: "e1", emp: f.id, kind: "care", date: "2024-01-01", amount: 100, careKey: "pack", warrantyUntil: "2029-01-01" }];
     const s = parseState(JSON.stringify(json))!;
     expect(s.events[0]).toMatchObject({ amount: null, careKey: "pack", warrantyUntil: null });
+  });
+
+  // サーバーが受け付けない日付があると、読み込みの途中で書き込みが失敗する。送る前に、理由をつけて止める(#482・#483)。
+  describe("サーバーが受け付けない日付があれば、理由をつけて止める", () => {
+    const withEvent = (patch: Record<string, unknown>) => {
+      const s0 = home();
+      const f = empOf(s0, "fridge");
+      const json = JSON.parse(JSON.stringify(s0));
+      json.events = [{ id: "e1", emp: f.id, kind: "bought", date: "2024-01-01", ...patch }];
+      return JSON.stringify(json);
+    };
+
+    it.each(["1999-12-31", "2101-01-01", "2023-02-30"])("できごとの日付 %s", (date) => {
+      const r = parseStateChecked(withEvent({ date }));
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.reason).toContain(`「${date}」`);
+      expect(!r.ok && r.reason).toContain("2000年1月1日〜2100年12月31日");
+      expect(parseState(withEvent({ date }))).toBeNull();
+    });
+
+    it("保証の期限", () => {
+      const r = parseStateChecked(withEvent({ warrantyUntil: "2201-01-01" }));
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.reason).toContain("2000年1月1日〜2200年12月31日");
+    });
+
+    it("範囲の両端は読める", () => {
+      expect(parseStateChecked(withEvent({ date: "2000-01-01", warrantyUntil: "2200-12-31" })).ok).toBe(true);
+      expect(parseStateChecked(withEvent({ date: "2100-12-31" })).ok).toBe(true);
+    });
+
+    it("読めない文字は、全部コピーされているかを確かめる知らせ", () => {
+      expect(parseStateChecked("{")).toEqual({ ok: false, reason: "読み込めませんでした。全部コピーされているか確かめてください" });
+    });
   });
 });

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { applyOps, createHome, deleteHome, loadHome } from "./db/home";
-import { photoPath, uploadPhoto } from "./db/photos";
+import { photoPath, removePhotoFiles, uploadPhoto } from "./db/photos";
 import { addPhoto, parseState, randomId, type KadenState } from "./state";
 import { diffState, prepareForServer } from "./sync";
 import { APP_ID } from "./appConfig";
@@ -152,20 +152,31 @@ export function refreshIfIdle() {
 
 // ---- 書き込み ----
 
-function enqueue(task: () => Promise<void>, fallback: string) {
+/** 書き込みを順に1つずつ流す。task の結果(失敗も)を、そのまま呼び出し元へ返す。 */
+function runQueued<T>(task: () => Promise<T>): Promise<T> {
   pending++;
-  queue = queue
-    .then(task)
-    .catch(async (e) => {
+  const run = queue.then(task).finally(() => {
+    pending--;
+  });
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+/** 書き込みを流す。失敗したら知らせを出し、サーバーの状態に読み直す(呼び出し元へは失敗を返さない)。 */
+function enqueue(task: () => Promise<void>, fallback: string): Promise<void> {
+  return runQueued(async () => {
+    try {
+      await task();
+    } catch (e) {
       console.error(e);
       reportHandledError("kaden/write", e);
       set({ notice: describeErrorForUser(e, fallback) });
       await reload();
-    })
-    .finally(() => {
-      pending--;
-    });
-  return queue;
+    }
+  });
 }
 
 /** 現在の状態(ready のときだけ)。 */
@@ -204,27 +215,80 @@ export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean>
   return true;
 }
 
-/** はじめる・読み込み: 新しい家として送る(今の家があれば置き換える)。 */
-export function saveState(s: KadenState): Promise<void> {
-  const prepared = prepareForServer(s, newId);
-  const oldId = homeId;
-  const id = newId();
-  homeId = id;
-  set({ status: { kind: "ready" }, state: prepared });
-  return enqueue(async () => {
-    if (oldId) await deleteHome(oldId);
-    await createHome(prepared, id);
-    await reload();
-  }, "保存に失敗しました");
+export type SaveResult = { ok: true } | { ok: false; message: string };
+
+/** 自分のフォルダの写真の実体だけを消す(家族が送った写真は、行が消えたあとは消せない。Storage の権限)。失敗は知らせない。 */
+async function removeOwnPhotoFiles(paths: readonly string[]): Promise<void> {
+  const own = userId ? paths.filter((p) => p.startsWith(`${userId}/`)) : [];
+  if (!own.length) return;
+  try {
+    await removePhotoFiles(own);
+  } catch (e) {
+    console.warn("写真の実体を消せませんでした", e);
+    reportHandledError("kaden/photo-remove", e);
+  }
 }
 
-/** 記録をぜんぶ消す: 家を消して、はじめるに戻す。 */
+/** 作りかけ・戻すための家を消す。消せなくても、古い家は先に作られているので、画面には古い家が出る(loadHome)。 */
+async function discardHome(id: string): Promise<void> {
+  try {
+    await deleteHome(id);
+  } catch (e) {
+    console.error(e);
+    reportHandledError("kaden/save-rollback", e);
+  }
+}
+
+/**
+ * はじめる・読み込み: 新しい家として送る(今の家があれば置き換える。#483)。
+ * 新しい家を作り切ってから古い家を消す。途中で失敗したら新しい家を消して、古い家を残す。
+ * 結果は、サーバーに保存し終えてから返す(画面は、それを待ってから成功・失敗を出す)。
+ * 画面の状態は先に変えない(失敗したときに、置き換えたように見えないように)。
+ */
+export function saveState(s: KadenState, fallback = "保存に失敗しました"): Promise<SaveResult> {
+  const prepared = prepareForServer(s, newId);
+  return runQueued(async (): Promise<SaveResult> => {
+    // 先に並んでいた書き込みが読み直しを起こすことがあるので、家は流す直前に決める。
+    const oldId = homeId;
+    const oldPhotos = oldId && snap.state ? snap.state.photos.map((p) => p.path) : [];
+    const id = newId();
+    const fail = async (e: unknown): Promise<SaveResult> => {
+      console.error(e);
+      reportHandledError("kaden/save", e);
+      await reload();
+      return { ok: false, message: describeErrorForUser(e, fallback) };
+    };
+    try {
+      await createHome(prepared, id);
+    } catch (e) {
+      await discardHome(id);
+      return fail(e);
+    }
+    if (oldId) {
+      try {
+        await deleteHome(oldId);
+      } catch (e) {
+        await discardHome(id);
+        return fail(e);
+      }
+    }
+    await reload();
+    // 読み込みは写真を引き継がない(state.ts の parseStateChecked)。古い家の写真の実体のうち、消せるものを消す(#492)。
+    await removeOwnPhotoFiles(oldPhotos);
+    return { ok: true };
+  });
+}
+
+/** 記録をぜんぶ消す: 家を消して、はじめるに戻す。消せたら、写真の実体のうち消せるものも消す(#492)。 */
 export function resetState(): Promise<void> {
   const oldId = homeId;
+  const oldPhotos = snap.state ? snap.state.photos.map((p) => p.path) : [];
   homeId = null;
   set({ status: { kind: "empty" }, state: null });
   return enqueue(async () => {
-    if (oldId) await deleteHome(oldId);
+    if (!oldId) return;
+    await deleteHome(oldId);
+    await removeOwnPhotoFiles(oldPhotos);
   }, "消せませんでした");
 }
 

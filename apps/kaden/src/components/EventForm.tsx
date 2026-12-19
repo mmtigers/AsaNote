@@ -5,6 +5,7 @@ import { reportHandledError } from "@note/core/platform/clientErrors";
 import { CATALOG, EVENT_KINDS, type EventKind } from "@/lib/catalog";
 import { ds } from "@/lib/dates";
 import { PHOTO_MAX_SIDE, imageFiles, resizeImage } from "@/lib/images";
+import { AMOUNT, EVENT_DATE, WARRANTY_DATE, inDateRange, rangeLabel } from "@/lib/limits";
 import { addEvent, editEvent, removePhoto, type Emp, type KadenEvent, type KadenState } from "@/lib/state";
 import { attachPhoto, currentState, updateState } from "@/lib/store";
 import { PhotoThumbs, today } from "./parts";
@@ -70,12 +71,21 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
 
   const submit = async () => {
     const yenValue = amount.trim() === "" ? null : Math.round(Number(amount));
-    if (hasMoney && yenValue !== null && (!Number.isFinite(yenValue) || yenValue < 0 || yenValue > 9999999)) {
-      shell.toast("金額は0〜9,999,999円で入れてください");
+    if (hasMoney && yenValue !== null && (!Number.isFinite(yenValue) || yenValue < AMOUNT.min || yenValue > AMOUNT.max)) {
+      shell.toast(`金額は${AMOUNT.min}〜${AMOUNT.max.toLocaleString("ja-JP")}円で入れてください`);
       return;
     }
     if (!date) {
       shell.toast("日付を入れてください");
+      return;
+    }
+    // サーバーが受け付けない日付は、送る前に止める(入れた内容は残す。#482)。
+    if (!inDateRange(date, EVENT_DATE)) {
+      shell.toast(`日付は${rangeLabel(EVENT_DATE)}の間で入れてください`);
+      return;
+    }
+    if (kind === "bought" && warranty && !inDateRange(warranty, WARRANTY_DATE)) {
+      shell.toast(`保証の期限は${rangeLabel(WARRANTY_DATE)}の間で入れてください`);
       return;
     }
     const values = {
@@ -115,12 +125,12 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
       <div className="two">
         <div className="field">
           <label htmlFor="evDate">日付</label>
-          <input id="evDate" type="date" value={date} max={ds(new Date(t.getFullYear() + 1, 11, 31))} onChange={(e) => setDate(e.target.value)} />
+          <input id="evDate" type="date" value={date} min={EVENT_DATE.min} max={ds(new Date(t.getFullYear() + 1, 11, 31))} onChange={(e) => setDate(e.target.value)} />
         </div>
         {hasMoney ? (
           <div className="field">
             <label htmlFor="evAmount">金額（円・税込）</label>
-            <input id="evAmount" type="number" inputMode="numeric" min={0} max={9999999} step={1} placeholder="わかれば" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="evAmount" type="number" inputMode="numeric" min={AMOUNT.min} max={AMOUNT.max} step={1} placeholder="わかれば" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
         ) : kind === "care" ? (
           <div className="field">
@@ -144,7 +154,7 @@ export function EventForm({ state, emp, kind, event, onDone }: { state: KadenSta
       {kind === "bought" && (
         <div className="field">
           <label htmlFor="evWarranty">保証の期限</label>
-          <input id="evWarranty" type="date" value={warranty} onChange={(e) => setWarranty(e.target.value)} />
+          <input id="evWarranty" type="date" value={warranty} min={WARRANTY_DATE.min} max={WARRANTY_DATE.max} onChange={(e) => setWarranty(e.target.value)} />
         </div>
       )}
       <div className="field">
