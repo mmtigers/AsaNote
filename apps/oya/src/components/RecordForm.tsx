@@ -22,6 +22,8 @@ import { RecordValidationError, saveDailyRecord } from "@/lib/saveRecord";
 type Message = { kind: "info" | "error"; text: string } | null;
 
 const SAVE_FAILED = "保存できませんでした。入力はこの端末に残っています。電波の良いところで、もう一度押してください。";
+// 通信できなかったとき(いちばん多い失敗)も、入力が残っていることと、次にすることを伝える(#572)。
+const SAVE_FAILED_NETWORK = "通信できず、保存できませんでした。入力はこの端末に残っています。電波の良いところで、もう一度押してください。";
 
 /**
  * 1日の記録の入力画面(SPEC §4)。1画面でまとめて入力し、「途中で保存」か「記録を完了する」を押す。
@@ -102,7 +104,7 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
         setMessage({ kind: "info", text: "保存しました。" });
       }
     } catch (error) {
-      setMessage({ kind: "error", text: error instanceof RecordValidationError ? error.message : describeServerError(error, SAVE_FAILED) });
+      setMessage({ kind: "error", text: error instanceof RecordValidationError ? error.message : describeServerError(error, SAVE_FAILED, { network: SAVE_FAILED_NETWORK }) });
     } finally {
       setBusy(false);
     }
@@ -116,7 +118,9 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
       const { photo } = await completeOwnRecord(recordDate);
       setCompletion({ photo });
     } catch (error) {
-      setMessage({ kind: "error", text: describeServerError(error, "写真を表示できませんでした。もう一度お試しください。") });
+      setMessage({ kind: "error", text: describeServerError(error, "写真を表示できませんでした。もう一度お試しください。", {
+          network: "通信できず、写真を表示できませんでした。記録は保存されています。電波の良いところで、もう一度押してください。",
+        }) });
     } finally {
       setBusy(false);
     }
@@ -148,7 +152,8 @@ export function RecordForm({ userId, familyId, recordDate }: { userId: string; f
 
       {loadError !== null && (
         <p role="alert" className="text-base text-[var(--danger)]">
-          {describeServerError(loadError, "保存済みの記録を読み込めませんでした。")} 入力して保存することはできます。
+          {describeServerError(loadError, "保存済みの記録を読み込めませんでした。", { network: "通信できず、保存済みの記録を読み込めませんでした。" })}{" "}
+          入力して保存することはできます。
         </p>
       )}
 

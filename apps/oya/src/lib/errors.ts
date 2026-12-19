@@ -1,4 +1,4 @@
-import { describeErrorDetail, isNetworkError, NETWORK_ERROR_MESSAGE_JA } from "@note/core/platform/errors";
+import { describeErrorDetail, isNetworkError } from "@note/core/platform/errors";
 
 // サーバー(DB の関数・Supabase Auth)が返すエラーを、利用者向けの日本語にする。
 // DB の関数は `raise exception 'invite_invalid'` のように、決まった語をメッセージにして返す(supabase/schema.sql)。
@@ -22,8 +22,19 @@ const KNOWN_MESSAGES: Record<string, string> = {
   display_name_check: "呼び名は1〜20文字で入力してください。",
 };
 
-export function describeServerError(error: unknown, fallback: string): string {
-  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE_JA;
+/**
+ * 通信できなかったときの、おやノートの既定の文(#572)。core の汎用の文より、高齢の親にも分かる言葉にする。
+ * 画面ごとに、入力が残ることなどを添えたいときは、describeServerError の options.network で渡す。
+ */
+export const NETWORK_ERROR_MESSAGE = "通信できませんでした。電波の良いところで、もう一度お試しください。";
+
+/**
+ * @param fallback 知らないエラーのときの、画面ごとの文。
+ * @param options.network 通信できなかったときの、画面ごとの文(例: 記録の保存では「入力はこの端末に残っています」を添える)。
+ *   省略すると NETWORK_ERROR_MESSAGE。
+ */
+export function describeServerError(error: unknown, fallback: string, options: { network?: string } = {}): string {
+  if (isNetworkError(error)) return options.network ?? NETWORK_ERROR_MESSAGE;
   const code = typeof error === "object" && error && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
   if (code && KNOWN_MESSAGES[code]) return KNOWN_MESSAGES[code];
   const detail = describeErrorDetail(error) ?? "";

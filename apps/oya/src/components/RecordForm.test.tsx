@@ -99,7 +99,8 @@ describe("RecordForm", () => {
     choose("昼食", "少し食べた");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "散歩した" } });
     fireEvent.click(screen.getByRole("button", { name: "記録を完了する" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/通信エラー/);
+    // 通信エラーでも、入力が端末に残っていることと、電波の良いところでもう一度押すことを出す(#572)。
+    expect((await screen.findByRole("alert")).textContent).toMatch(/通信できず、保存できませんでした。入力はこの端末に残っています。電波の良いところで、もう一度押してください。/);
     expect(within(screen.getByRole("radiogroup", { name: "昼食" })).getByRole("radio", { name: "少し食べた" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("散歩した");
     expect(loadDraft("u1", DATE)?.input).toMatchObject({ lunch: "little", memo: "散歩した" });
