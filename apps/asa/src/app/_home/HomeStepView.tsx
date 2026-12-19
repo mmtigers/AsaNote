@@ -76,6 +76,10 @@ export function HomeStepView({
           </span>
         </button>
       )}
+      {/* 左右のスワイプで日付を移せることの手がかり(#557)。今日より先へは進めないので、今日は前の日だけを案内する。 */}
+      <p className="mt-2 text-center text-[12px] text-[var(--sub)]">
+        {isTodaySelected ? "右へスワイプすると、前の日に移ります" : "右へスワイプで前の日・左へスワイプで次の日に移ります"}
+      </p>
     </div>
   );
 }
