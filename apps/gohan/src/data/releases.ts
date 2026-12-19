@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.3",
+    date: "2026-12-19",
+    title: "書き出したファイルの名前の日付を直しました",
+    summary: "朝9時より前に書き出すと、ファイル名の日付が前の日になっていました。",
+    details: [
+      "データの書き出しのファイル名の日付が、朝9時より前に書き出すと前の日になっていたのを直しました",
+    ],
+  },
+  {
     version: "0.3.2",
     date: "2026-12-19",
     title: "記録が多くなっても、一覧から欠けないようにしました",

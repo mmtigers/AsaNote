@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { addCheck, addItem, addPreset, deleteCheck, deleteItem, loadItems, saveMemo, setCheckDone, updateItem, type NewItem } from "@/lib/db/items";
 import type { Preset } from "@/lib/presets";
 import { isComplete, type Check, type Item } from "@/lib/progress";
-import { toDateInputValue } from "@note/core/platform/date";
+import { parseDateInputValue, toDateInputValue } from "@note/core/platform/date";
+import { useToday } from "@note/core/platform/useToday";
 
 export interface Now {
   year: number;
@@ -27,7 +28,9 @@ export function useIe() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [now] = useState<Now>(() => nowOf());
+  // 開いたまま日付・年が変わっても追いつく(#488)。年が変わると reload が変わり、新しい年を読み込む。
+  const today = useToday();
+  const now = useMemo<Now>(() => nowOf(parseDateInputValue(today)), [today]);
 
   const reload = useCallback(async () => {
     if (!userId) return;

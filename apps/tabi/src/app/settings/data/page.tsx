@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { JAPAN_MAP_SOURCE } from "@note/core/map/japan";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
+import { toDateInputValue } from "@note/core/platform/date";
 import { exportText } from "@/lib/exportData";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useTabi } from "@/lib/TabiProvider";
@@ -30,7 +31,7 @@ export default function DataSettingsPage() {
     const url = URL.createObjectURL(new Blob([text()], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `tabi-note-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `tabi-note-${toDateInputValue(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatus("保存しました");

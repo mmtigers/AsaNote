@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { toDateInputValue } from "@note/core/platform/date";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { deleteWork, getPhotoUrls, listTrashedWorks, restoreWork, type Work } from "@/lib/db/works";
@@ -93,7 +94,7 @@ export default function TrashSettingsPage() {
               {url ? <img src={url} alt="" className="h-16 w-16 flex-none rounded-lg object-cover" /> : <div className="h-16 w-16 flex-none rounded-lg bg-[var(--line)]" />}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="truncate text-sm font-bold">{title}</p>
-                <p className="text-xs text-[var(--sub)]">削除した日: {work.deletedAt ? work.deletedAt.slice(0, 10) : ""}</p>
+                <p className="text-xs text-[var(--sub)]">削除した日: {work.deletedAt ? toDateInputValue(new Date(work.deletedAt)) : ""}</p>
                 <div className="flex gap-3">
                   <button
                     type="button"

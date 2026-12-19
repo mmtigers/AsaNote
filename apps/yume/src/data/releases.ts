@@ -11,6 +11,15 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.16.3",
+    date: "2026-12-19",
+    title: "開いたままでも、日付が変わったら今日を叶った日にできるようにしました",
+    summary: "画面を開いたまま日付が変わると、叶った日に今日を選べないことがありました。",
+    details: [
+      "アプリに戻ったときと夜の0時に「今日」と「今年」を新しくします",
+    ],
+  },
+  {
     version: "0.16.2",
     date: "2026-12-19",
     title: "ゆめや写真が多くなっても、一覧から欠けないようにしました",

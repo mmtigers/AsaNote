@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
-import { toDateInputValue } from "@note/core/platform/date";
 import { describeErrorForUser } from "@note/core/platform/errors";
+import { useToday } from "@note/core/platform/useToday";
 import { getGroupMembers, getMyGroup } from "@note/core/family/db/groups";
 import type { GroupMemberProfile } from "@note/core/family/types/group";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -37,7 +37,8 @@ export function useOsake() {
   useEffect(() => {
     loadedRef.current = loaded;
   }, [loaded]);
-  const [today] = useState(() => toDateInputValue(new Date()));
+  // 開いたまま日付が変わっても、今日を選べるように更新する(#488)
+  const today = useToday();
 
   const fetchAll = useCallback(async (): Promise<Loaded> => {
     const [drinks, tastings, names, group, members] = await Promise.all([
