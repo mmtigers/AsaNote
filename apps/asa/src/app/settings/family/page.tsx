@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { SettingsPage } from "@note/core/platform/components/SettingsMenu";
 import { GroupMemberSections } from "@note/core/family/components/group/GroupMemberSections";
+import { DisplayNameSection } from "@note/core/family/components/DisplayNameSection";
+import { listSharedDisplayNames } from "@note/core/family/db/profiles";
+import { useMemberDisplayNames } from "@note/core/family/group/useMemberDisplayNames";
 import { GroupOnboardingSections } from "@note/core/family/components/group/GroupOnboardingSections";
 import { runAction } from "@note/core/family/group/runAction";
 import { useChildrenAdmin } from "@note/core/family/group/useChildrenAdmin";
@@ -27,6 +30,12 @@ export default function FamilySettingsPage() {
     onJoined: childrenAdmin.reload,
   });
   const refreshGroup = groupAdmin.refresh;
+  // 家族の呼び名(共通表 user_profiles。#545)。メンバー一覧に出し、自分の呼び名を保存したら読み直す。
+  const [namesVersion, setNamesVersion] = useState(0);
+  const displayNames = useMemberDisplayNames(
+    listSharedDisplayNames,
+    session && groupAdmin.group ? `${session.user.id}:${groupAdmin.group.id}:${namesVersion}` : null,
+  );
 
   useEffect(() => {
     if (authLoading) return;
@@ -47,9 +56,10 @@ export default function FamilySettingsPage() {
       loading={authLoading || loading}
     >
       {errorMessage && <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">{errorMessage}</p>}
+      {session && <DisplayNameSection onSaved={() => setNamesVersion((v) => v + 1)} />}
       {session &&
         (groupAdmin.group ? (
-          <GroupMemberSections admin={groupAdmin} currentUserId={session.user.id} />
+          <GroupMemberSections admin={groupAdmin} currentUserId={session.user.id} displayNames={displayNames} />
         ) : (
           <GroupOnboardingSections admin={groupAdmin} />
         ))}

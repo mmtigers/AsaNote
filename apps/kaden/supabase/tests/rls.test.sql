@@ -257,10 +257,21 @@ select kaden_t.eq('抜けたママからは、家は見えなくなる', kaden_t
 :as_dad
 select kaden_t.eq('残ったパパからは、家が見え続ける', kaden_t.count('select * from kaden_homes'), 1::bigint);
 :as_postgres
+select kaden_t.eq('家が移っても、写真は消す予定に入らない(#492)', (select count(*) from storage_cleanup_queue), 0::bigint);
 delete from kaden_homes where id = :H1;
 select kaden_t.eq('家を消すと、家の下の行もすべて消える',
   (select count(*) from kaden_appliances where home_id = :H1) + (select count(*) from kaden_events where home_id = :H1)
   + (select count(*) from kaden_event_photos where home_id = :H1), 0::bigint);
+-- 「記録をぜんぶ消す」・読み込みで家が消えると、写真の行は連鎖で消える。抜けたママのフォルダの写真は、残った家族の端末からは
+-- 消せないので、消す予定に入れて Edge Function(cleanup-storage)が後で消す(#492)。
+select kaden_t.eq('家を消すと、できごとの写真(家族を抜けた人が送ったものも)が消す予定に入る(#492)',
+  (select array_agg(bucket || ':' || path order by path) from storage_cleanup_queue),
+  (select array_agg('kaden-photos:' || :'mom_s' || '/' || :'E1_s' || '/' || p || '.jpg' order by p) from unnest(array[:'P1_s', :'P2_s', :'P3_s']) p));
+:as_dad
+select kaden_t.denied('利用者は、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
+select kaden_t.raises('利用者は、消す予定の表に書けない(#492)', $$insert into storage_cleanup_queue (bucket, path) values ('kaden-photos', 'x.jpg')$$, 'permission denied');
+:as_anon
+select kaden_t.denied('未ログインは、消す予定の表を読めない(#492)', 'select * from storage_cleanup_queue');
 
 \o
 \echo 'kaden RLS tests: all passed'
