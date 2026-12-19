@@ -10,15 +10,18 @@ import { removeThisDevicePushSubscription } from "@/lib/db/notificationSettings"
 import { usePendingSyncCount } from "@/lib/db/queries";
 import { countUnsyncedChanges } from "@/lib/db/records";
 import { syncPendingChanges } from "@/lib/db/sync";
-import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import { describeErrorForUser } from "@note/core/platform/errors";
+import { signOutThisDevice } from "@note/core/platform/signOut";
 
 export function AuthStatus() {
   const { session, loading } = useAuth();
   const pendingCount = usePendingSyncCount();
   // #58: ログアウト時に消えてしまう未同期件数。null のときはダイアログ非表示。
   const [unsyncedOnLogout, setUnsyncedOnLogout] = useState<number | null>(null);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   async function signOutAndClear() {
+    setSignOutError(null);
     // この端末のPush購読(ブラウザ側とサーバーの行)を解除する(#131)。サーバーの行の削除は
     // ログイン中でないとできないため、サインアウトの前に行う。失敗してもログアウトは続ける。
     try {
@@ -27,15 +30,15 @@ export function AuthStatus() {
       console.error(error);
       reportHandledError("auth/push-unsubscribe", error);
     }
-    try {
-      await getSupabaseClient().auth.signOut();
-    } catch (error) {
-      console.error(error);
-      reportHandledError("auth/sign-out", error);
-    } finally {
-      // ログアウトしたら、この端末のデータを消す(退会と共通。clearThisDevice.ts)。
-      await clearThisDevice();
+    // この端末(このノート)だけからログアウトする。通信できなくても、この端末のセッションは消える(#486)。
+    const result = await signOutThisDevice();
+    if (!result.ok) {
+      // ログインしたままなので、端末のデータは消さずに、失敗を出す。
+      setSignOutError(describeErrorForUser(result.error, "ログアウトできませんでした。もう一度お試しください。"));
+      return;
     }
+    // ログアウトしたら、この端末のデータを消す(退会と共通。clearThisDevice.ts)。
+    await clearThisDevice();
   }
 
   // #58: 以前は未同期(pending)の記録・削除があっても確認なしに全消去していた。
@@ -79,6 +82,11 @@ export function AuthStatus() {
       >
         ログアウト
       </button>
+      {signOutError && (
+        <span role="alert" className="basis-full text-right text-red-600">
+          {signOutError}
+        </span>
+      )}
       <ConfirmDialog
         open={unsyncedOnLogout !== null}
         message={`クラウドへ送れていない変更が${unsyncedOnLogout ?? 0}件あります。ログアウトするとこの端末から消えます。通信できる場所で再度お試しください。それでもログアウトしますか？`}
