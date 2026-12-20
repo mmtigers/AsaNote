@@ -32,11 +32,11 @@ export function Calendar({
   return (
     <section aria-label="飲んだ日" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" aria-label="前の月" onClick={() => onMonth(shiftMonth(month, -1))} className="h-9 w-9 rounded-full text-lg text-[var(--sub)]">‹</button>
+        <button type="button" aria-label="前の月" onClick={() => onMonth(shiftMonth(month, -1))} className="h-11 w-11 rounded-full text-lg text-[var(--sub)]">‹</button>
         <p className="text-sm font-bold">{y}年{Number(m)}月</p>
-        <button type="button" aria-label="次の月" disabled={!canGoForward} onClick={() => onMonth(shiftMonth(month, 1))} className="h-9 w-9 rounded-full text-lg text-[var(--sub)] disabled:opacity-30">›</button>
+        <button type="button" aria-label="次の月" disabled={!canGoForward} onClick={() => onMonth(shiftMonth(month, 1))} className="h-11 w-11 rounded-full text-lg text-[var(--sub)] disabled:opacity-30">›</button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[12px] text-[var(--sub)]">
+      <div className="grid grid-cols-7 gap-1 text-center text-[13px] text-[var(--sub)]">
         {WEEK.map((w) => (
           <span key={w}>{w}</span>
         ))}
@@ -47,7 +47,7 @@ export function Calendar({
           const cups = stats.days.get(date);
           const day = Number(date.slice(8));
           const ring = date === selectedDay || date === marked ? "outline outline-2 outline-[var(--ink)]" : "";
-          if (!cups) return <span key={date} className="flex h-8 items-center justify-center text-[12px] text-[var(--sub)]">{day}</span>;
+          if (!cups) return <span key={date} className="flex h-11 items-center justify-center text-[13px] text-[var(--sub)]">{day}</span>;
           return (
             <button
               key={date}
@@ -56,10 +56,13 @@ export function Calendar({
               title={CUPS_LABEL[cups]}
               aria-pressed={date === selectedDay}
               onClick={() => onDay(date === selectedDay ? null : date)}
-              className={`flex h-8 items-center justify-center rounded-md text-[12px] font-medium ${ring}`}
-              style={{ background: FILL[cups] }}
+              // 押せる範囲は行の高さ 44px、塗りの丸は今の大きさのまま(core の MonthCalendar と同じ形。#651)。
+              // 飲んだ日は塗りの濃さだけでなく、太字と下線でも分かるようにする(#528)。
+              className="flex h-11 items-center justify-center text-[13px] font-bold underline underline-offset-2"
             >
-              {day}
+              <span className={`flex h-8 w-8 items-center justify-center rounded-md ${ring}`} style={{ background: FILL[cups] }}>
+                {day}
+              </span>
             </button>
           );
         })}
