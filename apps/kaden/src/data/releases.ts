@@ -11,6 +11,16 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.8.12",
+    date: "2026-12-20",
+    title: "入力欄の文字を大きくし、「やった」ボタンを押しやすくしました",
+    summary: "iPhoneで入力欄をタップしたときに画面が拡大しないよう、文字を16px以上にしました。",
+    details: ["お手入れの「やった」・種類のチップなどの押せる高さを44px以上にしました"],
+    title: "通信できないとき、入力の前に帯で知らせるようにしました",
+    summary: "機内モードなどで通信できないときは、画面の上に「いま通信できません」と出ます。",
+    details: ["通信が戻ると帯は消えます"],
+  },
+  {
     version: "0.8.11",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",
