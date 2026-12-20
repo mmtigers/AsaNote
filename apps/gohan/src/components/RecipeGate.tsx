@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { BackButton } from "@note/core/platform/components/BackHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import type { Recipe } from "@/lib/recipes";
 import type { Cookbook } from "@/lib/useCookbook";
@@ -24,7 +24,7 @@ export function RecipeGate({ book, recipe, children }: { book: Cookbook; recipe:
             <SignInPrompt message="レシピを見るには、ログインしてください。" />
           ) : (
             <>
-              <ErrorNote message={book.error} />
+              <ActionError message={book.error} />
               <p className="rounded-2xl bg-[var(--surface-2)] px-4 py-6 text-center text-sm text-[var(--sub)]">
                 このレシピは見つかりませんでした。消されたか、見られなくなった可能性があります。
               </p>
