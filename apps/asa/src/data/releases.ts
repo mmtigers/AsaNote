@@ -9,6 +9,13 @@ export interface ReleaseNote {
 // 新しい順に追加していく。先頭(releases[0])が最新版として扱われる。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.20.12",
+    date: "2026-12-20",
+    title: "設定に「使い方」を足しました",
+    summary: "基本の流れ・言葉の意味・困ったときの行き先を、設定から読み返せます。",
+    details: [],
+  },
+  {
     version: "0.20.11",
     date: "2026-12-20",
     title: "ノートシリーズの入口のページで、「入れる」ボタンが押せるようにしました",
