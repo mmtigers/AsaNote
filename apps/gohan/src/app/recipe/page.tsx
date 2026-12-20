@@ -8,7 +8,7 @@ import { reportHandledError } from "@note/core/platform/clientErrors";
 import { BackHeader } from "@note/core/platform/components/BackHeader";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { NotebookWrites } from "@/components/NotebookWrites";
 import { Notebook } from "@/components/Notebook";
 import { RecipeArt } from "@/components/RecipeArt";
@@ -64,7 +64,7 @@ function RecipeView({ book, recipe, notice }: { book: Cookbook; recipe: Recipe; 
       {/* 戻るは画面の上の同じ形(#537)。レシピからは、いつも図鑑へ。 */}
       <BackHeader frame={AppHeader} title={recipe.name} href="/" label="← 図鑑" />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-3">
-        <ErrorNote message={error} />
+        <ActionError message={error} />
         {notice && (
           <p role="status" className="rounded-xl bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-bold">
             {notice}

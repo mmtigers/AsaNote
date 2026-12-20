@@ -6,7 +6,7 @@ import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { RecipeArt } from "@/components/RecipeArt";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -38,7 +38,7 @@ export default function Zukan() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        {!loadFailed && <ErrorNote message={error} onRetry={() => void reload()} />}
+        {!loadFailed && <ActionError message={error} onRetry={reload} />}
         {loading ? (
           <SkeletonGroup className="grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
