@@ -5,7 +5,7 @@ import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { CheckLine } from "@/components/CheckLine";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { ItemSheet } from "@/components/ItemSheet";
 import { PresetPrompt } from "@/components/PresetPrompt";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -33,7 +33,7 @@ export default function Home() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        <ErrorNote message={ie.error} />
+        <ActionError message={ie.error} onRetry={ie.reload} />
         {ie.loading ? (
           <SkeletonGroup className="flex flex-col gap-3">
             <Skeleton className="h-16 w-24 rounded-2xl" />
