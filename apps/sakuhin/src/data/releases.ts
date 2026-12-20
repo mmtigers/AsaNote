@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.21.12",
+    date: "2026-12-20",
+    title: "通信できないときに開いても、「まだありません」を出さないようにしました",
+    summary: "お子さま・作品の最初の読み込みに失敗したときは、「もう一度読み込む」を出すようにしました。",
+    details: ["記録が消えたように見えず、通信が戻れば読み直せます"],
+  },
+  {
     version: "0.21.11",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",
