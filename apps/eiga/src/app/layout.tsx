@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ClientErrorReporter } from "@note/core/platform/components/ClientErrorReporter";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { InstallBridge } from "@note/core/platform/components/InstallBridge";
+import { OfflineNotice } from "@note/core/platform/components/OfflineNotice";
 import { ToastProvider } from "@note/core/platform/components/Toast";
 import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
@@ -54,7 +55,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ToastProvider>
             <EigaProvider>
               <UiProvider>
-                <div className="flex-1 pb-28">{children}</div>
+                <div className="flex-1 pb-28">
+                  <OfflineNotice />
+                  {children}
+                </div>
                 <Overlays />
                 <AppBottomNav />
               </UiProvider>
