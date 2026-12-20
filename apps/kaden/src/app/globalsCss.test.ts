@@ -56,6 +56,21 @@ describe("globals.css", () => {
     }
   });
 
+  // 入力欄の文字は 16px 以上(iOS の自動拡大を防ぐ。#650)。クラス指定で 16px 未満に戻らないことも固定する。
+  it("入力欄・セレクト・テキストエリアの文字が 16px 以上で、主要ボタンが 44px 以上", () => {
+    const css = readFileSync(GLOBALS_CSS, "utf8");
+    expect(css).toContain("font-size: max(16px, 1em);");
+    // font:inherit は @layer base の下限を上書きするので、入力欄には使わない。
+    expect(css).not.toMatch(/(?:input|textarea|select)[^{]*\{[^}]*font:inherit/);
+    expect(css).not.toContain("font-size:12px;padding:8px");
+    for (const selector of [".btn\\.small", ".chip", ".pillbtn"]) {
+      const body = new RegExp(`${selector}\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+      expect(Number(/min-height:(\d+)px/.exec(body)?.[1]), selector).toBeGreaterThanOrEqual(44);
+    }
+    const onb = /\.onb select\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(onb).not.toMatch(/font-size:(?:1[0-5]|[0-9])px/);
+  });
+
   it("キーボードのフォーカスの見え方を、core の共通スタイルから読み込んでいる(#536)", () => {
     const css = readFileSync(GLOBALS_CSS, "utf8");
     expect(css).toContain('@import "../../../../packages/core/src/platform/focus.css";');
