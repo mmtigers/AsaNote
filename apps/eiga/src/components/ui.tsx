@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { BottomSheet, useModalBehavior } from "@note/core/platform/components/Dialog";
 import { useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import { ActionError } from "@note/core/platform/components/FormError";
@@ -86,12 +86,9 @@ export function Sheet({ title, children, onClose }: { title: string; children: R
   );
 }
 
-let openFullPages = 0;
-const hasPageEntry = () => !!(window.history.state as { eigaPage?: number } | null)?.eigaPage;
-
 /**
  * 全画面の画面(映画・観た記録)。もどるは親指の届く下のバーの左、主な操作は右(docs/SPEC.md §5)。
- * 端末の「戻る」でも閉じられるよう、開くときに履歴を1つ積む。
+ * 端末の「戻る」でも閉じられる(core の useModalBehavior が履歴を積む。#644)。
  */
 export function FullPage({
   title,
@@ -115,44 +112,6 @@ export function FullPage({
   // 開いたら画面そのものへフォーカスを移し(名前が読まれる)、Tab を中に閉じ込め、Esc で閉じる。閉じたら開く前のボタンへ戻す(#525)。
   const pageRef = useRef<HTMLDivElement>(null);
   useModalBehavior(pageRef, { onClose: requestClose });
-  const closeRef = useRef(onClose);
-  const dirtyRef = useRef(dirty);
-  const confirmRef = useRef(guard.confirmLeave);
-  useEffect(() => {
-    closeRef.current = onClose;
-    dirtyRef.current = dirty;
-    confirmRef.current = guard.confirmLeave;
-  });
-  useEffect(() => {
-    openFullPages += 1;
-    // 全画面から別の全画面に移るときは、積んである履歴をそのまま使う。
-    if (!hasPageEntry()) {
-      try {
-        window.history.pushState({ eigaPage: 1 }, "");
-      } catch {
-        // 履歴を積めなくても、もどるボタンで閉じられる
-      }
-    }
-    const onPop = () => {
-      if (!dirtyRef.current) return closeRef.current();
-      // 入力途中なら、閉じずに履歴を積み直して確かめる。「捨てる」なら閉じる(閉じたあと、積み直した履歴を戻す)。
-      try {
-        window.history.pushState({ eigaPage: 1 }, "");
-      } catch {
-        // 積めなくても、確かめてから閉じる
-      }
-      confirmRef.current(() => closeRef.current());
-    };
-    window.addEventListener("popstate", onPop);
-    return () => {
-      openFullPages -= 1;
-      window.removeEventListener("popstate", onPop);
-      // 履歴を戻すのは、次の全画面が無いと分かってから(すぐ back() すると、遅れて届く popstate が次の全画面を閉じる)。
-      setTimeout(() => {
-        if (openFullPages === 0 && hasPageEntry()) window.history.back();
-      }, 0);
-    };
-  }, []);
   return (
     <div ref={pageRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="fixed inset-0 z-[15] overflow-auto bg-[var(--bg)] outline-none">
       <div className="mx-auto max-w-md px-4 pb-28 pt-4">{children}</div>
