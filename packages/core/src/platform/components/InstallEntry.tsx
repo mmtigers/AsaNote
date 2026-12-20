@@ -80,7 +80,8 @@ export function InstallEntry({ current }: { current: NoteAppId }) {
       </ul>
 
       {ios ? null : (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-3">
+        // 下のタブ(BottomNav。z-40)より前に出す。後ろに隠れると、ノートを選んだあとに押すボタンが見えなくなる(OtherNotes と同じ)。
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--surface)] px-4 pt-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto max-w-md">
             <button
               type="button"
