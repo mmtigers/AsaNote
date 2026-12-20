@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BottomSheet, Dialog } from "./Dialog";
+import { useUnsavedChangesGuard } from "./UnsavedChanges";
 
 function Harness({ onClose = () => {}, withInput = false }: { onClose?: () => void; withInput?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -33,9 +34,12 @@ function Harness({ onClose = () => {}, withInput = false }: { onClose?: () => vo
 const tab = (shiftKey = false) => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab", shiftKey });
 
 describe("Dialog / BottomSheet(#525)", () => {
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     document.body.style.overflow = "";
+    // 履歴の後始末(reconcile の back)が届くのを待ってから、状態を消す(#644)。
+    await new Promise((r) => setTimeout(r, 250));
+    window.history.replaceState(null, "");
   });
 
   it("閉じているときは何も描画しない", () => {
@@ -157,5 +161,112 @@ describe("Dialog / BottomSheet(#525)", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(inner).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
+  });
+});
+
+// 端末の「戻る」で、いちばん上のシートだけを閉じる(#644)。
+describe("Dialog と履歴", () => {
+  const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 100)));
+  const depth = () => (window.history.state as { noteModalDepth?: number } | null)?.noteModalDepth ?? 0;
+  // 前のテストで積んだ履歴と混ざらないよう、深さ0の項目を土台にする。
+  beforeEach(() => window.history.pushState(null, ""));
+  afterEach(async () => {
+    cleanup();
+    await new Promise((r) => setTimeout(r, 100));
+    window.history.replaceState(null, "");
+  });
+
+  it("開くと履歴を1つ積み、戻るでシートだけが閉じる", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "開く" }));
+    expect(depth()).toBe(1);
+    window.history.back();
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(depth()).toBe(0);
+  });
+
+  it("ボタンで閉じたら、積んだ履歴も戻す(余計な項目が残らない)", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "開く" }));
+    fireEvent.click(screen.getByRole("button", { name: "とじる" }));
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(depth()).toBe(0);
+  });
+
+  it("Escape で閉じても、積んだ履歴を戻す", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "開く" }));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await settle();
+    expect(depth()).toBe(0);
+  });
+
+  it("重なったときは、戻るでいちばん上だけが閉じる", async () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    function Nested() {
+      const [showInner, setShowInner] = useState(true);
+      return (
+        <Dialog open onClose={outer} label="外">
+          <button type="button">外のボタン</button>
+          <Dialog open={showInner} onClose={() => { inner(); setShowInner(false); }} label="内">
+            <button type="button">内のボタン</button>
+          </Dialog>
+        </Dialog>
+      );
+    }
+    render(<Nested />);
+    expect(depth()).toBe(2);
+    window.history.back();
+    await settle();
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "外" })).toBeTruthy();
+    expect(depth()).toBe(1);
+  });
+});
+
+describe("Dialog と履歴(入力途中)", () => {
+  const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 100)));
+  const depth = () => (window.history.state as { noteModalDepth?: number } | null)?.noteModalDepth ?? 0;
+  beforeEach(() => window.history.pushState(null, ""));
+  afterEach(async () => {
+    cleanup();
+    await new Promise((r) => setTimeout(r, 250));
+    window.history.replaceState(null, "");
+  });
+
+  function DirtySheet() {
+    const [open, setOpen] = useState(true);
+    const guard = useUnsavedChangesGuard(true);
+    if (!open) return <p>閉じました</p>;
+    return (
+      <>
+        <BottomSheet open title="入力" onClose={() => guard.confirmLeave(() => setOpen(false))}>
+          <input aria-label="題名" />
+        </BottomSheet>
+        {guard.dialog}
+      </>
+    );
+  }
+
+  it("戻るで確認が出て、入力を続けるとシートが残り、捨てると閉じる", async () => {
+    render(<DirtySheet />);
+    expect(depth()).toBe(1);
+    window.history.back();
+    await settle();
+    expect(screen.getByText("入力中の内容を捨てますか?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "入力を続ける" }));
+    await settle();
+    expect(screen.getByRole("dialog", { name: "入力" })).toBeTruthy();
+    expect(depth()).toBe(1);
+    window.history.back();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "捨てる" }));
+    await settle();
+    expect(screen.getByText("閉じました")).toBeTruthy();
+    expect(depth()).toBe(0);
   });
 });

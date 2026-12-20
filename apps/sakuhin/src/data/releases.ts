@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.21.12",
+    date: "2026-12-20",
+    title: "端末の「戻る」で、シートだけが閉じるようにしました",
+    summary: "シートや全画面を開いているときに「戻る」を押しても、画面ごと離れなくなりました。",
+    details: ["入力中は、捨てるかどうかを確かめます"],
+  },
+  {
     version: "0.21.11",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",

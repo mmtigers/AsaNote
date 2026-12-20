@@ -9,6 +9,13 @@ export interface ReleaseNote {
 // 新しい順に追加していく。先頭(releases[0])が最新版として扱われる。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.20.12",
+    date: "2026-12-20",
+    title: "端末の「戻る」で、シートだけが閉じるようにしました",
+    summary: "シートや全画面を開いているときに「戻る」を押しても、画面ごと離れなくなりました。",
+    details: ["入力中は、捨てるかどうかを確かめます"],
+  },
+  {
     version: "0.20.11",
     date: "2026-12-20",
     title: "ノートシリーズの入口のページで、「入れる」ボタンが押せるようにしました",
