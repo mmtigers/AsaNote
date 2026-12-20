@@ -26,6 +26,11 @@ describe("InstallEntry(未ログインの人向けの入口)", () => {
     expect(screen.getByRole("button", { name: "入れるノートを選んでください" }).hasAttribute("disabled")).toBe(true);
   });
 
+  it("「入れる」ボタンは、下のタブ(z-40)に隠れないよう z-50 で固定する", () => {
+    render(<InstallEntry current="asa" />);
+    expect(screen.getByRole("button", { name: "入れるノートを選んでください" }).closest(".fixed")?.className).toContain("z-50");
+  });
+
   it("選んで押すと、最初のノートを entry つきで開く", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, search: "", assign });
