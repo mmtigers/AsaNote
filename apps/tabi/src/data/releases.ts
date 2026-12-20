@@ -13,6 +13,9 @@ export const releases: ReleaseNote[] = [
   {
     version: "0.6.15",
     date: "2026-12-20",
+    title: "設定に「使い方」を足しました",
+    summary: "基本の流れ・言葉の意味・困ったときの行き先を、設定から読み返せます。",
+    details: [],
     title: "絞り込み・並び順のチップを押しやすくしました",
     summary: "チップの押せる高さを44px以上にし、隣との間も広げました。",
     details: [],

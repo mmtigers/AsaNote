@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { orderSettingsItems, SettingsMenu, SettingsPage, settingsDataItem } from "./SettingsMenu";
+import { orderSettingsItems, SettingsMenu, SettingsPage, settingsDataItem, settingsHelpItem } from "./SettingsMenu";
 
 afterEach(cleanup);
 
@@ -32,6 +32,7 @@ describe("SettingsMenu", () => {
           { href: "/updates", icon: "🆕", title: "更新履歴", description: "" },
           { href: "/settings/apps", icon: "📚", title: "ほかのノート", description: "" },
           settingsDataItem("書き出し"),
+          settingsHelpItem(),
           { href: "/settings/company", icon: "🏢", title: "うちの会社をのぞく", description: "" },
           { href: "/settings/account", icon: "👤", title: "アカウント", description: "" },
           { href: "/settings/trash", icon: "🗑️", title: "ゴミ箱", description: "" },
@@ -49,6 +50,7 @@ describe("SettingsMenu", () => {
       "/settings/company",
       "/settings/trash",
       "/settings/data",
+      "/settings/help",
       "/settings/account",
       "/settings/apps",
       "/updates",
