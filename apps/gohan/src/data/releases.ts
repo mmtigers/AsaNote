@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.13",
+    date: "2026-12-20",
+    title: "一覧の絞り込みを、詳細から戻っても保つようにしました",
+    summary: "絞り込み・検索・並び順を選んで詳細を開き、戻っても同じ条件で一覧が出ます。",
+    details: ["タブを閉じて開き直したときは、初期の条件から始まります"],
+  },
+  {
     version: "0.3.12",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",

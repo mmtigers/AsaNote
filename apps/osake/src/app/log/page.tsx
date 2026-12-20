@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSessionValue } from "@note/core/platform/sessionState";
+import { APP_ID } from "@/lib/appConfig";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { EmptyState } from "@note/core/platform/components/EmptyState";
@@ -10,7 +12,7 @@ import { DrinkRow } from "@/components/DrinkRow";
 import { ErrorNote } from "@/components/ErrorNote";
 import { OriginSection } from "@/components/OriginSection";
 import { SignInPrompt } from "@/components/SignInPrompt";
-import { KINDS, KIND_ICON, KIND_LABEL, type Kind } from "@/lib/kinds";
+import { KINDS, KIND_ICON, KIND_LABEL, isKind, type Kind } from "@/lib/kinds";
 import { emptyFilterMessage } from "@/lib/emptyFilter";
 import { dominantCountry, drankDrinks, monthKey, monthStats, searchDrinks } from "@/lib/stats";
 import { useOsake } from "@/lib/useOsake";
@@ -20,11 +22,17 @@ const FIRST_LIMIT = 5;
 // これまで(docs/SPEC.md §5.3〜5.4)。種類のしぼり込み・検索・飲んだ日のカレンダー・飲んだお酒。
 export default function LogPage() {
   const osake = useOsake();
-  const [kind, setKind] = useState<Kind | "all">("all");
-  const [query, setQuery] = useState("");
+  // 絞り込み・検索・月・日は、お酒を開いて戻っても同じ条件で出すため sessionStorage に覚える(#643)。
+  // 既定(すべて・検索なし)は覚えない。picked(候補から選んだお酒)と showAll は戻ったときに不要なので覚えない。
+  const [storedKind, setStoredKind] = useSessionValue(`${APP_ID}:log:kind`, (v): v is Kind => isKind(v));
+  const kind: Kind | "all" = storedKind ?? "all";
+  const setKind = (value: Kind | "all") => setStoredKind(value === "all" ? null : value);
+  const [storedQuery, setStoredQuery] = useSessionValue(`${APP_ID}:log:query`, (v): v is string => v.length > 0);
+  const query = storedQuery ?? "";
+  const setQuery = (value: string) => setStoredQuery(value === "" ? null : value);
   const [picked, setPicked] = useState<string | null>(null);
-  const [month, setMonth] = useState<string | null>(null);
-  const [day, setDay] = useState<string | null>(null);
+  const [month, setMonth] = useSessionValue(`${APP_ID}:log:month`, (v): v is string => /^\d{4}-(0[1-9]|1[0-2])$/.test(v));
+  const [day, setDay] = useSessionValue(`${APP_ID}:log:day`, (v): v is string => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v));
   const [showAll, setShowAll] = useState(false);
 
   const me = osake.me ?? "";
