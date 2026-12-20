@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -21,12 +21,17 @@ export function useWorks() {
   const [error, setError] = useState<string | null>(null);
 
   const [offline, setOffline] = useState(false);
+  // まだ一度も読めず、端末の控えも無く失敗したか。「まだ作品がありません」を出さない(#642)。
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadedOnce = useRef(false);
 
   const load = useCallback(
     () =>
       listWorks().then(
         async (list) => {
           setWorks(list);
+          loadedOnce.current = true;
+          setLoadFailed(false);
           setError(null);
           setOffline(false);
           if (userId) void saveCachedList("works", userId, list).catch((e: unknown) => console.error(e));
@@ -45,6 +50,8 @@ export function useWorks() {
           const cached = userId ? await loadCachedList<Work>("works", userId).catch(() => null) : null;
           if (cached) {
             // 更新前に控えた作品には、昔の額縁の値(木・自動など)が残っていることがある。
+            loadedOnce.current = true;
+            setLoadFailed(false);
             setWorks(cached.map((w) => ({ ...w, frame: normalizeFrame(w.frame) })));
             setOffline(true);
             setError(OFFLINE_NOTICE);
@@ -52,6 +59,7 @@ export function useWorks() {
             return;
           }
           setError(describeErrorForUser(e, "作品の読み込みに失敗しました"));
+          if (!loadedOnce.current) setLoadFailed(true);
           setWorks((prev) => prev ?? []);
         },
       ),
@@ -63,5 +71,5 @@ export function useWorks() {
     void load();
   }, [authLoading, userId, load]);
 
-  return { works: userId ? works : null, thumbUrls, error, offline, reload: load };
+  return { works: userId ? works : null, thumbUrls, error, offline, loadFailed: !!userId && loadFailed, reload: load };
 }
