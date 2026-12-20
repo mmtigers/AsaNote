@@ -83,9 +83,20 @@ body {
   line-height: 1.6;
 }
 
+/* iOS の Safari は、16px より小さい入力欄をタップすると画面を自動で拡大する(#650。あさ・よると同じ #521)。
+   本文は 15px のまま、入力欄だけ 16px 以上にする。 */
+@layer base {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 /* ---- かでんノートの部品(docs/mock.html から移したもの) ---- */
 @layer components {
-button,select,input,textarea{font:inherit;color:inherit}
+button{font:inherit;color:inherit}
+select,input,textarea{font-family:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.001ms!important;animation-duration:.001ms!important}}
 header.top{position:sticky;top:0;z-index:30;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);padding-top:env(safe-area-inset-top,0px)}
@@ -93,7 +104,7 @@ header.top .in{max-width:28rem;margin:0 auto;padding:18px 16px 12px}
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header.top h1{margin:0;font-size:20px;font-weight:700;white-space:nowrap}
 header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
-.pillbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--sub);min-height:36px}
+.pillbtn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--sub);min-height:44px}
 .daylabel{margin:10px 0 0;font-size:15px;font-weight:700}
 .view{max-width:28rem;margin:0 auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:16px}
 .card{border-radius:24px;border:1px solid var(--line);background:var(--surface);padding:16px;box-shadow:0 1px 2px rgba(60,45,10,.06)}
@@ -105,7 +116,7 @@ header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub
 .sample span{flex:1}
 .btn{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);padding:0 16px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.primary{border-color:var(--accent-strong);background:var(--accent-strong);color:var(--accent-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent)}
-.btn.small{min-height:36px;padding:0 12px;font-size:13px}
+.btn.small{min-height:44px;padding:0 12px;font-size:13px}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.5;cursor:default}
 .btn:active,.today:active,.who:active{transform:scale(.98)}
@@ -173,7 +184,6 @@ header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--sub
 .ura{border-radius:24px;border:1px dashed var(--line);background:var(--surface-2);padding:16px}
 .ura .k{font-size:12px;letter-spacing:.08em;color:var(--sub)}
 .ura p{margin:6px 0 12px;font-size:13px;line-height:1.75}
-textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-family:ui-monospace,monospace;font-size:12px;padding:8px}
 /* sheet */
 .scrim{position:fixed;inset:0;z-index:50;background:rgba(30,22,8,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:480px;max-height:92%;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding-block:16px calc(24px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -186,7 +196,7 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .pick button{min-height:90px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .pick button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font-size:13px;font-weight:500}
+.chip{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font-size:13px;font-weight:500}
 .chip.good{background:var(--calm-soft);border-color:transparent;color:var(--calm-text);font-weight:700}
 .chip.big2{min-height:48px;font-size:14px;font-weight:700}
 .sub2{margin:16px 0 8px;font-size:13px;font-weight:700}
@@ -195,7 +205,7 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .onb label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .onb input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent-text);flex-shrink:0}
 .onb .nm{flex:1;min-width:0;font-weight:700;font-size:14px}
-.onb select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:13px}
+.onb select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
 /* id card (the hidden company layer) */
 .idc{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;position:relative}
 .idc .ih{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:var(--accent-soft);font-size:12px;color:var(--accent-text);font-weight:700}
@@ -253,7 +263,7 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 .kinds button{min-height:60px;border-radius:20px;border:1px solid var(--line);background:var(--surface);display:flex;gap:12px;align-items:center;padding:0 14px;font:inherit;font-size:15px;font-weight:700;color:inherit;cursor:pointer;text-align:left}
 .kinds button small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
 .kinds button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft)}
-.field textarea{min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;font:inherit;color:inherit;resize:vertical}
+.field textarea{min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:10px 12px;font-family:inherit;color:inherit;resize:vertical}
 .hero{display:flex;gap:14px;align-items:center}
 .hero .t{flex:1;min-width:0}
 .hero h2{display:block;margin:0 0 4px;font-size:18px}

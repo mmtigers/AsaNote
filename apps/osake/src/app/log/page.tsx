@@ -9,7 +9,7 @@ import { EmptyState } from "@note/core/platform/components/EmptyState";
 import { AppHeader } from "@/components/AppHeader";
 import { Calendar } from "@/components/Calendar";
 import { DrinkRow } from "@/components/DrinkRow";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { OriginSection } from "@/components/OriginSection";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { KINDS, KIND_ICON, KIND_LABEL, isKind, type Kind } from "@/lib/kinds";
@@ -85,7 +85,7 @@ export default function LogPage() {
           <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ErrorNote message={osake.error} onRetry={() => void osake.reload()} />
+            <ActionError message={osake.error} onRetry={osake.reload} />
             <div className="flex flex-wrap gap-2" role="group" aria-label="種類のしぼり込み">
               {(["all", ...KINDS] as const).map((k) => (
                 <button

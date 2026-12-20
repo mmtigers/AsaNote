@@ -77,3 +77,25 @@ describe("useWorks(通信できないときの閲覧。SPEC §11 D15)", () => {
     expect(result.current.error).toContain("作品の読み込みに失敗しました");
   });
 });
+
+describe("useWorks の読み込み失敗(#642)", () => {
+  it("控えも無く失敗したら loadFailed。読み直して読めたら外れる", async () => {
+    mocks.listWorks.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    mocks.loadCachedList.mockResolvedValue(null);
+    const { result } = renderHook(() => useWorks());
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+    mocks.listWorks.mockResolvedValue([work]);
+    mocks.getPhotoUrls.mockResolvedValue(new Map());
+    await result.current.reload();
+    await waitFor(() => expect(result.current.loadFailed).toBe(false));
+  });
+
+  it("控えがあるときは loadFailed にせず、オフライン表示にする", async () => {
+    mocks.listWorks.mockRejectedValue(new TypeError("Failed to fetch"));
+    mocks.loadCachedList.mockResolvedValue([work]);
+    mocks.loadCachedThumbUrls.mockResolvedValue(new Map());
+    const { result } = renderHook(() => useWorks());
+    await waitFor(() => expect(result.current.offline).toBe(true));
+    expect(result.current.loadFailed).toBe(false);
+  });
+});

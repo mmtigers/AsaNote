@@ -60,3 +60,26 @@ describe("useIe の「いま」", () => {
     expect(loadItemsMock.mock.calls.length).toBe(calls);
   });
 });
+
+describe("useIe の読み込み失敗(#642)", () => {
+  it("まだ一度も読めずに失敗したら loadFailed。読み直して読めたら外れる", async () => {
+    loadItemsMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { result } = renderHook(() => useIe());
+    await flush();
+    expect(result.current.loadFailed).toBe(true);
+    expect(result.current.items).toEqual([]);
+    loadItemsMock.mockResolvedValue([]);
+    await act(async () => result.current.reload());
+    expect(result.current.loadFailed).toBe(false);
+  });
+
+  it("一度読めたあとの失敗は loadFailed にしない", async () => {
+    const { result } = renderHook(() => useIe());
+    await flush();
+    expect(result.current.loadFailed).toBe(false);
+    loadItemsMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await act(async () => result.current.reload());
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.error).toBeTruthy();
+  });
+});
