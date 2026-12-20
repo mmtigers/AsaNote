@@ -45,7 +45,7 @@ export function TagChips({ options, value, onChange, onAddCustom }: TagChipsProp
             type="button"
             aria-pressed={selected}
             onClick={() => toggle(option)}
-            className={`rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors ${
               selected
                 ? "bg-[var(--accent-soft)] text-[var(--accent-text)] border border-[var(--accent)]"
                 : "bg-[var(--surface-2)] text-[var(--ink)] border border-[var(--line)]"
@@ -77,7 +77,7 @@ export function TagChips({ options, value, onChange, onAddCustom }: TagChipsProp
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="rounded-full border border-dashed border-[var(--line)] px-3.5 py-2 text-[13px] text-[var(--sub)]"
+            className="inline-flex min-h-11 items-center rounded-full border border-dashed border-[var(--line)] px-3.5 py-2 text-[13px] text-[var(--sub)]"
           >
             + 追加
           </button>

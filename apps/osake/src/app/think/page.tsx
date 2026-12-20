@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { drankNameSet, famousProgress, famousToConsider, type FamousDrink } from "@/lib/famous";
@@ -54,7 +54,7 @@ export default function ThinkPage() {
           <SignInPrompt message="まだ飲んでいない有名なお酒を見るには、ログインしてください。" />
         ) : (
           <>
-            <ErrorNote message={osake.error} />
+            <ActionError message={osake.error} />
             <div className="flex flex-wrap gap-2" role="group" aria-label="種類のしぼり込み">
               {(["all", ...KINDS] as const).map((k) => (
                 <button
@@ -62,7 +62,7 @@ export default function ThinkPage() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => setKind(k)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   {k === "all" ? "すべて" : `${KIND_ICON[k]} ${KIND_LABEL[k]}`}
                 </button>

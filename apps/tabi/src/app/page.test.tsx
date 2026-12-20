@@ -10,7 +10,10 @@ vi.mock("@/components/PlaceRow", () => ({ PlaceRow: ({ place: p }: { place: { na
 
 import WentPage from "./page";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.sessionStorage.clear();
+});
 
 function pathTitled(group: string, prefix: string): SVGPathElement {
   const paths = Array.from(screen.getByRole("group", { name: group }).querySelectorAll("path"));
@@ -27,5 +30,24 @@ describe("行った(地図)", () => {
     await waitFor(() => expect(screen.getByRole("group", { name: "市区町村の地図" })).toBeTruthy());
     fireEvent.click(pathTitled("市区町村の地図", "新宿区"));
     expect(screen.getByTestId("picked-city").textContent).toBe("新宿区・2回");
+  });
+});
+
+describe("行ったの絞り込みの保持(#643)", () => {
+  it("県・市区町村を選んで開き直しても、同じ絞り込みで出る", async () => {
+    const first = render(<WentPage />);
+    fireEvent.click(pathTitled("日本地図", "東京"));
+    await waitFor(() => expect(screen.getByRole("group", { name: "市区町村の地図" })).toBeTruthy());
+    fireEvent.click(pathTitled("市区町村の地図", "新宿区"));
+    first.unmount();
+    render(<WentPage />);
+    expect(screen.getByTestId("picked-city").textContent).toBe("新宿区・2回");
+  });
+
+  it("保存された値が不正でも落ちず、全国に戻る", () => {
+    window.sessionStorage.setItem("tabi-note:went:pref", "99");
+    window.sessionStorage.setItem("tabi-note:went:scope", "bogus");
+    render(<WentPage />);
+    expect(screen.getByRole("button", { name: /全国/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });
