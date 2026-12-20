@@ -40,7 +40,7 @@ const tab = (active: boolean) =>
 
 // 並べ替え・絞り込みの選択肢。美術館の壁の色(生成り・茶系)に合わせる。選んでいるものは濃い茶色で塗る。
 const chip = (active: boolean) =>
-  `flex-none whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
+  `inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
     active ? "border-[var(--wall-ink)] bg-[var(--wall-ink)] text-[var(--wall-top)]" : "border-[var(--wall-rule)] bg-transparent text-[var(--wall-sub)]"
   }`;
 
@@ -186,7 +186,7 @@ export default function Home() {
                 </p>
                 {filtersOpen && (
                   <div id="gallery-filters" className="flex flex-col gap-2 rounded-2xl border border-[var(--wall-rule)]/60 bg-[var(--wall-top)] px-3.5 py-3" aria-label="並べ替えと絞り込み">
-                    <div className="flex gap-1.5" role="group" aria-label="並べ替え">
+                    <div className="flex gap-2" role="group" aria-label="並べ替え">
                       <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
                         新しい順
                       </button>
@@ -194,7 +194,7 @@ export default function Home() {
                         古い順
                       </button>
                     </div>
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="額縁で絞り込む">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="額縁で絞り込む">
                       <button type="button" aria-pressed={frameFilter === null} onClick={() => setFrameFilter(null)} className={chip(frameFilter === null)}>
                         額縁: すべて
                       </button>

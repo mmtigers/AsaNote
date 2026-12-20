@@ -85,7 +85,7 @@ export default function LogPage() {
                   type="button"
                   aria-pressed={kind === k}
                   onClick={() => changeKind(k)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[13px] ${kind === k ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   {k === "all" ? "すべて" : `${KIND_ICON[k]} ${KIND_LABEL[k]}`}
                 </button>
