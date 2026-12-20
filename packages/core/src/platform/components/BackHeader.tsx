@@ -49,7 +49,12 @@ function LinkBackButton({ href, replace, label }: { href: string; replace?: bool
 
 function HistoryBackButton({ fallbackHref, label }: { fallbackHref: string; label: string }) {
   const router = useRouter();
-  const back = () => (window.history.length > 1 ? router.back() : router.push(fallbackHref));
+  // シート・ダイアログが積んだ履歴(noteModalDepth)は、戻り先の履歴として数えない(#644)。
+  const back = () => {
+    const depth = (window.history.state as { noteModalDepth?: unknown } | null)?.noteModalDepth;
+    const modalDepth = typeof depth === "number" ? depth : 0;
+    return window.history.length - modalDepth > 1 ? router.back() : router.push(fallbackHref);
+  };
   return (
     <button type="button" onClick={() => void (requestLeave(back) || back())} className={`self-start ${BACK_BUTTON_CLASS}`}>
       {label}
