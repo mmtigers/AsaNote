@@ -29,7 +29,7 @@ export function CountryChips({
         type="button"
         aria-pressed={on}
         onClick={() => onPick(id)}
-        className={`rounded-full border px-3 py-1.5 text-[13px] ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+        className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[13px] ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
       >
         {flag(id)} {countryName(id)}
         {n ? ` ${n}` : ""}
@@ -40,7 +40,7 @@ export function CountryChips({
     <div className="flex flex-wrap gap-2">
       {first.map(chip)}
       {rest.length > 0 && (
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="rounded-full border border-dashed border-[var(--line)] px-3 py-1.5 text-[13px] text-[var(--sub)]">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-11 items-center rounded-full border border-dashed border-[var(--line)] px-3 py-1.5 text-[13px] text-[var(--sub)]">
           ＋ ほかの国
         </button>
       )}

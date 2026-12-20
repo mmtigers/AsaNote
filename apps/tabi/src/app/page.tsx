@@ -51,7 +51,7 @@ export default function WentPage() {
       type="button"
       onClick={click}
       aria-pressed={on}
-      className={`flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
+      className={`flex min-h-11 flex-none items-center rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
     >
       {label}
       {n !== null && <small className="ml-1 font-normal text-[var(--sub)]">{n}</small>}

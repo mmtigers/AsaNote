@@ -9,6 +9,13 @@ export interface ReleaseNote {
 // 新しい順に追加していく。先頭(releases[0])が最新版として扱われる。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.20.12",
+    date: "2026-12-20",
+    title: "絞り込み・並び順のチップを押しやすくしました",
+    summary: "チップの押せる高さを44px以上にし、隣との間も広げました。",
+    details: [],
+  },
+  {
     version: "0.20.11",
     date: "2026-12-20",
     title: "ノートシリーズの入口のページで、「入れる」ボタンが押せるようにしました",

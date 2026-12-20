@@ -99,14 +99,14 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
         <h2 className="hand px-1 text-2xl">{item.title}</h2>
       )}
 
-      <div className="my-2 flex flex-wrap gap-1.5" role="group" aria-label="年">
+      <div className="my-2 flex flex-wrap gap-2" role="group" aria-label="年">
         {yearsOf(item, currentYear).map((y) => (
           <button
             key={y}
             type="button"
             aria-pressed={y === viewYear}
             onClick={() => void pickYear(y)}
-            className={`rounded-full px-3 py-1 text-[13px] ${y === viewYear ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--accent-soft)] text-[var(--sub)]"}`}
+            className={`inline-flex min-h-11 items-center rounded-full px-3 py-1 text-[13px] ${y === viewYear ? "bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "bg-[var(--accent-soft)] text-[var(--sub)]"}`}
           >
             {y}
           </button>
