@@ -1,19 +1,13 @@
 "use client";
 
+import { OfflineBand as CoreOfflineBand } from "@note/core/platform/components/OfflineNotice";
 import { OFFLINE_BAND, OFFLINE_UNAVAILABLE, useOffline } from "@/lib/offlineState";
 
 /** 通信できず、前に読めた内容を出しているあいだ、画面の上に出す帯(SPEC §11 Y56)。「読み直す」で読み込みをやり直す。 */
 export function OfflineBand({ onRetry }: { onRetry: () => void }) {
   const offline = useOffline();
   if (!offline) return null;
-  return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-[13px] text-[var(--sub)]">
-      <span>{OFFLINE_BAND}</span>
-      <button type="button" onClick={onRetry} className="flex-none rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1 text-xs font-bold">
-        読み直す
-      </button>
-    </div>
-  );
+  return <CoreOfflineBand message={OFFLINE_BAND} onRetry={onRetry} retryLabel="読み直す" />;
 }
 
 /** 追加・編集・「叶った」の画面の代わりに出す。通信できないあいだは、書き込む画面は使えない(§11 Y59)。 */
