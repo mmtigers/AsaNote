@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.3.13",
+    date: "2026-12-20",
+    title: "題名・メモが、閉じるときにも保存されるようにしました",
+    summary: "入力してすぐに閉じても保存され、保存の状態がメモ欄の下に出ます。",
+    details: ["保存できなかったときは入力を残して理由を出します"],
+  },
+  {
     version: "0.3.12",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",
