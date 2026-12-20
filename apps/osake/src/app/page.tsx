@@ -5,7 +5,7 @@ import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { BottomSheet as Sheet } from "@note/core/platform/components/Dialog";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { TasteLegend, TasteMap } from "@/components/TasteMap";
@@ -67,7 +67,7 @@ export default function Home() {
           <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ErrorNote message={osake.error} onRetry={() => void osake.reload()} />
+            <ActionError message={osake.error} onRetry={osake.reload} />
             <div role="tablist" aria-label="種類" className="grid grid-cols-4 gap-1.5">
               {KINDS.map((k) => (
                 <button

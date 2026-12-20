@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionError, FieldError, focusField } from "./FormError";
 
 afterEach(cleanup);
@@ -22,5 +22,26 @@ describe("FormError(#515)", () => {
     );
     focusField("field-rating");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "よかった" }));
+  });
+});
+
+describe("ActionError の再試行(#645)", () => {
+  it("onRetry があるときだけ「もう一度読み込む」(44px)を出し、押している間は無効になる", async () => {
+    let resolve!: () => void;
+    const onRetry = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+    render(<ActionError message="読み込みに失敗しました" onRetry={onRetry} />);
+    const button = screen.getByRole("button", { name: "もう一度読み込む" });
+    expect(button.className).toContain("min-h-11");
+    fireEvent.click(button);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "読み込んでいます…" })).toHaveProperty("disabled", true));
+    resolve();
+    await waitFor(() => expect(screen.getByRole("button", { name: "もう一度読み込む" })).toHaveProperty("disabled", false));
+  });
+
+  it("onRetry が無ければ再試行ボタンを出さない(書き込みの失敗)", () => {
+    render(<ActionError message="保存できませんでした" />);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

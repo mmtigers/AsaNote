@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { CUPS_LABEL, KIND_ICON, KIND_LABEL, RATING_LABEL, SCENE_LABEL, WINE_COLOR_LABEL, tasteText } from "@/lib/kinds";
 import { signedPhotoUrls } from "@/lib/db/drinks";
@@ -81,7 +81,7 @@ export default function DrinkPage() {
           <p className="py-10 text-center text-sm text-[var(--sub)]">このお酒は見つかりませんでした。</p>
         ) : (
           <>
-            <ErrorNote message={osake.error} />
+            <ActionError message={osake.error} />
             <header>
               <p className="text-xs text-[var(--sub)]">
                 {KIND_ICON[drink.kind]} {KIND_LABEL[drink.kind]}
