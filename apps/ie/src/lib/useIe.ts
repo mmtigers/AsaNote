@@ -117,7 +117,7 @@ export function useIe() {
         commit: () => run(() => deleteCheck(check.id), "チェックの削除に失敗しました"),
       });
     },
-    async saveMemo(item: Item, year: number, body: string) {
+    async saveMemo(item: Item, year: number, body: string): Promise<boolean> {
       const text = body.trim();
       patch(item.id, (i) => {
         const memos = { ...i.memos };
@@ -126,7 +126,9 @@ export function useIe() {
         return { ...i, memos };
       });
       // 自動で保存するので、保存できたことを知らせる(#524)。
-      if (await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました")) flash("保存しました");
+      const ok = await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました");
+      if (ok) flash("保存しました");
+      return ok;
     },
     async changeItem(item: Item, values: { title: string; month: number }): Promise<boolean> {
       const ok = await run(() => updateItem(item.id, values), "項目の更新に失敗しました");

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -30,14 +31,7 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
           <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
-            {error && (
-              <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-                {error}{" "}
-                <button type="button" className="underline" onClick={() => void reload()}>
-                  読み直す
-                </button>
-              </p>
-            )}
+            <ActionError message={error} onRetry={reload} />
             {children}
           </>
         )}

@@ -22,7 +22,7 @@ const show = async (p: Page) => {
   act(() => go(p));
   await settle();
 };
-const onPage = () => !!(window.history.state as { eigaPage?: number } | null)?.eigaPage;
+const onPage = () => ((window.history.state as { noteModalDepth?: number } | null)?.noteModalDepth ?? 0) > 0;
 
 describe.each([
   ["通常", false],
