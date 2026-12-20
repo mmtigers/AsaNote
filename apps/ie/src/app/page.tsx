@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { CheckLine } from "@/components/CheckLine";
@@ -33,7 +34,7 @@ export default function Home() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-2 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        <ActionError message={ie.error} onRetry={ie.reload} />
+        {!ie.loadFailed && <ActionError message={ie.error} onRetry={ie.reload} />}
         {ie.loading ? (
           <SkeletonGroup className="flex flex-col gap-3">
             <Skeleton className="h-16 w-24 rounded-2xl" />
@@ -41,6 +42,8 @@ export default function Home() {
           </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="いえノートは、毎年くり返す家のことを、去年の記録から今年の段取りにするアプリです。夫婦で共有するため、使うにはログインしてください。" />
+        ) : ie.loadFailed ? (
+          <LoadFailed message={ie.error} onRetry={ie.reload} />
         ) : ie.items.length === 0 ? (
           <PresetPrompt ie={ie} />
         ) : (
