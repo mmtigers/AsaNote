@@ -65,7 +65,7 @@ export default function Zukan() {
         ) : (
           <>
             <div className="flex items-start gap-1.5">
-              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="並び順">
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2" role="group" aria-label="並び順">
                 <button
                   type="button"
                   aria-label="料理名でさがす"
@@ -74,7 +74,7 @@ export default function Zukan() {
                     setSearching(!searching);
                     if (searching) setQuery("");
                   }}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   🔍
                 </button>
@@ -84,7 +84,7 @@ export default function Zukan() {
                     type="button"
                     aria-pressed={order === o.value}
                     onClick={() => setOrder(o.value)}
-                    className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
                   >
                     {o.label}
                   </button>
