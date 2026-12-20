@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { ItemSheet } from "@/components/ItemSheet";
 import { NewItemSheet } from "@/components/NewItemSheet";
 import { PresetPrompt } from "@/components/PresetPrompt";
@@ -24,13 +25,15 @@ export default function ItemsPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <h2 className="hand text-2xl">毎年のこと</h2>
-        <ErrorNote message={ie.error} />
+        {!ie.loadFailed && <ActionError message={ie.error} onRetry={ie.reload} />}
         {ie.loading ? (
           <SkeletonGroup>
             <Skeleton className="h-40 w-full rounded-2xl" />
           </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="毎年のことを書き残すには、ログインしてください。" />
+        ) : ie.loadFailed ? (
+          <LoadFailed message={ie.error} onRetry={ie.reload} />
         ) : (
           <>
             {list.length === 0 ? (

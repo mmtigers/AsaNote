@@ -32,6 +32,8 @@ function cardNames() {
 }
 
 beforeEach(() => {
+  // 並び順・検索語は sessionStorage に覚える(#643)。テストごとに消す。
+  window.sessionStorage.clear();
   book.loading = false;
   book.signedIn = true;
   book.recipes = withBuiltins([]);
@@ -126,5 +128,24 @@ describe("図鑑のレベルの説明", () => {
     expect(text).toContain("「また作る」を付けた回数");
     expect(text).toContain("Lv.3 になると金色");
     expect(text).toContain("作った回数");
+  });
+});
+
+describe("図鑑の条件の保持(#643)", () => {
+  it("並び順と検索語を覚え、開き直しても同じ条件で出る。検索欄も開いた状態", () => {
+    const first = render(<Zukan />);
+    fireEvent.click(screen.getByRole("button", { name: "番号順" }));
+    fireEvent.click(screen.getByRole("button", { name: "料理名でさがす" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "肉" } });
+    first.unmount();
+    render(<Zukan />);
+    expect(screen.getByRole("button", { name: "番号順" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("肉");
+  });
+
+  it("保存された値が不正でも落ちず、初期値に戻る", () => {
+    window.sessionStorage.setItem("gohan-note:zukan:order", "bogus");
+    render(<Zukan />);
+    expect(screen.getByRole("button", { name: "よく作る順" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

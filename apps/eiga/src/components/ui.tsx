@@ -13,7 +13,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex-none whitespace-nowrap rounded-lg border px-[13px] py-1.5 text-[14px] leading-6 ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
+      className={`flex min-h-11 flex-none items-center whitespace-nowrap rounded-lg border px-[13px] py-1.5 text-[14px] leading-6 ${on ? "border-[var(--accent-strong)] bg-[var(--accent-strong)] text-[var(--accent-ink)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
     >
       {children}
     </button>
@@ -28,7 +28,7 @@ export function FilterRow<T extends string | number>({ label, options, value, on
       <span id={labelId} className="w-[4em] flex-none text-[13px] text-[var(--sub)]">
         {label}
       </span>
-      <div role="group" aria-labelledby={labelId} className="my-[3px] flex gap-1.5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="group" aria-labelledby={labelId} className="my-[3px] flex gap-2 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {options.map(([v, l]) => (
           <Chip key={String(v)} on={value === v} onClick={() => onChange(v)}>
             {l}

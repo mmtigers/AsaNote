@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { REGIONS, prefName } from "@note/core/map/japan";
+import { useMemo } from "react";
+import { REGIONS, isPref, prefName } from "@note/core/map/japan";
+import { useSessionValue } from "@note/core/platform/sessionState";
+import { APP_ID } from "@/lib/appConfig";
 import { CityMap } from "@/components/CityMap";
 import { HeatLegend, JapanMap } from "@/components/JapanMap";
 import { PlaceRow } from "@/components/PlaceRow";
@@ -14,10 +16,16 @@ import type { Place } from "@/lib/types";
 // 行った(最初に開く画面。docs/SPEC.md §5.2): 行った都道府県の地図と、選んだ範囲で絞った一覧。
 export default function WentPage() {
   const { places, me } = useTabi();
-  // 地方の番号 / "abroad" / null(全国)
-  const [scope, setScope] = useState<number | "abroad" | null>(null);
-  const [pref, setPref] = useState<string | null>(null);
-  const [city, setCity] = useState<string | null>(null);
+  // 絞り込みは、場所を開いて戻っても同じ条件で出すため sessionStorage に覚える(#643。#550 と同じ)。
+  // 地方の番号(文字列) / "abroad" / null(全国)。既定の全国は覚えない。
+  const [scopeValue, setScopeValue] = useSessionValue(
+    `${APP_ID}:went:scope`,
+    (v): v is string => v === "abroad" || (/^\d+$/.test(v) && Number(v) < REGIONS.length),
+  );
+  const scope: number | "abroad" | null = scopeValue === null ? null : scopeValue === "abroad" ? "abroad" : Number(scopeValue);
+  const setScope = (value: number | "abroad" | null) => setScopeValue(value === null ? null : String(value));
+  const [pref, setPref] = useSessionValue(`${APP_ID}:went:pref`, (v): v is string => isPref(v));
+  const [city, setCity] = useSessionValue(`${APP_ID}:went:city`, (v): v is string => v.length > 0);
   const visited = useMemo(() => visitedPlaces(places), [places]);
   const counts = useMemo(() => prefCounts(places), [places]);
   const cities = useMemo(() => (pref ? cityCounts(places, pref) : {}), [places, pref]);
@@ -43,7 +51,7 @@ export default function WentPage() {
       type="button"
       onClick={click}
       aria-pressed={on}
-      className={`flex-none rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
+      className={`flex min-h-11 flex-none items-center rounded-[10px] border px-3 py-2 text-sm font-bold ${on ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`}
     >
       {label}
       {n !== null && <small className="ml-1 font-normal text-[var(--sub)]">{n}</small>}

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useSessionValue } from "@note/core/platform/sessionState";
+import { APP_ID } from "@/lib/appConfig";
 import { ReleaseNotice } from "@note/core/platform/components/ReleaseNotice";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
 import { LoadFailed } from "@note/core/platform/components/LoadFailed";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { RecipeArt } from "@/components/RecipeArt";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { releases } from "@/data/releases";
@@ -22,9 +24,19 @@ const pad = (n: number) => String(n).padStart(3, "0");
 export default function Zukan() {
   const lastSeenVersion = useLastSeenVersion();
   const { loading, signedIn, loadFailed, recipes, logs, error, reload } = useCookbook();
-  const [order, setOrder] = useState<SortOrder>("count");
-  const [searching, setSearching] = useState(false);
-  const [query, setQuery] = useState("");
+  // 並び順と検索語は、レシピを開いて戻っても同じ条件で出すため sessionStorage に覚える(#643)。
+  // 既定(よく作る順・検索なし)は覚えない。検索語があるときは検索欄を開いた状態で戻す。
+  const [storedOrder, setStoredOrder] = useSessionValue(
+    `${APP_ID}:zukan:order`,
+    (v): v is SortOrder => SORT_ORDERS.some((o) => o.value === v),
+  );
+  const order: SortOrder = storedOrder ?? "count";
+  const setOrder = (value: SortOrder) => setStoredOrder(value === "count" ? null : value);
+  const [storedQuery, setStoredQuery] = useSessionValue(`${APP_ID}:zukan:query`, (v): v is string => v.length > 0);
+  const query = storedQuery ?? "";
+  const setQuery = (value: string) => setStoredQuery(value === "" ? null : value);
+  const [searchingState, setSearching] = useState<boolean | null>(null);
+  const searching = searchingState ?? query !== "";
   const [showHidden, setShowHidden] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
 
@@ -38,7 +50,7 @@ export default function Zukan() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <ReleaseNotice latest={releases[0]} lastSeenVersion={lastSeenVersion} />
-        {!loadFailed && <ErrorNote message={error} onRetry={() => void reload()} />}
+        {!loadFailed && <ActionError message={error} onRetry={reload} />}
         {loading ? (
           <SkeletonGroup className="grid grid-cols-3 gap-2">
             {Array.from({ length: 9 }, (_, i) => (
@@ -53,7 +65,7 @@ export default function Zukan() {
         ) : (
           <>
             <div className="flex items-start gap-1.5">
-              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5" role="group" aria-label="並び順">
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2" role="group" aria-label="並び順">
                 <button
                   type="button"
                   aria-label="料理名でさがす"
@@ -62,7 +74,7 @@ export default function Zukan() {
                     setSearching(!searching);
                     if (searching) setQuery("");
                   }}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 text-[13px] ${searching ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--surface)]"}`}
                 >
                   🔍
                 </button>
@@ -72,7 +84,7 @@ export default function Zukan() {
                     type="button"
                     aria-pressed={order === o.value}
                     onClick={() => setOrder(o.value)}
-                    className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] font-bold text-[var(--sub)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--ink)]"
                   >
                     {o.label}
                   </button>

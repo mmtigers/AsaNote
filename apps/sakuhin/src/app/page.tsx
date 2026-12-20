@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useSessionValue } from "@note/core/platform/sessionState";
@@ -40,14 +41,14 @@ const tab = (active: boolean) =>
 
 // 並べ替え・絞り込みの選択肢。美術館の壁の色(生成り・茶系)に合わせる。選んでいるものは濃い茶色で塗る。
 const chip = (active: boolean) =>
-  `flex-none whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
+  `inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${
     active ? "border-[var(--wall-ink)] bg-[var(--wall-ink)] text-[var(--wall-top)]" : "border-[var(--wall-rule)] bg-transparent text-[var(--wall-sub)]"
   }`;
 
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
 export default function Home() {
-  const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
-  const { works, thumbUrls, error: worksError, offline, reload } = useWorks();
+  const { profiles, error: profileError, loadFailed: profilesLoadFailed, reload: reloadProfiles, authLoading, signedIn } = useChildProfiles();
+  const { works, thumbUrls, error: worksError, offline, loadFailed: worksLoadFailed, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useSessionValue(ROOM_KEY, isRoomKey);
   // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
@@ -109,6 +110,14 @@ export default function Home() {
             </section>
             <SignInPrompt message="作品を収蔵するには、ログインしてください。" />
           </>
+        ) : profilesLoadFailed || worksLoadFailed ? (
+          // まだ一度も読めていないときは、「まだ〜ありません」を出さない(#642)。
+          <LoadFailed
+            message={profilesLoadFailed ? profileError : worksError}
+            onRetry={async () => {
+              await Promise.all([reloadProfiles(), reload()]);
+            }}
+          />
         ) : !selected ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
             {profileError && (
@@ -186,7 +195,7 @@ export default function Home() {
                 </p>
                 {filtersOpen && (
                   <div id="gallery-filters" className="flex flex-col gap-2 rounded-2xl border border-[var(--wall-rule)]/60 bg-[var(--wall-top)] px-3.5 py-3" aria-label="並べ替えと絞り込み">
-                    <div className="flex gap-1.5" role="group" aria-label="並べ替え">
+                    <div className="flex gap-2" role="group" aria-label="並べ替え">
                       <button type="button" aria-pressed={order === "newest"} onClick={() => setOrder("newest")} className={chip(order === "newest")}>
                         新しい順
                       </button>
@@ -194,7 +203,7 @@ export default function Home() {
                         古い順
                       </button>
                     </div>
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="額縁で絞り込む">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="額縁で絞り込む">
                       <button type="button" aria-pressed={frameFilter === null} onClick={() => setFrameFilter(null)} className={chip(frameFilter === null)}>
                         額縁: すべて
                       </button>

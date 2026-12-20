@@ -8,7 +8,7 @@ import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton
 import { useToast } from "@note/core/platform/components/Toast";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
-import { ErrorNote } from "@/components/ErrorNote";
+import { ActionError } from "@note/core/platform/components/FormError";
 import { PlaceFields } from "@/components/PlaceFields";
 import { placeLabel } from "@/components/PlaceRow";
 import { SignInPrompt } from "@/components/SignInPrompt";
@@ -62,7 +62,7 @@ export default function PlacePage() {
           <p className="py-10 text-center text-sm text-[var(--sub)]">この場所は見つかりませんでした。消されたか、共有が止まったのかもしれません。</p>
         ) : (
           <>
-            <ErrorNote message={tabi.error} />
+            <ActionError message={tabi.error} />
             <section className="flex flex-col items-center gap-2 rounded-2xl bg-[var(--paper)] px-4 py-5 text-center">
               <Stamp place={place} me={tabi.me} size={140} />
               <h2 className="hand text-[22px]">{place.name}</h2>
