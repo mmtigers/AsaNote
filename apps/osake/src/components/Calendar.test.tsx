@@ -24,4 +24,18 @@ describe("Calendar(飲んだ日)", () => {
     expect(screen.getByRole("button", { name: "12月18日 たくさん" })).toBeTruthy();
     expect(screen.getByRole("list", { name: "塗りの見かた" }).textContent).toBe("1杯2〜3杯たくさん");
   });
+
+  it("月送りと飲んだ日の押せる範囲が 44px 以上で、飲んだ日は太字と下線でも分かる(#651)", () => {
+    render(<Calendar month="2026-12" stats={stats} selectedDay={null} marked={null} canGoForward onMonth={vi.fn()} onDay={vi.fn()} />);
+    for (const name of ["前の月", "次の月"]) {
+      const cls = screen.getByRole("button", { name }).className;
+      expect(cls).toContain("h-11");
+      expect(cls).toContain("w-11");
+    }
+    const day = screen.getByRole("button", { name: "12月3日 1杯" });
+    expect(day.className).toContain("h-11");
+    expect(day.className).toContain("font-bold");
+    expect(day.className).toContain("underline");
+    expect(day.className).toContain("text-[13px]");
+  });
 });
