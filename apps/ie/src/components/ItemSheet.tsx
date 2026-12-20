@@ -40,7 +40,9 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
     return ok;
   }
   const flushRef = useRef(flush);
-  flushRef.current = flush;
+  useEffect(() => {
+    flushRef.current = flush;
+  });
 
   // 入力が止まって1秒たったら保存する(onBlur だけに頼らない。Escape で閉じても消えないよう、閉じるときにも保存する)。
   useEffect(() => {
@@ -49,7 +51,6 @@ export function ItemSheet({ item, ie, onClose }: { item: Item; ie: Ie; onClose: 
     if (!titleDirty && !memoDirty) return;
     const timer = setTimeout(() => void flushRef.current(), 1000);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- flush は flushRef 経由で最新の入力を読む
   }, [title, memo, editable, item.title, item.memos, viewYear]);
 
   async function pickYear(y: number) {
