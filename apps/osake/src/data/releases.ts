@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.7.14",
+    date: "2026-12-20",
+    title: "飲んだ日のカレンダーを押しやすくしました",
+    summary: "月送りと日付の押せる範囲を44px以上にし、飲んだ日は太字と下線でも分かるようにしました。",
+    details: [],
+  },
+  {
     version: "0.7.13",
     date: "2026-12-19",
     title: "ほかのノートを開いたあとも、ログインが切れにくくなりました",
