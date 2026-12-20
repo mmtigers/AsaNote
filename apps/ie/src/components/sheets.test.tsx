@@ -94,11 +94,11 @@ describe("項目のシートの、直せるものと見るだけのもの", () =
     expect(screen.queryByText("過去の年は見るだけです")).toBeNull();
   });
 
-  it("過去の年は、チェックが aria-disabled で薄く出て、押しても何もしない。「過去の年は見るだけです」を出す", () => {
+  it("過去の年は、チェックが aria-disabled で薄く出て、押しても何もしない。「過去の年は見るだけです」を出す", async () => {
     const ie = makeIe();
     render(<ItemSheet item={item} ie={ie} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "2025" }));
-    expect(screen.getByText("過去の年は見るだけです")).toBeTruthy();
+    await vi.waitFor(() => expect(screen.getByText("過去の年は見るだけです")).toBeTruthy());
     const check = screen.getByRole("checkbox", { name: "換気扇" });
     expect(check.getAttribute("aria-disabled")).toBe("true");
     expect(check.className).toContain("opacity-60");
@@ -121,5 +121,61 @@ describe("毎年のことを足す の題名", () => {
     fireEvent.change(title, { target: { value: "エアコンの掃除" } });
     expect(screen.queryByText("題名を入れると足せます")).toBeNull();
     expect(screen.getByRole("button", { name: "足す" })).toHaveProperty("disabled", false);
+  });
+});
+
+// 題名・メモは onBlur でなく、閉じる・年を切り替える・入力が止まったときに保存する(#649)。
+describe("項目のシートの自動保存", () => {
+  it("メモと題名を入力してすぐ「とじる」を押しても、保存してから閉じる", async () => {
+    const onClose = vi.fn();
+    const ie = makeIe({ changeItem: vi.fn(async () => true), saveMemo: vi.fn(async () => true) });
+    render(<ItemSheet item={item} ie={ie} onClose={onClose} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "題名" }), { target: { value: "大掃除2026" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /2026年のメモ/ }), { target: { value: "窓は午前" } });
+    fireEvent.click(screen.getByRole("button", { name: "とじる" }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(ie.actions.changeItem).toHaveBeenCalledWith(item, { title: "大掃除2026", month: 12 });
+    expect(ie.actions.saveMemo).toHaveBeenCalledWith(item, 2026, "窓は午前");
+  });
+
+  it("Escape で閉じても保存する", async () => {
+    const onClose = vi.fn();
+    const ie = makeIe({ saveMemo: vi.fn(async () => true) });
+    render(<ItemSheet item={item} ie={ie} onClose={onClose} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /2026年のメモ/ }), { target: { value: "メモ" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(ie.actions.saveMemo).toHaveBeenCalledWith(item, 2026, "メモ");
+  });
+
+  it("メモを入力して年のチップを押すと、元の年のメモを保存してから切り替える", async () => {
+    const ie = makeIe({ saveMemo: vi.fn(async () => true) });
+    render(<ItemSheet item={item} ie={ie} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: /2026年のメモ/ }), { target: { value: "今年のメモ" } });
+    fireEvent.click(screen.getByRole("button", { name: "2025" }));
+    await vi.waitFor(() => expect(screen.getByText("過去の年は見るだけです")).toBeTruthy());
+    expect(ie.actions.saveMemo).toHaveBeenCalledWith(item, 2026, "今年のメモ");
+  });
+
+  it("保存に失敗したら閉じず、入力を残して理由を出す", async () => {
+    const onClose = vi.fn();
+    const ie = makeIe({ saveMemo: vi.fn(async () => false) });
+    render(<ItemSheet item={item} ie={ie} onClose={onClose} />);
+    const memo = screen.getByRole("textbox", { name: /2026年のメモ/ }) as HTMLTextAreaElement;
+    fireEvent.change(memo, { target: { value: "消えないメモ" } });
+    fireEvent.click(screen.getByRole("button", { name: "とじる" }));
+    await vi.waitFor(() => expect(screen.getByText(/保存できませんでした/)).toBeTruthy());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(memo.value).toBe("消えないメモ");
+  });
+
+  it("題名を空にして閉じたら、題名は変更しない", async () => {
+    const onClose = vi.fn();
+    const ie = makeIe({ changeItem: vi.fn(async () => true) });
+    render(<ItemSheet item={item} ie={ie} onClose={onClose} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "題名" }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "とじる" }));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(ie.actions.changeItem).not.toHaveBeenCalled();
   });
 });
