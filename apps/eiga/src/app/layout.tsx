@@ -11,6 +11,7 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { Overlays } from "@/components/Overlays";
 import { UiProvider } from "@/lib/UiProvider";
 import { EigaProvider } from "@/lib/EigaProvider";
+import { LegalLinks } from "@note/core/platform/components/LegalLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <div className="flex-1 pb-28">
                   <OfflineNotice />
                   {children}
+                  <LegalLinks />
                 </div>
                 <Overlays />
                 <AppBottomNav />

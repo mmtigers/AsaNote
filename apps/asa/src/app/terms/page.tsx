@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import { TermsView } from "@note/core/platform/components/LegalPages";
+import { legalProfile } from "@/lib/legalProfile";
+
+export const metadata: Metadata = { title: "利用規約 | あさノート" };
+
+// 画面は @note/core。ログインしなくても読める。
+export default function Page() {
+  return <TermsView profile={legalProfile} />;
+}
