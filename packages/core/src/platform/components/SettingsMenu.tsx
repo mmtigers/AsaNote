@@ -15,6 +15,14 @@ export interface SettingsMenuItem {
 /** 設定 › データ(書き出し)のパス。全ノートでこのパスにそろえる(#538)。 */
 export const SETTINGS_DATA_HREF = "/settings/data";
 
+/** 設定 › 使い方のパス。全ノートでこのパスにそろえる(#648)。設定タブの選択状態も保てる。 */
+export const SETTINGS_HELP_HREF = "/settings/help";
+
+/** 設定 › 使い方のカード。名前・アイコン・パスは全ノートで同じ(#648)。 */
+export function settingsHelpItem(): SettingsMenuItem {
+  return { href: SETTINGS_HELP_HREF, icon: "📖", title: "使い方", description: "基本の流れ・言葉の意味" };
+}
+
 /** 設定 › データのカード。名前・アイコン・パスは全ノートで同じにし、説明(何を書き出すか)だけアプリが渡す(#538)。 */
 export function settingsDataItem(description: string): SettingsMenuItem {
   return { href: SETTINGS_DATA_HREF, icon: "💾", title: "データ", description };
@@ -24,7 +32,7 @@ export function settingsDataItem(description: string): SettingsMenuItem {
 // ここに無いカード(連絡メモ・ゴミ箱・うちの会社をのぞく など、そのノートだけのもの)は、「通知」と「データ」の間に、渡した順で並べる。
 // かでんノートの「うちのこと」は「自分の情報」と同じパス(/settings/me)なので、名前はそのままで同じ位置に並ぶ。
 const COMMON_ORDER_BEFORE_APP = ["/settings/family", "/settings/children", "/settings/me", "/settings/notifications"] as const;
-const COMMON_ORDER_AFTER_APP = [SETTINGS_DATA_HREF, "/settings/account", "/settings/apps", "/updates"] as const;
+const COMMON_ORDER_AFTER_APP = [SETTINGS_DATA_HREF, SETTINGS_HELP_HREF, "/settings/account", "/settings/apps", "/updates"] as const;
 
 function settingsRank(href: string): number {
   const before = (COMMON_ORDER_BEFORE_APP as readonly string[]).indexOf(href);
@@ -34,7 +42,7 @@ function settingsRank(href: string): number {
   return COMMON_ORDER_BEFORE_APP.length;
 }
 
-/** カードを共通の並び(家族 → お子さま → 自分の情報 → 通知 → そのノートだけのもの → データ → アカウント → ほかのノート → 更新履歴)にする。 */
+/** カードを共通の並び(家族 → お子さま → 自分の情報 → 通知 → そのノートだけのもの → データ → 使い方 → アカウント → ほかのノート → 更新履歴)にする。 */
 export function orderSettingsItems<T extends SettingsMenuItem>(items: readonly T[]): T[] {
   return items
     .map((item, index) => ({ item, index, rank: settingsRank(item.href) }))

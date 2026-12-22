@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
@@ -29,6 +29,9 @@ export function useIe() {
   const [items, setItems] = useState<Item[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // まだ一度も読めずに失敗したか。空の項目で初期項目の案内を出さず、読み直しを出す(#642)。
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadedOnce = useRef(false);
   // 開いたまま日付・年が変わっても追いつく(#488)。年が変わると reload が変わり、新しい年を読み込む。
   const today = useToday();
   const now = useMemo<Now>(() => nowOf(parseDateInputValue(today)), [today]);
@@ -37,11 +40,14 @@ export function useIe() {
     if (!userId) return;
     try {
       setItems(await loadItems(now.year));
+      loadedOnce.current = true;
+      setLoadFailed(false);
       setError(null);
     } catch (e) {
       console.error(e);
       reportHandledError("ie/load", e);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
+      if (!loadedOnce.current) setLoadFailed(true);
     } finally {
       setLoaded(true);
     }
@@ -111,7 +117,7 @@ export function useIe() {
         commit: () => run(() => deleteCheck(check.id), "チェックの削除に失敗しました"),
       });
     },
-    async saveMemo(item: Item, year: number, body: string) {
+    async saveMemo(item: Item, year: number, body: string): Promise<boolean> {
       const text = body.trim();
       patch(item.id, (i) => {
         const memos = { ...i.memos };
@@ -120,7 +126,9 @@ export function useIe() {
         return { ...i, memos };
       });
       // 自動で保存するので、保存できたことを知らせる(#524)。
-      if (await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました")) flash("保存しました");
+      const ok = await run(() => saveMemo(item.id, year, body), "メモの保存に失敗しました");
+      if (ok) flash("保存しました");
+      return ok;
     },
     async changeItem(item: Item, values: { title: string; month: number }): Promise<boolean> {
       const ok = await run(() => updateItem(item.id, values), "項目の更新に失敗しました");
@@ -162,6 +170,8 @@ export function useIe() {
     items,
     setItems,
     error,
+    /** まだ一度も読めずに、読み込みに失敗した(初期項目の案内を出さない。#642)。 */
+    loadFailed: !!userId && loadFailed,
     setError,
     reload,
     now,
