@@ -228,6 +228,44 @@ describe("Dialog と履歴", () => {
   });
 });
 
+describe("Dialog と履歴(閉じると同時に画面を移る)", () => {
+  const depth = () => (window.history.state as { noteModalDepth?: number } | null)?.noteModalDepth ?? 0;
+  beforeEach(() => window.history.pushState(null, ""));
+  afterEach(async () => {
+    cleanup();
+    await new Promise((r) => setTimeout(r, 100));
+    window.history.replaceState(null, "", "/");
+  });
+
+  // 家電ノートの「買った」→「家電をふやす」: シートを閉じてすぐ router.push する。
+  // Next.js は今の history.state を引き継いで積むので、移った先にも深さの印が付く。
+  function CloseThenNavigate() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onClose={() => setOpen(false)} label="家電をふやす">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            window.history.pushState({ ...(window.history.state as object) }, "", "/?kind=bought&emp=1");
+          }}
+        >
+          ふやす
+        </button>
+      </Dialog>
+    );
+  }
+
+  it("移った画面を取り消さず、移った先の深さの印だけを直す", async () => {
+    render(<CloseThenNavigate />);
+    expect(depth()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "ふやす" }));
+    await act(() => new Promise<void>((r) => setTimeout(r, 100)));
+    expect(window.location.search).toBe("?kind=bought&emp=1");
+    expect(depth()).toBe(0);
+  });
+});
+
 describe("Dialog と履歴(入力途中)", () => {
   const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 100)));
   const depth = () => (window.history.state as { noteModalDepth?: number } | null)?.noteModalDepth ?? 0;

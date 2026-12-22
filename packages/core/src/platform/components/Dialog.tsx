@@ -44,17 +44,31 @@ const historyDepth = (): number => {
   const depth = (window.history.state as { noteModalDepth?: unknown } | null)?.noteModalDepth;
   return typeof depth === "number" ? depth : 0;
 };
+// 深さごとに、履歴を積んだときのURL。閉じるのと同時に画面を移ったか(router.push)を見分けるのに使う。
+const entryUrls: string[] = [];
 function pushHistoryEntry() {
   try {
     const state = window.history.state;
     window.history.pushState({ ...(typeof state === "object" && state !== null ? state : {}), noteModalDepth: modalStack.length }, "");
+    entryUrls[modalStack.length] = window.location.href;
   } catch {
     // 履歴を積めなくても、ボタン・Escape で閉じられる
   }
 }
 /** 開いている数より履歴が余っていたら、余りが無くなるまで戻す(戻した分の popstate は無視する)。 */
 function reconcileHistory() {
-  if (historyDepth() > modalStack.length) {
+  const depth = historyDepth();
+  if (depth > modalStack.length && entryUrls[depth] !== undefined && entryUrls[depth] !== window.location.href) {
+    // 閉じると同時に別の画面へ移った(Next.js は今の history.state を引き継いで積むので、深さの印が移った先にも付く)。
+    // ここで back() すると、移った画面を取り消してしまう。戻さずに、移った先の印だけを今の深さに直す。
+    try {
+      window.history.replaceState({ ...(window.history.state as object), noteModalDepth: modalStack.length }, "");
+    } catch {
+      // 直せなくても、画面の移動は保たれる
+    }
+    return;
+  }
+  if (depth > modalStack.length) {
     suppressPop += 1;
     const token = ++suppressToken;
     // back() が効かなかった(履歴の先頭など)ときに、無視の印が残って次の「戻る」を食わないようにする。
