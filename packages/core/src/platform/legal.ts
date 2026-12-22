@@ -18,8 +18,11 @@ export const LEGAL_OPERATOR: LegalOperator = {
   formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSdbrOhA-7aJHR5JjX1xW-5-q8VPKFZ7uwEI-xUCODMTUcvbuw/viewform",
 };
 
-/** 制定・改定日(表示用)。内容を変えたら更新する。 */
+/** 制定日(表示用)。プライバシーポリシーと利用規約で共通。 */
 export const LEGAL_UPDATED_AT = "2026年12月22日";
+
+/** プライバシーポリシーを最後に改定した日(表示用)。内容を変えたら更新する。改定していなければ null。 */
+export const PRIVACY_REVISED_AT: string | null = "2026年12月23日";
 
 /** ノートごとに、集める情報・使う外部サービスが違うところ。 */
 export interface LegalProfile {

@@ -54,7 +54,12 @@ describe("SettingsMenu", () => {
       "/settings/account",
       "/settings/apps",
       "/updates",
+      // カードの下に、このノートについての3つのページ(#676)。
+      "/privacy",
+      "/terms",
+      "/contact",
     ]);
+    expect(screen.getByRole("heading", { level: 2, name: "このノートについて" })).toBeTruthy();
   });
 });
 
