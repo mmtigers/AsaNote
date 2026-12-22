@@ -31,15 +31,91 @@ export function focusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
-// 開いているもの(下から順)。キー操作は、いちばん上のものだけが受け持つ。
-const modalStack: { id: symbol; el: HTMLElement }[] = [];
+// 開いているもの(下から順)。キー操作と端末の「戻る」は、いちばん上のものだけが受け持つ。
+const modalStack: { id: symbol; el: HTMLElement; requestClose: () => void }[] = [];
+
+// 端末の「戻る」で、いちばん上のシート・全画面だけを閉じる(#644。えいがの FullPage の履歴の扱いを core へ移したもの)。
+// 開くときに履歴を1つ積み(noteModalDepth = 開いている数)、戻るでその履歴が外れたら上を閉じる。
+// 閉じる前に積み直すのは、入力途中の確認(DiscardChangesDialog)が出て閉じなかったときに、
+// 次の「戻る」でも画面ごと離れないようにするため。実際に閉じたら、余った履歴を戻して消す(reconcile)。
+let suppressPop = 0;
+let suppressToken = 0;
+const historyDepth = (): number => {
+  const depth = (window.history.state as { noteModalDepth?: unknown } | null)?.noteModalDepth;
+  return typeof depth === "number" ? depth : 0;
+};
+// 深さごとに、履歴を積んだときのURL。閉じるのと同時に画面を移ったか(router.push)を見分けるのに使う。
+const entryUrls: string[] = [];
+function pushHistoryEntry() {
+  try {
+    const state = window.history.state;
+    window.history.pushState({ ...(typeof state === "object" && state !== null ? state : {}), noteModalDepth: modalStack.length }, "");
+    entryUrls[modalStack.length] = window.location.href;
+  } catch {
+    // 履歴を積めなくても、ボタン・Escape で閉じられる
+  }
+}
+// シートを閉じてすぐ別の画面へ移るときの印(prepareNavigationFromModal)。
+let navigatingAwayUntil = 0;
+/**
+ * シート・全画面を閉じると同時に router.replace / router.push で別の画面へ移るときに、閉じる前に呼ぶ。
+ * 閉じたあとの後片付けで history.back() すると、まだ終わっていない画面の移動を取り消してしまうため、
+ * 移り終わるのを待ってから、移った先の深さの印だけを直す(戻さない)。
+ * 履歴に余りを残さないよう、移るときは router.replace を使う。
+ */
+export function prepareNavigationFromModal(): void {
+  navigatingAwayUntil = Date.now() + 3000;
+}
+/** 開いている数より履歴が余っていたら、余りが無くなるまで戻す(戻した分の popstate は無視する)。 */
+function reconcileHistory() {
+  const depth = historyDepth();
+  if (navigatingAwayUntil > 0) {
+    const from = entryUrls[depth];
+    if (depth > modalStack.length && from !== undefined && from === window.location.href && Date.now() < navigatingAwayUntil) {
+      // まだ移り終わっていない。少し待ってから、もう一度見る。
+      setTimeout(reconcileHistory, 50);
+      return;
+    }
+    navigatingAwayUntil = 0;
+  }
+  if (depth > modalStack.length && entryUrls[depth] !== undefined && entryUrls[depth] !== window.location.href) {
+    // 閉じると同時に別の画面へ移った(Next.js は今の history.state を引き継いで積むので、深さの印が移った先にも付く)。
+    // ここで back() すると、移った画面を取り消してしまう。戻さずに、移った先の印だけを今の深さに直す。
+    try {
+      window.history.replaceState({ ...(window.history.state as object), noteModalDepth: modalStack.length }, "");
+    } catch {
+      // 直せなくても、画面の移動は保たれる
+    }
+    return;
+  }
+  if (depth > modalStack.length) {
+    suppressPop += 1;
+    const token = ++suppressToken;
+    // back() が効かなかった(履歴の先頭など)ときに、無視の印が残って次の「戻る」を食わないようにする。
+    setTimeout(() => {
+      if (suppressToken === token) suppressPop = 0;
+    }, 100);
+    window.history.back();
+  }
+}
+function onPopState() {
+  if (suppressPop > 0) {
+    suppressPop -= 1;
+    reconcileHistory();
+    return;
+  }
+  if (modalStack.length === 0 || historyDepth() >= modalStack.length) return;
+  // 閉じなかった場合(入力途中の確認が出る)に備えて積み直してから閉じる。閉じたら cleanup が余りを戻す。
+  pushHistoryEntry();
+  modalStack[modalStack.length - 1]?.requestClose();
+}
 const isTop = (id: symbol) => modalStack[modalStack.length - 1]?.id === id;
 
-function pushModal(id: symbol, el: HTMLElement) {
+function pushModal(id: symbol, el: HTMLElement, requestClose: () => void) {
   // 親子で同時に開いたとき(子の effect が先に走る)も、中にある方を上にする。
   const nestedIndex = modalStack.findIndex((entry) => el.contains(entry.el));
-  if (nestedIndex >= 0) modalStack.splice(nestedIndex, 0, { id, el });
-  else modalStack.push({ id, el });
+  if (nestedIndex >= 0) modalStack.splice(nestedIndex, 0, { id, el, requestClose });
+  else modalStack.push({ id, el, requestClose });
 }
 let scrollLocks = 0;
 let savedBodyOverflow = "";
@@ -91,7 +167,11 @@ export function useModalBehavior(containerRef: RefObject<HTMLElement | null>, { 
     const container = containerRef.current;
     if (!container) return;
     const id = Symbol("modal");
-    pushModal(id, container);
+    pushModal(id, container, () => onCloseRef.current());
+    // popstate の受け付けは一度だけ付けて外さない(閉じたあとの reconcile の back() を受け取るため)。
+    window.addEventListener("popstate", onPopState);
+    // 全画面から別の全画面へ移るときは、積んである履歴をそのまま使う(深さが合っていれば積まない)。
+    if (historyDepth() < modalStack.length) pushHistoryEntry();
     if (lockScroll) lockBodyScroll();
 
     // 初期フォーカス。中の autoFocus がすでに効いていれば、それを尊重する。
@@ -144,6 +224,8 @@ export function useModalBehavior(containerRef: RefObject<HTMLElement | null>, { 
       document.removeEventListener("focusin", onFocusIn);
       const index = modalStack.findIndex((entry) => entry.id === id);
       if (index >= 0) modalStack.splice(index, 1);
+      // 履歴を戻すのは、移った先が開いたと分かってから(すぐ back() すると、遅れて届く popstate が移った先を閉じる)。
+      setTimeout(reconcileHistory, 0);
       if (lockScroll) unlockBodyScroll();
       // 閉じたら、開く前のボタンへ戻す(消えていれば何もしない)。
       if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) opener.focus();

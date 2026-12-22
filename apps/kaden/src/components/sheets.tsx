@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@note/core/platform/components/ConfirmDialog";
+import { prepareNavigationFromModal } from "@note/core/platform/components/Dialog";
 import { CATALOG, CATALOG_KEYS, DEPT, EVENT_KINDS, ROOMS, USAGE, type CatalogKey, type Room, type Usage } from "@/lib/catalog";
 import { shortRank, yearsOf } from "@/lib/company";
 import { ds } from "@/lib/dates";
@@ -206,11 +207,14 @@ export function HireSheet({ forBought }: { forBought?: boolean }) {
             return next;
           });
           if (!result.ok) return result.message;
+          // 記録する「買った」から来たときは、保存し終えてから「買った」の中身へ。
+          // シートを閉じたあとの履歴の後片付けが画面の移動を取り消さないよう、閉じる前に知らせ、
+          // シートの分の履歴をそのまま中身の画面に置き換える(戻るで「家電をえらぶ」へ戻る)。
+          if (forBought) prepareNavigationFromModal();
           shell.close();
           shell.confetti();
           shell.toast(`${createdName}をふやしました`);
-          // 記録する「買った」から来たときは、保存し終えてから「買った」の中身へ。
-          if (forBought) router.push(`/?kind=bought&emp=${ids.emp}`);
+          if (forBought) router.replace(`/?kind=bought&emp=${ids.emp}`);
           return null;
         }}
       />
