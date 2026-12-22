@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BottomSheet, Dialog } from "./Dialog";
+import { BottomSheet, Dialog, prepareNavigationFromModal } from "./Dialog";
 import { useUnsavedChangesGuard } from "./UnsavedChanges";
 
 function Harness({ onClose = () => {}, withInput = false }: { onClose?: () => void; withInput?: boolean }) {
@@ -255,6 +255,36 @@ describe("Dialog と履歴(閉じると同時に画面を移る)", () => {
       </Dialog>
     );
   }
+
+  // Next.js の画面の移動は、閉じた直後ではなく少し遅れて履歴に入る。
+  function CloseThenReplaceLater() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onClose={() => setOpen(false)} label="家電をふやす">
+        <button
+          type="button"
+          onClick={() => {
+            prepareNavigationFromModal();
+            setOpen(false);
+            setTimeout(() => window.history.replaceState({ ...(window.history.state as object) }, "", "/?kind=bought&emp=2"), 150);
+          }}
+        >
+          ふやす
+        </button>
+      </Dialog>
+    );
+  }
+
+  it("遅れて移るときも、移り終わるのを待って印だけを直す(戻さない)", async () => {
+    render(<CloseThenReplaceLater />);
+    expect(depth()).toBe(1);
+    const length = window.history.length;
+    fireEvent.click(screen.getByRole("button", { name: "ふやす" }));
+    await act(() => new Promise<void>((r) => setTimeout(r, 400)));
+    expect(window.location.search).toBe("?kind=bought&emp=2");
+    expect(depth()).toBe(0);
+    expect(window.history.length).toBe(length);
+  });
 
   it("移った画面を取り消さず、移った先の深さの印だけを直す", async () => {
     render(<CloseThenNavigate />);

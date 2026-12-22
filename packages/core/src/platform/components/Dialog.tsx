@@ -55,9 +55,29 @@ function pushHistoryEntry() {
     // 履歴を積めなくても、ボタン・Escape で閉じられる
   }
 }
+// シートを閉じてすぐ別の画面へ移るときの印(prepareNavigationFromModal)。
+let navigatingAwayUntil = 0;
+/**
+ * シート・全画面を閉じると同時に router.replace / router.push で別の画面へ移るときに、閉じる前に呼ぶ。
+ * 閉じたあとの後片付けで history.back() すると、まだ終わっていない画面の移動を取り消してしまうため、
+ * 移り終わるのを待ってから、移った先の深さの印だけを直す(戻さない)。
+ * 履歴に余りを残さないよう、移るときは router.replace を使う。
+ */
+export function prepareNavigationFromModal(): void {
+  navigatingAwayUntil = Date.now() + 3000;
+}
 /** 開いている数より履歴が余っていたら、余りが無くなるまで戻す(戻した分の popstate は無視する)。 */
 function reconcileHistory() {
   const depth = historyDepth();
+  if (navigatingAwayUntil > 0) {
+    const from = entryUrls[depth];
+    if (depth > modalStack.length && from !== undefined && from === window.location.href && Date.now() < navigatingAwayUntil) {
+      // まだ移り終わっていない。少し待ってから、もう一度見る。
+      setTimeout(reconcileHistory, 50);
+      return;
+    }
+    navigatingAwayUntil = 0;
+  }
   if (depth > modalStack.length && entryUrls[depth] !== undefined && entryUrls[depth] !== window.location.href) {
     // 閉じると同時に別の画面へ移った(Next.js は今の history.state を引き継いで積むので、深さの印が移った先にも付く)。
     // ここで back() すると、移った画面を取り消してしまう。戻さずに、移った先の印だけを今の深さに直す。
