@@ -62,6 +62,7 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>このノートに記録した内容{profile.photos && "(写真を含みます)"}と、家族で共有するための設定</li>
           {profile.usageStats && <li>使い方の統計(どの画面まで進んだか、など。記録の中身は含みません)</li>}
           {profile.errorReports && <li>不具合が起きたときの情報(エラーの内容、ノートの版、ブラウザの種類)</li>}
+          <li>お問い合わせのときに書いていただいた内容と、返信用のメールアドレス</li>
         </ul>
       </Section>
       <Section heading="2. 使う目的">
@@ -69,6 +70,7 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>記録を保存し、同じ家族グループの人と共有するため</li>
           <li>ログインのためのコードを、メールでお送りするため</li>
           <li>不具合を直し、このノートを使いやすくするため</li>
+          <li>お問い合わせにお返事するため</li>
         </ul>
         <p>これ以外の目的には使いません。広告には使いません。</p>
       </Section>
@@ -77,6 +79,7 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>Supabase(データの保存とログイン。保存先は東京のサーバーです)</li>
           <li>Vercel(このノートの画面を配信するサービス。アクセスの記録が残ります)</li>
           <li>Google Fonts(文字の表示。読み込むときに、お使いのブラウザの情報が Google に送られます)</li>
+          {operator.formUrl && <li>Google フォーム(お問い合わせの受け付け。書いていただいた内容は Google に保存されます)</li>}
           {profile.placeSearch && (
             <li>Google Maps Platform(場所の検索。検索するときに、入力した地名が Google に送られます)</li>
           )}

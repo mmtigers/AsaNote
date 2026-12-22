@@ -11,11 +11,11 @@ export interface LegalOperator {
   formUrl: string | null;
 }
 
-// 運営者名は屋号「めききラボ」(2026-12-22 に運営者が決定)。TODO: 問い合わせの受け付け方。決まるまでは本番へ出さない。
+// 運営者名は屋号「めききラボ」、問い合わせは Google フォーム(どちらも 2026-12-22 に運営者が決定)。
 export const LEGAL_OPERATOR: LegalOperator = {
   name: "めききラボ",
   email: null,
-  formUrl: null,
+  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSdbrOhA-7aJHR5JjX1xW-5-q8VPKFZ7uwEI-xUCODMTUcvbuw/viewform",
 };
 
 /** 制定・改定日(表示用)。内容を変えたら更新する。 */
