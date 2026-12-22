@@ -7,6 +7,7 @@ import { AppBottomNav } from "@/components/AppBottomNav";
 import { releases } from "@/data/releases";
 import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { LegalLinks } from "@note/core/platform/components/LegalLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -49,7 +50,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ClientErrorReporter app={CLIENT_ERROR_APP} appVersion={releases[0]?.version} />
         <AuthProvider>
           <ToastProvider>
-            <div className="flex-1 pb-28">{children}</div>
+            <div className="flex-1 pb-28">
+              {children}
+              <LegalLinks />
+            </div>
             <AppBottomNav />
           </ToastProvider>
         </AuthProvider>
