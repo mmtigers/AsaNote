@@ -11,9 +11,9 @@ export interface LegalOperator {
   formUrl: string | null;
 }
 
-// TODO(公開前に運営者が決める): 表示する名前と、問い合わせの受け付け方。決まるまでは本番へ出さない。
+// 運営者名は屋号「めききラボ」(2026-12-22 に運営者が決定)。TODO: 問い合わせの受け付け方。決まるまでは本番へ出さない。
 export const LEGAL_OPERATOR: LegalOperator = {
-  name: "ノートシリーズ運営者",
+  name: "めききラボ",
   email: null,
   formUrl: null,
 };
