@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SettingsLegalSection } from "@note/core/platform/components/LegalLinks";
 import { LoadingView } from "@note/core/platform/components/LoadingView";
 import { FamilyView } from "@/components/FamilyView";
 import { MembershipLoadError } from "@/components/MembershipLoadError";
@@ -41,6 +42,8 @@ export default function FamilyPage() {
           </p>
         )
       )}
+      {/* おやノートには設定の画面が無いので、ログアウトと同じこの画面に置く。ログインしていなくても出す(#676)。 */}
+      <SettingsLegalSection />
     </main>
   );
 }

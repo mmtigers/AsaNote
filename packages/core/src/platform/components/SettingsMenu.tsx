@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BackButton } from "./BackHeader";
 import type { ReactNode } from "react";
 import { Skeleton } from "./Skeleton";
+import { SettingsLegalSection } from "./LegalLinks";
 
 export interface SettingsMenuItem {
   href: string;
@@ -63,6 +64,8 @@ export function SettingsMenu({ items }: { items: readonly SettingsMenuItem[] }) 
           </li>
         ))}
       </ul>
+      {/* プライバシーポリシー・利用規約・お問い合わせ。設定から探す人のために、カードの下にも置く(#676)。 */}
+      <SettingsLegalSection />
     </main>
   );
 }

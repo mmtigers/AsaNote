@@ -19,3 +19,33 @@ export function LegalLinks() {
     </nav>
   );
 }
+
+// 設定画面に出す、同じ3つのページへの入口(#676)。どの画面の下にもある LegalLinks とは別に、
+// 設定から探す人にも見つかるよう、設定の入口(SettingsMenu)と、おやノートの「家族」の画面に置く。
+// 押せる高さは 44px 以上(設定のほかの行とそろえる)。
+export function SettingsLegalSection() {
+  const rows = [
+    { href: "/privacy", label: "プライバシーポリシー" },
+    { href: "/terms", label: "利用規約" },
+    { href: "/contact", label: "お問い合わせ" },
+  ];
+  return (
+    <section aria-labelledby="settings-legal-heading" className="flex flex-col gap-2">
+      <h2 id="settings-legal-heading" className="text-sm font-bold text-[var(--sub)]">
+        このノートについて
+      </h2>
+      <ul className="overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)]">
+        {rows.map((row, i) => (
+          <li key={row.href} className={i > 0 ? "border-t border-[var(--line)]" : undefined}>
+            <Link href={row.href} className="flex min-h-11 items-center justify-between px-4 text-sm active:bg-[var(--surface-2)]">
+              <span>{row.label}</span>
+              <span aria-hidden="true" className="text-[var(--sub)]">
+                ›
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
