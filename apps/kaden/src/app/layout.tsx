@@ -8,6 +8,7 @@ import { Shell } from "@/components/Shell";
 import { releases } from "@/data/releases";
 import { CLIENT_ERROR_APP } from "@/lib/appConfig";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { LegalLinks } from "@note/core/platform/components/LegalLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <ToastProvider>
               <OfflineNotice />
               <Shell>{children}</Shell>
+              <LegalLinks />
             </ToastProvider>
           </AuthProvider>
         </div>

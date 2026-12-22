@@ -1,0 +1,42 @@
+// プライバシーポリシー・利用規約・お問い合わせ(全ノート共通)の、運営者の情報と、ノートごとの違い。
+// 画面は components/LegalLinks・LegalPages。各アプリは app/privacy・app/terms・app/contact から、
+// 自分の LegalProfile を渡して表示する。運営者名・連絡先を変えるときは、ここの1か所だけを直す。
+
+export interface LegalOperator {
+  /** 運営者として表示する名前(個人の名前、または屋号)。 */
+  name: string;
+  /** 問い合わせ先のメールアドレス。フォームだけにするなら null。 */
+  email: string | null;
+  /** 問い合わせフォーム(Google フォームなど)のURL。無ければ null。 */
+  formUrl: string | null;
+}
+
+// TODO(公開前に運営者が決める): 表示する名前と、問い合わせの受け付け方。決まるまでは本番へ出さない。
+export const LEGAL_OPERATOR: LegalOperator = {
+  name: "ノートシリーズ運営者",
+  email: null,
+  formUrl: null,
+};
+
+/** 制定・改定日(表示用)。内容を変えたら更新する。 */
+export const LEGAL_UPDATED_AT = "2026年12月22日";
+
+/** ノートごとに、集める情報・使う外部サービスが違うところ。 */
+export interface LegalProfile {
+  /** 画面に出すノートの名前(例: 「かでんノート」)。 */
+  appName: string;
+  /** 写真を保存できる。 */
+  photos: boolean;
+  /** 使い方の統計(どの画面まで進んだかなど)を記録する。 */
+  usageStats: boolean;
+  /** 不具合の報告(エラーの内容・版・ブラウザの種類)を送る。 */
+  errorReports: boolean;
+  /** 場所の検索に Google Maps Platform を使う(たびノート)。 */
+  placeSearch: boolean;
+  /** 設定画面から、自分でアカウントを削除できる。 */
+  selfAccountDeletion: boolean;
+}
+
+export function hasContact(op: LegalOperator = LEGAL_OPERATOR): boolean {
+  return Boolean(op.email || op.formUrl);
+}

@@ -1,0 +1,66 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { LegalLinks } from "./LegalLinks";
+import { ContactView, PrivacyPolicyView, TermsView } from "./LegalPages";
+import type { LegalOperator, LegalProfile } from "../legal";
+
+afterEach(cleanup);
+
+const profile: LegalProfile = {
+  appName: "テストノート",
+  photos: true,
+  usageStats: true,
+  errorReports: true,
+  placeSearch: false,
+  selfAccountDeletion: true,
+};
+const noContact: LegalOperator = { name: "運営テスト", email: null, formUrl: null };
+const withContact: LegalOperator = { name: "運営テスト", email: "hello@example.com", formUrl: "https://forms.gle/example" };
+
+describe("LegalLinks", () => {
+  it("3つのページへのリンクを出す", () => {
+    render(<LegalLinks />);
+    expect(screen.getByRole("link", { name: "プライバシーポリシー" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.getByRole("link", { name: "利用規約" }).getAttribute("href")).toBe("/terms");
+    expect(screen.getByRole("link", { name: "お問い合わせ" }).getAttribute("href")).toBe("/contact");
+  });
+});
+
+describe("PrivacyPolicyView", () => {
+  it("ノートの名前・運営者・写真の扱いを出し、場所の検索は出さない", () => {
+    render(<PrivacyPolicyView profile={profile} operator={noContact} />);
+    expect(screen.getByRole("heading", { level: 1, name: "プライバシーポリシー" })).toBeTruthy();
+    expect(screen.getAllByText(/運営テスト/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/写真を含みます/)).toBeTruthy();
+    expect(screen.queryByText(/Google Maps Platform/)).toBeNull();
+    expect(screen.getByText(/設定画面の「アカウント」から/)).toBeTruthy();
+  });
+
+  it("場所の検索を使うノートでは Google Maps Platform を書き、自分で削除できなければ問い合わせを案内する", () => {
+    render(<PrivacyPolicyView profile={{ ...profile, placeSearch: true, selfAccountDeletion: false }} operator={withContact} />);
+    expect(screen.getByText(/Google Maps Platform/)).toBeTruthy();
+    expect(screen.getByText(/アカウントと記録の削除は、下の問い合わせ先まで/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "hello@example.com" }).getAttribute("href")).toBe("mailto:hello@example.com");
+  });
+});
+
+describe("TermsView", () => {
+  it("運営者とノートの名前を出す", () => {
+    render(<TermsView profile={profile} operator={noContact} />);
+    expect(screen.getByRole("heading", { level: 1, name: "利用規約" })).toBeTruthy();
+    expect(screen.getAllByText(/テストノート/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("ContactView", () => {
+  it("連絡先が決まっていなければ準備中と出す", () => {
+    render(<ContactView profile={profile} operator={noContact} />);
+    expect(screen.getByText("問い合わせ先は準備中です。")).toBeTruthy();
+  });
+
+  it("メールとフォームの両方を出す", () => {
+    render(<ContactView profile={profile} operator={withContact} />);
+    expect(screen.getByRole("link", { name: "hello@example.com" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "問い合わせフォーム" }).getAttribute("href")).toBe("https://forms.gle/example");
+  });
+});

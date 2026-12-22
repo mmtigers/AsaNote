@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@note/core/platform/auth";
 import { ServiceWorkerRegister } from "@note/core/platform/components/ServiceWorkerRegister";
 import { MembershipProvider } from "@/lib/membership";
+import { LegalLinks } from "@note/core/platform/components/LegalLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegister />
         <AuthProvider>
           <MembershipProvider>
-            <div className="flex-1">{children}</div>
+            <div className="flex-1">
+              {children}
+              <LegalLinks />
+            </div>
           </MembershipProvider>
         </AuthProvider>
       </body>
