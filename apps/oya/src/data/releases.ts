@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.7.11",
+    date: "2026-12-23",
+    title: "プライバシーポリシーの「使う目的」に一つ書き足しました",
+    summary: "預かった情報を、今後のサービスやアプリの開発・向上に役立てることを書き足しました。",
+    details: ["広告に使わないことと、ほかの人や会社に渡すときの決まりは、これまでと変わりません"],
+  },
+  {
     version: "0.7.10",
     date: "2026-12-22",
     title: "プライバシーポリシー・利用規約・お問い合わせのページを置きました",

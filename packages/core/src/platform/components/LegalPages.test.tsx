@@ -34,6 +34,8 @@ describe("PrivacyPolicyView", () => {
     expect(screen.getByText(/写真を含みます/)).toBeTruthy();
     expect(screen.queryByText(/Google Maps Platform/)).toBeNull();
     expect(screen.getByText(/設定画面の「アカウント」から/)).toBeTruthy();
+    expect(screen.getByText("今後のサービスやアプリの開発・向上に役立てるため")).toBeTruthy();
+    expect(screen.getByText(/最終改定日/)).toBeTruthy();
   });
 
   it("場所の検索を使うノートでは Google Maps Platform を書き、自分で削除できなければ問い合わせを案内する", () => {

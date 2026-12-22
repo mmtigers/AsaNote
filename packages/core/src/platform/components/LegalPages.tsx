@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LEGAL_OPERATOR, LEGAL_UPDATED_AT, hasContact, type LegalOperator, type LegalProfile } from "../legal";
+import { LEGAL_OPERATOR, LEGAL_UPDATED_AT, PRIVACY_REVISED_AT, hasContact, type LegalOperator, type LegalProfile } from "../legal";
 
 // プライバシーポリシー・利用規約・お問い合わせの画面(全ノート共通)。
 // 各アプリの app/privacy・app/terms・app/contact から、そのノートの LegalProfile を渡して使う。
@@ -70,6 +70,7 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>記録を保存し、同じ家族グループの人と共有するため</li>
           <li>ログインのためのコードを、メールでお送りするため</li>
           <li>不具合を直し、このノートを使いやすくするため</li>
+          <li>今後のサービスやアプリの開発・向上に役立てるため</li>
           <li>お問い合わせにお返事するため</li>
         </ul>
         <p>これ以外の目的には使いません。広告には使いません。</p>
@@ -111,6 +112,12 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
         運営者: {operator.name}
         <br />
         制定日: {LEGAL_UPDATED_AT}
+        {PRIVACY_REVISED_AT && (
+          <>
+            <br />
+            最終改定日: {PRIVACY_REVISED_AT}
+          </>
+        )}
       </p>
     </LegalPage>
   );
