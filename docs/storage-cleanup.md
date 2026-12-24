@@ -75,13 +75,25 @@ schema.sql(表・トリガー)は `main` へのマージで本番DBへ自動適�
    ```
 
    `<PROJECT_REF>` は、`<>` ごと本番のプロジェクトの ID に置き換える(`delete-account` と同じ。`apps/asa/docs/push-notifications-setup.md`「退会」)。
-4. 動作確認: `https://<PROJECT_REF>.supabase.co/functions/v1/cleanup-storage` に `Authorization: Bearer <anon key>` と
+4. 動作確認: 先に、下の「調べ方」の1つめの SQL で、消す予定の件数を見る。この動作確認の呼び出しでも、登録後の定期実行と同じく
+   写真が実際に消え、元に戻せないので、想定より多ければ、呼び出しも登録もせずに原因を調べる。よければ、`https://<PROJECT_REF>.supabase.co/functions/v1/cleanup-storage` に `Authorization: Bearer <anon key>` と
    `x-cron-secret: <CRON_SECRET>` を付けて POST すると、件数が返る(例: `{"checked":0,"removed":0,"inUse":0,"failed":0,"unknownBucket":0}`)。
    合言葉が違えば `401`、`CRON_SECRET` が未設定なら `500`。
 5. Supabase の SQL Editor で `supabase/cron-cleanup-storage.sql` を開き、`<PROJECT_REF>`・`<ANON_KEY>`・`<CRON_SECRET>` を
    実際の値に置き換えて実行する(毎時20分。冪等。置き換えた実値はリポジトリに残さない。実行後はタブを保存せずに閉じる)。
 6. 登録の確認: `select jobname, schedule, active from cron.job where jobname = 'cleanup-storage';`
-   呼び出しの結果: `select status_code, content, created from net._http_response order by created desc limit 5;`
+7. 次の毎時20分のあとに、呼び出しの結果を見る(応答の記録は6時間ほどで消える):
+
+   ```sql
+   select status_code, content, error_msg, created
+   from net._http_response
+   where extract(minute from created) in (20, 21)
+   order by created desc limit 10;
+   ```
+
+   毎分動く `send-reminders` の応答も混ざるので、`{"checked":…,"removed":…}` の行を探す(直近の数件だけを見ると、数分で
+   押し出されて見つからない)。`200` で `"failed":0`・`"unknownBucket":0` なら動いている。`401` は合言葉の違い、`500` は
+   `content` に原因が出る。
 
 止めるとき: `select cron.unschedule('cleanup-storage');`(予定の表には行がたまるだけで、写真の行の削除は止まらない)。
 
