@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
@@ -28,6 +28,10 @@ export function useIe() {
   const userId = session?.user.id ?? null;
   const [items, setItems] = useState<Item[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // まだ一度も読めていないまま、読み込みに失敗している(#642)。空の一覧と見分けるために持つ。
+  // 一度読めたあとの失敗は、今の項目を出したまま error だけを出す(ここは false のまま)。
+  const [loadFailed, setLoadFailed] = useState(false);
+  const everLoaded = useRef(false);
   const [error, setError] = useState<string | null>(null);
   // 開いたまま日付・年が変わっても追いつく(#488)。年が変わると reload が変わり、新しい年を読み込む。
   const today = useToday();
@@ -37,10 +41,13 @@ export function useIe() {
     if (!userId) return;
     try {
       setItems(await loadItems(now.year));
+      everLoaded.current = true;
+      setLoadFailed(false);
       setError(null);
     } catch (e) {
       console.error(e);
       reportHandledError("ie/load", e);
+      setLoadFailed(!everLoaded.current);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
     } finally {
       setLoaded(true);
@@ -158,6 +165,7 @@ export function useIe() {
     actions,
     loading: authLoading || (!!userId && !loaded),
     signedIn: !!userId,
+    loadFailed,
     userId,
     items,
     setItems,

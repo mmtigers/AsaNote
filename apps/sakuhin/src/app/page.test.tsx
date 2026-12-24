@@ -13,12 +13,14 @@ const state = vi.hoisted(() => ({
   selected: null as string | null,
   worksError: null as string | null,
   offline: false,
+  profilesFailed: false,
+  worksFailed: false,
 }));
 vi.mock("@/lib/useChildProfiles", () => ({
-  useChildProfiles: () => ({ profiles: state.profiles, error: null, authLoading: false, signedIn: state.signedIn }),
+  useChildProfiles: () => ({ profiles: state.profiles, error: null, loadFailed: state.profilesFailed, reload: mocks.reload, authLoading: false, signedIn: state.signedIn }),
 }));
 vi.mock("@/lib/useWorks", () => ({
-  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: state.worksError, offline: state.offline, reload: mocks.reload }),
+  useWorks: () => ({ works: state.works, thumbUrls: new Map([["u/w1_thumb.jpg", "https://example.com/w1.jpg"]]), error: state.worksError, offline: state.offline, loadFailed: state.worksFailed, reload: mocks.reload }),
 }));
 vi.mock("@/lib/selectedChild", () => ({
   useSelectedChildId: () => state.selected,
@@ -65,6 +67,8 @@ beforeEach(() => {
   state.signedIn = true;
   state.selected = null;
   state.worksError = null;
+  state.profilesFailed = false;
+  state.worksFailed = false;
   state.offline = false;
 });
 afterEach(() => {
@@ -230,5 +234,25 @@ describe("読み込みの知らせ(#522)", () => {
     state.worksError = "作品の読み込みに失敗しました";
     render(<Home />);
     expect(screen.getByRole("alert").textContent).toContain("作品の読み込みに失敗しました");
+  });
+
+  // #642: まだ一度も読めていないときは、空の一覧とみなした文(「まだお子さまが…」「まだ作品が…」)を出さない。
+  it("お子さまを読めなかったときは、「まだお子さまが登録されていません」を出さず、「もう一度読み込む」を出す", () => {
+    state.profiles = [];
+    state.works = [];
+    state.profilesFailed = true;
+    render(<Home />);
+    expect(screen.queryByText(/まだお子さまが登録されていません/)).toBeNull();
+    expect(screen.queryByText(/お子さまを登録する/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+    expect(mocks.reload).toHaveBeenCalled();
+  });
+
+  it("作品を読めなかったときは、「まだ作品がありません」を出さず、「もう一度読み込む」を出す", () => {
+    state.works = [];
+    state.worksFailed = true;
+    render(<Home />);
+    expect(screen.queryByText(/まだ作品がありません/)).toBeNull();
+    expect(screen.getByRole("button", { name: "もう一度読み込む" })).toBeTruthy();
   });
 });

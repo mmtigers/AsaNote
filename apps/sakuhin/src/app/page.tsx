@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useSessionValue } from "@note/core/platform/sessionState";
@@ -46,8 +47,8 @@ const chip = (active: boolean) =>
 
 // ホーム(美術館。docs/SPEC.md §5.1)。子どもごとの館の、部屋(年度)ごとの作品を額縁に入れて並べる。
 export default function Home() {
-  const { profiles, error: profileError, authLoading, signedIn } = useChildProfiles();
-  const { works, thumbUrls, error: worksError, offline, reload } = useWorks();
+  const { profiles, error: profileError, loadFailed: profilesFailed, reload: reloadProfiles, authLoading, signedIn } = useChildProfiles();
+  const { works, thumbUrls, error: worksError, offline, loadFailed: worksFailed, reload } = useWorks();
   const { selected, select } = useSelectedProfile(profiles ?? []);
   const [roomKey, setRoomKey] = useSessionValue(ROOM_KEY, isRoomKey);
   // 並べ替え(新しい順・古い順)と額縁の絞り込み。部屋(年度)でもお気に入りでも同じ指定が効く。
@@ -109,6 +110,9 @@ export default function Home() {
             </section>
             <SignInPrompt message="作品を収蔵するには、ログインしてください。" />
           </>
+        ) : profilesFailed || worksFailed ? (
+          // まだ一度も読めていないときは、「まだお子さまが登録されていません」「まだ作品がありません」を出さない(#642)。
+          <LoadFailed message={profileError ?? worksError} onRetry={() => Promise.all([reloadProfiles(), reload()])} />
         ) : !selected ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-5 text-center">
             {profileError && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { reportHandledError } from "@note/core/platform/clientErrors";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -16,12 +16,17 @@ export function useChildProfiles() {
   const userId = session?.user.id ?? null;
   const [profiles, setProfiles] = useState<ChildProfile[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // まだ一度も読めていないまま、読み込みに失敗している(#642)。空の一覧(お子さまが未登録)と見分けるために持つ。
+  const [loadFailed, setLoadFailed] = useState(false);
+  const everLoaded = useRef(false);
 
   const apply = useCallback(
     (load: Promise<ChildProfile[]>) => {
       return load.then(
         (result) => {
           setProfiles(result);
+          everLoaded.current = true;
+          setLoadFailed(false);
           setError(null);
           if (userId) void saveCachedList("profiles", userId, result).catch((e: unknown) => console.error(e));
         },
@@ -31,9 +36,12 @@ export function useChildProfiles() {
           const cached = userId ? await loadCachedList<ChildProfile>("profiles", userId).catch(() => null) : null;
           if (cached) {
             setProfiles(cached);
+            everLoaded.current = true;
+            setLoadFailed(false);
             setError(OFFLINE_NOTICE);
             return;
           }
+          setLoadFailed(!everLoaded.current);
           setError(describeErrorForUser(e, "お子さまの読み込みに失敗しました"));
           setProfiles((prev) => prev ?? []);
         },
@@ -49,5 +57,5 @@ export function useChildProfiles() {
     void apply(getChildProfiles());
   }, [authLoading, userId, apply]);
 
-  return { profiles: userId ? profiles : null, error, reload, authLoading, signedIn: !!userId, userId };
+  return { profiles: userId ? profiles : null, error, loadFailed, reload, authLoading, signedIn: !!userId, userId };
 }

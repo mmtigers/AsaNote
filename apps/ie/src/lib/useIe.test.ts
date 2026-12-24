@@ -60,3 +60,41 @@ describe("useIe の「いま」", () => {
     expect(loadItemsMock.mock.calls.length).toBe(calls);
   });
 });
+
+// #642: 最初の読み込みに失敗したとき、空の一覧と見分けられるようにする(いえノートは「この5つを入れる」を出してしまっていた)。
+describe("useIe の読み込み失敗", () => {
+  it("まだ一度も読めていないまま失敗すると、loadFailed になり、読み直して読めれば戻る", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    loadItemsMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { result } = renderHook(() => useIe());
+    await flush();
+    expect(result.current.loadFailed).toBe(true);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.items).toEqual([]);
+    expect(result.current.error).toContain("通信エラー");
+
+    loadItemsMock.mockResolvedValueOnce([{ id: "i1", title: "大掃除", month: 12, checks: [], memos: {} }]);
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.error).toBeNull();
+    expect(result.current.items).toHaveLength(1);
+  });
+
+  it("一度読めたあとの失敗は loadFailed にしない(今の項目を出したままエラーだけ出す)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    loadItemsMock.mockResolvedValueOnce([{ id: "i1", title: "大掃除", month: 12, checks: [], memos: {} }]);
+    const { result } = renderHook(() => useIe());
+    await flush();
+    expect(result.current.loadFailed).toBe(false);
+
+    loadItemsMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.error).toContain("通信エラー");
+  });
+});

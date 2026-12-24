@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -75,5 +75,23 @@ describe("useWorks(通信できないときの閲覧。SPEC §11 D15)", () => {
     await waitFor(() => expect(result.current.works).toEqual([]));
     expect(result.current.offline).toBe(false);
     expect(result.current.error).toContain("作品の読み込みに失敗しました");
+    // 作品が0件のときと見分けられる(#642)。
+    expect(result.current.loadFailed).toBe(true);
+  });
+
+  it("一度読めたあとの失敗は loadFailed にしない。読み直して読めれば戻る(#642)", async () => {
+    mocks.listWorks.mockResolvedValueOnce([work]);
+    mocks.getPhotoUrls.mockResolvedValue(new Map());
+    const { result } = renderHook(() => useWorks());
+    await waitFor(() => expect(result.current.works).toEqual([work]));
+    expect(result.current.loadFailed).toBe(false);
+
+    mocks.listWorks.mockRejectedValueOnce(new Error("boom"));
+    mocks.loadCachedList.mockResolvedValue(null);
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.works).toEqual([work]);
   });
 });

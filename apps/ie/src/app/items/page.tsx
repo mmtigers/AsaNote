@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { AppHeader } from "@/components/AppHeader";
+import { LoadFailed } from "@note/core/platform/components/LoadFailed";
 import { ErrorNote } from "@/components/ErrorNote";
 import { ItemSheet } from "@/components/ItemSheet";
 import { NewItemSheet } from "@/components/NewItemSheet";
@@ -24,13 +25,16 @@ export default function ItemsPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <h2 className="hand text-2xl">毎年のこと</h2>
-        <ErrorNote message={ie.error} />
+        {!ie.loadFailed && <ErrorNote message={ie.error} />}
         {ie.loading ? (
           <SkeletonGroup>
             <Skeleton className="h-40 w-full rounded-2xl" />
           </SkeletonGroup>
         ) : !ie.signedIn ? (
           <SignInPrompt message="毎年のことを書き残すには、ログインしてください。" />
+        ) : ie.loadFailed ? (
+          // まだ一度も読めていないときは、空の一覧とみなさない(#642)。
+          <LoadFailed message={ie.error} onRetry={ie.reload} />
         ) : (
           <>
             {list.length === 0 ? (
