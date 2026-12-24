@@ -85,7 +85,7 @@ export default function LogPage() {
           <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ActionError message={osake.error} onRetry={osake.reload} />
+            <ActionError message={osake.error} onRetry={osake.reloadNeeded ? osake.reload : undefined} />
             <div className="flex flex-wrap gap-2" role="group" aria-label="種類のしぼり込み">
               {(["all", ...KINDS] as const).map((k) => (
                 <button

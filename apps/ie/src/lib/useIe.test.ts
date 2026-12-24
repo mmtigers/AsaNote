@@ -15,6 +15,7 @@ vi.mock("@/lib/db/items", () => ({
   setCheckDone: vi.fn(),
   updateItem: vi.fn(),
 }));
+import { deleteItem } from "@/lib/db/items";
 
 import { useIe } from "./useIe";
 
@@ -81,5 +82,18 @@ describe("useIe の読み込み失敗(#642)", () => {
     await act(async () => result.current.reload());
     expect(result.current.loadFailed).toBe(false);
     expect(result.current.error).toBeTruthy();
+  });
+});
+
+describe("useIe の書き込みの失敗", () => {
+  it("読み直しに成功しても失敗の知らせは残り、「もう一度読み込む」は出さない", async () => {
+    vi.mocked(deleteItem).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { result } = renderHook(() => useIe());
+    await flush();
+    await act(async () => {
+      await result.current.actions.removeItem({ id: "i1" } as never);
+    });
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.reloadNeeded).toBe(false);
   });
 });

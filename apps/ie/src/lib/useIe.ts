@@ -32,6 +32,8 @@ export function useIe() {
   // まだ一度も読めずに失敗したか。空の項目で初期項目の案内を出さず、読み直しを出す(#642)。
   const [loadFailed, setLoadFailed] = useState(false);
   const loadedOnce = useRef(false);
+  // 直近の読み込みが失敗したか。帯の「もう一度読み込む」は、このときだけ出す(書き込みの失敗には出さない。#645)。
+  const [reloadNeeded, setReloadNeeded] = useState(false);
   // 開いたまま日付・年が変わっても追いつく(#488)。年が変わると reload が変わり、新しい年を読み込む。
   const today = useToday();
   const now = useMemo<Now>(() => nowOf(parseDateInputValue(today)), [today]);
@@ -42,11 +44,13 @@ export function useIe() {
       setItems(await loadItems(now.year));
       loadedOnce.current = true;
       setLoadFailed(false);
+      setReloadNeeded(false);
       setError(null);
     } catch (e) {
       console.error(e);
       reportHandledError("ie/load", e);
       setError(describeErrorForUser(e, "読み込みに失敗しました"));
+      setReloadNeeded(true);
       if (!loadedOnce.current) setLoadFailed(true);
     } finally {
       setLoaded(true);
@@ -70,8 +74,9 @@ export function useIe() {
       } catch (e) {
         console.error(e);
         reportHandledError("ie/write", e);
-        setError(describeErrorForUser(e, fallback));
+        // reload は成功するとエラーを消すので、失敗はそのあとに出す。
         await reload();
+        setError(describeErrorForUser(e, fallback));
         return false;
       }
     },
@@ -172,6 +177,7 @@ export function useIe() {
     error,
     /** まだ一度も読めずに、読み込みに失敗した(初期項目の案内を出さない。#642)。 */
     loadFailed: !!userId && loadFailed,
+    reloadNeeded,
     setError,
     reload,
     now,

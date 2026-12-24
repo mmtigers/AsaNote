@@ -15,7 +15,7 @@ import { useLastSeenVersion } from "@/lib/releaseSeen";
 // 4つのタブ共通の枠: ヘッダー・お知らせ・ログイン案内・読み込み中・エラー。
 export function Screen({ children, notice }: { children: ReactNode; notice?: boolean }) {
   const { session, loading } = useAuth();
-  const { ready, loadFailed, error, reload } = useEiga();
+  const { ready, loadFailed, error, reload, reloadNeeded } = useEiga();
   const lastSeenVersion = useLastSeenVersion();
   return (
     <>
@@ -33,7 +33,7 @@ export function Screen({ children, notice }: { children: ReactNode; notice?: boo
           <LoadFailed message={error} onRetry={reload} />
         ) : (
           <>
-            <ActionError message={error} onRetry={reload} />
+            <ActionError message={error} onRetry={reloadNeeded ? reload : undefined} />
             {children}
           </>
         )}
