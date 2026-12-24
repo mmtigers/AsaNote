@@ -79,7 +79,11 @@ export function CityMap({
         })}
       </svg>
       {unmatched.length > 0 && <p className="text-[12px] text-[var(--sub)]">地図にない市区町村: {unmatched.join("、")}</p>}
-      <p className="text-center text-[12px] text-[var(--sub)]">国土交通省 国土数値情報(行政区域データ)をもとに作成</p>
+      {/* 出典の書き方は、国土数値情報の利用規約の「編集・加工して利用する場合」の記載例に合わせる(#463)。 */}
+      <p className="text-center text-[12px] text-[var(--sub)]">
+        <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2021.html" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">「国土数値情報(行政区域データ)」(国土交通省)</a>
+        を加工して作成
+      </p>
     </div>
   );
 }
