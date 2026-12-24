@@ -16,6 +16,8 @@ interface EigaState {
   ready: boolean;
   /** まだ一度も読めずに、読み込みに失敗した(空の一覧を出さない。#529)。 */
   loadFailed: boolean;
+  /** 直近の読み込みが失敗した(このときだけ「もう一度読み込む」を出す)。 */
+  reloadNeeded: boolean;
   error: string | null;
   userId: string | null;
   today: string;
@@ -74,6 +76,7 @@ export function EigaProvider({ children: node }: { children: ReactNode }) {
       ready: authLoading ? false : !userId || ready,
       loadFailed: !!userId && ready && !loadedOnce && lastLoadFailed,
       error,
+      reloadNeeded: lastLoadFailed,
       userId,
       today,
       data: userId ? data : EMPTY,

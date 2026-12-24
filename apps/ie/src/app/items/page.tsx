@@ -25,7 +25,7 @@ export default function ItemsPage() {
       <AppHeader />
       <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4">
         <h2 className="hand text-2xl">毎年のこと</h2>
-        {!ie.loadFailed && <ActionError message={ie.error} onRetry={ie.reload} />}
+        {!ie.loadFailed && <ActionError message={ie.error} onRetry={ie.reloadNeeded ? ie.reload : undefined} />}
         {ie.loading ? (
           <SkeletonGroup>
             <Skeleton className="h-40 w-full rounded-2xl" />

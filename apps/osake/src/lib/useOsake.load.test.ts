@@ -21,6 +21,7 @@ vi.mock("@/lib/db/drinks", () => ({
 vi.mock("@note/core/family/db/groups", () => ({ getGroupMembers: m.getGroupMembers, getMyGroup: m.getMyGroup }));
 vi.mock("@note/core/platform/clientErrors", () => ({ reportHandledError: vi.fn() }));
 
+import { createDrink } from "@/lib/db/drinks";
 import { useOsake } from "./useOsake";
 
 function succeed() {
@@ -57,5 +58,20 @@ describe("useOsake の読み込みの失敗(#529)", () => {
     await act(() => result.current.reload());
     expect(result.current.loadFailed).toBe(false);
     expect(result.current.error).toBeTruthy();
+  });
+});
+
+describe("useOsake の書き込みの失敗", () => {
+  it("読み直しに成功しても失敗の知らせは残り、「もう一度読み込む」は出さない", async () => {
+    vi.mocked(createDrink).mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderHook(() => useOsake());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const draft = { drinkId: null, kind: "beer", name: "テスト", wineColor: null, origin: null, shared: false, tastedOn: result.current.today, rating: 3, body: 3, axis: 3, cups: 1, scene: null, memo: "" };
+    await act(async () => {
+      await result.current.record(draft as never);
+    });
+    expect(createDrink).toHaveBeenCalled();
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.reloadNeeded).toBe(false);
   });
 });

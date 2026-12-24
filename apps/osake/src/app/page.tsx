@@ -67,7 +67,7 @@ export default function Home() {
           <LoadFailed message={osake.error} onRetry={osake.reload} />
         ) : (
           <>
-            <ActionError message={osake.error} onRetry={osake.reload} />
+            <ActionError message={osake.error} onRetry={osake.reloadNeeded ? osake.reload : undefined} />
             <div role="tablist" aria-label="種類" className="grid grid-cols-4 gap-1.5">
               {KINDS.map((k) => (
                 <button
