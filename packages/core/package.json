@@ -19,22 +19,22 @@
   },
   "dependencies": {
     "@holiday-jp/holiday_jp": "^2.5.2",
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.1"
   },
   "peerDependencies": {
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "react": "^19.3.1"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
-    "eslint-config-next": "16.5.1",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
     "jsdom": "^31.0.1",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "^6.0.3",
