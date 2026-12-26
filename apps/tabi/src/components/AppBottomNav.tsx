@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 import { BottomNav } from "@note/core/platform/components/BottomNav";
+import { prepareNavigationFromModal } from "@note/core/platform/components/Dialog";
 import { useToast } from "@note/core/platform/components/Toast";
 import { AddWantSheet } from "@/components/AddWantSheet";
 import { Sheet } from "@/components/Sheet";
@@ -50,7 +51,12 @@ export function AppBottomNav() {
           <div className="flex flex-col gap-3">
             <Link
               href="/record"
-              onClick={() => setChoosing(false)}
+              replace
+              onClick={() => {
+                // シートを閉じる後片付けの「戻る」が、記録の画面への移動を打ち消さないようにする。
+                prepareNavigationFromModal();
+                setChoosing(false);
+              }}
               className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-[var(--accent-strong)] text-lg font-bold text-[var(--accent-ink)]"
             >
               <span aria-hidden="true">✓</span> 行った
