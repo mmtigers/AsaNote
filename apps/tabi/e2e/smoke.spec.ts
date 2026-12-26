@@ -88,3 +88,16 @@ test("未ログインでは、行ったからログインへ進め、下のタ�
   expect(await violations()).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+// シートを閉じる後片付けの「戻る」が、移動を打ち消して、押しても何も起きないことがあった。
+test("「記録」の「行った」で記録の画面へ移り、端末の「戻る」で元の画面へ戻る", async ({ page }) => {
+  await page.goto("/want");
+  await page.getByRole("navigation", { name: "メインメニュー" }).getByRole("link", { name: /記録/ }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /行った/ }).click();
+  await expect(page).toHaveURL(/\/record$/);
+  // 後片付けは少し遅れて動くので、待ってからも記録の画面のままであることを確かめる。
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/record$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/want$/);
+});
