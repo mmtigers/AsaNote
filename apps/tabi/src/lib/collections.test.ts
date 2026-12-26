@@ -35,8 +35,41 @@ describe("一致", () => {
   });
   it("県の項目を全部埋めると数えられる", () => {
     const first = itemsByPref(sa.items)[0]!;
-    const filled = first.items.map((it, i) => place({ id: `f${i}`, name: it[2], pref: it[1], visits: [visitOn("2026-01-01")] }));
+    const filled = first.items.map((it, i) => place({ id: `f${i}`, name: it[0], pref: it[1], visits: [visitOn("2026-01-01")] }));
     expect(completedPrefGroups(filled)).toBeGreaterThanOrEqual(1);
     expect(completedPrefGroups([])).toBe(0);
+  });
+});
+
+describe("地名だけが同じ場所は、当てない", () => {
+  const hits = (name: string, pref: string) => itemsHitBy({ name, pref, country: "JP" }).map((h) => h.item[0]);
+
+  it("SA・PA は、名前が SA・PA のときだけ", () => {
+    for (const [name, pref] of [
+      ["姫路市宿泊型児童館 星の子館", "28"],
+      ["姫路城", "28"],
+      ["明石海峡大橋", "28"],
+      ["廣田神社", "28"],
+      ["海老名市立中央図書館", "14"],
+    ] as const) {
+      expect(hits(name, pref), name).toEqual([]);
+    }
+  });
+  it("SA・PA のいろいろな書き方は当たる", () => {
+    for (const name of ["姫路SA(下り)", "姫路サービスエリア (上り)", "山陽自動車道 姫路ＳＡ"]) expect(hits(name, "28"), name).toContain("姫路SA");
+    expect(hits("EXPASA海老名(下り)", "14")).toContain("海老名SA");
+    expect(hits("淡路島南PA", "28")).toEqual(["淡路島南PA"]);
+    expect(hits("社パーキングエリア", "28")).toEqual(["社PA"]);
+  });
+  it("長い地名の SA・PA は、短い地名の枠にしない", () => {
+    const longer = sa.items.find((it) => it[0] === "湾岸幕張PA")!;
+    expect(hits("湾岸幕張PA", longer[1])).toEqual(["湾岸幕張PA"]);
+  });
+  it("工場見学は、地名だけでは当てない", () => {
+    expect(hits("大山崎町歴史資料館", "27")).toEqual([]);
+    expect(hits("富良野駅", "01")).toEqual([]);
+    expect(hits("サントリー山崎蒸溜所", "27")).toEqual(["サントリー山崎"]);
+    expect(hits("ニッカウヰスキー 余市蒸溜所", "01")).toEqual(["ニッカ余市"]);
+    expect(hits("富良野チーズ工房", "01")).toEqual(["富良野チーズ"]);
   });
 });
