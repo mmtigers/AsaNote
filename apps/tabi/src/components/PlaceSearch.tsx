@@ -3,45 +3,11 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { PickedPlace, PlaceSuggestion } from "@note/core/map/googlePlaces";
-import { getSupabaseClient } from "@note/core/platform/supabase/client";
+import { postPlaces, type SearchFailure } from "@/lib/placesClient";
 
 const field = "w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2.5 text-[16px]";
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 350;
-
-/** 検索が使えなかった理由(#618)。busy: 混み合っている(429)、offline: 通信できない、signedOut: ログインが切れている、unavailable: それ以外。 */
-export type SearchFailure = "busy" | "offline" | "signedOut" | "unavailable";
-type Post<T> = { ok: true; body: T } | { ok: false; reason: SearchFailure };
-
-async function accessToken(): Promise<string | null> {
-  const { data } = await getSupabaseClient().auth.getSession();
-  return data.session?.access_token ?? null;
-}
-
-async function post<T>(path: string, body: unknown): Promise<Post<T>> {
-  let token: string | null;
-  try {
-    token = await accessToken();
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
-  if (!token) return { ok: false, reason: "signedOut" };
-  let res: Response;
-  try {
-    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-  } catch {
-    // fetch が投げるのは、通信できないとき(オフライン・回線が切れた)
-    return { ok: false, reason: "offline" };
-  }
-  if (res.status === 429) return { ok: false, reason: "busy" };
-  if (res.status === 401) return { ok: false, reason: "signedOut" };
-  if (!res.ok) return { ok: false, reason: "unavailable" };
-  try {
-    return { ok: true, body: (await res.json()) as T };
-  } catch {
-    return { ok: false, reason: "unavailable" };
-  }
-}
 
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "empty"; text: string } | { kind: "failed"; reason: SearchFailure };
 
@@ -109,7 +75,7 @@ export function PlaceSearch({
     }
     setStatus({ kind: "busy" });
     timer.current = setTimeout(async () => {
-      const res = await post<{ suggestions: PlaceSuggestion[] }>("/api/places/autocomplete", { input: text.trim(), sessionToken: session.current });
+      const res = await postPlaces<{ suggestions: PlaceSuggestion[] }>("/api/places/autocomplete", { input: text.trim(), sessionToken: session.current });
       if (mine !== seq.current) return; // 古い返事は捨てる
       if (!res.ok) {
         setItems([]);
@@ -125,7 +91,7 @@ export function PlaceSearch({
   const pick = async (s: PlaceSuggestion) => {
     const mine = ++seq.current;
     setStatus({ kind: "busy" });
-    const res = await post<{ place: PickedPlace }>("/api/places/details", { placeId: s.placeId, sessionToken: session.current });
+    const res = await postPlaces<{ place: PickedPlace }>("/api/places/details", { placeId: s.placeId, sessionToken: session.current });
     if (mine !== seq.current) return;
     if (!res.ok) {
       setStatus({ kind: "failed", reason: res.reason });

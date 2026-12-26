@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { allowRequest, handleAutocomplete, handleDetails, resetRateLimitForTest, type PlacesDeps } from "./placesApi";
+import { allowRequest, handleAutocomplete, handleDetails, handleNearby, resetRateLimitForTest, type PlacesDeps } from "./placesApi";
 
 const TOKEN = "a".repeat(40);
 const SESSION = "11111111-2222-3333-4444-555555555555";
@@ -138,5 +138,31 @@ describe("handleDetails", () => {
     const { d } = deps();
     expect((await handleDetails(req({ placeId: "../x", sessionToken: SESSION }), d)).status).toBe(400);
     expect((await handleDetails(req({ placeId: "ChIJabcdefghij", sessionToken: SESSION }), d)).status).toBe(404);
+  });
+});
+
+describe("handleNearby", () => {
+  const here = { latitude: 34.8394, longitude: 134.6939 };
+  const hit = { id: "ChIJabcdefghij", displayName: { text: "姫路城" }, addressComponents: [{ shortText: "JP", types: ["country"] }, { longText: "兵庫県", types: ["administrative_area_level_1"] }, { longText: "姫路市", types: ["locality"] }] };
+
+  it("近い順に1km・10件まで頼み、確定する形で返す。緯度経度は頼まない", async () => {
+    const { d, calls } = deps({ google: () => new Response(JSON.stringify({ places: [hit, { id: "x" }] }), { status: 200 }) });
+    const res = await handleNearby(req(here), d);
+    expect(await res.json()).toEqual({ places: [{ placeId: "ChIJabcdefghij", name: "姫路城", country: "JP", pref: "28", city: "姫路市" }] });
+    const g = calls.find((c) => c.url.includes("places:searchNearby"))!;
+    expect((g.init!.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe("places.id,places.displayName,places.addressComponents");
+    const body = JSON.parse(String(g.init!.body));
+    expect(body).toMatchObject({ maxResultCount: 10, rankPreference: "DISTANCE", locationRestriction: { circle: { center: here, radius: 1000 } } });
+    expect(body.includedTypes.length).toBeLessThanOrEqual(50);
+    expect(body.includedTypes).not.toContain("restaurant");
+  });
+
+  it("何も無ければ空。緯度経度が変なら 400。ログインしていなければ 401。Google の失敗は 502", async () => {
+    expect(await (await handleNearby(req(here), deps().d)).json()).toEqual({ places: [] });
+    for (const body of [{}, { latitude: "34", longitude: 134 }, { latitude: 91, longitude: 0 }, { latitude: 0, longitude: 181 }]) {
+      expect((await handleNearby(req(body), deps().d)).status).toBe(400);
+    }
+    expect((await handleNearby(req(here, null), deps().d)).status).toBe(401);
+    expect((await handleNearby(req(here), deps({ google: () => new Response("x", { status: 403 }) }).d)).status).toBe(502);
   });
 });

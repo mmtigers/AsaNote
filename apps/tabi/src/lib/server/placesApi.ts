@@ -1,4 +1,4 @@
-import { parsePlaceDetails, parseSuggestions } from "@note/core/map/googlePlaces";
+import { parseNearbyPlaces, parsePlaceDetails, parseSuggestions } from "@note/core/map/googlePlaces";
 
 // 場所の検索(Google の Places API(New))を、サーバー側から呼ぶ(docs/SPEC.md §9.3)。
 // API キーは環境変数 GOOGLE_PLACES_API_KEY(サーバーだけ)。端末には出さない。ログインしている人だけが呼べ、回数にも上限を付ける。
@@ -165,6 +165,56 @@ export async function handleDetails(req: Request, deps: PlacesDeps = defaultDeps
     if (!res.ok) return json({ error: "upstream" }, 502);
     const place = parsePlaceDetails(await res.json());
     return place ? json({ place }) : json({ error: "not_found" }, 404);
+  } catch {
+    return json({ error: "upstream" }, 502);
+  }
+}
+
+// ---- 現在地の周辺の場所(記録の「現在地から探す」) ----
+const NEARBY_RADIUS_M = 1000;
+const NEARBY_MAX = 10;
+// 旅の行き先になる種類だけを頼む(飲食店・お店は含めない)。Google の「Table A」にある名前で、1回に50個まで。
+const NEARBY_TYPES = [
+  "tourist_attraction", "cultural_landmark", "historical_landmark", "historical_place", "monument", "castle",
+  "buddhist_temple", "shinto_shrine",
+  "park", "city_park", "national_park", "state_park", "garden", "botanical_garden", "scenic_spot", "observation_deck", "beach",
+  "museum", "art_museum", "history_museum", "art_gallery", "planetarium",
+  "aquarium", "zoo", "wildlife_park", "amusement_park", "water_park", "ski_resort",
+  "public_bath", "hotel", "japanese_inn", "resort_hotel", "campground",
+  "rest_stop",
+];
+
+const inRange = (v: unknown, max: number): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max;
+
+/** POST { latitude, longitude } → { places: [{ placeId, name, country, pref, city }] }(近い順)。現在地は保存も記録もしない。 */
+export async function handleNearby(req: Request, deps: PlacesDeps = defaultDeps()): Promise<Response> {
+  const denied = await gate(req, deps);
+  if (denied) return denied;
+  const body = await readBody(req);
+  const latitude = body?.latitude;
+  const longitude = body?.longitude;
+  if (!inRange(latitude, 90) || !inRange(longitude, 180)) return json({ error: "bad_request" }, 400);
+  try {
+    const res = await deps.fetch("https://places.googleapis.com/v1/places:searchNearby", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": deps.env.googleKey!,
+        // 名前と、都道府県・市区町村・国だけを頼む(緯度経度などは頼まない)。
+        "X-Goog-FieldMask": "places.id,places.displayName,places.addressComponents",
+      },
+      body: JSON.stringify({
+        includedTypes: NEARBY_TYPES,
+        maxResultCount: NEARBY_MAX,
+        rankPreference: "DISTANCE",
+        locationRestriction: { circle: { center: { latitude, longitude }, radius: NEARBY_RADIUS_M } },
+        languageCode: "ja",
+        regionCode: "JP",
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return json({ error: "upstream" }, 502);
+    return json({ places: parseNearbyPlaces(await res.json()) });
   } catch {
     return json({ error: "upstream" }, 502);
   }

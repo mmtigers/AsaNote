@@ -54,12 +54,13 @@ export interface SecurityHeader {
 
 // 全アプリの next.config.ts が返すセキュリティヘッダ(#366。以前は6つの next.config.ts に同じ配列がコピーされていた)。
 // CSP は上の buildContentSecurityPolicy。残りは固定値。アプリ側は `headers()` で `source: "/(.*)"` に付ける。
-export function buildSecurityHeaders(options: CspOptions = {}): SecurityHeader[] {
+export function buildSecurityHeaders(options: CspOptions & { geolocation?: boolean } = {}): SecurityHeader[] {
   return [
     { key: "Content-Security-Policy", value: buildContentSecurityPolicy(options) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    // 位置情報は、使うアプリ(たびノートの「現在地から探す」)だけが、自分のオリジンに許可する。
+    { key: "Permissions-Policy", value: `camera=(), microphone=(), geolocation=(${options.geolocation ? "self" : ""})` },
   ];
 }
