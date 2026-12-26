@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.6.23",
+    date: "2026-12-26",
+    title: "行っていないサービスエリアの枠が埋まるのを直しました",
+    summary: "地名が同じだけの場所で、スタンプ帳の枠が埋まることがありました。",
+    details: [
+      "サービスエリアの枠は、SA・PA を記録したときだけ埋まります",
+      "工場見学の枠も、地名だけが同じ場所では埋まりません",
+      "これまでに誤って埋まっていた枠は、自動で空に戻ります",
+    ],
+  },
+  {
     version: "0.6.22",
     date: "2026-12-26",
     title: "現在地の近くの場所を、候補から選べるようになりました",
