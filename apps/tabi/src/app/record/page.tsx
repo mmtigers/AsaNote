@@ -8,13 +8,14 @@ import { DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/c
 import { useFormDraft } from "@note/core/platform/formDraft";
 import { AppHeader } from "@/components/AppHeader";
 import { BackBar, PrimaryButton } from "@/components/BackBar";
+import { NearbyPlaces } from "@/components/NearbyPlaces";
 import { PhotoPicker, type PickedPhoto } from "@/components/PhotoPicker";
 import { PlaceFields } from "@/components/PlaceFields";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { StampResult } from "@/components/StampResult";
 import { findSamePlace, suggestPlaces } from "@/lib/places";
-import { MAX_PHOTOS, clearPlace, draftForPlace, draftFromWanted, newDraft, withPlace, type RecordDraft } from "@/lib/record";
+import { MAX_PHOTOS, clearPlace, draftForPlace, draftFromWanted, newDraft, withPlace, withWantedPlace, type RecordDraft } from "@/lib/record";
 import { useTabi, type RecordIds, type RecordResult } from "@/lib/TabiProvider";
 import { RATING_LABELS, WITH_WHOM_LABELS, type Place, type Rating, type WithWhom } from "@/lib/types";
 
@@ -67,6 +68,17 @@ function RecordInner() {
     setEdit(withPlace(d, p));
     setSwitchNote(note);
   };
+  /** 「現在地から探す」で、登録済みの場所を選んだ。「行きたい」の場所は「行った」にする記録にする。 */
+  const pickKnownNearby = (p: Place) => {
+    if (p.wanted) {
+      setEdit(withWantedPlace(d, p));
+      setSwitchNote(`「${p.name}」は「行きたい」の場所なので、「行った」にします。`);
+    } else {
+      switchToKnown(p, `「${p.name}」は登録済みの場所なので、行った日を足します。`);
+    }
+  };
+  // 場所の欄で「行きたい」の場所に切り替えたとき(「行きたい」の一覧から来たときは、含めない)
+  const pickedWanted = !!d.wantedId && !fromParam;
   /** 「別の場所にする」: 場所の項目だけを空に戻し、名前の欄へ移る(#615)。 */
   const otherPlace = () => {
     setEdit(clearPlace(d));
@@ -120,15 +132,24 @@ function RecordInner() {
             )}
 
             <section className="flex flex-col gap-2">
-              {d.placeId && (
+              {(d.placeId || pickedWanted) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
-                  <p className="min-w-0 text-[14px]">📍 登録済みの「<b>{d.name}</b>」に行った日を足します</p>
+                  <p className="min-w-0 text-[14px]">
+                    {pickedWanted ? <>🚩 行きたい場所の「<b>{d.name}</b>」を「行った」にします</> : <>📍 登録済みの「<b>{d.name}</b>」に行った日を足します</>}
+                  </p>
                   <button type="button" className="min-h-11 rounded-[10px] border border-[var(--line)] bg-[var(--bg)] px-3 text-sm font-bold" onClick={otherPlace}>
                     別の場所にする
                   </button>
                 </div>
               )}
-              <p role="status" className="text-[12px] text-[var(--sub)] empty:hidden">{d.placeId ? switchNote : ""}</p>
+              <p role="status" className="text-[12px] text-[var(--sub)] empty:hidden">{d.placeId || pickedWanted ? switchNote : ""}</p>
+              {!fixedPlace && (
+                <NearbyPlaces
+                  places={tabi.places}
+                  onPick={(g) => set({ placeId: null, gPlaceId: g.placeId, name: g.name, country: g.country, pref: g.pref, city: g.city })}
+                  onPickKnown={pickKnownNearby}
+                />
+              )}
               <div ref={nameRef}>
                 <PlaceSearch
                   value={d.name}

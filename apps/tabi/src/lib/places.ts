@@ -27,6 +27,11 @@ export function findSamePlace(places: Place[], key: PlaceKey): Place | null {
   return places.find((p) => !p.wanted && isSamePlace(p, key)) ?? null;
 }
 
+/** 地図サービスの候補と同じ、登録済みの場所。「行った」を先に探し、なければ「行きたい」。 */
+export function findRegisteredPlace(places: Place[], key: PlaceKey): Place | null {
+  return findSamePlace(places, key) ?? places.find((p) => p.wanted && isSamePlace(p, key)) ?? null;
+}
+
 /** 登録の入力で出す、登録済みの場所の候補(名前の部分一致。前方一致を先に)。 */
 export function suggestPlaces(places: Place[], input: string, limit = 5): Place[] {
   const q = normalizeName(input);

@@ -63,6 +63,11 @@ describe("buildSecurityHeaders(#366)", () => {
     ]);
   });
 
+  it("geolocation を渡したアプリだけ、自分のオリジンに位置情報を許可する", () => {
+    const value = buildSecurityHeaders({ geolocation: true }).find((h) => h.key === "Permissions-Policy")?.value;
+    expect(value).toBe("camera=(), microphone=(), geolocation=(self)");
+  });
+
   it("開発のときだけ CSP に 'unsafe-eval' が入り、ほかのヘッダは変わらない", () => {
     const prod = buildSecurityHeaders({ isDev: false });
     const dev = buildSecurityHeaders({ isDev: true });

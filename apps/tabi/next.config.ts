@@ -6,6 +6,8 @@ import { buildSecurityHeaders } from "@note/core/platform/csp";
 const securityHeaders = buildSecurityHeaders({
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
   isDev: process.env.NODE_ENV === "development",
+  // 記録の画面の「現在地から探す」で使う(docs/SPEC.md §9.3)。
+  geolocation: true,
 });
 
 const nextConfig: NextConfig = {

@@ -94,7 +94,7 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>Google Fonts(文字の表示。読み込むときに、お使いのブラウザの情報が Google に送られます)</li>
           {operator.formUrl && <li>Google フォーム(お問い合わせの受け付け。書いていただいた内容は Google に保存されます)</li>}
           {profile.placeSearch && (
-            <li>Google Maps Platform(場所の検索。検索するときに、入力した地名が Google に送られます)</li>
+            <li>Google Maps Platform(場所の検索。検索するときに、入力した地名が Google に送られます。「現在地から探す」を押したときは、現在地(緯度・経度)が送られます。このノートは現在地を保存しません)</li>
           )}
         </ul>
         <p>

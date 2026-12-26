@@ -22,7 +22,7 @@ export const LEGAL_OPERATOR: LegalOperator = {
 export const LEGAL_UPDATED_AT = "2026年12月22日";
 
 /** プライバシーポリシーを最後に改定した日(表示用)。内容を変えたら更新する。改定していなければ null。 */
-export const PRIVACY_REVISED_AT: string | null = "2026年12月23日";
+export const PRIVACY_REVISED_AT: string | null = "2026年12月26日";
 
 /** ノートごとに、集める情報・使う外部サービスが違うところ。 */
 export interface LegalProfile {

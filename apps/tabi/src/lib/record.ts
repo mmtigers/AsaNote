@@ -41,6 +41,11 @@ export function withPlace(draft: RecordDraft, place: Place): RecordDraft {
   return { ...draft, placeId: place.id, wantedId: null, name: place.name, gPlaceId: place.gPlaceId, country: place.country, pref: place.pref, city: place.city, shared: place.shared };
 }
 
+/** 入力中の下書きを、「行きたい」の場所を「行った」にする形にする。場所の項目だけを入れる(共有は行きたいのときのまま)。 */
+export function withWantedPlace(draft: RecordDraft, place: Place): RecordDraft {
+  return { ...withPlace(draft, place), placeId: null, wantedId: place.id, shared: true };
+}
+
 /** 「別の場所にする」(#615): 場所の項目だけを新しい場所の入力に戻す。行った日・誰と・ひとこと・評価はそのまま残す。 */
 export function clearPlace(draft: RecordDraft): RecordDraft {
   return { ...draft, placeId: null, wantedId: null, name: "", gPlaceId: null, country: "JP", pref: null, city: null, shared: false };

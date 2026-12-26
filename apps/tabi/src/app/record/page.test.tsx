@@ -5,13 +5,14 @@ import type { RecordDraft } from "@/lib/record";
 
 // #615・#616: 記録の場所の入力。登録済みに切り替わったことが分かり、「別の場所にする」で戻れる。同じ場所の二重登録を防ぐ。
 const kiyomizu = place({ id: "p1", name: "清水寺", pref: "26", city: "京都市", visits: [visitOn("2026-01-01")] });
+const himeji = place({ id: "p2", name: "姫路城", pref: "28", city: "姫路市", wanted: true, shared: true, visits: [] });
 const m = vi.hoisted(() => ({ record: vi.fn(), params: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }), useSearchParams: () => m.params }));
 vi.mock("@/components/AppHeader", () => ({ AppHeader: () => null }));
 vi.mock("@note/core/platform/supabase/client", () => ({ getSupabaseClient: () => ({ auth: { getSession: async () => ({ data: { session: { access_token: "t".repeat(30) } } }) } }) }));
 vi.mock("@/lib/TabiProvider", () => ({
   useTabi: () => ({
-    ready: true, signedIn: true, me: "me", today: "2026-12-19", places: [kiyomizu], children: [], inGroup: false, error: null,
+    ready: true, signedIn: true, me: "me", today: "2026-12-19", places: [kiyomizu, himeji], children: [], inGroup: false, error: null,
     record: m.record, retryPhotos: vi.fn(),
   }),
 }));
@@ -109,5 +110,56 @@ describe("記録の場所の入力", () => {
       fireEvent.click(screen.getByRole("button", { name: "新しい場所として記録する" }));
     });
     expect((m.record.mock.calls[0]![0] as RecordDraft).placeId).toBeNull();
+  });
+});
+
+describe("現在地から探す", () => {
+  const nearby = [
+    { placeId: "ChIJnew0000000", name: "好古園", country: "JP", pref: "28", city: "姫路市" },
+    { placeId: "ChIJhimeji0000", name: "姫路城", country: "JP", pref: "28", city: "姫路市" },
+  ];
+  const stubPosition = (get: Geolocation["getCurrentPosition"]) => Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: get } });
+  const here: Geolocation["getCurrentPosition"] = (ok) => ok({ coords: { latitude: 34.8, longitude: 134.6 } } as GeolocationPosition);
+  const search = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /現在地から探す/ }));
+    });
+  };
+  const rows = () => within(screen.getByRole("list", { name: "現在地の近くの候補" })).getAllByRole("button");
+
+  it("行きたいの場所を上に出し、選ぶと「行った」にする形になる。戻すと新しい場所の入力になる", async () => {
+    stubPosition(here);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ places: nearby })));
+    render(<RecordPage />);
+    await search();
+    expect(rows().map((b) => b.textContent)).toEqual(["姫路城姫路市🚩 行きたい", "好古園姫路市"]);
+    fireEvent.click(rows()[0]!);
+    expect(screen.getByRole("heading", { name: "行ってきた!" })).toBeTruthy();
+    expect(nameBox().value).toBe("姫路城");
+    expect(nameBox().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "別の場所にする" }));
+    expect(nameBox().value).toBe("");
+    expect(screen.getByRole("button", { name: /現在地から探す/ })).toBeTruthy();
+  });
+
+  it("新しい場所を選ぶと、名前と都道府県が入る", async () => {
+    stubPosition(here);
+    vi.stubGlobal("fetch", vi.fn(async () => json({ places: nearby })));
+    render(<RecordPage />);
+    await search();
+    fireEvent.click(rows()[1]!);
+    expect(nameBox().value).toBe("好古園");
+    expect(nameBox().disabled).toBe(false);
+    expect(screen.queryByRole("list", { name: "現在地の近くの候補" })).toBeNull();
+  });
+
+  it("位置情報が許可されていなければ、その旨を出して検索しない", async () => {
+    stubPosition((_ok, ng) => ng!({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError));
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    render(<RecordPage />);
+    await search();
+    expect(screen.getAllByRole("status").some((el) => /許可されていません/.test(el.textContent ?? ""))).toBe(true);
+    expect(f).not.toHaveBeenCalled();
   });
 });

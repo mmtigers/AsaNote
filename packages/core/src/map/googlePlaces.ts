@@ -91,3 +91,9 @@ export function parsePlaceDetails(json: unknown): PickedPlace | null {
   const city = country === "JP" ? (of("locality")?.longText || of("administrative_area_level_2")?.longText || of("sublocality_level_1")?.longText || null) : null;
   return { placeId, name, country, pref, city };
 }
+
+/** 周辺検索の返事(id・displayName・addressComponents だけを頼んだもの)から、確定する形にする。並びは返事のまま。形が違うものは捨てる。 */
+export function parseNearbyPlaces(json: unknown): PickedPlace[] {
+  if (!isObj(json) || !Array.isArray(json.places)) return [];
+  return json.places.map(parsePlaceDetails).filter((p): p is PickedPlace => p !== null);
+}
