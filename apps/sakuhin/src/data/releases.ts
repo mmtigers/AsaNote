@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの Release notes check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.21.15",
+    date: "2026-12-29",
+    title: "作品の長い題名が、☆に重ならないようにしました",
+    summary: "美術館の一覧で、長い題名がお気に入りの☆に重なっていたのを直しました。",
+    details: ["入りきらない題名は、終わりを「…」にして1行に収めます。題名の全体は、作品を開くと見られます"],
+  },
+  {
     version: "0.21.14",
     date: "2026-12-23",
     title: "プライバシーポリシーを改定しました",

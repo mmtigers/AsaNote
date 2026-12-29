@@ -22,8 +22,8 @@ export function LoginStatus() {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs text-[var(--sub)]">
-      <span className="whitespace-nowrap">{session.user.email}</span>
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs text-[var(--sub)]">
+      <span className="min-w-0 truncate">{session.user.email}</span>
       {!!pendingCount && <span className="whitespace-nowrap text-[var(--accent-text)]">未同期{pendingCount}件</span>}
     </div>
   );

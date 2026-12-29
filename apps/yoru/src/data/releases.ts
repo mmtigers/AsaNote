@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの release-notes-check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.17.15",
+    date: "2026-12-29",
+    title: "長いメールアドレスが、見出しに重ならないようにしました",
+    summary: "画面の上に出るログイン中のメールアドレスが、長いときに見出しに重なることがあったのを直しました。",
+    details: ["入りきらないメールアドレスは、終わりを「…」にします。全体は、設定の「アカウント」で見られます"],
+  },
+  {
     version: "0.17.14",
     date: "2026-12-23",
     title: "プライバシーポリシーを改定しました",

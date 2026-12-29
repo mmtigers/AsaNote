@@ -217,7 +217,7 @@ export function RulesBoardView({
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6">
       <header className="flex items-start justify-between gap-3">
-        <h1 className="text-lg font-bold">💡 試したこと</h1>
+        <h1 className="shrink-0 text-lg font-bold">💡 試したこと</h1>
         {authStatus}
       </header>
 

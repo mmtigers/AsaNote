@@ -773,7 +773,9 @@ h3 {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+/* <b> は既定でインラインなので、block にしないと省略(…)が効かず、長い題名が右の☆に重なる。 */
 .museum-caption-title {
+  display: block;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
