@@ -252,3 +252,81 @@ describe("CollectFlow の写真選びの説明(#582)", () => {
     expect(screen.queryByText(/「収蔵」は、作品の写真を/)).toBeNull();
   });
 });
+
+describe("CollectFlow の写真のまとめ選び", () => {
+  const file = (name: string) => new File([name], name, { type: "image/jpeg" });
+  const pick = (names: string[]) => fireEvent.change(screen.getByTestId("library-input"), { target: { files: names.map(file) } });
+  const loadedNames = () => mocks.loadImageFile.mock.calls.map((call) => (call[0] as File).name);
+
+  it("複数選ぶと、1枚ずつ順番に収蔵できる(作品の id は別々)", async () => {
+    let n = 0;
+    vi.stubGlobal("crypto", { randomUUID: () => `work-${++n}` });
+    mocks.saveWork.mockResolvedValue(undefined);
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    expect((screen.getByTestId("library-input") as HTMLInputElement).multiple).toBe(true);
+    pick(["a.jpg", "b.jpg"]);
+
+    expect(await screen.findByText("選んだ写真 1 / 2枚目")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "この形で直す" }));
+    fireEvent.click(await screen.findByRole("button", { name: "収蔵する" }));
+    fireEvent.click(await screen.findByRole("button", { name: "次の写真へ(残り1枚)" }));
+
+    expect(await screen.findByText("選んだ写真 2 / 2枚目")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "この形で直す" }));
+    fireEvent.click(await screen.findByRole("button", { name: "収蔵する" }));
+    // 最後の1枚のあとは、いつもの「続けて収蔵する」
+    expect(await screen.findByRole("button", { name: /続けて収蔵する/ })).toBeTruthy();
+    expect(loadedNames()).toEqual(["a.jpg", "b.jpg"]);
+    const ids = mocks.saveWork.mock.calls.map((call) => (call[0] as { id: string }).id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("いらない写真はとばせる。最後の1枚では出さない", async () => {
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    pick(["a.jpg", "b.jpg"]);
+    fireEvent.click(await screen.findByRole("button", { name: "この写真はとばす" }));
+    expect(await screen.findByText("選んだ写真 2 / 2枚目")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "この写真はとばす" })).toBeNull();
+    expect(mocks.saveWork).not.toHaveBeenCalled();
+  });
+
+  it("読み込めない写真は、とばして知らせる", async () => {
+    mocks.loadImageFile.mockRejectedValueOnce(new Error("bad"));
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    pick(["bad.heic", "b.jpg"]);
+    expect(await screen.findByText("選んだ写真 2 / 2枚目")).toBeTruthy();
+    expect(screen.getByText("読み込めない写真が1枚あったので、とばしました。")).toBeTruthy();
+  });
+
+  it("四隅合わせから写真選びへ戻っても、選んだ写真の続きへ戻れる", async () => {
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    pick(["a.jpg", "b.jpg"]);
+    await screen.findByText("四隅合わせ");
+    fireEvent.click(screen.getByRole("button", { name: "← もどる" }));
+    fireEvent.click(screen.getByRole("button", { name: "選んだ写真の続きへ(残り2枚)" }));
+    expect(screen.getByText("選んだ写真 1 / 2枚目")).toBeTruthy();
+  });
+});
+
+describe("CollectFlow の下書きからの補正のやり直し", () => {
+  const quad = [[1, 2], [90, 3], [91, 80], [2, 81]];
+
+  it("補正前の写真と四隅の点も、下書きに残す", async () => {
+    await goToInfo();
+    await waitFor(() => expect(mocks.saveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ original: { image: expect.any(Blob), quad: expect.any(Array) } })));
+  });
+
+  it("続きから再開した作品も、「もどる」で前の点のまま補正し直せる", async () => {
+    const form = { id: "work-old", childId: "c1", madeOn: "2026-11-01", title: "どんぐり", kind: "craft", memo: "", frame: "copper", isFeatured: false };
+    mocks.loadDraft.mockResolvedValue({ userId: "me", form, image: new Blob(["x"]), original: { image: new Blob(["o"]), quad }, wasCorrected: true, savedAt: "x" });
+    render(<CollectFlow profiles={[hana]} userId="me" />);
+    fireEvent.click(await screen.findByRole("button", { name: "続きから収蔵する" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+    fireEvent.click(screen.getByRole("button", { name: "← もどる" }));
+    await screen.findByText("四隅合わせ");
+    fireEvent.click(screen.getByRole("button", { name: "この形で直す" }));
+    await screen.findByRole("button", { name: "収蔵する" });
+    expect(mocks.correctImage).toHaveBeenLastCalledWith(expect.anything(), quad);
+    expect((screen.getByPlaceholderText("例: ママとうさぎ") as HTMLInputElement).value).toBe("どんぐり");
+  });
+});

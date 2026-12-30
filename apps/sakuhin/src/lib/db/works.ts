@@ -311,6 +311,11 @@ export async function listWorkPhotos(workId: string): Promise<WorkPhoto[]> {
 
 export const WORK_PHOTO_LIMIT_MESSAGE = `補足写真は1つの作品に${MAX_WORK_PHOTOS}枚までです`;
 
+/** 上限を超えて選んだ補足写真を、足さなかったことの案内。 */
+export function extraPhotosDroppedMessage(dropped: number): string {
+  return `${WORK_PHOTO_LIMIT_MESSAGE}。選んだうちの${dropped}枚は足していません。`;
+}
+
 /**
  * 補足写真を足す。写真を先に送ってから行を作り、行を作れなかったら送った写真を消す(主写真と同じ手順)。
  * 3枚を超える場合は、送る前に断る(DB のトリガーでも止める)。
