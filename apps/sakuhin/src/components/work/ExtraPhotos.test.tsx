@@ -62,6 +62,19 @@ describe("ExtraPhotos(補足写真)", () => {
     expect(mocks.addWorkPhoto).toHaveBeenCalledWith("w1", { blob: expect.any(Blob), width: 10, height: 10 });
   });
 
+  it("まとめて選べる。上限を超えた分は足さずに知らせ、1枚が失敗しても残りは足す", async () => {
+    mocks.listWorkPhotos.mockResolvedValue([photo(1)]);
+    mocks.addWorkPhoto.mockRejectedValueOnce(new Error("network down")).mockResolvedValue(photo(2));
+    render(<ExtraPhotos workId="w1" />);
+    await screen.findByRole("img", { name: "補足写真 1" });
+    const input = screen.getByLabelText("補足写真を選ぶ") as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    fireEvent.change(input, { target: { files: ["a", "b", "c"].map((n) => new File([n], `${n}.jpg`)) } });
+    expect((await screen.findByRole("alert")).textContent).toContain("1枚は足していません");
+    expect(screen.getByRole("alert").textContent).toContain("補足写真を追加できませんでした");
+    expect(mocks.addWorkPhoto).toHaveBeenCalledTimes(2);
+  });
+
   it("追加に失敗したら、エラーを伝える", async () => {
     mocks.listWorkPhotos.mockResolvedValue([]);
     mocks.addWorkPhoto.mockRejectedValue(new Error("補足写真は1つの作品に3枚までです"));

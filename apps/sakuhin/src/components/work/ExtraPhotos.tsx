@@ -9,6 +9,7 @@ import {
   MAX_WORK_PHOTOS,
   addWorkPhoto,
   deleteWorkPhoto,
+  extraPhotosDroppedMessage,
   getPhotoUrls,
   listWorkPhotos,
   type WorkPhoto,
@@ -67,25 +68,37 @@ export function ExtraPhotos({ workId }: { workId: string }) {
   }, [workId]);
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
+    const picked = files.slice(0, MAX_WORK_PHOTOS - (photos?.length ?? 0));
+    if (picked.length === 0) return;
     setError(null);
     setBusy(true);
+    const problems: string[] = [];
+    if (files.length > picked.length) problems.push(extraPhotosDroppedMessage(files.length - picked.length));
+    // 1枚が失敗しても、残りの写真は足す。
+    for (const file of picked) {
+      try {
+        await addWorkPhoto(workId, await prepareExtraPhoto(file));
+      } catch (e) {
+        console.error(e);
+        if (e instanceof ImageError) {
+          problems.push(e.reason === "too-large" ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。" : "この写真は読み込めませんでした。別の写真を選んでください。");
+        } else {
+          reportHandledError("sakuhin/add-work-photo", e);
+          problems.push(describeErrorForUser(e, "補足写真を追加できませんでした"));
+        }
+      }
+    }
     try {
-      await addWorkPhoto(workId, await prepareExtraPhoto(file));
       await load();
     } catch (e) {
       console.error(e);
-      if (e instanceof ImageError) {
-        setError(e.reason === "too-large" ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。" : "この写真は読み込めませんでした。別の写真を選んでください。");
-      } else {
-        reportHandledError("sakuhin/add-work-photo", e);
-        setError(describeErrorForUser(e, "補足写真を追加できませんでした"));
-      }
-    } finally {
-      setBusy(false);
+      reportHandledError("list/sakuhin-work-photos", e);
+      problems.push(describeErrorForUser(e, "補足写真を読み込めませんでした"));
     }
+    setError(problems.length > 0 ? [...new Set(problems)].join("\n") : null);
+    setBusy(false);
   }
 
   async function confirmDelete() {
@@ -116,7 +129,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         </h2>
         {photos && count < MAX_WORK_PHOTOS && (
           <>
-            <input ref={inputRef} type="file" accept="image/*" hidden aria-label="補足写真を選ぶ" onChange={(e) => void onFile(e)} />
+            <input ref={inputRef} type="file" accept="image/*" multiple hidden aria-label="補足写真を選ぶ" onChange={(e) => void onFile(e)} />
             <button
               type="button"
               disabled={busy}
@@ -129,7 +142,7 @@ export function ExtraPhotos({ workId }: { workId: string }) {
         )}
       </div>
       {error && (
-        <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
+        <p role="alert" className="whitespace-pre-line rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]">
           {error}
         </p>
       )}

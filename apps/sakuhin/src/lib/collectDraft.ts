@@ -1,6 +1,7 @@
 "use client";
 
 import type { WorkInput } from "@/lib/db/works";
+import type { Quad } from "@/lib/image/perspective";
 import { runInStore } from "@/lib/localDb";
 
 // 収蔵の入力途中の内容を、この端末に残す(docs/SPEC.md §7)。画面を閉じても、通信できずに保存に失敗しても、
@@ -15,6 +16,8 @@ export interface CollectDraft {
   form: WorkInput;
   /** 補正した写真(JPEG)。 */
   image: Blob;
+  /** 補正前の写真(JPEG)と四隅の点。再開したあとも補正し直せるように残す。以前の版で残した下書きには無い。 */
+  original?: { image: Blob; quad: Quad };
   wasCorrected: boolean;
   savedAt: string;
 }

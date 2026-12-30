@@ -23,7 +23,7 @@ import {
 } from "@/constants/works";
 import { fiscalYear, formatAge, roomName } from "@/lib/age";
 import { museumNameOf, type ChildProfile } from "@/lib/db/childProfiles";
-import { MAX_WORK_PHOTOS, addWorkPhoto, saveWork, validateWork, type WorkInput } from "@/lib/db/works";
+import { MAX_WORK_PHOTOS, addWorkPhoto, extraPhotosDroppedMessage, saveWork, validateWork, type WorkInput } from "@/lib/db/works";
 import { clearCollectDraft, loadCollectDraft, saveCollectDraft, type CollectDraft } from "@/lib/collectDraft";
 import {
   ImageError,
@@ -106,6 +106,10 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   // 入力途中の作品の「破棄する」は、確かめてから消す(#514)。
   const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
   const draftImageRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
+  const draftSourceRef = useRef<{ canvas: HTMLCanvasElement; blob: Blob } | null>(null);
+  // 「写真から選ぶ」でまとめて選んだ写真のうち、まだ収蔵していないもの。先頭がいま直している写真(§5.8)。
+  const [queue, setQueue] = useState<File[]>([]);
+  const [batchTotal, setBatchTotal] = useState(0);
   const preparedRef = useRef<{ canvas: HTMLCanvasElement; images: PreparedImages } | null>(null);
   const [extras, setExtras] = useState<ExtraDraft[]>([]);
   const [extrasFailed, setExtrasFailed] = useState(0);
@@ -143,7 +147,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           if (draftImageRef.current?.canvas !== corrected) {
             draftImageRef.current = { canvas: corrected, blob: await toJpeg(corrected) };
           }
-          await saveCollectDraft({ userId, form, image: draftImageRef.current.blob, wasCorrected, savedAt: new Date().toISOString() });
+          // 続きから再開したあとも補正し直せるよう、補正前の写真と四隅の点も残す(この端末の中だけ)。
+          if (source && draftSourceRef.current?.canvas !== source) {
+            draftSourceRef.current = { canvas: source, blob: await toJpeg(source) };
+          }
+          const original = source && quad && draftSourceRef.current ? { image: draftSourceRef.current.blob, quad } : undefined;
+          await saveCollectDraft({ userId, form, image: draftImageRef.current.blob, original, wasCorrected, savedAt: new Date().toISOString() });
         } catch (e) {
           // 残せなくても収蔵はできる(端末の保存領域が使えないブラウザなど)。
           console.error(e);
@@ -151,7 +160,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
       })();
     }, DRAFT_SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [step, form, corrected, wasCorrected, userId]);
+  }, [step, form, corrected, wasCorrected, source, quad, userId]);
 
   async function resumeDraft() {
     if (!draft) return;
@@ -159,6 +168,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
     setBusy("前回の続きを読み込んでいます…");
     try {
       const canvas = await loadImageFile(draft.image);
+      // 補正前の写真も残っていれば、四隅合わせへ戻れるようにする。読めなくても、補正後の写真で続けられる。
+      const original = draft.original;
+      const originalCanvas = original ? await loadImageFile(original.image).catch(() => null) : null;
+      setSource(originalCanvas);
+      setQuad(original && originalCanvas ? original.quad : null);
+      draftSourceRef.current = original && originalCanvas ? { canvas: originalCanvas, blob: original.image } : null;
       setCorrected(canvas);
       draftImageRef.current = { canvas, blob: draft.image };
       preparedRef.current = null;
@@ -186,23 +201,42 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   }
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
+    if (files.length === 0) return;
+    setBatchTotal(files.length);
+    await openFirst(files);
+  }
+
+  /** 先頭の写真を四隅合わせに出す。読み込めない写真はとばして、次の写真を試す。 */
+  async function openFirst(files: File[]) {
     setError(null);
     setBusy("写真を読み込んでいます…");
+    let problem = "";
     try {
-      const [canvas, taken] = await Promise.all([loadImageFile(file), readPhotoDate(file)]);
-      setPhotoDate(taken && taken <= today ? taken : null);
-      setSource(canvas);
-      setQuad(initialQuad(canvas.width, canvas.height));
-      setStep("crop");
-    } catch (e) {
-      setError(
-        e instanceof ImageError && e.reason === "too-large"
-          ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
-          : "この写真は読み込めませんでした。別の写真を選んでください。",
-      );
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]!;
+        try {
+          const [canvas, taken] = await Promise.all([loadImageFile(file), readPhotoDate(file)]);
+          setPhotoDate(taken && taken <= today ? taken : null);
+          setSource(canvas);
+          setQuad(initialQuad(canvas.width, canvas.height));
+          setQueue(files.slice(i));
+          if (i > 0) setError(`読み込めない写真が${i}枚あったので、とばしました。`);
+          setStep("crop");
+          return;
+        } catch (e) {
+          problem =
+            e instanceof ImageError && e.reason === "too-large"
+              ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
+              : "この写真は読み込めませんでした。別の写真を選んでください。";
+        }
+      }
+      // 選び直した写真がどれも読めないときも、前に選んだ写真は使わない(どの写真を直しているか分からなくなるため)。
+      setQueue([]);
+      setSource(null);
+      setQuad(null);
+      setError(files.length > 1 ? "選んだ写真は、どれも読み込めませんでした。別の写真を選んでください。" : problem);
     } finally {
       setBusy(null);
     }
@@ -272,6 +306,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
       completedRef.current += 1;
       setVariant(completedRef.current === 1 ? "full" : "short");
       setCarry({ childId: form.childId, madeOn: form.madeOn, kind: form.kind });
+      setQueue((prev) => prev.slice(1));
       setStep("done");
     } catch (e) {
       console.error(e);
@@ -283,23 +318,27 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
   }
 
   async function onExtraFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file || extras.length >= MAX_WORK_PHOTOS) return;
-    setError(null);
+    const picked = files.slice(0, MAX_WORK_PHOTOS - extras.length);
+    if (picked.length === 0) return;
     setBusy("補足写真を読み込んでいます…");
-    try {
-      const prepared = await prepareExtraPhoto(file);
-      setExtras((prev) => [...prev, { ...prepared, key: crypto.randomUUID(), previewUrl: URL.createObjectURL(prepared.blob) }].slice(0, MAX_WORK_PHOTOS));
-    } catch (e) {
-      setError(
-        e instanceof ImageError && e.reason === "too-large"
-          ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
-          : "この写真は読み込めませんでした。別の写真を選んでください。",
-      );
-    } finally {
-      setBusy(null);
+    const problems: string[] = [];
+    if (files.length > picked.length) problems.push(extraPhotosDroppedMessage(files.length - picked.length));
+    for (const file of picked) {
+      try {
+        const prepared = await prepareExtraPhoto(file);
+        setExtras((prev) => [...prev, { ...prepared, key: crypto.randomUUID(), previewUrl: URL.createObjectURL(prepared.blob) }].slice(0, MAX_WORK_PHOTOS));
+      } catch (e) {
+        problems.push(
+          e instanceof ImageError && e.reason === "too-large"
+            ? "写真が大きすぎて読み込めません(40MB まで)。別の写真を選んでください。"
+            : "この写真は読み込めませんでした。別の写真を選んでください。",
+        );
+      }
     }
+    setError(problems.length > 0 ? [...new Set(problems)].join("\n") : null);
+    setBusy(null);
   }
 
   function removeExtra(key: string) {
@@ -326,14 +365,21 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
     setError(null);
     preparedRef.current = null;
     draftImageRef.current = null;
+    draftSourceRef.current = null;
     setPhotoDate(null);
     if (!keepValues) setCarry(null);
     setStep("pick");
   }
 
+  /** まとめて選んだ写真の、次の1枚へ進む。 */
+  function openNext(rest: File[]) {
+    startNext(true);
+    void openFirst(rest);
+  }
+
   const child = profiles.find((p) => p.id === form?.childId) ?? profiles[0];
   const stepNumber = step === "pick" ? 1 : step === "crop" ? 2 : 3;
-  // 続きから再開した作品は、元の写真(補正の前)を残していないので、四隅合わせへは戻れない。写真選びへ戻る(#581)。
+  // 元の写真(補正の前)が残っていない下書き(以前の版で残したもの)から再開したときは、四隅合わせへは戻れない。写真選びへ戻る(#581)。
   const canRecrop = !!source && !!quad;
   const back = step === "crop" ? () => setStep("pick") : step === "info" ? () => setStep(canRecrop ? "crop" : "pick") : null;
   const backLabel = step === "info" && !canRecrop ? "← 写真を選び直す" : "← もどる";
@@ -366,6 +412,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
           </div>
         )}
 
+        {(step === "crop" || step === "info") && batchTotal > 1 && queue.length > 0 && (
+          <p className="text-xs font-bold tabular-nums text-[var(--sub)]">
+            選んだ写真 {batchTotal - queue.length + 1} / {batchTotal}枚目
+          </p>
+        )}
+
         {/* 四隅・情報の画面では、失敗と「保存しています…」を下に固定したボタンのすぐ上に出す(下まで入力して押しても見える。#515)。 */}
         {!bottomNotices && error && (
           <p role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
@@ -380,7 +432,12 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
 
         {step === "pick" && (
           <>
-            {draft && (
+            {queue.length > 1 && source && quad && !busy && (
+              <button type="button" onClick={() => setStep("crop")} className="rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-3 text-sm font-bold">
+                選んだ写真の続きへ(残り{queue.length}枚)
+              </button>
+            )}
+            {draft && queue.length === 0 && (
               <section className="flex flex-col gap-2.5 rounded-2xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-3.5">
                 <p className="text-sm font-bold">入力途中の作品があります</p>
                 <p className="text-xs text-[var(--sub)]">
@@ -406,7 +463,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               {carry ? "作者・制作日・種類は、前の作品と同じにします。" : "「収蔵」は、作品の写真を額に入れて、美術館に飾って残すことです。持ち帰った作品を写真に撮りましょう。"}
             </p>
             <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} data-testid="camera-input" />
-            <input ref={libraryRef} type="file" accept="image/*" hidden onChange={onFile} data-testid="library-input" />
+            <input ref={libraryRef} type="file" accept="image/*" multiple hidden onChange={onFile} data-testid="library-input" />
             <button
               type="button"
               disabled={!!busy}
@@ -432,7 +489,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               </span>
               <span>
                 <b className="block text-[15px]">写真から選ぶ</b>
-                <small className="text-xs text-[var(--sub)]">撮っておいた写真を使います</small>
+                <small className="text-xs text-[var(--sub)]">撮っておいた写真を使います。まとめて選べます</small>
               </span>
             </button>
           </>
@@ -461,6 +518,17 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
               >
                 補正しない(立体の作品)
               </button>
+              {/* 入力を始めた作品(form がある)は、とばすと入力の行き先が分からなくなるので出さない。 */}
+              {queue.length > 1 && !form && (
+                <button
+                  type="button"
+                  onClick={() => openNext(queue.slice(1))}
+                  disabled={!!busy}
+                  className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 text-[13px] text-[var(--sub)] disabled:opacity-60"
+                >
+                  この写真はとばす
+                </button>
+              )}
             </div>
             {/* 小さい画面でも、スクロールせずに押せるよう、下のタブの上に固定する。 */}
             <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10">
@@ -573,7 +641,7 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 補足写真<span className="ml-1.5 text-xs font-medium text-[var(--sub)]">任意・{extras.length} / {MAX_WORK_PHOTOS}</span>
               </legend>
               <p className="text-xs leading-relaxed text-[var(--sub)]">作品を持った子どもの写真など、いっしょに残したい写真です。額縁には入れず、作品の詳細で見られます。</p>
-              <input ref={extraRef} type="file" accept="image/*" hidden aria-label="補足写真を選ぶ" onChange={(e) => void onExtraFile(e)} data-testid="extra-input" />
+              <input ref={extraRef} type="file" accept="image/*" multiple hidden aria-label="補足写真を選ぶ" onChange={(e) => void onExtraFile(e)} data-testid="extra-input" />
               <div className="flex flex-wrap items-center gap-3">
                 {extras.map((x, i) => (
                   // 角の ✕ の当たり判定(44px)が写真の外へはみ出せるよう、角丸は写真に付けて、枠の overflow-hidden は付けない(#527)。
@@ -648,9 +716,15 @@ export function CollectFlow({ profiles, userId }: { profiles: ChildProfile[]; us
                 補足写真は{extrasFailed}枚、足せませんでした。作品の詳細から足し直せます。
               </p>
             )}
-            <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
-              📷 続けて収蔵する
-            </button>
+            {queue.length > 0 ? (
+              <button type="button" onClick={() => openNext(queue)} className="rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
+                次の写真へ(残り{queue.length}枚)
+              </button>
+            ) : (
+              <button type="button" onClick={() => startNext(true)} className="rounded-full bg-[var(--accent-strong)] py-3.5 text-base font-bold text-[var(--accent-ink)] shadow-lg">
+                📷 続けて収蔵する
+              </button>
+            )}
             <Link href="/" className="rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-center text-sm font-bold">
               美術館へ
             </Link>
