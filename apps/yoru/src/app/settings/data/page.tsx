@@ -3,6 +3,8 @@
 import { ChildName } from "@note/core/family/components/ChildName";
 import { useChildAvatarUrls } from "@note/core/family/db/childAvatars";
 import { BackButton } from "@note/core/platform/components/BackHeader";
+import { ClientOnly } from "@note/core/platform/components/ClientOnly";
+import { SkeletonList } from "@note/core/platform/components/Skeleton";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { UNASSIGNED_FILTER } from "@note/core/childRecord/childFilter";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
@@ -51,10 +53,41 @@ function PrintPhotos({ recordId }: { recordId: string }) {
   );
 }
 
+function ExportHeader() {
+  return (
+    <header className="print:hidden">
+      {/* 設定 › データと、これまでの記録の両方から開くので、来た画面へ戻る(履歴が無ければ設定へ。#538・#527)。 */}
+      <BackButton fallbackHref="/settings" />
+      <h1 className="mt-2 text-lg font-bold">記録をエクスポート</h1>
+      <p className="mt-1 text-xs text-[var(--sub)]">
+        期間と子どもを指定して、印刷・PDF保存またはCSVで出力できます。学校や医療機関への共有を想定しています。
+      </p>
+    </header>
+  );
+}
+
 // 学校・医療への共有を想定したエクスポート画面。サーバーへは何も送信せず、ブラウザの印刷機能
 // (「PDFとして保存」)とCSVのダウンロードで完結させる。メールアドレス等は出力に含めず、
 // パートナーの記録は「(パートナーの記録)」という表示のみに留める。写真は印刷/PDFに任意で含める(CSVは枚数のみ)。
+//
+// 期間の初期値は「今日」で決まる。静的な HTML に描くと、ビルドした日の日付が残って React のエラー(#418)になるので、
+// 端末で動き始めてから描く。
 export default function ExportPage() {
+  return (
+    <ClientOnly
+      fallback={
+        <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-10 print:max-w-none print:gap-3 print:p-0">
+          <ExportHeader />
+          <SkeletonList />
+        </main>
+      }
+    >
+      <ExportContent />
+    </ClientOnly>
+  );
+}
+
+function ExportContent() {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
   const records = useRecordsTimeline();
@@ -128,14 +161,7 @@ export default function ExportPage() {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-6 pb-10 print:max-w-none print:gap-3 print:p-0">
-      <header className="print:hidden">
-        {/* 設定 › データと、これまでの記録の両方から開くので、来た画面へ戻る(履歴が無ければ設定へ。#538・#527)。 */}
-        <BackButton fallbackHref="/settings" />
-        <h1 className="mt-2 text-lg font-bold">記録をエクスポート</h1>
-        <p className="mt-1 text-xs text-[var(--sub)]">
-          期間と子どもを指定して、印刷・PDF保存またはCSVで出力できます。学校や医療機関への共有を想定しています。
-        </p>
-      </header>
+      <ExportHeader />
 
       <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4 print:hidden">
         {childList.length >= 2 && (
