@@ -27,6 +27,8 @@ import type { Draft, Step } from "./_home/types";
 import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
 import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
+import { ClientOnly } from "@note/core/platform/components/ClientOnly";
+import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
 import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
@@ -34,7 +36,35 @@ import { track } from "@/lib/analytics";
 // 記録ボタンのスワイプ判定に使う最小移動距離(px)。これ未満は誤操作防止のため無視する。
 const SWIPE_THRESHOLD = 50;
 
+const noop = () => {};
+
+// 静的な HTML に出す、日付の決まらない枠。見出し・カレンダー・記録ボタンの場所を空けておく。
+function HomeFallback() {
+  return (
+    <div className="mx-auto max-w-md">
+      <RecordHeader step="home" dateLabel={null} onBack={noop} />
+      <main className="flex min-h-[70vh] flex-col px-4 py-5">
+        <ReleaseNotice />
+        <SkeletonGroup className="flex flex-1 flex-col justify-between gap-4">
+          <Skeleton className="h-[352px] w-full rounded-3xl" />
+          <Skeleton className="h-40 w-full rounded-3xl" />
+        </SkeletonGroup>
+      </main>
+    </div>
+  );
+}
+
+// 「今日」は端末の時刻で決まる。静的な HTML に描くと、ビルドした日の日付が残って React のエラー(#418)になるので、
+// 端末で動き始めてから描く。
 export default function HomePage() {
+  return (
+    <ClientOnly fallback={<HomeFallback />}>
+      <HomeContent />
+    </ClientOnly>
+  );
+}
+
+function HomeContent() {
   const { session } = useAuth();
   const [date, setDate] = useState(() => toDateInputValue(new Date()));
   // カレンダーに表示中の月。通常は選択中の日付(date)の月と一致するが、

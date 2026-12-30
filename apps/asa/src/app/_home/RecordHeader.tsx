@@ -5,7 +5,8 @@ import type { Step } from "./types";
 
 interface RecordHeaderProps {
   step: Step;
-  dateLabel: string;
+  /** 選択中の日付。静的な HTML では、まだ日付が決まらないので null(高さだけ空けておく)。 */
+  dateLabel: string | null;
   onBack: () => void;
 }
 
@@ -18,7 +19,7 @@ export function RecordHeader({ step, dateLabel, onBack }: RecordHeaderProps) {
       </div>
 
       {step === "home" ? (
-        <p className="mt-3 text-[15px] font-bold">{dateLabel}のきろく</p>
+        <p className="mt-3 text-[15px] font-bold">{dateLabel === null ? "\u00a0" : `${dateLabel}のきろく`}</p>
       ) : (
         <div className="mt-3 flex items-center gap-2.5">
           <button
