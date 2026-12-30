@@ -11,6 +11,7 @@ import { describeErrorForUser } from "@note/core/platform/errors";
 import { ChildChoiceButtons } from "@/components/ChildChoiceButtons";
 import { FrameShell, FramedImage } from "@/components/FramedImage";
 import { ExtraPhotos } from "@/components/work/ExtraPhotos";
+import { PhotoEditor } from "@/components/work/PhotoEditor";
 import { DEFAULT_LIST_VIEW, workHref, type WorkListContext, type WorkListView } from "@/components/gallery/WorkGrid";
 import {
   FRAMES,
@@ -76,6 +77,7 @@ export function WorkDetail({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<EditForm | null>(null);
+  const [editingPhoto, setEditingPhoto] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
@@ -183,6 +185,8 @@ export function WorkDetail({
   const frame = work.frame;
   const favorite = { on: work.isFeatured, disabled: saving, workTitle: work.title || "無題", onToggle: () => void save({ isFeatured: !work.isFeatured }) };
   const isLandscape = work.width >= work.height;
+
+  if (editingPhoto) return <PhotoEditor work={work} onSaved={onChanged} onClose={() => setEditingPhoto(false)} />;
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-4 pb-6">
@@ -353,6 +357,19 @@ export function WorkDetail({
           className="rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-sm font-bold"
         >
           ✏️ 情報を直す
+        </button>
+      )}
+      {!editing && (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setEditingPhoto(true);
+          }}
+          disabled={saving}
+          className="rounded-full border border-[var(--line)] bg-[var(--surface)] py-3 text-sm font-bold disabled:opacity-60"
+        >
+          🖼️ 写真を直す(四隅・向き・差し替え)
         </button>
       )}
       <button type="button" onClick={() => setConfirmingDelete(true)} disabled={saving} className="self-center px-2 py-2 text-[13px] font-bold text-[var(--danger)]">

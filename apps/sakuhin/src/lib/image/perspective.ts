@@ -79,6 +79,11 @@ export function initialQuad(width: number, height: number, margin = 0.08): Quad 
   ];
 }
 
+/** 写真の四隅そのもの(何も切らない形)。補正済みの写真を直し直すときの、点の初期位置。 */
+export function fullQuad(width: number, height: number): Quad {
+  return initialQuad(width, height, 0);
+}
+
 /** 四角形が、ねじれていない(凸で、点の順が時計回り)か。ねじれた四角形では補正できない。 */
 export function isValidQuad(quad: Quad): boolean {
   let sign = 0;

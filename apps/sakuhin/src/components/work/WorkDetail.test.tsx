@@ -61,6 +61,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("WorkDetail", () => {
+  it("「写真を直す」で写真の直しを開き、やめると詳細へ戻る", async () => {
+    setup(w1);
+    fireEvent.click(screen.getByRole("button", { name: /写真を直す/ }));
+    expect(screen.getByRole("heading", { name: "写真を直す" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+    expect(screen.getByRole("heading", { name: "『ママとうさぎ』" })).toBeTruthy();
+  });
+
   it("額に入れた大きな写真と、キャプション(作者・年齢・制作日・種類・部屋・メモ)を出す", async () => {
     setup(w1);
     expect(await screen.findByRole("img", { name: "ママとうさぎ" })).toBeTruthy();

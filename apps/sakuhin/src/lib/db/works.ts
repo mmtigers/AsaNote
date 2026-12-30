@@ -216,7 +216,7 @@ export interface WorkPatch {
   isFeatured?: boolean;
 }
 
-/** 変える項目だけを送る(列の権限で、写真の置き場所などはもともと変えられない)。 */
+/** 変える項目だけを送る(写真の入れ替えは replaceWorkPhoto)。 */
 export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
   const row: Record<string, unknown> = {};
   if (patch.childId !== undefined) row.child_id = patch.childId;
@@ -231,6 +231,58 @@ export async function updateWork(id: string, patch: WorkPatch): Promise<void> {
   if (error) throw error;
   // RLS で弾かれると、エラーにならず0件になる(家族を抜けた後など)。
   if (!data || data.length === 0) throw new Error("この作品は直せませんでした(見られなくなった可能性があります)");
+}
+
+/**
+ * 収蔵した作品の写真を入れ替える(補正のやり直し。§5.5)。家族のメンバーなら、誰が収蔵した作品でも直せる。
+ * 上書きはせず、新しい名前で送ってから行の置き場所を変える(途中で失敗しても、前の写真のまま残る)。
+ * 前の写真は、置き場所が変わったときに DB のトリガーが「消す予定」に入れ、あとで消える。
+ */
+export async function replaceWorkPhoto(id: string, images: PreparedImages): Promise<void> {
+  const supabase = getSupabaseClient();
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("ログインが必要です");
+
+  const name = `${userId}/${id}-${crypto.randomUUID().slice(0, 8)}`;
+  const imagePath = `${name}.jpg`;
+  const thumbPath = `${name}_thumb.jpg`;
+  const bucket = supabase.storage.from(WORKS_BUCKET);
+  const removeSent = async () => {
+    try {
+      await bucket.remove([imagePath, thumbPath]);
+    } catch (cleanupError) {
+      console.error(cleanupError);
+    }
+  };
+
+  for (const [path, blob] of [
+    [imagePath, images.image],
+    [thumbPath, images.thumb],
+  ] as const) {
+    const { error } = await bucket.upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (error) {
+      await removeSent();
+      throw error;
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("sakuhin_works")
+    .update({ image_path: imagePath, thumb_path: thumbPath, width: images.width, height: images.height })
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    // サーバーが断った(code がある)ときだけ、送った写真を消す。応答が届かなかっただけなら、行はもう新しい写真を
+    // 指しているかもしれないので消さない。
+    if (error.code) await removeSent();
+    throw error;
+  }
+  // RLS で弾かれると、エラーにならず0件になる(家族を抜けた後など)。
+  if (!data || data.length === 0) {
+    await removeSent();
+    throw new Error("この作品は直せませんでした(見られなくなった可能性があります)");
+  }
 }
 
 async function setDeletedAt(id: string, value: string | null): Promise<void> {

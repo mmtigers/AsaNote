@@ -9,7 +9,7 @@ const LOUPE_ZOOM = 3;
 const KEY_STEP = 4;
 // 写真を収める枠の高さ。画面の高さから、上のヘッダー・説明と、下のボタン・タブの分を引いた残り(小さい画面でも最低限の高さは確保する)。
 // 「この形で直す」まで、スクロールせずに見えるようにするため、固定の 55vh ではなく画面の高さに合わせる。
-const FRAME_HEIGHT = "clamp(14rem, calc(100dvh - 28rem), 55vh)";
+const frameHeight = (reserved: string) => `clamp(14rem, calc(100dvh - ${reserved}), 55vh)`;
 
 // 四隅合わせ(docs/SPEC.md §5.2)。写真の上に4つの点を出し、指で作品の角に合わせる。
 // 点を動かしている間は、指で隠れる場所を拡大鏡で見せる。拡大鏡は指にかぶらないよう、点が写真の上半分なら
@@ -20,10 +20,13 @@ export function CornerCropper({
   source,
   quad,
   onChange,
+  reserved = "28rem",
 }: {
   source: HTMLCanvasElement;
   quad: Quad;
   onChange: (quad: Quad) => void;
+  /** 写真の枠以外(見出し・説明・ボタン・タブ)が使う高さ。画面によって違う。 */
+  reserved?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loupeRef = useRef<HTMLCanvasElement>(null);
@@ -111,9 +114,9 @@ export function CornerCropper({
   const loupeAtBottom = dragging === null ? null : quad[dragging]![1] < source.height / 2;
 
   return (
-    <div className="relative flex touch-none select-none items-center justify-center" style={{ height: FRAME_HEIGHT }} data-testid="cropper-frame">
+    <div className="relative flex touch-none select-none items-center justify-center" style={{ height: frameHeight(reserved) }} data-testid="cropper-frame">
       <div className="relative w-fit max-w-full">
-        <canvas ref={canvasRef} className="block h-auto max-w-full rounded-xl" style={{ maxHeight: FRAME_HEIGHT }} aria-label="作品の写真" role="img" />
+        <canvas ref={canvasRef} className="block h-auto max-w-full rounded-xl" style={{ maxHeight: frameHeight(reserved) }} aria-label="作品の写真" role="img" />
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
