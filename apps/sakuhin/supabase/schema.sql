@@ -70,17 +70,25 @@ create table if not exists sakuhin_works (
   -- 額縁(§6.1)。銅・銀・金。
   frame text not null default 'copper' check (frame in ('copper', 'silver', 'gold')),
   is_featured boolean not null default false,
-  -- 写真の置き場所(バケット sakuhin-works の中のパス)。収蔵した人のフォルダに、作品の id で置く。
-  -- 形を固定して、ほかの人の写真を自分の作品として指せないようにする。
+  -- 写真の置き場所(バケット sakuhin-works の中のパス)。送った人のフォルダに、作品の id で置く(形の決まりは下)。
   image_path text not null,
   thumb_path text not null,
   width integer not null check (width between 1 and 4000),
   height integer not null check (height between 1 and 4000),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint sakuhin_works_image_path_check check (image_path = created_by::text || '/' || id::text || '.jpg' or created_by is null),
-  constraint sakuhin_works_thumb_path_check check (thumb_path = created_by::text || '/' || id::text || '_thumb.jpg' or created_by is null)
+  updated_at timestamptz not null default now()
 );
+
+-- 写真の置き場所の形。収蔵したときは `<送った人の id>/<作品の id>.jpg`、写真を直したとき(§5.5)は
+-- `<送った人の id>/<作品の id>-<8桁の英数字>.jpg`。サムネイルは、同じ名前に `_thumb` を付けたもの。
+-- 直すのは収蔵した人とは限らない(家族の誰でも直せる)ので、フォルダは created_by に固定しない。
+-- 自分のフォルダに限ることは、下のトリガー sakuhin_check_photo_owner で確かめる。
+alter table sakuhin_works drop constraint if exists sakuhin_works_image_path_check;
+alter table sakuhin_works add constraint sakuhin_works_image_path_check
+  check (image_path ~ ('^[0-9a-f-]{36}/' || id::text || '(-[0-9a-f]{8})?[.]jpg$'));
+alter table sakuhin_works drop constraint if exists sakuhin_works_thumb_path_check;
+alter table sakuhin_works add constraint sakuhin_works_thumb_path_check
+  check (thumb_path = regexp_replace(image_path, '[.]jpg$', '_thumb.jpg'));
 
 create index if not exists idx_sakuhin_works_child_made_on on sakuhin_works(child_id, made_on desc);
 create index if not exists idx_sakuhin_works_image_path on sakuhin_works(image_path);
@@ -133,9 +141,10 @@ alter table sakuhin_works add constraint sakuhin_works_frame_check check (frame 
 -- 見られる人・戻せる人は、これまでの更新と同じ(RLS は変えない。写真の権限も、行が残るのでそのまま使える)。
 alter table sakuhin_works add column if not exists deleted_at timestamptz;
 
--- 画面から直せる列だけを更新できるようにする(収蔵した人・写真の置き場所・大きさは変えさせない)。
+-- 画面から直せる列だけを更新できるようにする(収蔵した人は変えさせない)。
+-- 写真の置き場所と大きさは、写真を直すとき(§5.5)に変える。指せるのは自分が送った写真だけ(下のトリガー)。
 revoke update on sakuhin_works from anon, authenticated;
-grant update (child_id, made_on, title, kind, memo, frame, is_featured, deleted_at) on sakuhin_works to authenticated;
+grant update (child_id, made_on, title, kind, memo, frame, is_featured, deleted_at, image_path, thumb_path, width, height) on sakuhin_works to authenticated;
 
 -- 更新日時はサーバーで付ける(端末の時計に頼らない)。
 create or replace function sakuhin_touch_updated_at()
@@ -153,6 +162,31 @@ drop trigger if exists sakuhin_works_touch_updated_at on sakuhin_works;
 create trigger sakuhin_works_touch_updated_at
   before update on sakuhin_works
   for each row execute function sakuhin_touch_updated_at();
+
+-- 写真の置き場所を決める・変えるときは、自分のフォルダに限る(ほかの人の写真を、自分の作品として指せないようにする)。
+-- サムネイルは check 制約で本体と同じフォルダになるので、本体だけを見ればよい。
+-- サーバーの処理(service role など。auth.uid() が無い)は止めない。
+create or replace function sakuhin_check_photo_owner()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'UPDATE' and new.image_path is not distinct from old.image_path then
+    return new;
+  end if;
+  if auth.uid() is not null and split_part(new.image_path, '/', 1) <> auth.uid()::text then
+    raise exception 'sakuhin_photo_not_own'
+      using hint = '自分が送った写真だけを、作品の写真にできます。';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists sakuhin_works_check_photo_owner on sakuhin_works;
+create trigger sakuhin_works_check_photo_owner
+  before insert or update of image_path on sakuhin_works
+  for each row execute function sakuhin_check_photo_owner();
 
 drop trigger if exists sakuhin_child_settings_touch_updated_at on sakuhin_child_settings;
 create trigger sakuhin_child_settings_touch_updated_at
@@ -263,7 +297,8 @@ create trigger sakuhin_keep_child_with_works
 -- ---------------------------------------------------------------------
 -- 写真(Storage。非公開のバケット。§8)
 -- ---------------------------------------------------------------------
--- 置き場所は `<収蔵した人の id>/<作品の id>.jpg` と `<収蔵した人の id>/<作品の id>_thumb.jpg`。
+-- 置き場所は `<送った人の id>/<作品の id>.jpg` と `<送った人の id>/<作品の id>_thumb.jpg`
+-- (写真を直したあとは、作品の id の後ろに `-<8桁の英数字>` が付く)。
 -- 端末は、写真を先に送ってから作品の行を作る(行があるのに写真が無い、を作らない。§5.6・§7)。
 insert into storage.buckets (id, name, public)
 values ('sakuhin-works', 'sakuhin-works', false)
@@ -326,7 +361,7 @@ create policy "sakuhin works photos are readable by those who can see the work"
     )
   );
 
--- 送れるのは、自分のフォルダへだけ。上書き(update)は許さない(同じ id の作品は1つだけ)。
+-- 送れるのは、自分のフォルダへだけ。上書き(update)は許さない(写真を直すときも、別の名前で送る)。
 create policy "sakuhin works photos are uploadable into own folder"
   on storage.objects for insert to authenticated
   with check (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton, SkeletonGroup } from "@note/core/platform/components/Skeleton";
+import { requestLeave } from "@note/core/platform/components/UnsavedChanges";
 import { AppHeader } from "@/components/AppHeader";
 import { SignInPrompt } from "@/components/SignInPrompt";
 import { WorkDetail } from "@/components/work/WorkDetail";
@@ -32,7 +33,11 @@ function WorkPageContent() {
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={() => (window.history.length > 1 ? router.back() : router.push(backHref))}
+            onClick={() => {
+              const leave = () => (window.history.length > 1 ? router.back() : router.push(backHref));
+              // 情報・写真を直している途中なら、確かめてから離れる(#514)。
+              if (!requestLeave(leave)) leave();
+            }}
             className="flex-none inline-flex min-h-11 items-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--sub)]"
           >
             ← もどる

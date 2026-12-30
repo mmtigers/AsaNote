@@ -223,12 +223,12 @@ select sk_test.raises('写真の置き場所は「自分の id/作品の id.jpg�
   $$insert into sakuhin_works (id, child_id, made_on, image_path, thumb_path, width, height)
     values ('bbbbbbbb-0000-0000-0000-000000000009', 'aaaaaaaa-0000-0000-0000-000000000001', '2026-11-20',
             '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000009.jpg',
-            '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000009_thumb.jpg', 10, 10)$$, 'image_path_check');
+            '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000009_thumb.jpg', 10, 10)$$, 'sakuhin_photo_not_own');
 select sk_test.raises('ほかの人の名前で収蔵できない',
   $$insert into sakuhin_works (id, child_id, created_by, made_on, image_path, thumb_path, width, height)
     values ('bbbbbbbb-0000-0000-0000-000000000008', 'aaaaaaaa-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', '2026-11-20',
-            '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000008.jpg',
-            '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000008_thumb.jpg', 10, 10)$$, 'row-level security');
+            '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000008.jpg',
+            '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000008_thumb.jpg', 10, 10)$$, 'row-level security');
 select sk_test.raises('種類は決まった値だけ', $$update sakuhin_works set kind = 'sculpture'$$, 'kind_check');
 select sk_test.raises('タイトルは50文字まで', $$update sakuhin_works set title = repeat('あ', 51)$$, 'title_check');
 
@@ -273,8 +273,16 @@ select sk_test.eq('パパにも、家族Aの作品が見える', sk_test.count('
 select sk_test.eq('パパは、ママが収蔵した作品のタイトル・常設展を直せる',
   sk_test.count($$update sakuhin_works set title = 'ママとうさぎさん', is_featured = true where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
 select sk_test.eq('更新日時はサーバーが付ける', (select updated_at = now() from sakuhin_works where id = 'bbbbbbbb-0000-0000-0000-000000000001'), true);
-select sk_test.raises('写真の置き場所は直せない(列の権限)',
-  $$update sakuhin_works set image_path = 'x.jpg' where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'permission denied');
+select sk_test.raises('写真の置き場所は、決まった形だけ(ほかの作品の写真は指せない)',
+  $$update sakuhin_works set image_path = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000002.jpg',
+      thumb_path = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000002_thumb.jpg'
+    where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'image_path_check');
+select sk_test.raises('サムネイルは、本体と同じ名前だけ',
+  $$update sakuhin_works set thumb_path = '22222222-2222-2222-2222-222222222222/x_thumb.jpg' where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'thumb_path_check');
+select sk_test.raises('写真を直すとき、ほかの人のフォルダの写真は指せない',
+  $$update sakuhin_works set image_path = '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3d.jpg',
+      thumb_path = '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3d_thumb.jpg'
+    where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'sakuhin_photo_not_own');
 select sk_test.raises('収蔵した人は直せない(列の権限)',
   $$update sakuhin_works set created_by = '22222222-2222-2222-2222-222222222222' where id = 'bbbbbbbb-0000-0000-0000-000000000001'$$, 'permission denied');
 select sk_test.eq('作者(子ども)を、家族の別の子どもへ直せる',
@@ -424,6 +432,27 @@ select sk_test.eq('ひとりで使っていた人が退会すると、子ども�
 delete from auth.users where id = :mom;
 select sk_test.eq('家族に作品を残して退会しても、作品は家族に残る(収蔵した人は空になる)',
   (select created_by is null from sakuhin_works where id = 'bbbbbbbb-0000-0000-0000-000000000001'), true);
+
+-- =====================================================================
+-- 9. 写真を直す(補正のやり直し。§5.5)
+-- =====================================================================
+:as_dad
+select sk_test.eq('パパは、ママが収蔵した作品の写真を、自分が送った写真に入れ替えられる(収蔵した人が退会していても)',
+  sk_test.count($$update sakuhin_works set image_path = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3d.jpg',
+      thumb_path = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3d_thumb.jpg', width = 900, height = 700
+    where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+select sk_test.eq('写真を直したあとも、題名などを直せる',
+  sk_test.count($$update sakuhin_works set title = 'なおした' where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$), 1::bigint);
+:as_outsider
+select sk_test.denied('別の家族の人は、写真を入れ替えられない',
+  $$update sakuhin_works set image_path = '44444444-4444-4444-4444-444444444444/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3e.jpg',
+      thumb_path = '44444444-4444-4444-4444-444444444444/bbbbbbbb-0000-0000-0000-000000000001-0a1b2c3e_thumb.jpg'
+    where id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1$$);
+:as_postgres
+select sk_test.eq('入れ替えると、前の本体とサムネイルが消す予定に入る',
+  (select count(*) from storage_cleanup_queue where path in (
+    '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001.jpg',
+    '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001_thumb.jpg')), 2::bigint);
 
 \o
 \echo 'sakuhin RLS tests: all passed'
