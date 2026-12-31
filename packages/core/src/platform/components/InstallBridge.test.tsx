@@ -13,6 +13,9 @@ import { InstallBridge } from "./InstallBridge";
 const assign = vi.fn();
 
 beforeEach(() => {
+  // 「1回だけ」の返事が前のテストから残らないよう、毎回もとに戻す(既定はログインしている)。
+  mocks.getSession.mockReset();
+  mocks.getSession.mockResolvedValue({ data: { session: {} } });
   vi.useFakeTimers();
   vi.stubGlobal("location", { ...window.location, search: "?install=1&back=asa&queue=tabi&done=gohan", assign });
 });
