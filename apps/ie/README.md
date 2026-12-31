@@ -3,7 +3,7 @@
 毎年くり返す家のことを、去年の記録から今年の段取りにする、夫婦向けのスマホアプリ(PWA)。
 「毎年のこと」(大掃除・年賀状・お花見・衣替えなど)ごとに、年ごとのチェックとメモを持つ。新しい年になると、去年のチェックが未チェックで今年へ写る。
 
-> 状態: 土台・DB・ログインと設定・きょう・毎年のこと(タスク2〜6)まで。本番DBへの適用は未稼働(`IE_DB_DEPLOY_ENABLED`)、公開はこれから。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。 本番DBへの適用は、リポジトリ変数 `IE_DB_DEPLOY_ENABLED` で有効にする。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)

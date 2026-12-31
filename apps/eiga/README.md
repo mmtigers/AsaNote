@@ -2,7 +2,7 @@
 
 観たい映画をためて、観たら**今日なに観た?**からさっと記録に残すスマホ向けアプリ(PWA)。ノートシリーズの1つ。表は「観たいリストと観た記録・ランキング」、裏は「うちの映画館」(見た目のトーンだけ)。
 
-> 状態: 土台(実装タスク #2)まで。下のタブ5つと、ログイン・設定は動く。映画の登録・観た記録・ランキングなど各画面の中身は、docs/SPEC.md §13 の順に足していく。本番DBへの適用は未稼働(`EIGA_DB_DEPLOY_ENABLED`)、公開はこれから。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。 本番DBへの適用は、リポジトリ変数 `EIGA_DB_DEPLOY_ENABLED` で有効にする。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)

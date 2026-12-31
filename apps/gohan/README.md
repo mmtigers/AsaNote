@@ -3,7 +3,7 @@
 作るたびの「ちょい変え」を残して、わが家の味を育てる、家族向けのスマホアプリ(PWA)。
 よく作る料理20品が最初から図鑑に並び、記録するたびに版(v1, v2…)と「うちの味」(定番)が育つ。
 
-> 状態: 土台・DB・ログインと設定・図鑑・レシピ・料理中・記録・直す/ふやすまで(要件 §10 のタスク2〜7)。本番DBへの適用は未稼働(`GOHAN_DB_DEPLOY_ENABLED`)、公開はこれから。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。 本番DBへの適用は、リポジトリ変数 `GOHAN_DB_DEPLOY_ENABLED` で有効にする。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)
