@@ -8,4 +8,7 @@ export const legalProfile: LegalProfile = {
   errorReports: true,
   placeSearch: false,
   selfAccountDeletion: true,
+  pushNotifications: false,
+  aiLiaisonMemo: false,
+  healthInfo: false,
 };

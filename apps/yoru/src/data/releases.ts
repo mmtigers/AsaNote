@@ -11,6 +11,17 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの release-notes-check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.17.17",
+    date: "2026-12-31",
+    title: "プライバシーポリシーに、通知と連絡メモのことを書き足しました",
+    summary: "実際に預かっている情報と送り先を、もれなく書きました。",
+    details: [
+      "通知を許可したときに預かる、通知の宛先と時刻などの設定を書きました",
+      "通知の文面が、ブラウザの Push 通知のサービス(Google・Apple など)を通ることを書きました",
+      "連絡メモを使うと設定した場合に、記録を AI(Anthropic 社の Claude)に送ることを書きました。これまでも、オンにするときに説明していた内容です",
+    ],
+  },
+  {
     version: "0.17.16",
     date: "2026-12-30",
     title: "「データ」の画面で、前の日付が出ないようにしました",

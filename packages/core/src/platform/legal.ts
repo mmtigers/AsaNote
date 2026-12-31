@@ -22,9 +22,12 @@ export const LEGAL_OPERATOR: LegalOperator = {
 export const LEGAL_UPDATED_AT = "2026年12月22日";
 
 /** プライバシーポリシーを最後に改定した日(表示用)。内容を変えたら更新する。改定していなければ null。 */
-export const PRIVACY_REVISED_AT: string | null = "2026年12月26日";
+export const PRIVACY_REVISED_AT: string | null = "2026年12月31日";
 
-/** ノートごとに、集める情報・使う外部サービスが違うところ。 */
+/**
+ * ノートごとに、集める情報・使う外部サービスが違うところ。
+ * 新しく情報を預かる・外部のサービスに送るようにしたら、ここに旗を足し、LegalPages の「1.」「2.」「4.」に行を足す(#693)。
+ */
 export interface LegalProfile {
   /** 画面に出すノートの名前(例: 「かでんノート」)。 */
   appName: string;
@@ -38,6 +41,12 @@ export interface LegalProfile {
   placeSearch: boolean;
   /** 設定画面から、自分でアカウントを削除できる。 */
   selfAccountDeletion: boolean;
+  /** Push 通知を送る(通知の宛先と設定を預かり、文面をブラウザの Push のサービスに送る。あさノート・よるノート)。 */
+  pushNotifications: boolean;
+  /** 連絡メモの下書きを AI(Anthropic の Claude)で作れる(あさノート・よるノート。#693)。 */
+  aiLiaisonMemo: boolean;
+  /** 服薬・体調など、健康に関する情報を記録する(おやノート)。 */
+  healthInfo: boolean;
 }
 
 export function hasContact(op: LegalOperator = LEGAL_OPERATOR): boolean {

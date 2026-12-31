@@ -13,6 +13,9 @@ const profile: LegalProfile = {
   errorReports: true,
   placeSearch: false,
   selfAccountDeletion: true,
+  pushNotifications: false,
+  aiLiaisonMemo: false,
+  healthInfo: false,
 };
 const noContact: LegalOperator = { name: "運営テスト", email: null, formUrl: null };
 const withContact: LegalOperator = { name: "運営テスト", email: "hello@example.com", formUrl: "https://forms.gle/example" };
@@ -46,6 +49,31 @@ describe("PrivacyPolicyView", () => {
     expect(screen.getByText(/Google Maps Platform/)).toBeTruthy();
     expect(screen.getByText(/アカウントと記録の削除は、下の問い合わせ先まで/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "hello@example.com" }).getAttribute("href")).toBe("mailto:hello@example.com");
+  });
+});
+
+describe("PrivacyPolicyView の、ノートごとの外部サービスと情報(#693)", () => {
+  it("旗が立っていなければ、Push・AI・健康の情報を書かない", () => {
+    render(<PrivacyPolicyView profile={profile} operator={noContact} />);
+    expect(screen.queryByText(/Anthropic/)).toBeNull();
+    expect(screen.queryByText(/Push 通知のサービス/)).toBeNull();
+    expect(screen.queryByText(/通知の宛先/)).toBeNull();
+    expect(screen.queryByText(/健康に関する情報/)).toBeNull();
+  });
+
+  it("Push 通知と連絡メモを使うノートでは、預かる情報・目的・送り先を書く", () => {
+    render(<PrivacyPolicyView profile={{ ...profile, pushNotifications: true, aiLiaisonMemo: true }} operator={noContact} />);
+    expect(screen.getByText(/通知の宛先/)).toBeTruthy();
+    expect(screen.getByText(/通知でお送りするため/)).toBeTruthy();
+    expect(screen.getByText(/Push 通知のサービス/)).toBeTruthy();
+    expect(screen.getByText(/連絡メモを使うときの設定/)).toBeTruthy();
+    expect(screen.getByText(/連絡メモの下書きを作るため/)).toBeTruthy();
+    expect(screen.getByText(/Anthropic/)).toBeTruthy();
+  });
+
+  it("健康の情報を記録するノートでは、そのことを書く", () => {
+    render(<PrivacyPolicyView profile={{ ...profile, healthInfo: true }} operator={noContact} />);
+    expect(screen.getByText(/服薬や体調など、健康に関する情報/)).toBeTruthy();
   });
 });
 
