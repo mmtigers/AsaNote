@@ -45,46 +45,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("AuthProvider(ほかのノートからの引き継ぎ)", () => {
+describe("AuthProvider(古い形の引き継ぎ。#694)", () => {
   const hash = `#handoff=${btoa(JSON.stringify({ a: "acc", r: "ref" }))}`;
 
   afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("未ログインで引き継ぎ付きなら、setSession でログインし、URL の # を消す", async () => {
+  it("古い形(token そのもの)では、未ログインでもログインせず、URL の # は消す", async () => {
     window.history.replaceState(null, "", `/${hash}`);
     mocks.getSession.mockResolvedValue({ data: { session: null } });
-    mocks.setSession.mockResolvedValue({ data: { session: { user: {} } }, error: null });
-
-    render(
-      <AuthProvider>
-        <Probe />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
-    expect(mocks.setSession).toHaveBeenCalledWith({ access_token: "acc", refresh_token: "ref" });
-    expect(window.location.hash).toBe("");
-  });
-
-  it("既にログイン済みなら上書きしない(# は消す)", async () => {
-    window.history.replaceState(null, "", `/${hash}`);
-    mocks.getSession.mockResolvedValue({ data: { session: { user: {} } } });
-
-    render(
-      <AuthProvider>
-        <Probe />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-in"));
-    expect(mocks.setSession).not.toHaveBeenCalled();
-    expect(window.location.hash).toBe("");
-  });
-
-  it("setSession が失敗したら未ログインのまま", async () => {
-    window.history.replaceState(null, "", `/${hash}`);
-    mocks.getSession.mockResolvedValue({ data: { session: null } });
-    mocks.setSession.mockResolvedValue({ data: { session: null }, error: new Error("bad") });
 
     render(
       <AuthProvider>
@@ -93,6 +61,9 @@ describe("AuthProvider(ほかのノートからの引き継ぎ)", () => {
     );
 
     await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("signed-out"));
+    expect(mocks.setSession).not.toHaveBeenCalled();
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("");
   });
 });
 
