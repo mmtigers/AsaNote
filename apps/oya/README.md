@@ -48,6 +48,7 @@
   ルートの `supabase/ci/supabase-stub.sql`(auth・storage・ロールのスタブ。`auth.uid()` がリクエストの JWT を返す)の上で、素の Postgres で動く。
 - `src/lib/db/database.types.ts` は `npm run db:types` で生成する(手で直さない。CI が型ずれを検査する)。
 - 本番への反映は `.github/workflows/db-deploy-oya.yml`(`main` へのマージで、`schema.sql` が変わったとき)。
+  適用の前に、GitHub の Actions の画面で所有者の承認が要る(#710。設定は `apps/asa/docs/SPEC.md` の 8.2)。
   リポジトリ変数 `OYA_DB_DEPLOY_ENABLED=true` と Secret `OYA_SUPABASE_DB_URL` を登録するまでは、警告を出して何もしない。
 
 ## バックアップ・アカウント削除(運用)

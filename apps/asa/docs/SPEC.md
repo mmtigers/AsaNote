@@ -708,6 +708,11 @@ Service Workerで、アプリシェルのキャッシュとPush受信（§4.5）
 
 `supabase/schema.sql` がスキーマ・RLS・SQL関数・計測ビューの正。初回はSupabaseのSQL Editorで実行して構築し、以降は `main` へのマージ時（各アプリの `schema.sql` を含め、変更があった schema だけを 正 → よるノート → さくひん → ゆめ の順に） `.github/workflows/db-deploy-production.yml` が本番へ適用する（手動実行 `workflow_dispatch` も可）。
 
+- **適用の前に、人の承認が要る**（#710。おやノートの `db-deploy-oya.yml` も同じ）。ジョブは GitHub の environment `production-db` を通り、所有者が Actions の画面の「Review deployments」で承認するまで始まらない。30日たつと失敗になる。
+  - 設定（1回だけ。画面で行う）: Settings > Environments で `production-db` を作り、Required reviewers に所有者を入れる。「Prevent self-review」はオフ（オンにすると、自分がマージした分を自分で承認できない）。「Allow administrators to bypass configured protection rules」もオフ。Deployment branches は `main` だけにする。
+  - 承認者がいなければ、適用せずに失敗させる（`scripts/db/check-approval-gate.sh`）。
+  - **却下しても、変更は取り消されない**。次の適用が前回の成功時点からの差で拾う（おやノートは毎回まるごと流す）。やめるときは `schema.sql` を revert する。
+  - 所有者の権限で動くAIは、しくみの上では承認もできる。完全な壁ではなく、確認し忘れを防ぐもの。**AIは承認しない**。
 - 接続文字列はリポジトリのシークレット `SUPABASE_DB_URL`（Supabase の **Session pooler** の接続文字列。GitHub ActionsのランナーはIPv4のみで、directの接続はIPv6のため使えない）。未設定なら先に失敗させる。
 - `psql --set ON_ERROR_STOP=1 --single-transaction` で適用する（途中で失敗したら何も適用しない）。同時実行はせず、途中で打ち切らない（`concurrency`）。
 - `schema.sql` は冪等（`create table if not exists` / `add column if not exists` / `drop policy if exists`→`create policy` / `create or replace function`）で `drop table` を含まないため、毎回まるごと適用してよい。**列の削除・リネームはこの仕組みでは届かない**。その場合はSQL Editorで手動実施するか、マイグレーション方式への移行を検討する（#46）。

@@ -34,7 +34,7 @@ npm run dev
 
 Supabase側のテーブル作成は、初回のみ [supabase/schema.sql](../../supabase/schema.sql)(リポジトリのルート直下。あさノートの正) をSQL Editorで実行する。
 以降は `main` にマージされた `schema.sql` の変更を
-[.github/workflows/db-deploy-production.yml](../../.github/workflows/db-deploy-production.yml) が本番へ自動適用する（#53）。
+[.github/workflows/db-deploy-production.yml](../../.github/workflows/db-deploy-production.yml) が、所有者の承認の後に本番へ適用する（#53・#710。手順は [docs/SPEC.md](docs/SPEC.md) の 8.2）。
 この自動適用には、リポジトリのシークレット `SUPABASE_DB_URL`（SupabaseのSession poolerの接続文字列）が必要。
 
 ### 認証（メールのマジックリンク）
