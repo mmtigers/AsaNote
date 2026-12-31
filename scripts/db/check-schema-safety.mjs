@@ -159,6 +159,37 @@ export function findUnsafeStatements(sql, config) {
   return problems;
 }
 
+// --- データを失う文の検査 ---
+// 上の許可リストは「誰の表か」を見るだけなので、自分の表なら `alter table yume_items drop column title` も通る。
+// schema.sql は main へのマージで本番 DB に自動適用され、消えた列・行は戻せない(docs/backup-restore.md)。
+// そこで、表・列・行を消す文と、列の改名・型の変更は、下の一覧に理由つきで書いたもの以外を違反にする。
+// 必要なときは、先にバックアップを取り、同じ PR で一覧へ足す(消してよい理由をレビューで確かめるため)。
+// 関数の中の delete は、呼ばれたときに動くもの(掃除・退会など)なので対象にしない。
+// 自分の表の `update ... set` と、変数で組み立てた SQL(execute format)は、ここでは見つけられない。
+export const REVIEWED_DESTRUCTIVE = [
+  // 適用を終えた移行。何度流しても、もう何も消さない。
+  "alter table sakuhin_works drop column if exists keep_original",
+  // time 型から文字列への移行。text への変換で値は失われず、2回目からは text → text で変わらない。
+  "alter table evening_records alter column t_arrive type text using t_arrive::text, alter column t_hw_start type text using t_hw_start::text, alter column t_bath type text using t_bath::text, alter column t_bed type text using t_bed::text",
+];
+
+const DESTRUCTIVE = [
+  /\bdrop (?:table|schema|materialized view|type|owned)\b/i,
+  /\btruncate\b/i,
+  /\bdelete from\b/i,
+  /\balter table\b.*\bdrop (?!constraint\b|default\b|not null\b|identity\b|expression\b)/i,
+  /\balter table\b.*\brename\b/i,
+  /\balter table\b.*\balter (?:column )?\S+ (?:set data )?type\b/i,
+];
+
+// データを失いうる文のうち、REVIEWED_DESTRUCTIVE に無いものを返す(空なら安全)。
+export function findDestructiveStatements(sql, reviewed = REVIEWED_DESTRUCTIVE) {
+  return splitStatements(sql).filter((stmt) => {
+    if (/^(?:create|comment|grant|revoke)\b/i.test(stmt)) return false;
+    return DESTRUCTIVE.some((re) => re.test(stmt)) && !reviewed.includes(stmt);
+  });
+}
+
 async function main() {
   const [app, schemaPath = "supabase/schema.sql"] = process.argv.slice(2);
   const config = APPS[app];
@@ -166,7 +197,15 @@ async function main() {
     console.error(`使い方: node scripts/db/check-schema-safety.mjs <${Object.keys(APPS).join(" | ")}> [schema.sql のパス]`);
     process.exit(2);
   }
-  const problems = findUnsafeStatements(await readFile(schemaPath, "utf-8"), config);
+  const sql = await readFile(schemaPath, "utf-8");
+  const destructive = findDestructiveStatements(sql);
+  if (destructive.length > 0) {
+    console.error(`${schemaPath} に、本番DBのデータを失いうる文(表・列・行の削除、改名、型の変更)があります:`);
+    for (const p of destructive) console.error(`  - ${p}`);
+    console.error("必要な変更なら、バックアップを取ったうえで(docs/backup-restore.md)、scripts/db/check-schema-safety.mjs の REVIEWED_DESTRUCTIVE に理由を書いて足してください。");
+    process.exit(1);
+  }
+  const problems = findUnsafeStatements(sql, config);
   if (problems.length === 0) {
     console.log(`${schemaPath}: ${config.label}固有のもの(${config.prefix}_*)以外には触れていません。`);
     return;
