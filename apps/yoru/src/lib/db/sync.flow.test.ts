@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Dexie from "dexie";
 import { clearLocalData, localDb, type LocalPhoto, type LocalRecord } from "./localDb";
 import { isAlreadyUploaded, isDuplicateRow, pullFromCloud, syncPendingChanges, toRecordRow } from "./sync";
 
@@ -143,6 +144,31 @@ describe("pullFromCloud(取り込み中の送信)", () => {
     expect(await localDb.records.get("new")).toBeDefined();
     expect((await localDb.records.get("edited"))?.memo).toBe("新しい値");
     expect((await localDb.photos.get("p1"))?.blob).toBeDefined();
+  });
+});
+
+describe("pullFromCloud(見えなくなった記録の削除と保存の重なり)", () => {
+  it("消す直前に保存し直した内容は、消さずに pending で残す(あさノートと同じ)", async () => {
+    await localDb.records.add(makeRecord({ syncStatus: "synced", userId: "u1", memo: "前の内容" }));
+    mockTables({});
+    // 消す候補として読まれた瞬間に、画面から同じ記録が保存される。
+    let saved: Promise<unknown> | undefined;
+    const saveOnRead = (record: LocalRecord) => {
+      saved ??= Dexie.ignoreTransaction(() =>
+        localDb.records.put(makeRecord({ userId: "u1", memo: "直前に書いた内容" }))
+      );
+      return record;
+    };
+    localDb.records.hook("reading", saveOnRead);
+    try {
+      await pullFromCloud();
+      expect(saved).toBeDefined();
+      await saved;
+    } finally {
+      localDb.records.hook("reading").unsubscribe(saveOnRead);
+    }
+
+    expect(await localDb.records.get("r1")).toMatchObject({ memo: "直前に書いた内容", syncStatus: "pending" });
   });
 });
 

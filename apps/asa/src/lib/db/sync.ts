@@ -232,12 +232,13 @@ export async function pullFromCloud() {
     // 未同期(pending)の行は自分自身のローカル変更のため対象外にする。取り込みの開始後に送った行も、
     // スナップショットに含まれていないだけなので対象外にする。
     const remoteIds = new Set(remoteRecords.map((r) => r.id));
-    const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
-      (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
-    );
-    if (staleRecords.length > 0) {
+    // 候補を読んでから消すまでの間に保存されると、書いたばかりの内容ごと消えるので、同じトランザクションで行う。
+    await localDb.transaction("rw", localDb.records, async () => {
+      const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
+        (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
+      );
       await localDb.records.bulkDelete(staleRecords.map((r) => r.id));
-    }
+    });
   } catch (error) {
     console.warn("Supabaseからの取り込みをスキップしました:", error);
     reportSyncFailure("pull-unexpected", error);

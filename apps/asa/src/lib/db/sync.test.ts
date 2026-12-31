@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Dexie from "dexie";
 import { clearLocalData, localDb, type LocalRecord } from "./localDb";
 import { PULL_PAGE_SIZE, pullFromCloud, registerSyncListeners, syncPendingChanges } from "./sync";
 
@@ -434,6 +435,29 @@ describe("pullFromCloud", () => {
 
     expect(await localDb.records.get("new")).toBeDefined();
     expect((await localDb.records.get("edited"))?.memo).toBe("新しい値");
+  });
+
+  it("見えなくなった記録を消す直前に保存し直した内容は、消さずに pending で残す", async () => {
+    await localDb.records.add(makeLocalRecord({ syncStatus: "synced", userId: "user-1", memo: "前の内容" }));
+    mockRecordsTable({ select: vi.fn().mockResolvedValue({ data: [], error: null }) });
+    // 消す候補として読まれた瞬間に、画面から同じ記録が保存される。
+    let saved: Promise<unknown> | undefined;
+    const saveOnRead = (record: LocalRecord) => {
+      saved ??= Dexie.ignoreTransaction(() =>
+        localDb.records.put(makeLocalRecord({ userId: "user-1", memo: "直前に書いた内容" }))
+      );
+      return record;
+    };
+    localDb.records.hook("reading", saveOnRead);
+    try {
+      await pullFromCloud();
+      expect(saved).toBeDefined();
+      await saved;
+    } finally {
+      localDb.records.hook("reading").unsubscribe(saveOnRead);
+    }
+
+    expect(await localDb.records.get("r1")).toMatchObject({ memo: "直前に書いた内容", syncStatus: "pending" });
   });
 
   it("未同期(pending)の記録は、クラウドから見えなくても削除しない", async () => {

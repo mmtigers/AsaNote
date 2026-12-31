@@ -365,12 +365,13 @@ export async function pullFromCloud() {
     // 相手による削除・別端末での削除など)。未同期(pending)の行は自分のローカル変更なので対象外。
     const remoteIds = new Set(remoteRecords.map((r) => r.id));
     // 取り込みの開始後に送った行は、スナップショットに含まれていないだけなので対象外にする。
-    const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
-      (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
-    );
-    if (staleRecords.length > 0) {
+    // 候補を読んでから消すまでの間に保存されると、書いたばかりの内容ごと消えるので、同じトランザクションで行う。
+    await localDb.transaction("rw", localDb.records, async () => {
+      const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
+        (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
+      );
       await localDb.records.bulkDelete(staleRecords.map((r) => r.id));
-    }
+    });
 
     // 写真: メタデータだけを取り込む(実体は表示時に署名付きURLで取得する)。端末に blob がある
     // 写真は上書きしない。クラウドから消えた同期済みの写真はローカルからも消す。

@@ -9,6 +9,13 @@ export interface ReleaseNote {
 // 新しい順に追加していく。先頭(releases[0])が最新版として扱われる。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.20.17",
+    date: "2026-12-31",
+    title: "書き直した内容が、まれに消えることがあるのを直しました",
+    summary: "家族が消した記録を、同じ瞬間に書き直して保存すると、その内容が消えることがあったのを直しました。",
+    details: ["保存した内容は端末に残り、つながったときに送ります"],
+  },
+  {
     version: "0.20.16",
     date: "2026-12-30",
     title: "開いた直後に、前の日付が出ないようにしました",
