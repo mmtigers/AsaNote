@@ -109,9 +109,9 @@ describe("書き込み", () => {
   it("操作はすぐ画面に出し、変わった行をサーバーへ送る", async () => {
     server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
     await store.setUser("user-1");
-    store.updateState((s) => updateCompany(s, { family: 5 }));
+    const saving = store.updateState((s) => updateCompany(s, { family: 5 }));
     expect(store.currentState().company.family).toBe(5);
-    await flush();
+    expect(await saving).toBe(true);
     expect(server.ops).toEqual([{ kind: "updateHome", values: { name: "山田家", president: "山田", family: 5, wage: 1100 } }]);
   });
 
@@ -119,10 +119,41 @@ describe("書き込み", () => {
     server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
     await store.setUser("user-1");
     server.failNext = true;
-    store.updateState((s) => updateCompany(s, { family: 5 }));
-    await flush();
-    await flush();
+    expect(await store.updateState((s) => updateCompany(s, { family: 5 }), "消せませんでした")).toBe(false);
     expect(store.currentState().company.family).toBe(4);
+    expect(store.getNoticeForTest()).toContain("消せませんでした");
+  });
+
+  // 列はメモリの中だけにあるので、送り終える前に閉じると操作は残らない(#708)。
+  it("送り終えるまで結果を返さず、その間に閉じようとしたら確認を出す。送り終えたら(失敗しても)出さない(#708)", async () => {
+    const closing = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    server.homes.push({ homeId: "home-1", state: startState({ surname: "山田", family: 4, picks: [] }) });
+    await store.setUser("user-1");
+    expect(closing()).toBe(false);
+
+    let finish: (ok: boolean) => void = () => undefined;
+    const held = async () => {
+      if (!(await new Promise<boolean>((r) => (finish = r)))) throw new Error("network down");
+    };
+    vi.mocked(db.applyOps).mockImplementationOnce(held).mockImplementationOnce(held);
+    const settled = vi.fn();
+    const first = store.updateState((s) => updateCompany(s, { family: 5 })).finally(settled);
+    const second = store.updateState((s) => updateCompany(s, { family: 6 }));
+    await flush();
+    expect(settled).not.toHaveBeenCalled();
+    expect(closing()).toBe(true);
+    finish(true);
+    expect(await first).toBe(true);
+    expect(closing()).toBe(true); // 2件目がまだ残っている
+    await flush();
+    finish(false);
+    expect(await second).toBe(false);
+    await flush();
+    expect(closing()).toBe(false);
   });
 
   it("commitState は、サーバーへの書き込みが終わってから ok を返す(#588)", async () => {
