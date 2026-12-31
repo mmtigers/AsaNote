@@ -3,7 +3,7 @@
 家族で「いつかやりたいこと」(子どもが大きくなったらディズニー、ボーナスで買いたいもの、60歳になったらしたいこと、老後の暮らし…)を
 メモして、時期が来たら思い出せる、家族向けのスマホアプリ(PWA)。
 
-> 状態: 土台・DB・ログインと設定・ゆめの一覧と追加・編集・削除・写真とリンク・叶った・コメント・書き出し・端末への控え・退会の欄(要件 §13 のタスク3〜12a)。公開の手順書(`docs/launch.md`)まで。公開そのものはオーナーの作業。本番DBへの適用は未稼働(`YUME_DB_DEPLOY_ENABLED`)。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。 本番DBへの適用は、リポジトリ変数 `YUME_DB_DEPLOY_ENABLED` で有効にする。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 公開の手順(オーナー用): [docs/launch.md](docs/launch.md)

@@ -22,13 +22,14 @@ pg_dump "$OYA_SUPABASE_DB_URL" --schema=public --no-owner --no-privileges \
 ```
 
 - 書き出した SQL は、読み取れることを確かめる(`grep -c "INSERT INTO\|COPY" oya-db-*.sql` で行が入っていること)。
+- 共有の本番DBの手順([docs/backup-restore.md](../../../docs/backup-restore.md))は、手元の Postgres で読み込みと行の戻しまで試してある。おやノートでも同じ考え方で使える。
 - 復元は、空のおやノート用プロジェクトへ `schema.sql` を適用してから、データだけを流し込む(`--data-only` で書き出しておく方法もある。初回の試験で決める)。
 
 ## ② 写真のファイルの書き出し
 
 写真は `grandchild-photos/{family_id}/{photo_id}.jpg`。次のいずれか。
 
-- Supabase CLI(要ログイン・プロジェクトの link): `supabase storage cp -r ss:///grandchild-photos ./oya-photos-YYYYMMDD --experimental`
+- Supabase CLI(要ログイン・プロジェクトの link): `supabase storage cp -r ss:///grandchild-photos ./oya-photos-YYYYMMDD --remote --experimental`(`--remote` が無いと、本番ではなく手元の環境が対象になる。CLI 3.8.0 の `--help` で確認。実行は未確認)
 - 管理画面(Storage → grandchild-photos)から、フォルダごとにダウンロードする(枚数が少ないうちは、これで足りる)。
 
 元の写真は、家族のスマホ・PC にも残っているはず(アップロードは端末で縮小した JPEG)。**元の写真を捨てない**のが、いちばん確実な控えになる。

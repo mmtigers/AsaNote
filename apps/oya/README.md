@@ -3,7 +3,7 @@
 離れて暮らす両親(父・母)が毎日のようすを記録し、家族がその記録を確認できるスマホ向けアプリ(PWA)。
 記録を完了すると、孫の写真が1枚表示される。
 
-> 状態: タスク9まで(ログイン・家族の管理・親の記録の入力と孫の写真の表示・写真の管理・家族向けの閲覧)。残りはタスク10(実DBでの検証と公開。[docs/SPEC.md](docs/SPEC.md) §13)。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 構成の決定: [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md)(専用の Supabase プロジェクト、Vercel の別プロジェクト)

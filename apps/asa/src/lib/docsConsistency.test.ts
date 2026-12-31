@@ -2,6 +2,7 @@
 //
 // このリポジトリの vitest 既定環境は jsdom だが、jsdom では import.meta.url が
 // file: URL にならず fileURLToPath が落ちる。ファイルを読むだけの検査なので node 環境に切り替える。
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +29,47 @@ describe("apps/asa/README.md のリンク", () => {
   it("セットアップは npm ci(運用・ルート README と同じ)", () => {
     expect(readme).toContain("npm ci");
     expect(readme).not.toMatch(/^npm install\b/m);
+  });
+});
+
+describe("モノレポ全体の文書", () => {
+  const ROOT = resolve(APP_ROOT, "../../");
+  const appNames = readdirSync(`${ROOT}/apps`).filter((name) => existsSync(`${ROOT}/apps/${name}/package.json`));
+
+  it("git 管理下のすべての Markdown で、相対リンクの先が実在する", () => {
+    const files = execFileSync("git", ["ls-files", "-z", "--", "*.md"], { cwd: ROOT, encoding: "utf8" })
+      .split("\0")
+      .filter((file) => file && existsSync(`${ROOT}/${file}`));
+    expect(files.length).toBeGreaterThan(20);
+    const broken = files.flatMap((file) => {
+      // コードブロックとインラインコードの中は、書き方の例なので見ない。
+      const md = readFileSync(`${ROOT}/${file}`, "utf8")
+        .replace(/^[ \t]*```[\s\S]*?^[ \t]*```/gm, "")
+        .replace(/`[^`\n]*`/g, "");
+      return [...md.matchAll(/\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/g)]
+        .map((m) => m[1] ?? "")
+        .filter((link) => !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(link))
+        .filter((link) => !existsSync(resolve(dirname(`${ROOT}/${file}`), decodeURIComponent(link.split("#")[0] ?? ""))))
+        .map((link) => `${file} → ${link}`);
+    });
+    expect(broken).toEqual([]);
+  });
+
+  it("ルートの README が、すべてのアプリを載せている(アプリを足したときの書き忘れを防ぐ)", () => {
+    const readme = readFileSync(`${ROOT}/README.md`, "utf8");
+    for (const app of appNames) expect(readme, app).toContain(`](apps/${app}/README.md)`);
+  });
+
+  it("バックアップの手順が、共有の本番DBに schema を持つアプリと写真のバケットを漏れなく載せている", () => {
+    const doc = readFileSync(`${ROOT}/docs/backup-restore.md`, "utf8");
+    const schemas = ["supabase/schema.sql", ...appNames.filter((a) => a !== "asa" && a !== "oya").map((a) => `apps/${a}/supabase/schema.sql`)];
+    const restoreLoop = /for a in ([a-z ]+); do\n {2}psql/.exec(doc)?.[1]?.split(" ") ?? [];
+    const photoLoop = /for b in ([a-z -]+); do/.exec(doc)?.[1]?.split(" ") ?? [];
+    const buckets = schemas.flatMap((file) =>
+      [...readFileSync(`${ROOT}/${file}`, "utf8").matchAll(/insert into storage\.buckets[^;]*?values \('([a-z-]+)'/g)].map((m) => m[1] ?? "")
+    );
+    expect(restoreLoop.sort()).toEqual(appNames.filter((a) => a !== "asa" && a !== "oya").sort());
+    expect(photoLoop.sort()).toEqual(buckets.sort());
   });
 });
 

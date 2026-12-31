@@ -2,7 +2,7 @@
 
 飲んだお酒を1杯ずつ残して、**自分の好みが見えてくる**スマホ向けアプリ(PWA)。ノートシリーズの1つ。表は「飲んだお酒の記録と好みの地図」、裏は「夜のバーカウンター」(見た目のトーンだけ)。
 
-> 状態: 実装は SPEC §13 のタスク #6.6 まで完了(記録の入力・好みの地図・これまで・お酒の詳細・写真・産地の地図・飲みたい・設定)。本番DBへの適用は未稼働(`OSAKE_DB_DEPLOY_ENABLED`)、公開(タスク #7)は、下の「公開の手順」のオーナーの作業のあと。
+> 状態: 公開しているか・本番 URL は [docs/MONOREPO.md](../../docs/MONOREPO.md) の表、実装の状況は [docs/SPEC.md](docs/SPEC.md) と更新履歴([src/data/releases.ts](src/data/releases.ts))が正。 本番DBへの適用は、リポジトリ変数 `OSAKE_DB_DEPLOY_ENABLED` で有効にする。
 
 - 要件: [docs/SPEC.md](docs/SPEC.md)
 - 見た目のモック: [docs/mock.html](docs/mock.html)(ブラウザで開くと操作できる)

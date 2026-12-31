@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { APPS, findUnsafeStatements, splitStatements } from "../../../../scripts/db/check-schema-safety.mjs";
+import { APPS, findDestructiveStatements, findUnsafeStatements, REVIEWED_DESTRUCTIVE, splitStatements } from "../../../../scripts/db/check-schema-safety.mjs";
 
 // scripts/db/check-schema-safety.mjs(#366)。アプリごとに1つずつ持っていた検査を1つにまとめたので、
 // 3アプリ分の実際の schema.sql と、どのアプリでも同じ「違反/許可」の例をここで確かめる。
@@ -112,6 +112,53 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
       expect(findUnsafeStatements("create trigger t before delete on children for each row execute function f();", config)).toHaveLength(1);
     });
   }
+});
+
+describe("本番のデータを失う文の検査", () => {
+  // 共通表の正(ルート)は check-schema-safety.mjs の「誰の表か」の検査を通らないので、ここで見る。おやノートは別の DB だが同じ決まりにする。
+  const files = ["supabase/schema.sql", "apps/oya/supabase/schema.sql", ...apps.map(([app]) => `apps/${app}/supabase/schema.sql`)];
+  const read = (file: string) => readFileSync(resolve(ROOT, file), "utf-8");
+
+  it.each(files)("%s に、確認していない削除・改名・型の変更が無い", (file) => {
+    expect(findDestructiveStatements(read(file))).toEqual([]);
+  });
+
+  it("確認済みの一覧には、いまの schema.sql にある文だけを残す", () => {
+    const all = files.flatMap((file) => splitStatements(read(file)));
+    for (const stmt of REVIEWED_DESTRUCTIVE) expect(all).toContain(stmt);
+  });
+
+  it.each([
+    "drop table if exists yume_items;",
+    "drop table groups cascade;",
+    "truncate yume_items;",
+    "delete from children where name = '';",
+    "alter table yume_items drop column title;",
+    "alter table yume_items drop title;",
+    "alter table yume_items add column x int, drop column if exists title;",
+    "alter table yume_items rename column title to name;",
+    "alter table yume_items rename to yume_old;",
+    "alter table yume_items alter column title type int using 0;",
+    "alter table yume_items alter title set data type int;",
+    "do $$ begin delete from yume_items; end $$;",
+  ])("見つける: %s", (sql) => {
+    expect(findDestructiveStatements(sql)).toHaveLength(1);
+  });
+
+  it.each([
+    "alter table yume_items add column if not exists x int;",
+    "alter table yume_items drop constraint if exists c;",
+    "alter table yume_items alter column title drop not null;",
+    "alter table yume_items alter column title drop default;",
+    "drop policy if exists \"yume\" on yume_items;",
+    "drop function if exists f();",
+    "drop trigger if exists t on yume_items;",
+    "create policy \"yume\" on yume_items for delete using (true);",
+    "create or replace function f() returns void language sql as $$ delete from yume_items; $$;",
+    "-- drop table groups;",
+  ])("見つけない: %s", (sql) => {
+    expect(findDestructiveStatements(sql)).toEqual([]);
+  });
 });
 
 describe("接頭辞が短いアプリ(ie)と共通表の関数(#494)", () => {

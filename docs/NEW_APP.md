@@ -12,6 +12,7 @@
 - [ ] `src/data/releases.ts`(更新履歴)と、`package.json` / `package-lock.json` の version。ユーザーに見える変更のたびに必要(`scripts/check-release-notes.mjs` が CI で強制)。
 - [ ] 端末内データのキー名の接頭辞はアプリごとに固有にし、`src/lib/appStorageKeys.test.ts` を置く。`src/app/globalsCss.test.ts` も置く(既存アプリのものを複製)。
 - [ ] `package-lock.json`: ルートで `npm install` し、`packages["apps/<name>"]` ができていること。
+- [ ] ルートの `README.md` の表に1行足す。共有の本番DBに表・写真のバケットを置くなら `docs/backup-restore.md` の `for` の並びにも足す(`apps/asa/src/lib/docsConsistency.test.ts` が見る)。
 - [ ] 「ほかのノート」に出すなら、`packages/core/src/platform/noteApps.ts` に足し(URL は公開後)、`layout.tsx` に `<InstallBridge appId="<name>" />` を置く(まとめてインストール。`docs/MONOREPO.md`「まとめてインストール」)。
 
 ## 2. PWA(Service Worker・manifest)
