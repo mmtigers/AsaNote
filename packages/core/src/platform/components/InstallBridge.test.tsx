@@ -1,8 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ withSessionHandoff: vi.fn(async (url: string) => url) }));
+const mocks = vi.hoisted(() => ({
+  withSessionHandoff: vi.fn(async (url: string) => url),
+  getSession: vi.fn(async (): Promise<{ data: { session: object | null } }> => ({ data: { session: {} } })),
+}));
 vi.mock("../handoffLink", () => ({ withSessionHandoff: mocks.withSessionHandoff }));
+vi.mock("../supabase/client", () => ({ getSupabaseClient: () => ({ auth: { getSession: mocks.getSession } }) }));
 
 import { InstallBridge } from "./InstallBridge";
 
@@ -83,6 +87,42 @@ describe("InstallBridge", () => {
       window.dispatchEvent(new Event("appinstalled"));
     });
     expect(new URL(assign.mock.calls[0]?.[0] as string).searchParams.get("done")).toBe("gohan,yoru");
+  });
+
+  describe("ログインの引き継ぎ(#695)", () => {
+    async function skipToNext() {
+      render(<InstallBridge appId="yoru" />);
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText("次へ"));
+      });
+    }
+
+    it("ログインしていなければ、引き継がない(コードを作りに行かない)", async () => {
+      mocks.getSession.mockResolvedValueOnce({ data: { session: null } });
+      await skipToNext();
+      expect(mocks.withSessionHandoff).toHaveBeenCalledWith(expect.any(String), null, false);
+    });
+
+    it("ログインしていれば、引き継ぐ", async () => {
+      await skipToNext();
+      expect(mocks.withSessionHandoff).toHaveBeenCalledWith(expect.any(String), null, true);
+    });
+
+    it("引き継ぎのコード付きで開かれたら、セッションがまだ無くても引き継ぐ", async () => {
+      vi.stubGlobal("location", { ...window.location, search: "?install=1&back=asa&queue=tabi&done=gohan", hash: `#handoff-code=${"a".repeat(43)}`, assign });
+      mocks.getSession.mockResolvedValueOnce({ data: { session: null } });
+      await skipToNext();
+      expect(mocks.withSessionHandoff).toHaveBeenCalledWith(expect.any(String), null, true);
+    });
+
+    it("セッションを確かめられなければ、引き継ぐ側に倒す", async () => {
+      mocks.getSession.mockRejectedValueOnce(new Error("not configured"));
+      await skipToNext();
+      expect(mocks.withSessionHandoff).toHaveBeenCalledWith(expect.any(String), null, true);
+    });
   });
 
   it("最後のノートを終えると、始めたノートの設定へ戻る", async () => {

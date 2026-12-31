@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { withSessionHandoff } from "../handoffLink";
 import { nextInstallUrl, parseInstallParams, type InstallProgress } from "../installFlow";
 import { noteApps, type NoteAppId } from "../noteApps";
+import { parseHandoffCode } from "../sessionHandoff";
+import { getSupabaseClient } from "../supabase/client";
 
 // 「ほかのノート」のまとめてインストール(installFlow.ts)で開かれたノートに出す、インストールの案内。
 // URL に install=1 が付いて開かれたときだけ、画面いっぱいに出る(ふだんは何も出さず、何もしない)。
@@ -20,15 +22,35 @@ interface BeforeInstallPromptEvent extends Event {
 
 type Phase = "waiting" | "ready" | "unavailable" | "dismissed" | "standalone" | "moving";
 
+/**
+ * 次のノートへログインを引き継ぐか(#695)。この部品は AuthProvider の外に置くので、useAuth() では分からない。
+ * - 引き継ぎのコード付きで開かれた: true(ログインの交換がまだ終わっていなくても、引き継ぐ側に倒す)
+ * - この端末にセッションがある: true
+ * - 確かめられない(Supabase 未設定など): true(関数が断るだけで、次のノートは開く)
+ * ログインしていないと分かったときだけ false にして、引き継ぎのコードを作りに行かない。
+ */
+async function shouldHandoff(arrivedWithHandoff: boolean): Promise<boolean> {
+  if (arrivedWithHandoff) return true;
+  try {
+    const { data } = await getSupabaseClient().auth.getSession();
+    return data.session !== null;
+  } catch {
+    return true;
+  }
+}
+
 export function InstallBridge({ appId }: { appId: NoteAppId }) {
   const [progress, setProgress] = useState<InstallProgress | null>(null);
   const [phase, setPhase] = useState<Phase>("waiting");
   const promptEvent = useRef<BeforeInstallPromptEvent | null>(null);
   const moving = useRef(false);
+  // 引き継ぎのコード付きで開かれたか。AuthProvider がすぐ URL から消すので、最初に一度だけ読む。
+  const arrivedWithHandoff = useRef(false);
 
   // 最初に開かれたときの URL だけを見る(画面の移動で query が消えても、案内は続ける)。
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL はブラウザでしか読めない(SSR と水和の不一致を避ける)
+    arrivedWithHandoff.current = parseHandoffCode(window.location.hash ?? "") !== null;
     setProgress(parseInstallParams(window.location.search));
   }, []);
 
@@ -43,7 +65,7 @@ export function InstallBridge({ appId }: { appId: NoteAppId }) {
         setProgress(null);
         return;
       }
-      window.location.assign(await withSessionHandoff(url, null, true));
+      window.location.assign(await withSessionHandoff(url, null, await shouldHandoff(arrivedWithHandoff.current)));
     },
     [progress, appId],
   );
