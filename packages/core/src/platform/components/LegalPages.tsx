@@ -60,6 +60,9 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
         <ul className="list-disc pl-5">
           <li>ログインに使うメールアドレス</li>
           <li>このノートに記録した内容{profile.photos && "(写真を含みます)"}と、家族で共有するための設定</li>
+          {profile.healthInfo && <li>記録には、服薬や体調など、健康に関する情報が含まれます</li>}
+          {profile.aiLiaisonMemo && <li>連絡メモを使うときの設定・下書き・送った文面・伏せたい名前</li>}
+          {profile.pushNotifications && <li>通知を許可したときの、通知の宛先(ブラウザが発行する宛先と鍵)と、通知の時刻などの設定</li>}
           {profile.usageStats && <li>使い方の統計(どの画面まで進んだか、など。記録の中身は含みません)</li>}
           {profile.errorReports && <li>不具合が起きたときの情報(エラーの内容、ノートの版、ブラウザの種類)</li>}
           <li>お問い合わせのときに書いていただいた内容と、返信用のメールアドレス</li>
@@ -69,6 +72,8 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
         <ul className="list-disc pl-5">
           <li>記録を保存し、同じ家族グループの人と共有するため</li>
           <li>ログインのためのコードを、メールでお送りするため</li>
+          {profile.pushNotifications && <li>リマインドや、家族の記録・コメントのお知らせを、通知でお送りするため</li>}
+          {profile.aiLiaisonMemo && <li>連絡メモの下書きを作るため(連絡メモを使うと設定した場合だけ)</li>}
           <li>不具合を直し、このノートを使いやすくするため</li>
           <li>今後のサービスやアプリの開発・向上に役立てるため</li>
           <li>個人がわからない形に集計した統計を作るため</li>
@@ -93,6 +98,16 @@ export function PrivacyPolicyView({ profile, operator = LEGAL_OPERATOR }: { prof
           <li>Vercel(このノートの画面を配信するサービス。アクセスの記録が残ります)</li>
           <li>Google Fonts(文字の表示。読み込むときに、お使いのブラウザの情報が Google に送られます)</li>
           {operator.formUrl && <li>Google フォーム(お問い合わせの受け付け。書いていただいた内容は Google に保存されます)</li>}
+          {profile.aiLiaisonMemo && (
+            <li>
+              Anthropic(米国の会社。連絡メモの下書きを作る AI、Claude。連絡メモを使うと設定した場合だけ、お子さまの直近1週間の記録(結果・タグ・メモ欄)と、試したこと・検討事項を送ります。お子さまの名前は「本人」などに置き換え、写真は送りません。送った内容は AI の学習に使われず、同社のサーバーからは通常30日以内に削除されます(同社の利用規約に反する疑いがあると自動で判定された場合は、最長2年保存されることがあります。同社の説明による))
+            </li>
+          )}
+          {profile.pushNotifications && (
+            <li>
+              ブラウザの Push 通知のサービス(お使いのブラウザにより、Google・Apple・Mozilla など。通知を届けるために、通知の文面が送られます。文面の「〇〇さん」には、記録やコメントをした家族のメールアドレスの @ より前の部分が入ります)
+            </li>
+          )}
           {profile.placeSearch && (
             <li>Google Maps Platform(場所の検索。検索するときに、入力した地名が Google に送られます。「現在地から探す」を押したときは、現在地(緯度・経度)が送られます。このノートは現在地を保存しません)</li>
           )}
