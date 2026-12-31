@@ -19,6 +19,12 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "on-first-retry",
+    // ローカルでは事前インストール済みの Chromium を使う(CI では playwright install で入れる)。
+    // ほかのアプリの playwright.config.ts と同じ指定(#499 の手元実行で、asa だけ起動できなかった)。
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
+      args: ["--no-sandbox"],
+    },
   },
   webServer: {
     command: `npx next start -p ${PORT}`,
