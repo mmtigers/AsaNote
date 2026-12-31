@@ -49,8 +49,8 @@ export function InstallBridge({ appId }: { appId: NoteAppId }) {
 
   // 最初に開かれたときの URL だけを見る(画面の移動で query が消えても、案内は続ける)。
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- URL はブラウザでしか読めない(SSR と水和の不一致を避ける)
     arrivedWithHandoff.current = parseHandoffCode(window.location.hash ?? "") !== null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- URL はブラウザでしか読めない(SSR と水和の不一致を避ける)
     setProgress(parseInstallParams(window.location.search));
   }, []);
 
