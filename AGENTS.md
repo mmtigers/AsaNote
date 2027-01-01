@@ -13,7 +13,7 @@
 - `supabase/schema.sql` の変更は `main` へのマージで**本番 DB に自動適用**される(戻す仕組みは無い。消す・改名・型の変更の前に `docs/backup-restore.md`)。変更時は `npm run db:types` も(`packages/core`(共通表の型 `src/platform/db/shared.types.ts`。core の platform/db/ が使う)と `apps/asa` と、共通表を使う `apps/yoru`・`apps/sakuhin`・`apps/yume`・`apps/gohan`・`apps/ie`・`apps/kaden`・`apps/osake`・`apps/eiga`・`apps/tabi`。どれも共通表の正をそのまま適用して型を作るので、手書きのスタブはない)。Edge Function / cron は手動デプロイ(`apps/asa/docs/push-notifications-setup.md`)。
 - 完了報告に書くこと: 変えたこと / 影響するアプリ / 流した検証と結果 / **確かめていないこと** / 手で反映するもの。
 - `verify.steps` の対象は `packages/core`・`apps/asa`・`apps/yoru`・`apps/oya`・`apps/sakuhin`・`apps/yume`・`apps/kaden`・`apps/gohan`・`apps/ie`・`apps/osake`・`apps/eiga`・`apps/tabi`(`--only apps/yoru` で絞れる)。E2E(Playwright)と、DB 接続が要る `apps/asa`(共通表の正)・`apps/yoru`・`apps/oya`・`apps/sakuhin`・`apps/yume`・`apps/gohan`・`apps/ie`・`apps/kaden`・`apps/osake`・`apps/eiga`・`apps/tabi` の `test:db` は含めない(CI で実行)。
-- PR の進め方: 作業が終わったら push して PR を作る(ドラフトで作り、`verify.sh` が通ったら **ready にする**)。CI(必須チェック)がすべて通り、コンフリクトとレビューの指摘が無ければ、**Claude が通常のマージ(merge commit)でマージする**。Claude 以外のAIは、所有者が認めるまで自分でマージせず、確認を取る。GitHub の自動マージは、リポジトリの設定で許可されていないため使わない。次の場合は、マージせずにユーザーに確認する:
+- PR の進め方: 作業が終わったら push して PR を作る(ドラフトで作り、`verify.sh` が通ったら **ready にする**)。CI(必須チェック)がすべて通り、コンフリクトとレビューの指摘が無ければ、**Claude が通常のマージ(merge commit)でマージする**。Claude 以外のAIは、所有者が認めるまで自分でマージせず、確認を取る。GitHub の自動マージは、リポジトリの設定で許可されていないため使わない。定期タスクはドラフト PR までで止め、マージしない(`docs/routines.md`)。次の場合は、マージせずにユーザーに確認する:
   - `supabase/schema.sql`・各アプリの `schema.sql`・Edge Function・cron / trigger の変更を含む(マージで本番 DB に自動適用されるため。コメントだけの変更でも確認する)
   - `.github/workflows` と、ブランチ保護・必須チェックに関わる設定の変更を含む
   - CI を一度再実行しても落ちる、またはレビューで未解決の指摘が残っている
