@@ -164,7 +164,7 @@ Next.js(App Router)/ React / TypeScript、Supabase(Postgres・RLS・Storage・Ed
 
 ## 12. GitHub・AI との開発
 
-[CLAUDE.md](../CLAUDE.md)・PR のひな形・共通のスキル([devx](../devx/README.md))・マージの決まりがそろう。
+[AGENTS.md](../AGENTS.md)・PR のひな形・共通のスキル([devx](../devx/README.md))・マージの決まりがそろう。
 足りなかった「どの順に読むか」と「同期を変えるときに守ること」を [チェックリスト](MAINTENANCE_CHECKLIST.md)に置いた。
 
 ## 13. 改善済み事項(2026-12-31)
