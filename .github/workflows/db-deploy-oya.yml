@@ -10,6 +10,9 @@ name: Deploy DB schema (oyanote)
 # リポジトリ変数 OYA_DB_DEPLOY_ENABLED = true を足すまでは、理由を ::warning:: と job summary に出して終える
 # (e2e-supabase.yml と同じ「実行していないことが見える」方式)。有効にした後に Secret が無ければ失敗させる。
 #
+# 人の承認(#710): environment「production-db」を通るので、所有者が Actions の画面で承認するまで始まらない。
+# 承認者が設定されていなければ、適用せずに失敗させる(db-deploy-production.yml と同じ)。
+#
 # schema.sql は何度流しても同じ結果になる書き方(drop table を含まない)なので、毎回まるごと流す。
 # 列の削除・改名はこの仕組みでは届かないので、SQL Editor から手動で行う。
 
@@ -21,8 +24,10 @@ on:
   # 有効にした直後の初回の適用や、反映漏れに気づいたときに、手動で流せるようにしておく。
   workflow_dispatch:
 
+# actions: read は、environment の承認者を調べるため。
 permissions:
   contents: read
+  actions: read
 
 # おやノートの本番DBへの適用を直列化する。あさノート・よるノート(db-deploy-production)とは DB が別なので、
 # 別の group にする(待ち合わせる必要がない)。途中で打ち切らない。
@@ -35,6 +40,8 @@ jobs:
     name: Apply schema.sql to production (oyanote)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 人が承認するまで、このジョブは始まらない(#710)。
+    environment: production-db
     steps:
       - name: Check deploy is enabled
         id: gate
@@ -52,6 +59,13 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.gate.outputs.enabled == 'true'
+
+      # environment の承認者が外れていたら、適用しない(#710)。
+      - name: Check the approval gate
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/db/check-approval-gate.sh production-db
 
       # 有効にしたのに未設定のまま「成功した」ように見えるのが一番危ないので、先に落とす。
       - name: Check secret is configured

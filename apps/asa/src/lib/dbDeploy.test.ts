@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -210,5 +210,47 @@ describe("db-deploy-production.yml", () => {
     expect(yml).toContain("vars.SAKUHIN_DB_DEPLOY_ENABLED");
     expect(yml).toContain("vars.YUME_DB_DEPLOY_ENABLED");
     expect(yml).toContain("secrets.SUPABASE_DB_URL");
+  });
+});
+
+describe("本番DBへの適用の前の、人の承認(#710)", () => {
+  // gh を差し替え、API の応答を本物の jq で絞り込ませる(null は API の失敗)。
+  const run = (response: unknown) => {
+    const dir = mkdtempSync(join(tmpdir(), "dbdeploy-gate-"));
+    writeFileSync(join(dir, "res.json"), JSON.stringify(response));
+    writeFileSync(join(dir, "gh"), `#!/usr/bin/env bash\n${response === null ? "exit 1" : `[ "$1 $2 $3" = "api repos/o/r/environments/production-db --jq" ] || exit 9\njq -r "$4" "${dir}/res.json"`}\n`);
+    chmodSync(join(dir, "gh"), 0o755);
+    const r = spawnSync("bash", [resolve(ROOT, "scripts/db/check-approval-gate.sh"), "production-db"], {
+      env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_REPOSITORY: "o/r" } as unknown as NodeJS.ProcessEnv,
+      encoding: "utf-8",
+    });
+    return { status: r.status, out: r.stdout + r.stderr };
+  };
+  const reviewers = (n: number) => ({ type: "required_reviewers", reviewers: Array.from({ length: n }, () => ({ type: "User" })) });
+
+  it("承認者がいれば通す", () => {
+    expect(run({ protection_rules: [{ type: "branch_policy" }, reviewers(1)] }).status).toBe(0);
+  });
+
+  it("承認者がいない・ほかの保護だけ・確かめられないときは、適用しない側に倒す", () => {
+    for (const res of [{ protection_rules: [] }, {}, { protection_rules: [{ type: "branch_policy" }] }, { protection_rules: [reviewers(0)] }, null]) {
+      const r = run(res);
+      expect(r.status, JSON.stringify(res)).not.toBe(0);
+      expect(r.out).toContain("Required reviewers");
+    }
+  });
+
+  it("本番DBの Secret を使うワークフローは、どれも承認を通り、Secret を使う前に承認者を確かめる", () => {
+    const dir = resolve(ROOT, ".github/workflows");
+    const users = readdirSync(dir).filter((f) => /secrets\.(OYA_)?SUPABASE_DB_URL/.test(read(`.github/workflows/${f}`)));
+    expect(users.sort()).toEqual(["db-deploy-oya.yml", "db-deploy-production.yml"]);
+    for (const f of users) {
+      const yml = read(`.github/workflows/${f}`);
+      expect(yml, f).toMatch(/^ {4}environment: production-db$/m);
+      expect(yml, f).toMatch(/^ {2}actions: read$/m);
+      const gate = yml.indexOf("run: bash scripts/db/check-approval-gate.sh production-db");
+      expect(gate, f).toBeGreaterThan(yml.indexOf("actions/checkout@"));
+      expect(gate, f).toBeLessThan(yml.search(/secrets\.(OYA_)?SUPABASE_DB_URL/));
+    }
   });
 });

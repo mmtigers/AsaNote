@@ -19,6 +19,10 @@ name: Deploy DB schema (production)
 #  - 適用の前に、アプリの schema が自分の表だけに触れることを、対象のすべてについて検査する(1つでも違反なら何も適用しない)。
 #  - 各ファイルは --single-transaction・ON_ERROR_STOP。途中のファイルが失敗したら、後続(共通表に依存するアプリ)は流さない。
 #
+# 人の承認(#710): ジョブは environment「production-db」を通るので、所有者が Actions の画面で承認するまで始まらない。
+#  - 承認者が設定されていなければ、適用せずに失敗させる(scripts/db/check-approval-gate.sh)。
+#  - **却下しても、変更は取り消されない**。次の適用が「前回の成功時点からの差」で拾うので、やめるときは schema.sql を revert する。
+#
 # **自分自身のパスは paths に含めない**: このワークフローを追加・更新するだけで、本番DBへの適用が走らないようにするため
 # (適用したい時は schema.sql を変更するか、手動実行する)。おやノート(別DB)は db-deploy-oya.yml のまま。
 #
@@ -49,7 +53,7 @@ on:
         default: all
         options: [all, root, yoru, sakuhin, yume, gohan, ie, kaden, osake, eiga, tabi]
 
-# actions: read は、前回成功した実行のコミットを調べるため。
+# actions: read は、前回成功した実行のコミットと、environment の承認者を調べるため。
 permissions:
   contents: read
   actions: read
@@ -65,6 +69,8 @@ jobs:
     name: Apply schema.sql to production
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # 人が承認するまで、このジョブは始まらない(#710)。
+    environment: production-db
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +80,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+
+      # environment の承認者が外れていたら、適用しない(#710)。
+      - name: Check the approval gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/db/check-approval-gate.sh production-db
 
       # 前回うまく適用できた時点(この workflow の、成功した push の実行)。無ければ空(→ すべて対象)。
       - name: Find the last successful deploy
