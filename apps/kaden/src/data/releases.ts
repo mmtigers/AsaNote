@@ -12,7 +12,7 @@ export interface ReleaseNote {
 export const releases: ReleaseNote[] = [
   {
     version: "0.8.17",
-    date: "2026-12-31",
+    date: "2027-01-01",
     title: "保存できてから「残しました」と出すようにしました",
     summary: "お手入れの「やった」と、記録や家電を消したときの知らせを、保存し終えてから出します。",
     details: [
