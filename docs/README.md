@@ -38,6 +38,7 @@
 | 手で反映したあとの記録 | [manual-deploys.md](manual-deploys.md) |
 | 写真の後片づけ | [storage-cleanup.md](storage-cleanup.md) |
 | 古いグループ・ログの片づけ | [group-cleanup.md](group-cleanup.md)・[log-retention.md](log-retention.md) |
+| 定期タスク(AI が決まった時刻に動くもの)を変える | [routines.md](routines.md) |
 | 使われ方を調べる | [analytics-queries.md](analytics-queries.md) |
 
 ## 設計の記録と下書き
