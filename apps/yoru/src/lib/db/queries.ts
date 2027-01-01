@@ -37,7 +37,7 @@ export function useRecordStatusForMonth(monthKey: string, childId: string | null
   }, [monthKey, childId]);
 }
 
-// 選択日の自分の記録(要約カードの表示用)。
+// 選択日の自分の記録(記録の画面で、前の日の記録を引くのに使う)。
 export function useOwnRecordForDate(recordDate: string, userId: string | null, childId: string | null) {
   return useLiveQuery(async () => {
     const rows = await localDb.records.where("recordDate").equals(recordDate).toArray();

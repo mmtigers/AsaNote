@@ -9,5 +9,8 @@ export function failOnAppErrors(page: Page) {
 
 export async function openHome(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /今夜の様子を記録する|記録を編集する/ }).first()).toBeVisible();
+  await expect(page.getByText("日付をタップすると、記録できます")).toBeVisible();
 }
+
+/** カレンダーの今日の日付。 */
+export const todayCell = (page: Page) => page.locator('button[aria-current="date"]');
