@@ -2,7 +2,8 @@
 # 本番DBへ schema.sql を適用する(#360)。db-deploy-production.yml が、deploy-plan.mjs の結果(target の id)を渡して呼ぶ。
 #   SUPABASE_DB_URL=... bash scripts/db/apply-schemas.sh <id>...      id: root / yoru / sakuhin / yume / gohan / ie / kaden / osake / eiga / tabi
 # - **適用の順は、引数の順に依らず、常に 正(root) → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga → tabi**。アプリの schema は共通表を前提にするため。
-# - 適用の前に、アプリの schema が自分の表だけに触れることを、対象のすべてについて検査する(1つでも違反なら、何も適用しない)。
+# - 適用の前に、対象のすべてについて検査する(1つでも違反なら、何も適用しない)。どれもデータを失う文が無いこと、
+#   アプリの schema は、さらに自分の表だけに触れること。
 # - 各ファイルは --single-transaction(失敗時は何も適用しない)・ON_ERROR_STOP(途中で失敗したら後続を流さない)で流す。
 #   あるファイルが失敗したら、以降(依存するアプリ)は流さずに止まる。
 # 作業ディレクトリはリポジトリのルート。SUPABASE_DB_URL は Session pooler の接続文字列(Actions のランナーは IPv4 のみで、direct は IPv6)。
@@ -11,9 +12,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-# id|schema|安全検査の対象(root は検査なし。共通表の正そのもの)。deploy-plan.mjs の TARGETS と同じ順・同じパス(テストで照合)。
+# id|schema|安全検査の名前(check-schema-safety.mjs に渡す)。deploy-plan.mjs の TARGETS と同じ順・同じパス(テストで照合)。
 ORDER=(
-  "root|supabase/schema.sql|"
+  "root|supabase/schema.sql|root"
   "yoru|apps/yoru/supabase/schema.sql|yoru"
   "sakuhin|apps/sakuhin/supabase/schema.sql|sakuhin"
   "yume|apps/yume/supabase/schema.sql|yume"
@@ -56,10 +57,8 @@ done
 # 1. 安全検査(何も適用する前に、全部)
 for entry in "${selected[@]}"; do
   IFS='|' read -r id file safety <<<"$entry"
-  if [ -n "$safety" ]; then
-    echo "検査: $id($file)が、自分の表・関数だけに触れること"
-    node scripts/db/check-schema-safety.mjs "$safety" "$file"
-  fi
+  echo "検査: $id($file)"
+  node scripts/db/check-schema-safety.mjs "$safety" "$file"
 done
 
 # 2. 適用(正 → yoru → sakuhin → yume → gohan → ie → kaden → osake → eiga → tabi)

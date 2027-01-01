@@ -132,11 +132,11 @@ describe("apply-schemas.sh(どう流すか)", () => {
     for (const c of calls.filter((x) => x.startsWith("psql"))) expect(c).toContain("--set ON_ERROR_STOP=1 --single-transaction");
   });
 
-  it("安全検査は、何かを適用する前に、対象のアプリすべてで行う(root は検査しない)", () => {
+  it("安全検査は、何かを適用する前に、対象のすべてで行う(正も、データを失う文が無いことを見る。#705)", () => {
     const { calls } = setup()(["root", "yoru", "yume"]);
     const firstPsql = calls.findIndex((c) => c.startsWith("psql"));
     const checks = calls.slice(0, firstPsql);
-    expect(checks).toEqual([`node scripts/db/check-schema-safety.mjs yoru ${YORU}`, `node scripts/db/check-schema-safety.mjs yume ${YUME}`]);
+    expect(checks).toEqual([`node scripts/db/check-schema-safety.mjs root ${ROOT_FILE}`, `node scripts/db/check-schema-safety.mjs yoru ${YORU}`, `node scripts/db/check-schema-safety.mjs yume ${YUME}`]);
     expect(calls.slice(firstPsql).every((c) => c.startsWith("psql"))).toBe(true);
   });
 
@@ -144,6 +144,9 @@ describe("apply-schemas.sh(どう流すか)", () => {
     const { status, calls } = setup({ unsafe: "yume" })(["root", "yoru", "yume"]);
     expect(status).not.toBe(0);
     expect(psqlFiles(calls)).toEqual([]);
+    const root = setup({ unsafe: "root" })(["root", "yoru"]);
+    expect(root.status).not.toBe(0);
+    expect(psqlFiles(root.calls)).toEqual([]);
   });
 
   it("あるファイルの適用が失敗したら、後続は流さない(アプリは共通表が前提)", () => {
@@ -169,7 +172,7 @@ describe("apply-schemas.sh(どう流すか)", () => {
   it("deploy-plan.mjs の TARGETS(順・パス・検査の対象)と、スクリプトの ORDER が一致している", () => {
     const sh = read("scripts/db/apply-schemas.sh");
     const entries = [...sh.matchAll(/^\s+"(\w+)\|([^|]+)\|(\w*)"$/gm)].map((m) => ({ id: m[1], file: m[2], safety: m[3] || "" }));
-    expect(entries).toEqual(TARGETS.map((t) => ({ id: t.id, file: t.file, safety: t.id === "root" ? "" : t.id })));
+    expect(entries).toEqual(TARGETS.map((t) => ({ id: t.id, file: t.file, safety: t.id })));
   });
 });
 
