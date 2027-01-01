@@ -13,7 +13,7 @@ import { setSelectedChildId, useSelectedChildId } from "@/lib/db/selectedChild";
 import { track } from "@/lib/analytics";
 import { describeErrorForUser } from "@note/core/platform/errors";
 import { useToast } from "@note/core/platform/components/Toast";
-import { RECORD_FLOW_RESET_EVENT } from "@/lib/recordFlowReset";
+import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { useHasDraft } from "@/lib/draft";
 import { DiscardChangesDialog, DraftResumeNotice } from "@note/core/platform/components/UnsavedChanges";
 import { formatDateLabel } from "@note/core/platform/date";
@@ -40,7 +40,7 @@ export default function RecordPage() {
   const showToast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // 記録を開けなかったとき、ホームの記録ボタンの上に出す文(#568。以前は window.alert)。
+  // 記録を開けなかったとき、ホームのカレンダーの下に出す文(#568。以前は window.alert)。
   const [openError, setOpenError] = useState<string | null>(null);
   // 起動時に下書きから開いたとき、その記録の日付(どの日の入力かを一言で知らせる。#570)。
   const [restoredDate, setRestoredDate] = useState<string | null>(null);
@@ -79,7 +79,6 @@ export default function RecordPage() {
 
   const monthKey = viewMonth ? `${viewMonth.year}-${String(viewMonth.month).padStart(2, "0")}` : "";
   const statusByDate = useRecordStatusForMonth(monthKey, childId);
-  const ownRecord = useOwnRecordForDate(selectedDate ?? "", userId, childId);
   const history = useOwnRecordsForHistory(userId, form ? form.childId : childId);
   const yesterday = useOwnRecordForDate(form ? addDays(form.recordDate, -1) : "", userId, form ? form.childId : childId);
 
@@ -113,13 +112,21 @@ export default function RecordPage() {
     dismissAsk();
   }
 
+  const openingRef = useRef(false);
   async function openForm(date: string, forChildId: string | null, entryPoint: "home" | "link" = "home") {
+    // 読み込みの間に続けてタップされても、二重に開かない。
+    if (openingRef.current) return;
+    openingRef.current = true;
     setOpenError(null);
+    setSelectedDate(date);
+    setViewMonth(toMonthOf(date));
     try {
       await openFormUnsafe(date, forChildId, entryPoint);
     } catch (e) {
       console.error(e);
       setOpenError(describeErrorForUser(e, "記録を開けませんでした"));
+    } finally {
+      openingRef.current = false;
     }
   }
 
@@ -136,6 +143,7 @@ export default function RecordPage() {
     setForm(next);
     window.history.pushState({ appStep: "form" }, "");
     setStep("form");
+    window.scrollTo(0, 0);
     track(
       "evening_record_flow_started",
       { entry_point: entryPoint, is_edit: !!existing, date_offset_days: diffInDays(date, toDateInputValue(new Date())) },
@@ -205,6 +213,7 @@ export default function RecordPage() {
 
   // 戻るボタン(popstate)でフォームを閉じる。保存済み・何も変えていなければ下書きを消し(今回追加した写真も消す)、
   // 入力を変えていれば、下書きと写真を残してホームに「続ける/捨てる」を出す(#514。以前は戻るだけで入力と写真が消えていた)。
+  const pauseReasonRef = useRef<"back" | "bottom_nav_reset">("back");
   useEffect(() => {
     function isDirty(current: FormState): boolean {
       if (baselineRef.current === null || baselineRef.current !== JSON.stringify(current)) return true;
@@ -214,8 +223,10 @@ export default function RecordPage() {
       const next = (e.state as { appStep?: Step } | null)?.appStep ?? "home";
       if (next === "form") return;
       const current = formRef.current;
-      if (current && !savedRef.current) {
-        track("evening_record_flow_paused", { reason: "back" }, { userId: userIdRef.current, recordId: current.id });
+      // すでにホームにいる(確認のダイアログが自分の履歴を戻したとき など)なら、残した下書きに触れない。
+      if (!current) return;
+      if (!savedRef.current) {
+        track("evening_record_flow_paused", { reason: pauseReasonRef.current }, { userId: userIdRef.current, recordId: current.id });
         if (isDirty(current)) {
           saveDraft({ step: "home", form: current, initialPhotoIds: initialPhotoIdsRef.current });
           showToast("入力途中の内容を下書きに残しました");
@@ -230,19 +241,24 @@ export default function RecordPage() {
       setError(null);
       setRestoredDate(null);
       setStep("home");
+      pauseReasonRef.current = "back";
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, [showToast]);
 
-  // 下部ナビの「記録する」を、フォーム表示中に押したら、下書きを消さずにフォームの先頭へ戻す(#514)。
-  useEffect(() => {
-    function onReset() {
-      if (formRef.current) window.scrollTo({ top: 0, behavior: "smooth" });
+  // 下部ナビの「ホーム」を、フォーム表示中に押したら、「← もどる」と同じくホームへ戻す。
+  // 入力を変えていれば下書きが残り、ホームに「続ける/捨てる」が出る(#514)。
+  const resetToHome = useCallback(() => {
+    if (step !== "form") return false;
+    // 保存の途中は、保存が終わると自分でホームへ戻る(重ねて戻すと、アプリの外まで戻ってしまう)。
+    if (!saving) {
+      pauseReasonRef.current = "bottom_nav_reset";
+      window.history.back();
     }
-    window.addEventListener(RECORD_FLOW_RESET_EVENT, onReset);
-    return () => window.removeEventListener(RECORD_FLOW_RESET_EVENT, onReset);
-  }, []);
+    return true;
+  }, [step, saving]);
+  useRecordFlowResetListener(resetToHome);
 
   // 「もどる」で離れて残した下書き(ホームに「続ける/捨てる」を出す)。
   const hasDraft = useHasDraft();
@@ -310,7 +326,6 @@ export default function RecordPage() {
         <SkeletonGroup className="flex flex-col gap-4">
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-12 w-full" />
         </SkeletonGroup>
       </main>
     );
@@ -355,15 +370,13 @@ export default function RecordPage() {
     <HomeStepView
       today={displayToday}
       selectedDate={selectedDate}
-      onSelectDate={setSelectedDate}
+      onOpenDate={(date) => startForm(date, childId)}
       viewMonth={viewMonth}
       onMonthChange={(year, month) => setViewMonth({ year, month })}
       statusByDate={statusByDate}
       childList={childList}
       childId={childId}
       onSelectChild={setSelectedChildId}
-      ownRecord={ownRecord}
-      onStart={() => startForm(selectedDate, childId)}
       openError={openError}
       draftNotice={
         pausedDraft?.step === "home" ? (
@@ -379,7 +392,8 @@ export default function RecordPage() {
               onDiscard={() => {
                 const start = startAfterDiscard;
                 setStartAfterDiscard(null);
-                start?.();
+                // 確認のダイアログは、閉じたあとに自分の履歴を1つ戻す。その前に記録の画面を開くと、開いた画面のほうが閉じてしまうので、済んでから開く。
+                if (start) window.addEventListener("popstate", () => setTimeout(start, 0), { once: true });
               }}
               onCancel={() => setStartAfterDiscard(null)}
             />

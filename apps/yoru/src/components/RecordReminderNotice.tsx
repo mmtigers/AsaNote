@@ -25,8 +25,8 @@ interface RecordReminderNoticeProps {
   onStartRecording: () => void;
 }
 
-// ホーム画面のカレンダー下に埋め込むインラインの通知。固定表示のトースト類とは違い、
-// 記録ボタンやヘッダーと重ならないよう、通常のブロックとして流し込む。
+// ホーム画面のカレンダー上に埋め込むインラインの通知。固定表示のトースト類とは違い、
+// ヘッダーなどと重ならないよう、通常のブロックとして流し込む。
 export function RecordReminderNotice({ childId, onStartRecording }: RecordReminderNoticeProps) {
   const now = new Date();
   const today = toDateInputValue(now);
