@@ -1,4 +1,4 @@
-# devx — Claude Code 開発自動化
+# devx — AI での開発の自動化
 
 ## 構成(共通 / プロジェクト固有)
 | 場所 | 種別 | 内容 |
@@ -8,10 +8,11 @@
 | `CLAUDE.md` の「開発自動化」節 | このリポジトリ固有 | 更新履歴・DB 自動適用などの注意 |
 | `.claude/handoff/`(gitignore) | 生成物 | 検証結果 `latest.md`、前回 `prev.md`、ログ `logs/`(新しい50件) |
 
-標準機能で足りるものは作っていない: コードレビュー=`/code-review`・`/security-review`、簡素化=`/simplify`、アプリ起動確認=`/run`、設定の監査=`/doctor`(CLI)・`/fewer-permission-prompts`。
+標準機能で足りるものは作っていない。Claude Code での例: コードレビュー=`/code-review`・`/security-review`、簡素化=`/simplify`、アプリ起動確認=`/run`、設定の監査=`/doctor`(CLI)・`/fewer-permission-prompts`。
 
 ## 使い方
 - 初回: `devx/install.sh`(既存の同名スキルは上書きしない。差分があれば表示してスキップ。`--force` で上書き)
+- Claude Code 以外の AI で使う: `CLAUDE_SKILLS_DIR=<その AI のスキルの置き場所> devx/install.sh`。スキルの本文は特定の AI のコマンドを前提にしない(#714)。正本は `devx/skills/` だけで、配布先は直さない
 - 調査: 「`repo-survey` で apps/oya を調べて」 / Issue: 「`issue-fix` で #123 に対応して」 / 検証: 「`verify-handoff` で検証して」
 - 検証コマンド直接実行: `bash ~/.claude/skills/verify-handoff/verify.sh [--keep-going] [--only apps/asa] [--dry-run]`
 

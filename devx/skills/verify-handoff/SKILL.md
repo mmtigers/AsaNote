@@ -5,7 +5,7 @@ description: lint・型検査・テスト・ビルドを CI と同じ順序で�
 
 # verify-handoff — 品質検証と引き継ぎ
 
-同梱の `verify.sh`(このスキルのディレクトリ内)を使う。ソースは変更しない。出力は `<repo>/.claude/handoff/`(gitignore 対象)。
+同梱の `verify.sh`(このスキルのディレクトリ内)を使う。ソースは変更しない。出力は `<repo>/.claude/handoff/`(gitignore 対象)。`.claude/` は置き場所の名前で、どの AI からも普通のファイルとして読み書きできる。
 
 ## 実行
 ```

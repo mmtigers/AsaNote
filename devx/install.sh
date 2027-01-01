@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# devx/skills/* を ~/.claude/skills/ へコピーする(個人用・全プロジェクト共通)。
+# devx/skills/* を、AI がスキルを読む場所へコピーする(個人用・全プロジェクト共通)。
+# 配布先は既定で ~/.claude/skills/。ほかの AI で使うときは、CLAUDE_SKILLS_DIR にその AI のスキルの置き場所を指定する。
 # 既存と同名のスキルは上書きしない(内容が同じなら何もせず、違えば差分を表示してスキップ)。
 # 使い方: devx/install.sh [--force]   ※ --force は同名で内容が違うものを上書きする(利用者が確認してから)
 set -u
