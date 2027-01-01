@@ -293,6 +293,19 @@ describe("モノレポの文書と実体のずれ(#368)", () => {
     expect(doc).toContain(`計${m}か所の \`eslint.config.mjs\``);
   });
 
+  it("手で反映する Edge Function・cron・trigger は、すべて manual-deploys.md の表にある(#702)", () => {
+    const doc = read("docs/manual-deploys.md");
+    const dirs = ["supabase", ...apps.map((a) => `apps/${a}/supabase`)].filter((d) => existsSync(resolve(ROOT, d)));
+    const manual = dirs.flatMap((d) => {
+      const functions = existsSync(resolve(ROOT, d, "functions")) ? readdirSync(resolve(ROOT, d, "functions"), { withFileTypes: true }) : [];
+      const sqls = readdirSync(resolve(ROOT, d)).filter((f) => /^cron-.*\.sql$|-trigger\.sql$/.test(f));
+      return [...functions.filter((f) => f.isDirectory() && f.name !== "_shared").map((f) => `${d}/functions/${f.name}`), ...sqls.map((f) => `${d}/${f}`)];
+    });
+    expect(manual.length).toBeGreaterThan(10);
+    for (const m of manual) expect(doc, m).toContain(`| \`${m}\` |`);
+    expect(doc.match(/^\| `[^`]*supabase\//gm)).toHaveLength(manual.length); // 無くなったものの行を残さない
+  });
+
   it("ルート package.json の description に、全アプリの名前が出ている", () => {
     const desc = JSON.parse(read("package.json")).description as string;
     expect(desc).toContain("packages/core");

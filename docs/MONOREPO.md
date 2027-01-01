@@ -1,5 +1,7 @@
 # モノレポ運用メモ
 
+今も守る決まりだけを書く。済んだ切り替えの手順は [history/monorepo-switch.md](history/monorepo-switch.md)。
+
 ## 構成と方針
 
 - npm workspaces(`apps/*`)。依存のロックはルートの `package-lock.json` 1つ。
@@ -42,19 +44,10 @@
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
 `packages/core/src/` の変更は、**そのアプリから届く core のモジュールのときだけ**、そのアプリの「ユーザー向けの変更」として扱う(#200、#359)。届くかどうかは、アプリのソース(テスト・e2e・docs を除く)が `@note/core/*` で import するモジュールと、そこから core の中の相対 import で辿れるモジュール(`coreModulesReachableFrom`)で決める。つまり core を変えたら、**そのモジュールを使うアプリだけ**で更新履歴と版上げが要る(あさノート・よるノートは core のほぼすべてに届く。かでんノートなどは一部だけ)。動的な `@note/core/${…}` の import や、解決できない import があって絞れないときは、安全側として core の変更をすべて対象にする。lint・型・単体テスト・ビルドは、引き続き全アプリで走る(絞るのは更新履歴の要求だけ)。載せない変更は `[skip release-note]` / `no-release-note` で除外する(例外指定は PR 全体に効く)。
 
-## Vercel の設定(あさノート・本番切り替え時)
+## Vercel のプロジェクト
 
-プロジェクトの Settings で:
-
-1. **Root Directory** を `apps/asa` にする。
-2. **Include source files outside of the Root Directory in the Build Step** を有効のままにする(既定は有効)。
-   Phase 1 で `packages/core` を使う時に必須。
-3. Install Command は既定(`npm install`。ルートの lock を使う)のままで良い。Build Command も既定。
-4. 環境変数・ドメインは変更不要。
-
-### よるノートの Vercel プロジェクト
-
-別プロジェクトで、Root Directory を `apps/yoru` にしている(「ルート外のファイルを含める」も有効)。
+アプリごとに別のプロジェクトで、Root Directory を `apps/<app>` にしている。「Include source files outside of the Root Directory in the Build Step」は有効のまま(既定)にする
+(`packages/core` とルートの `scripts/` を使うため)。Install Command・Build Command は既定のまま。
 
 | アプリ | Vercel のプロジェクト名 | 本番 URL | つなぐリポジトリ |
 |---|---|---|---|
@@ -119,21 +112,6 @@
 - 効くのはそのコミットの `vercel.json`。既存のブランチは、`main` を取り込むまで前の動き(全アプリ分の記録)のまま。
 - 公開するアプリが増えると、`main` へのマージ1回の記録も増える(10アプリで10件)。上限は 86400 秒あたり 100 件なので、そのときはマージを1日10回ほどまでにする。
 - 新しいアプリを足したら、その `apps/<app>/vercel.json` にも同じ形で入れる(`newAppChecklist.test.ts` が見る)。
-
-### 切り替えの順序
-
-1. PR のプレビュー(Vercel の Preview)が、Root Directory 変更前は**失敗する**のは想定どおり。
-2. 立ち会える時間に、Vercel の Root Directory を `apps/asa` に変更する。
-3. **直後に** PR を `main` へマージする(変更〜マージの間に `main` のビルドが走ると、旧構成の `main` が失敗する)。
-4. 本番デプロイの成功と、画面・同期の動作を確認する。
-
-ビルドが失敗しても、公開中の本番(直前の成功デプロイ)は置き換わらない(Vercel の通常の挙動)。
-
-### 切り戻し
-
-1. GitHub で、この変更のマージコミットを revert する PR を `main` へ入れる(旧構成に戻る)。
-2. Vercel の Root Directory を空(リポジトリのルート)に戻す。
-3. 急ぐ場合は、Vercel の Deployments から直前の成功デプロイを **Promote to Production**(即時に戻せる)。
 
 新しいアプリを足すときのチェックリストは `docs/NEW_APP.md`(#366)。
 
