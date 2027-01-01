@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 記録フローの途中で「記録する」タブを押しても、既にホーム(`/`)にいるため Link では
+ * 記録フローの途中で「ホーム」タブを押しても、既にホーム(`/`)にいるため Link では
  * 画面が作り直されず、ステップがそのまま残ってしまっていた。その場合だけ
  * 「最初の画面へ戻す」通知を出すようにしたので、出す/出さないの条件を固定する。
  */
@@ -42,25 +42,49 @@ afterEach(() => {
 });
 
 describe("BottomNav", () => {
-  it("ホームにいるときの「記録する」は、記録フローを最初の画面へ戻す通知を出す", () => {
+  it("`/` にいるときの「ホーム」は、記録フローを最初の画面へ戻す通知を出す", () => {
     mocks.usePathname.mockReturnValue("/");
     render(<BottomNav />);
 
-    fireEvent.click(screen.getByRole("link", { name: /記録する/ }));
+    fireEvent.click(screen.getByRole("link", { name: /ホーム/ }));
 
     expect(resetCount).toBe(1);
   });
 
-  it("他の画面にいるときの「記録する」は通知を出さない(ホームへの遷移だけで足りる)", () => {
+  it("フォーム側が受け持ったときだけ、リンクの移動を止める(履歴を戻す動きと重ならないように)", () => {
+    mocks.usePathname.mockReturnValue("/");
+    document.removeEventListener("click", preventNavigation);
+    let prevented: boolean | null = null;
+    // React がリンクの移動を止めたかを見てから、jsdom の移動を止める。
+    const observe = (e: Event) => {
+      prevented = e.defaultPrevented;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    render(<BottomNav />);
+    const link = screen.getByRole("link", { name: /ホーム/ });
+    link.addEventListener("click", observe);
+
+    fireEvent.click(link);
+    expect(prevented).toBe(false);
+
+    const handle = (e: Event) => e.preventDefault();
+    window.addEventListener("asa-note:record-flow-reset", handle);
+    fireEvent.click(link);
+    window.removeEventListener("asa-note:record-flow-reset", handle);
+    expect(prevented).toBe(true);
+  });
+
+  it("他の画面にいるときの「ホーム」は通知を出さない(ホームへの遷移だけで足りる)", () => {
     mocks.usePathname.mockReturnValue("/timeline");
     render(<BottomNav />);
 
-    fireEvent.click(screen.getByRole("link", { name: /記録する/ }));
+    fireEvent.click(screen.getByRole("link", { name: /ホーム/ }));
 
     expect(resetCount).toBe(0);
   });
 
-  it("「記録する」以外のタブでは通知を出さない", () => {
+  it("「ホーム」以外のタブでは通知を出さない", () => {
     mocks.usePathname.mockReturnValue("/timeline");
     render(<BottomNav />);
 

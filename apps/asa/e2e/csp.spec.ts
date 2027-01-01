@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openTodayRecord } from "./helpers";
 
 // CSP(#197)。強制(Content-Security-Policy。違反をブロックする)で配っている。
 // 強制でも Report-Only でも、ブラウザは違反のたびに securitypolicyviolation を発火するので、通常の操作で
@@ -40,13 +41,13 @@ test("通常の操作(記録・一覧・各ページ)で CSP 違反が1件も出
 
   await page.goto("/");
   // 水和(インラインscript)・フォント・manifest・サービスワーカーまで一通り動く。
-  await page.getByRole("button", { name: "今日の様子を記録する" }).click();
+  await openTodayRecord(page);
   await page.getByRole("button", { name: /スムーズ/ }).click();
   await page.getByLabel("メモ欄").fill("CSPの確認");
   await page.getByRole("button", { name: "この日の記録を保存する" }).click();
   // 起床時刻が未入力のため保存前の確認が出る(日曜・祝日でも同じ確認にまとまる)。
   await page.getByRole("button", { name: "このまま保存する" }).click();
-  await expect(page.getByRole("button", { name: "記録を編集する" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /記録あり\(スムーズ\)/ })).toBeVisible();
 
   // 全ページを開く(ログイン前でも開ける画面)。
   for (const path of ["/timeline", "/stats", "/memo", "/rules", "/settings/data", "/settings", "/settings/family", "/settings/children", "/settings/notifications", "/settings/account", "/updates", "/login"]) {
