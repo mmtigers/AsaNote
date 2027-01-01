@@ -1,4 +1,5 @@
 import {
+  applyPulledRecords,
   createCloudResumePuller,
   createCoalescedRunner,
   createPushedSincePullTracker,
@@ -215,29 +216,13 @@ export async function pullFromCloud() {
 
     const pendingDeleteIds = new Set((await localDb.pendingRecordDeletes.toArray()).map((d) => d.id));
 
-    for (const row of remoteRecords) {
-      if (pendingDeleteIds.has(row.id)) continue;
-      // 確認と書き込みの間に保存されないよう、同じトランザクションで行う。取り込みの開始後に
-      // 送った記録は、スナップショットの方が古いので上書きしない(次の取り込みで整合する)。
-      await localDb.transaction("rw", localDb.records, async () => {
-        if (pushedRecords.wasPushedDuringPull(row.id)) return;
-        const local = await localDb.records.get(row.id);
-        if (local?.syncStatus === "pending") return;
-        await localDb.records.put(fromRecordRow(row));
-      });
-    }
-
-    // クラウド側(RLS)からもう見えなくなった記録をローカルからも削除する
-    // (グループ脱退・相手による削除・別端末での削除などで可視範囲から外れた場合)。
-    // 未同期(pending)の行は自分自身のローカル変更のため対象外にする。取り込みの開始後に送った行も、
-    // スナップショットに含まれていないだけなので対象外にする。
-    const remoteIds = new Set(remoteRecords.map((r) => r.id));
-    // 候補を読んでから消すまでの間に保存されると、書いたばかりの内容ごと消えるので、同じトランザクションで行う。
-    await localDb.transaction("rw", localDb.records, async () => {
-      const staleRecords = (await localDb.records.where("syncStatus").equals("synced").toArray()).filter(
-        (r) => !remoteIds.has(r.id) && !pushedRecords.wasPushedDuringPull(r.id)
-      );
-      await localDb.records.bulkDelete(staleRecords.map((r) => r.id));
+    // 反映の決まり(未送信を守る・見えなくなった記録を消す)は、両アプリで共通(@note/core/childRecord/cloudSync。#711)。
+    await applyPulledRecords({
+      table: localDb.records,
+      transaction: (run) => localDb.transaction("rw", localDb.records, run),
+      rows: remoteRecords.map(fromRecordRow),
+      pendingDeleteIds,
+      wasPushedDuringPull: pushedRecords.wasPushedDuringPull,
     });
   } catch (error) {
     console.warn("Supabaseからの取り込みをスキップしました:", error);

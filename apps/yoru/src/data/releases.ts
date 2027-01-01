@@ -11,6 +11,13 @@ export interface ReleaseNote {
 // version も同じ値に上げる(CIの release-notes-check が検査する)。
 export const releases: ReleaseNote[] = [
   {
+    version: "0.17.19",
+    date: "2027-01-01",
+    title: "この端末とクラウドの記録がそろっているか、確かめられるようにしました",
+    summary: "設定のアカウントで、記録の件数を見比べられます。",
+    details: ["設定 › アカウントの「クラウドの記録とそろっているか確かめる」を押すと、この端末とクラウドの件数を出します"],
+  },
+  {
     version: "0.17.18",
     date: "2027-01-01",
     title: "書き直した内容が、まれに消えることがあるのを直しました",

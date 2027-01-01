@@ -57,3 +57,22 @@ test("ログアウト: 記録の画面には無く、設定 › アカウント�
   await expect.poll(() => page.evaluate(() => window.localStorage.getItem("sb-placeholder-auth-token"))).toBeNull();
   assertNoErrors();
 });
+
+test("設定 › アカウントで、端末とクラウドの記録の件数がそろっているか確かめられる(#715)", async ({ page }) => {
+  const assertNoErrors = failOnAppErrors(page);
+  const fake = await installFakeSupabase(page);
+  await page.goto("/settings/account");
+
+  await page.getByRole("button", { name: "クラウドの記録とそろっているか確かめる" }).click();
+  await expect(page.getByText("この端末 0件・クラウド 0件。そろっています。")).toBeVisible();
+
+  // ほかの端末で増えた記録は、確かめるときに取り込んでから数える。
+  const date = "2026-10-05";
+  fake.tables.evening_records = [
+    { id: "r1", user_id: USER.id, child_id: null, record_date: date, times: {}, created_at: `${date}T12:00:00Z`, updated_at: `${date}T12:00:00Z` },
+  ];
+  await page.getByRole("button", { name: "クラウドの記録とそろっているか確かめる" }).click();
+  await expect(page.getByText("この端末 1件・クラウド 1件。そろっています。")).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  assertNoErrors();
+});

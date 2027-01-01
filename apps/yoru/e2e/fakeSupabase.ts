@@ -145,7 +145,18 @@ export async function installFakeSupabase(
         return json({ code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: null, hint: null }, 406);
       };
 
-      if (method === "GET" || method === "HEAD") return respond(applyQuery(table(name), url.searchParams));
+      // 件数だけを聞く(count: "exact", head: true)とき。別オリジンなので、読ませるヘッダも明示する。
+      if (method === "HEAD") {
+        return route.fulfill({
+          status: 200,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-expose-headers": "content-range",
+            "content-range": `*/${applyQuery(table(name), url.searchParams).length}`,
+          },
+        });
+      }
+      if (method === "GET") return respond(applyQuery(table(name), url.searchParams));
 
       if (method === "POST") {
         const body = request.postDataJSON() as Row | Row[];
