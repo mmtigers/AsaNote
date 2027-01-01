@@ -1,6 +1,6 @@
 # 保守チェックリスト
 
-最終更新: 2026-12-31(対象ブランチ `main`)。手順や CI を変えたら、同じ PR でここも直す。
+最終更新: 2027-01-01(対象ブランチ `main`)。手順や CI を変えたら、同じ PR でここも直す。
 CI が止めるものは書かない。書いてあるのは、人(または AI)が見ないと漏れるものだけ。
 
 ## 開発を始めるとき
@@ -17,7 +17,7 @@ CI が止めるものは書かない。書いてあるのは、人(または AI)
 - [ ] 不具合は、先に失敗するテストを書く
 - [ ] 複数の行をまとめて保存する処理は、途中で切れたときにどう残るかを考える(MONOREPO.md の #487)
 
-**オフライン同期(`apps/asa`・`apps/yoru` の `src/lib/db/`)を変えるとき**は、次を全部守る。テストは `sync.test.ts`・`sync.flow.test.ts`。
+**オフライン同期(`apps/asa`・`apps/yoru` の `src/lib/db/`)を変えるとき**は、次を全部守る。テストは `sync.test.ts`、よるノートは `sync.flow.test.ts`・`sync.failure.test.ts` も。反映の決まりは core の `cloudSync.ts`(`applyPulledRecords`)。
 
 - 未送信(`pending`)の記録を、上書きも削除もしない
 - 端末で保存した瞬間と、送信・取り込みの途中が重なっても、新しい内容が残る(読むのと書くのを、同じ transaction の中で行う)
@@ -48,7 +48,7 @@ CI が止めるものは書かない。書いてあるのは、人(または AI)
 
 - [ ] マージのあと、`Deploy DB schema (production)`(DB を変えたとき)と Vercel が成功したか見る
 - [ ] 本番の画面を開き、記録を1件保存して、別の端末で見えるか確かめる
-- [ ] 手で反映するものを行い、Issue に記録する
+- [ ] 手で反映するものを行い、[manual-deploys.md](manual-deploys.md) の表に日とコミットを書く
 
 ## 毎月
 
@@ -60,7 +60,7 @@ CI が止めるものは書かない。書いてあるのは、人(または AI)
 ## 3か月ごと
 
 - [ ] 復旧の練習([backup-restore.md](backup-restore.md) の 2 を手元で)
-- [ ] 手で反映するもの(Edge Function・cron)が、`main` と同じ版か
+- [ ] 手で反映するもの(Edge Function・cron)が、`main` と同じ版か([調べ方](manual-deploys.md))
 - [ ] [改善ロードマップ](IMPROVEMENT_ROADMAP.md)の見直し
 
 ## 半年ごと

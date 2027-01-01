@@ -116,6 +116,16 @@ export function useOsake() {
         setError(problem);
         return null;
       }
+      // 写真は、何かを書き込む前に端末で縮小しておく(読めない写真で、お酒だけが登録されて残らないように。#706)。
+      let jpeg: Blob | null = null;
+      if (photo && me) {
+        try {
+          jpeg = await resizeToJpeg(photo);
+        } catch (e) {
+          setError(e instanceof ImageResizeError && e.reason === "too-large" ? "写真が大きすぎます" : "写真を読み込めませんでした");
+          return null;
+        }
+      }
       try {
         const drinks = loaded?.drinks ?? [];
         let drink =
@@ -129,17 +139,10 @@ export function useOsake() {
             shared: draft.shared,
           });
         }
-        // 写真は、先に端末で縮小して置き、記録の行を作る。行が作れなければ、置いた写真を消す。
+        // 写真を置いてから、記録の行を作る。行が作れなければ、置いた写真を消す。
         const tastingId = crypto.randomUUID();
         let photoPath: string | null = null;
-        if (photo && me) {
-          let jpeg: Blob;
-          try {
-            jpeg = await resizeToJpeg(photo);
-          } catch (e) {
-            setError(e instanceof ImageResizeError && e.reason === "too-large" ? "写真が大きすぎます" : "写真を読み込めませんでした");
-            return null;
-          }
+        if (jpeg && me) {
           photoPath = tastingPhotoPath(me, drink.id, tastingId);
           await uploadPhoto(photoPath, jpeg);
         }

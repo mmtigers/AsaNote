@@ -1,7 +1,8 @@
 import { localDb, type LocalRecord } from "./localDb";
+import { compareRecordCounts } from "@note/core/childRecord/cloudSync";
 import { isOwnRecord } from "@note/core/childRecord/ownership";
 import { pickLatestForChild } from "./childMatch";
-import { syncPendingChanges } from "./sync";
+import { pullFromCloud, syncPendingChanges } from "./sync";
 import type { EveningRecord } from "@/types/models";
 
 export type RecordFormInput = Omit<EveningRecord, "createdAt" | "updatedAt">;
@@ -75,3 +76,13 @@ export async function countUnsyncedChanges(): Promise<number> {
   ]);
   return records + photos + recordDeletes + photoDeletes;
 }
+
+/** 端末とクラウドの記録の件数を突き合わせる(設定 › アカウント。#715)。 */
+export const checkRecordCounts = () =>
+  compareRecordCounts({
+    table: "evening_records",
+    push: syncPendingChanges,
+    pull: pullFromCloud,
+    countLocal: () => localDb.records.count(),
+    countUnsent: countUnsyncedChanges,
+  });

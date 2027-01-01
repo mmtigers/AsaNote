@@ -9,6 +9,8 @@ vi.mock("../platform/clientErrors", () => ({ reportClientError }));
 vi.mock("../platform/supabase/client", () => ({ getSupabaseClient: () => ({ from: fromMock, auth: { getSession } }) }));
 
 import {
+  applyPulledRecords,
+  compareRecordCounts,
   createCloudResumePuller,
   createCoalescedRunner,
   createPushedSincePullTracker,
@@ -211,5 +213,79 @@ describe("createPushedSincePullTracker / isUnchangedSinceSent", () => {
   it("送った内容と今の行が同じときだけ true", () => {
     expect(isUnchangedSinceSent({ id: "1", memo: "a" }, { id: "1", memo: "a" })).toBe(true);
     expect(isUnchangedSinceSent({ id: "1", memo: "b" }, { id: "1", memo: "a" })).toBe(false);
+  });
+});
+
+describe("applyPulledRecords(#711。Dexie を使った通しのテストは、各アプリの sync のテスト)", () => {
+  type Row = { id: string; syncStatus: string; memo?: string };
+  async function apply(local: Row[], rows: Row[], opts: { deleting?: string[]; pushed?: string[] } = {}) {
+    const store = new Map(local.map((r) => [r.id, r]));
+    let inTransaction = false;
+    const guard = () => expect(inTransaction).toBe(true);
+    await applyPulledRecords<Row>({
+      table: {
+        get: async (id) => (guard(), store.get(id)),
+        put: async (row) => (guard(), store.set(row.id, row)),
+        bulkDelete: async (ids) => (guard(), ids.forEach((id) => store.delete(id))),
+        where: () => ({ equals: (v) => ({ toArray: async () => (guard(), [...store.values()].filter((r) => r.syncStatus === v)) }) }),
+      },
+      transaction: async (run) => {
+        inTransaction = true;
+        await run();
+        inTransaction = false;
+      },
+      rows,
+      pendingDeleteIds: new Set(opts.deleting),
+      wasPushedDuringPull: (id) => (opts.pushed ?? []).includes(id),
+    });
+    return [...store.values()].map((r) => `${r.id}:${r.memo ?? ""}`).sort();
+  }
+  const synced = (id: string, memo = "端末") => ({ id, syncStatus: "synced", memo });
+  const cloud = (id: string) => ({ id, syncStatus: "synced", memo: "クラウド" });
+
+  it("新しい行を足し、同期済みの行を上書きし、クラウドに無い同期済みの行を消す", async () => {
+    expect(await apply([synced("a"), synced("gone")], [cloud("a"), cloud("b")])).toEqual(["a:クラウド", "b:クラウド"]);
+  });
+
+  it("未送信の行は上書きも削除もしない。削除待ちの行は復活させない", async () => {
+    const pending = (id: string) => ({ id, syncStatus: "pending", memo: "未送信" });
+    expect(await apply([pending("a"), pending("draft")], [cloud("a"), cloud("del")], { deleting: ["del"] })).toEqual(["a:未送信", "draft:未送信"]);
+  });
+
+  it("取り込みの開始後に送った行は、上書きも削除もしない", async () => {
+    expect(await apply([synced("a"), synced("new")], [cloud("a")], { pushed: ["a", "new"] })).toEqual(["a:端末", "new:端末"]);
+  });
+});
+
+describe("compareRecordCounts(#715)", () => {
+  const steps: string[] = [];
+  const input = {
+    table: "records",
+    push: async () => void steps.push("push"),
+    pull: async () => void steps.push("pull"),
+    countLocal: async () => 3,
+    countUnsent: async () => 1,
+  };
+  const cloudCount = (res: { count: number | null; error: unknown }) =>
+    fromMock.mockReturnValue({
+      select: (_columns: string, options: unknown) => {
+        steps.push("count");
+        expect(options).toEqual({ count: "exact", head: true });
+        return Promise.resolve(res);
+      },
+    });
+
+  it("送る・取り込むのあとで、両方を数える", async () => {
+    steps.length = 0;
+    cloudCount({ count: 4, error: null });
+    expect(await compareRecordCounts(input)).toEqual({ local: 3, cloud: 4, unsent: 1 });
+    expect(steps).toEqual(["push", "pull", "count"]);
+  });
+
+  it("クラウドの件数が分からなければ投げる(0件として扱わない)", async () => {
+    cloudCount({ count: null, error: new Error("denied") });
+    await expect(compareRecordCounts(input)).rejects.toThrow("denied");
+    cloudCount({ count: null, error: null });
+    await expect(compareRecordCounts(input)).rejects.toThrow("件数を確かめられませんでした");
   });
 });

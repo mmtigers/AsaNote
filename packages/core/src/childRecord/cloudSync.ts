@@ -1,6 +1,7 @@
 // あさノート・よるノートの sync.ts(端末の IndexedDB とクラウドの同期)のうち、**両アプリで同一だった部分**。
 // push・pull の本体(どのテーブルを、どう変換して送る・取り込むか。よるノートは写真もある)は、アプリごとに違うので各アプリの
-// sync.ts に残す。ここに置くのは、ページ送りの取得・前面に戻ったときの取り込みの組み立て・同期の起動の購読・失敗の報告だけ(#202)。
+// sync.ts に残す。ここに置くのは、ページ送りの取得・取り込んだ記録の端末への反映(#711)・前面に戻ったときの取り込みの組み立て・
+// 同期の起動の購読・失敗の報告・件数の突き合わせ(#715)だけ(#202)。
 import { reportClientError, type ClientErrorApp } from "../platform/clientErrors";
 import { createResumePuller, type ResumePuller } from "./pullOnResume";
 import { getSupabaseClient } from "../platform/supabase/client";
@@ -122,6 +123,82 @@ export function createPushedSincePullTracker() {
       return ids.has(id);
     },
   };
+}
+
+interface SyncedRow {
+  id: string;
+  syncStatus: string;
+}
+
+/** 端末の記録の表(Dexie の Table)のうち、取り込みの反映に使う操作だけ。core は Dexie に依存しない。 */
+export interface PullTargetTable<T extends SyncedRow> {
+  get(id: string): PromiseLike<T | undefined>;
+  put(row: T): PromiseLike<unknown>;
+  bulkDelete(ids: string[]): PromiseLike<unknown>;
+  where(index: "syncStatus"): { equals(value: string): { toArray(): PromiseLike<T[]> } };
+}
+
+/**
+ * クラウドから**全ページ取れた**記録を、端末へ反映する(あさノート・よるノートで同じ決まり。#711)。
+ * - 削除を待っている記録は復活させない。まだ送っていない(pending)記録は上書きしない。
+ * - 取り込みの開始後に送った記録は、スナップショットの方が古いので、上書きも削除もしない(次の取り込みで整合する)。
+ * - クラウド(RLS)から見えなくなった同期済みの記録は、端末からも消す(グループ脱退・相手や別端末での削除など)。
+ * どちらも、確かめてから書く(消す)までの間に保存されると書いたばかりの内容が消えるので、同じトランザクションで行う(#703)。
+ */
+export async function applyPulledRecords<T extends SyncedRow>(input: {
+  table: PullTargetTable<T>;
+  /** table を読み書きするトランザクションの中で実行する。 */
+  transaction: (run: () => Promise<void>) => PromiseLike<void>;
+  rows: readonly T[];
+  pendingDeleteIds: ReadonlySet<string>;
+  wasPushedDuringPull: (id: string) => boolean;
+}): Promise<void> {
+  const { table, transaction, rows, pendingDeleteIds, wasPushedDuringPull } = input;
+  for (const row of rows) {
+    if (pendingDeleteIds.has(row.id)) continue;
+    await transaction(async () => {
+      if (wasPushedDuringPull(row.id)) return;
+      const local = await table.get(row.id);
+      if (local?.syncStatus === "pending") return;
+      await table.put(row);
+    });
+  }
+
+  const remoteIds = new Set(rows.map((r) => r.id));
+  await transaction(async () => {
+    const synced = await table.where("syncStatus").equals("synced").toArray();
+    const stale = synced.filter((r) => !remoteIds.has(r.id) && !wasPushedDuringPull(r.id));
+    await table.bulkDelete(stale.map((r) => r.id));
+  });
+}
+
+export interface RecordCounts {
+  /** この端末にある記録の件数(まだ送っていないものを含む)。 */
+  local: number;
+  /** クラウドにあって、自分に見える記録の件数。 */
+  cloud: number;
+  /** まだ送れていない変更(追加・直し・削除)の件数。 */
+  unsent: number;
+}
+
+/**
+ * 端末とクラウドの記録の件数を突き合わせる(#715)。先に送る・取り込むを行い、そのあとで両方を数える。
+ * 数えられなかったら投げる(「そろっている」と出さないため)。
+ */
+export async function compareRecordCounts(input: {
+  table: string;
+  push: () => Promise<unknown>;
+  pull: () => Promise<unknown>;
+  countLocal: () => PromiseLike<number>;
+  countUnsent: () => PromiseLike<number>;
+}): Promise<RecordCounts> {
+  await input.push();
+  await input.pull();
+  const { count, error } = await getSupabaseClient().from(input.table).select("id", { count: "exact", head: true });
+  if (error) throw error;
+  if (count === null) throw new Error("件数を確かめられませんでした");
+  const [local, unsent] = await Promise.all([input.countLocal(), input.countUnsent()]);
+  return { local, cloud: count, unsent };
 }
 
 /**

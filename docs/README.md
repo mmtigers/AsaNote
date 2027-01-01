@@ -1,6 +1,6 @@
 # ドキュメントの入口
 
-最終更新: 2026-12-31(対象ブランチ `main`)。文書を足す・移す・やめるときに、この表も直す。
+最終更新: 2027-01-01(対象ブランチ `main`)。文書を足す・移す・やめるときに、この表も直す。
 
 ## 久しぶりに触るときの順番
 
@@ -23,6 +23,7 @@
 | DB の構造(共通の表) | [supabase/schema.sql](../supabase/schema.sql) | 生成した型 `shared.types.ts` |
 | DB の構造(アプリの表) | `apps/<app>/supabase/schema.sql` | 生成した型 `database.types.ts` |
 | 公開しているか・本番 URL | [MONOREPO.md](MONOREPO.md) の Vercel の表 | |
+| 手で反映するもの(Edge Function・cron)の、本番の版 | [manual-deploys.md](manual-deploys.md) | |
 | 何が入った版か | `apps/<app>/src/data/releases.ts` | |
 | 検証の順番 | `.github/workflows/_app-ci.yml` | `.claude/verify.steps`(手で合わせる) |
 | オフライン同期の決まり | [あさノートの SPEC §7](../apps/asa/docs/SPEC.md) | よるノートも同じ |
@@ -34,6 +35,7 @@
 | アプリを足す | [NEW_APP.md](NEW_APP.md) |
 | 本番DBの控えを取る・戻す | [backup-restore.md](backup-restore.md)(おやノートは [専用の文書](../apps/oya/docs/backup.md)) |
 | 通知・Edge Function・cron(手で反映) | [あさノート](../apps/asa/docs/push-notifications-setup.md)・[よるノート](../apps/yoru/docs/push-notifications-setup.md) |
+| 手で反映したあとの記録 | [manual-deploys.md](manual-deploys.md) |
 | 写真の後片づけ | [storage-cleanup.md](storage-cleanup.md) |
 | 古いグループ・ログの片づけ | [group-cleanup.md](group-cleanup.md)・[log-retention.md](log-retention.md) |
 | 使われ方を調べる | [analytics-queries.md](analytics-queries.md) |
@@ -43,7 +45,7 @@
 - アプリの間のログインの引き継ぎ: [session-handoff-design.md](session-handoff-design.md)
 - まだ決めていないもの: [billing-design.md](billing-design.md)(課金)・[mobile-app-considerations.md](mobile-app-considerations.md)(アプリ化)・[terms-draft.md](terms-draft.md)・[privacy-policy-draft.md](privacy-policy-draft.md)
 - 判断の記録(ADR): [おやノート](../apps/oya/docs/adr/0001-architecture.md)・[ゆめノート](../apps/yume/docs/adr/0001-architecture.md)。ほかのアプリは SPEC の「判断」の章
-- 過去の整理の記録: [triage/](triage/DECISIONS-2026-10-19.md)(その日の時点のもの)
+- 過去の整理の記録: [triage/](triage/DECISIONS-2026-10-19.md)(その日の時点のもの)・[history/monorepo-switch.md](history/monorepo-switch.md)(済んだ切り替えの手順)
 
 ## 状態の記録
 
