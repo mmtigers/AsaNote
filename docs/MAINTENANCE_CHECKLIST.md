@@ -17,7 +17,7 @@ CI が止めるものは書かない。書いてあるのは、人(または AI)
 - [ ] 不具合は、先に失敗するテストを書く
 - [ ] 複数の行をまとめて保存する処理は、途中で切れたときにどう残るかを考える(MONOREPO.md の #487)
 
-**オフライン同期(`apps/asa`・`apps/yoru` の `src/lib/db/`)を変えるとき**は、次を全部守る。テストは `sync.test.ts`、よるノートは `sync.flow.test.ts`・`sync.failure.test.ts` も。反映の決まりは core の `cloudSync.ts`(`applyPulledRecords`)。
+**オフライン同期(`apps/asa`・`apps/yoru` の `src/lib/db/`)を変えるとき**は、次を全部守る。テストは `sync.test.ts`、よるノートは `sync.flow.test.ts`・`sync.failure.test.ts` も。反映・送信・削除の決まりは core の `cloudSync.ts`(`applyPulledRecords`・`pushPendingRecords`・`pushPendingDeletes`)。
 
 - 未送信(`pending`)の記録を、上書きも削除もしない
 - 端末で保存した瞬間と、送信・取り込みの途中が重なっても、新しい内容が残る(読むのと書くのを、同じ transaction の中で行う)
