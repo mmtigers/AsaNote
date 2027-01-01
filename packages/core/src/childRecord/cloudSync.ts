@@ -1,7 +1,7 @@
 // あさノート・よるノートの sync.ts(端末の IndexedDB とクラウドの同期)のうち、**両アプリで同一だった部分**。
-// push・pull の本体(どのテーブルを、どう変換して送る・取り込むか。よるノートは写真もある)は、アプリごとに違うので各アプリの
-// sync.ts に残す。ここに置くのは、ページ送りの取得・取り込んだ記録の端末への反映(#711)・前面に戻ったときの取り込みの組み立て・
-// 同期の起動の購読・失敗の報告・件数の突き合わせ(#715)だけ(#202)。
+// push・pull の組み立て(どのテーブルを、どの順に、どう変換して送る・取り込むか。よるノートは写真もある)は、アプリごとに違うので
+// 各アプリの sync.ts に残す。ここに置くのは、ページ送りの取得・取り込んだ記録の端末への反映・記録の送信と削除(#711)・
+// 前面に戻ったときの取り込みの組み立て・同期の起動の購読・失敗の報告・件数の突き合わせ(#715)だけ(#202)。
 import { reportClientError, type ClientErrorApp } from "../platform/clientErrors";
 import { createResumePuller, type ResumePuller } from "./pullOnResume";
 import { getSupabaseClient } from "../platform/supabase/client";
@@ -170,6 +170,98 @@ export async function applyPulledRecords<T extends SyncedRow>(input: {
     const stale = synced.filter((r) => !remoteIds.has(r.id) && !wasPushedDuringPull(r.id));
     await table.bulkDelete(stale.map((r) => r.id));
   });
+}
+
+/** 端末の記録の表(Dexie の Table)のうち、送信に使う操作だけ。 */
+export interface PushSourceTable<T extends SyncedRow> {
+  get(id: string): PromiseLike<T | undefined>;
+  where(index: "syncStatus"): { equals(value: string): { toArray(): PromiseLike<T[]> } };
+}
+
+/** 送信の結果。hadWork は送るものがあったか(無ければ、同期の成否を画面へ報告しない)。 */
+export interface PushResult {
+  hadWork: boolean;
+  hadError: boolean;
+}
+
+/**
+ * 端末のまだ送っていない(pending)記録を、クラウドへ送る(あさノート・よるノートで同じ決まり。#711)。
+ * - まず全件をまとめて送る。1件でもエラーになると全体が失敗するので、失敗したときだけ1件ずつ送り直し、
+ *   問題のない記録まで巻き込まれないようにする。
+ * - 送信中に同じ記録を保存し直していたら、新しい内容はまだ送れていないので pending のまま残す(#703)。
+ */
+export async function pushPendingRecords<T extends SyncedRow>(input: {
+  cloudTable: string;
+  table: PushSourceTable<T>;
+  /** table を読み書きするトランザクションの中で実行する。 */
+  transaction: (run: () => Promise<void>) => PromiseLike<void>;
+  toRow: (record: T) => object;
+  /**
+   * 送れた記録の、端末の行を書き換える。changes は、送ったときのままなら `{ syncStatus: "synced" }`、送信中に保存し直されて
+   * いたら空(pending のまま残す)。送った事実として必ず書く値(よるノートの userId)は、呼び出し側で足す。
+   */
+  updateSent: (id: string, changes: { syncStatus?: "synced" }) => PromiseLike<unknown>;
+  notePushed: (id: string) => void;
+  reportFailure: (phase: string, error: unknown, count?: number) => void;
+}): Promise<PushResult> {
+  const { cloudTable, table, transaction, toRow, updateSent, notePushed, reportFailure } = input;
+  const pending = await table.where("syncStatus").equals("pending").toArray();
+  if (pending.length === 0) return { hadWork: false, hadError: false };
+
+  const markSynced = (sent: readonly T[]) =>
+    transaction(async () => {
+      for (const record of sent) {
+        const current = await table.get(record.id);
+        if (!current) continue;
+        notePushed(record.id);
+        await updateSent(record.id, isUnchangedSinceSent(current, record) ? { syncStatus: "synced" } : {});
+      }
+    });
+
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.from(cloudTable).upsert(pending.map(toRow));
+  if (!error) {
+    await markSynced(pending);
+    return { hadWork: true, hadError: false };
+  }
+
+  console.warn(`${cloudTable}の一括同期に失敗しました(${pending.length}件)。1件ずつ再試行します:`, error);
+  reportFailure("push-records-bulk", error, pending.length);
+  let hadError = false;
+  for (const record of pending) {
+    const { error: rowError } = await supabase.from(cloudTable).upsert(toRow(record));
+    if (rowError) {
+      console.warn(`${cloudTable}の同期に失敗しました(id=${record.id}):`, rowError);
+      reportFailure("push-record", rowError);
+      hadError = true;
+    } else {
+      await markSynced([record]);
+    }
+  }
+  return { hadWork: true, hadError };
+}
+
+/**
+ * 端末で消した記録を、クラウドからも消す(あさノート・よるノートで同じ決まり。#711)。
+ * 消せたときだけ「削除待ち」から外す。消せなければ残し、次の同期でやり直す。
+ */
+export async function pushPendingDeletes(input: {
+  cloudTable: string;
+  pendingDeletes: { toArray(): PromiseLike<{ id: string }[]>; bulkDelete(ids: string[]): PromiseLike<unknown> };
+  reportFailure: (phase: string, error: unknown, count?: number) => void;
+}): Promise<PushResult> {
+  const { cloudTable, pendingDeletes, reportFailure } = input;
+  const ids = (await pendingDeletes.toArray()).map((d) => d.id);
+  if (ids.length === 0) return { hadWork: false, hadError: false };
+
+  const { error } = await getSupabaseClient().from(cloudTable).delete().in("id", ids);
+  if (error) {
+    console.warn(`${cloudTable}の削除の同期に失敗しました(${ids.length}件):`, error);
+    reportFailure("push-deletes", error, ids.length);
+    return { hadWork: true, hadError: true };
+  }
+  await pendingDeletes.bulkDelete(ids);
+  return { hadWork: true, hadError: false };
 }
 
 export interface RecordCounts {

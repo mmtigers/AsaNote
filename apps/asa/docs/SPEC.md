@@ -654,6 +654,7 @@ IDはクライアントで生成するUUIDをそのままクラウドでも使�
 - 実行しない条件: 既に実行中、オフライン（`navigator.onLine`）、未ログイン（`auth.getUser()` が空）。未ログインでは何も送らず、記録は端末に残る。
 - `syncStatus = "pending"` の記録を、ログイン中のユーザーIDを付けて一括 `upsert`。成功したら `synced` に更新する。一括が1件でもエラーなら全体が失敗するため、**失敗時のみ1件ずつ再試行**し、問題のない記録まで巻き込まない。
 - 続けて、削除キューを一括削除（§5.4）。
+- 送信と削除の決まりは、よるノートと同じ `pushPendingRecords`・`pushPendingDeletes`（`packages/core` の `cloudSync.ts`。#711）。
 
 ### 7.3 pull（`pullFromCloud`）
 

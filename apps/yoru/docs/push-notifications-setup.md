@@ -149,6 +149,8 @@ SQL Editor で `supabase/cron-evening-reminders.sql` の `<PROJECT_REF>`・`<ANO
    **通知は、よるノートの購読とあさノートの購読(`push_subscriptions`)の両方に送る。関数を再デプロイする(手順3)のは、ルートの `schema.sql` が適用されたあとにする**
    (先にデプロイしても、あさノート側の列が読めないあいだは、あさノートへだけ送らず、よるノートへは送る)。
 2. Claude API のキーを設定する(Claude Console で発行。公開してはいけない値)。
+   **開発に使う AI(Claude Code など)の契約とは別のもの。開発の AI をやめたり替えたりしても、この API の契約とキーは残す**
+   (契約の注意は `docs/liaison-memo.md` の「API の契約」。キーの期限と更新は #303)。
 
    ```bash
    npx supabase secrets set ANTHROPIC_API_KEY=<Claude API のキー> --project-ref <PROJECT_REF>

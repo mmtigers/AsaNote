@@ -6,8 +6,9 @@ import {
   createSyncFailureReporter,
   createSyncListenersRegistrar,
   fetchAllPages,
-  isUnchangedSinceSent,
   PULL_PAGE_SIZE,
+  pushPendingDeletes,
+  pushPendingRecords,
 } from "@note/core/childRecord/cloudSync";
 import { getSupabaseClient } from "@note/core/platform/supabase/client";
 import type { Outcome } from "@/constants/choices";
@@ -22,22 +23,6 @@ const reportSyncFailure = createSyncFailureReporter("asa", releases[0]?.version)
 let pulling = false;
 // 取り込みの開始後に送信が成功した記録(取り込みのスナップショットには含まれない)。
 const pushedRecords = createPushedSincePullTracker();
-
-// 送信が成功した記録を「同期済み」にする。送信中にユーザーが同じ記録を保存し直していた場合は、
-// 新しい内容がまだ送れていないので "pending" のまま残す(以前は無条件に "synced" にしていたため、
-// その保存はクラウドへ届かず、次の取り込みで古い値に戻っていた)。
-async function markRecordsSynced(sent: LocalRecord[]) {
-  await localDb.transaction("rw", localDb.records, async () => {
-    for (const record of sent) {
-      const current = await localDb.records.get(record.id);
-      if (!current) continue;
-      pushedRecords.notePushed(record.id);
-      if (isUnchangedSinceSent(current, record)) {
-        await localDb.records.update(record.id, { syncStatus: "synced" });
-      }
-    }
-  });
-}
 
 // pullの1ページあたりの取得件数とページ送りの取得は @note/core/childRecord/cloudSync。テストが参照するので再エクスポートする。
 export { PULL_PAGE_SIZE };
@@ -124,47 +109,27 @@ async function runSyncPendingChanges() {
     const userId = userData.user?.id;
     if (!userId) return; // 未ログインの間はRLSにより書き込めないため同期しない
 
-    const pendingRecords = await localDb.records.where("syncStatus").equals("pending").toArray();
+    // 送り方の決まり(まとめて送り、だめなら1件ずつ・送信中の保存し直しは未送信のまま残す)は、両アプリで共通
+    // (@note/core/childRecord/cloudSync。#711)。
+    const records = await pushPendingRecords<LocalRecord>({
+      cloudTable: "records",
+      table: localDb.records,
+      transaction: (run) => localDb.transaction("rw", localDb.records, run),
+      toRow: (record) => toRecordRow(record, userId),
+      updateSent: (id, changes) => localDb.records.update(id, changes),
+      notePushed: pushedRecords.notePushed,
+      reportFailure: reportSyncFailure,
+    });
+    hadWork ||= records.hadWork;
+    hadError ||= records.hadError;
 
-    if (pendingRecords.length > 0) {
-      hadWork = true;
-      const rows = pendingRecords.map((r) => toRecordRow(r, userId));
-      const { error } = await supabase.from("records").upsert(rows);
-
-      if (!error) {
-        await markRecordsSynced(pendingRecords);
-      } else {
-        // 一括upsertは1件でもエラーになると全体が失敗するため、失敗時のみ1件ずつ
-        // 再試行し、問題のない他のレコードまで巻き込まれないようにする。
-        console.warn(`records一括同期に失敗しました(${pendingRecords.length}件)。1件ずつ再試行します:`, error);
-        reportSyncFailure("push-records-bulk", error, pendingRecords.length);
-        for (const record of pendingRecords) {
-          const { error: rowError } = await supabase.from("records").upsert(toRecordRow(record, userId));
-          if (rowError) {
-            console.warn(`record同期に失敗しました(id=${record.id}):`, rowError);
-            reportSyncFailure("push-record", rowError);
-            hadError = true;
-          } else {
-            await markRecordsSynced([record]);
-          }
-        }
-      }
-    }
-
-    const pendingDeletes = await localDb.pendingRecordDeletes.toArray();
-    if (pendingDeletes.length > 0) {
-      hadWork = true;
-      const ids = pendingDeletes.map((d) => d.id);
-      const { error } = await supabase.from("records").delete().in("id", ids);
-
-      if (error) {
-        console.warn(`records削除の同期に失敗しました(${ids.length}件):`, error);
-        reportSyncFailure("push-deletes", error, ids.length);
-        hadError = true;
-      } else {
-        await localDb.pendingRecordDeletes.bulkDelete(ids);
-      }
-    }
+    const deletes = await pushPendingDeletes({
+      cloudTable: "records",
+      pendingDeletes: localDb.pendingRecordDeletes,
+      reportFailure: reportSyncFailure,
+    });
+    hadWork ||= deletes.hadWork;
+    hadError ||= deletes.hadError;
   } catch (error) {
     console.warn("Supabaseへの同期をスキップしました:", error);
     reportSyncFailure("push-unexpected", error);
