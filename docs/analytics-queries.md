@@ -114,12 +114,12 @@ order by day desc;
 下の計測結果から評価してください。
 
 # 前提(計測の仕様)
-- 記録フローは、ホームの開始ボタン等 → 1画面のフォーム → 保存、の流れ。
+- 記録フローは、ホームのカレンダーの日付のタップ等 → 1画面のフォーム → 保存、の流れ。
   現行のステップは `form` のみ。
 - イベント: record_flow_started / record_step_viewed / record_outcome_selected /
   record_saved / record_flow_paused / record_flow_resumed
-- entry_point: home_start_button / home_edit_existing / in_app_reminder /
-  timeline_edit_link。date_offset_days は今日=0、過去日は負。
+- entry_point: home_calendar / in_app_reminder / timeline_edit_link
+  (2027-01-02 より前は、ホームのボタンの home_start_button / home_edit_existing)。date_offset_days は今日=0、過去日は負。
 - 主指標は「新規記録・中断なしで完走したセッションの所要秒数」(平均/中央値/p90)。
 - 計測は、メモ・タグ文言・日付そのものを送らない。ログイン前とオフライン中は取れない。
 - 既知の限界:

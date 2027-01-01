@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { ChildSwitcher } from "@note/core/childRecord/components/ChildSwitcher";
 import { PartnerRecordStatus } from "@/components/PartnerRecordStatus";
@@ -13,7 +13,6 @@ import { setSelectedChildId } from "@/lib/db/selectedChild";
 import { useRecordStatusForMonth } from "@/lib/db/queries";
 import { findLatestOwnRecordForDate } from "@/lib/db/records";
 import { RecordHeader } from "./_home/RecordHeader";
-import { HomeStepView } from "./_home/HomeStepView";
 import { RecordFormView } from "./_home/RecordFormView";
 import { useStepNavigation } from "./_home/useStepNavigation";
 import { useRecordForm } from "./_home/useRecordForm";
@@ -22,9 +21,9 @@ import { useDraftPersistence } from "./_home/useDraftPersistence";
 import { clearDraft, draftMatches, loadDraft } from "./_home/draftStorage";
 import { OtherDraftNotice } from "./_home/OtherDraftNotice";
 import { useHasDraft } from "@/lib/draft";
-import { DiscardChangesDialog, DraftResumeNotice, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
+import { DiscardChangesDialog, DraftResumeNotice, requestLeave, useUnsavedChangesGuard } from "@note/core/platform/components/UnsavedChanges";
 import type { Draft, Step } from "./_home/types";
-import { addDays, clampToToday, diffInDays, isFutureDate, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
+import { clampToToday, diffInDays, formatDateLabel, toDateInputValue, toMonthOf } from "@note/core/platform/date";
 import { useSelectedDateRollover } from "@note/core/platform/useDayRollover";
 import { DayRolloverNotice } from "@note/core/platform/components/DayRolloverNotice";
 import { ClientOnly } from "@note/core/platform/components/ClientOnly";
@@ -33,21 +32,20 @@ import { FirstTimeTips } from "@note/core/platform/components/FirstTimeTips";
 import { useRecordFlowResetListener } from "@/lib/recordFlowReset";
 import { track } from "@/lib/analytics";
 
-// 記録ボタンのスワイプ判定に使う最小移動距離(px)。これ未満は誤操作防止のため無視する。
-const SWIPE_THRESHOLD = 50;
-
 const noop = () => {};
 
-// 静的な HTML に出す、日付の決まらない枠。見出し・カレンダー・記録ボタンの場所を空けておく。
+/** ホームから記録の画面を開いた起点(計測 record_flow_started の entry_point)。 */
+type EntryPoint = "home_calendar" | "in_app_reminder";
+
+// 静的な HTML に出す、日付の決まらない枠。見出し・カレンダーの場所を空けておく。
 function HomeFallback() {
   return (
     <div className="mx-auto max-w-md">
       <RecordHeader step="home" dateLabel={null} onBack={noop} />
       <main className="flex min-h-[70vh] flex-col px-4 py-5">
         <ReleaseNotice />
-        <SkeletonGroup className="flex flex-1 flex-col justify-between gap-4">
+        <SkeletonGroup>
           <Skeleton className="h-[352px] w-full rounded-3xl" />
-          <Skeleton className="h-40 w-full rounded-3xl" />
         </SkeletonGroup>
       </main>
     </div>
@@ -71,8 +69,7 @@ function HomeContent() {
   // カレンダーの◀▶で日付を変えずに月だけ閲覧できるよう別のstateにしている。
   const [displayMonth, setDisplayMonth] = useState(() => toMonthOf(date));
 
-  // 選択中の日付を変える(カレンダーのタップ・記録ボタンのスワイプ・「今日」ショートカット
-  // から呼ぶ)。表示中の月も選択した日付に合わせて追従させる。
+  // 選択中の日付を変える(カレンダーのタップ・アプリ内リマインドなどから呼ぶ)。表示中の月も選択した日付に合わせて追従させる。
   function changeDate(next: string) {
     setDate(next);
     setDisplayMonth(toMonthOf(next));
@@ -148,7 +145,6 @@ function HomeContent() {
     saveError,
     reasonOptions,
     preview,
-    selectedOutcome,
     selectOutcome,
     reasonsCleared,
     handleSave,
@@ -182,12 +178,21 @@ function HomeContent() {
     dismissAsk();
   }
 
-  // 記録フローの途中で下部ナビの「記録する」を押したときは、下書きを消さずにフォームの先頭へ戻す(#514)。
-  // (以前はホームへ戻していて、入力途中の印を押すほど入力が消えていた。)
+  // 記録フローの途中で下部ナビの「ホーム」を押したときは、「← もどる」と同じくホームへ戻す。
+  // 入力を変えていれば下書きが残り(useDraftPersistence)、ホームに「続ける/捨てる」が出る(#514)。
+  // 別の入力途中が残っていてこの入力を下書きにできないとき(otherDraftGuard)は、確認で「捨てる」を選んでから戻る。
   const pauseReasonRef = useRef<"bottom_nav_reset" | null>(null);
   const resetToHomeStep = useCallback(() => {
-    if (step !== "home") window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [step]);
+    if (step === "home") return false;
+    const leave = () => {
+      pauseReasonRef.current = "bottom_nav_reset";
+      goHome();
+    };
+    // 確認のダイアログも履歴を1つ積んでいて、閉じたあとに自分で戻す。重ねて戻すと1つ分しか戻らないので、それが済んでから戻る。
+    const leaveAfterDialog = () => window.addEventListener("popstate", () => setTimeout(leave, 0), { once: true });
+    if (!requestLeave(leaveAfterDialog)) leave();
+    return true;
+  }, [step, goHome]);
   useRecordFlowResetListener(resetToHomeStep);
 
   // 入力途中の下書き(1つだけ)。どの日付・どの子のものかで、出す知らせを決める。
@@ -238,10 +243,21 @@ function HomeContent() {
   // ステップ遷移の計測(record_step_viewed)と、保存を伴わずにhomeへ戻ったときの
   // 離脱計測(record_flow_paused)。入力を変えていれば下書きが残り(useDraftPersistence)、
   // ホームの「続ける」(record_flow_resumed)から再開できる。
+  // 日付のタップでは、日付とステップが同時に変わる。その日の記録を読み終えてから(loaded)、遷移ごとに1回だけ送る。
   const lastNonHomeStepRef = useRef<Step>("home");
+  const pendingStartRef = useRef<EntryPoint | null>(null);
+  const trackedSeqRef = useRef(0);
   useEffect(() => {
-    if (stepTransition.seq === 0 || !loaded) return;
+    if (!loaded || trackedSeqRef.current === stepTransition.seq) return;
+    trackedSeqRef.current = stepTransition.seq;
+    const startedFrom = pendingStartRef.current;
+    pendingStartRef.current = null;
     if (step === "home") {
+      // 読み終える前に戻ったときは、始めたことも送っていないので、離脱も送らない。
+      if (startedFrom) {
+        pauseReasonRef.current = null;
+        return;
+      }
       if (justSavedRef.current) {
         justSavedRef.current = false;
       } else {
@@ -255,39 +271,16 @@ function HomeContent() {
       return;
     }
     lastNonHomeStepRef.current = step;
+    if (startedFrom) {
+      track(
+        "record_flow_started",
+        { entry_point: startedFrom, is_edit: form.outcome !== null, date_offset_days: diffInDays(todayValue, date) },
+        { userId: session?.user.id, recordId: form.id }
+      );
+    }
     track("record_step_viewed", { step, direction: stepTransition.direction }, { userId: session?.user.id, recordId: form.id });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ステップ遷移(seq)が変わった時だけ発火させたい
-  }, [stepTransition.seq]);
-
-  // 記録ボタンの左右スワイプで前日/翌日に切り替える。左スワイプ→翌日、右スワイプ→前日
-  // (紙のカレンダーをめくる感覚)。スワイプが成立した後の合成クリックでボタンの本来の
-  // 動作(記録開始・編集画面を開く等)が誤発火しないよう、suppressClickRefで一度だけ抑制する。
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
-  const suppressClickRef = useRef(false);
-
-  function handleRecordPointerDown(e: PointerEvent) {
-    swipeStartRef.current = { x: e.clientX, y: e.clientY };
-  }
-  function handleRecordPointerUp(e: PointerEvent) {
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    if (Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
-      suppressClickRef.current = true;
-      const next = addDays(date, dx < 0 ? 1 : -1);
-      // 今日より先へは進めない(#134)。
-      if (!isFutureDate(next, todayValue)) changeDate(next);
-    }
-  }
-  function handleRecordClick(action: () => void) {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
-    action();
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ステップ遷移(seq)と読み込みの完了だけで発火させたい
+  }, [stepTransition.seq, loaded]);
 
   // 下書きを残したまま別の記録を始めるときは、下書きが1つしか残せないので、捨ててよいか確かめる
   // (同じ日・同じ子なら、その下書きの続きから)。#514, #553
@@ -302,34 +295,26 @@ function HomeContent() {
     });
   }
 
-  function startRecording(entryPoint: "home_start_button" | "in_app_reminder", dateOffsetDays: number) {
-    track(
-      "record_flow_started",
-      { entry_point: entryPoint, is_edit: false, date_offset_days: dateOffsetDays },
-      { userId: session?.user.id, recordId: form.id }
-    );
-    goToStep("form", "forward");
-  }
-
-  // リマインダーの「記録する」は常に「今日」の記録を指す(現在カレンダーで別の日を
-  // 見ていても、今日に切り替えてから記録画面へ進む)。dateはまだ更新前のためdiffInDaysを
-  // 使わず0を直接渡す。
-  function handleReminderStartRecording() {
-    withPausedDraftCheck(todayValue, () => {
-      changeDate(todayValue);
-      startRecording("in_app_reminder", 0);
+  // 日付を選んで、その日の記録の画面を開く。すでに記録があれば、その内容を読み込んだ状態で開く。
+  // 計測(record_flow_started)は、記録の有無と id が決まる読み込みのあとに送る(下の effect)。
+  function openRecord(targetDate: string, entryPoint: EntryPoint) {
+    withPausedDraftCheck(targetDate, () => {
+      pendingStartRef.current = entryPoint;
+      changeDate(targetDate);
+      goToStep("form", "forward");
+      window.scrollTo(0, 0);
     });
   }
 
-  // すでにその日の記録がある状態から「記録を編集する」を押したときの起点
-  // (record_flow_startedのentry_point: "home_edit_existing")。
-  function startEditingExisting() {
-    track(
-      "record_flow_started",
-      { entry_point: "home_edit_existing", is_edit: true, date_offset_days: diffInDays(todayValue, date) },
-      { userId: session?.user.id, recordId: form.id }
-    );
-    goToStep("form", "forward");
+  function handleCalendarSelect(next: string) {
+    // カレンダーの「今日」は、別の月を見ているときだけ出て、今日の日付で呼ばれる。記録は開かず、今月の表示へ戻すだけにする
+    // (日付のタップは、必ず表示中の月の日付になる)。
+    const month = toMonthOf(next);
+    if (month.year !== displayMonth.year || month.month !== displayMonth.month) {
+      setDisplayMonth(month);
+      return;
+    }
+    openRecord(next, "home_calendar");
   }
 
   // 選択中の日付が今日かどうかで、「今日は/その日は」の文言を出し分ける
@@ -343,6 +328,12 @@ function HomeContent() {
       <main className="flex min-h-[70vh] flex-col overflow-x-hidden px-4 py-5">
         {step === "form" && askToday && <DayRolloverNotice today={askToday} onMoveToToday={moveInputToToday} onKeep={dismissAsk} />}
         {step === "home" && <ReleaseNotice />}
+        {/* 中身が無い(知らせることが無い)ときは、余白も出さない。 */}
+        {step === "home" && (
+          <div className="mb-3 flex flex-col gap-3 empty:hidden">
+            <LiaisonMemoNotice />
+          </div>
+        )}
         {otherDraftGuard.dialog}
         {otherDraft && (
           <OtherDraftNotice
@@ -385,9 +376,10 @@ function HomeContent() {
               selectedDate={date}
               todayValue={todayValue}
               statusByDate={statusByDate}
-              onSelectDate={changeDate}
+              onSelectDate={handleCalendarSelect}
               onMonthChange={(year, month) => setDisplayMonth({ year, month })}
             />
+            <p className="mt-2 text-center text-[12px] text-[var(--sub)]">日付をタップすると、記録できます</p>
           </div>
         )}
         {step === "home" && (
@@ -397,10 +389,10 @@ function HomeContent() {
                 ? { id: effectiveChildId, name: children?.find((c) => c.id === effectiveChildId)?.name }
                 : undefined
             }
-            onStartRecording={handleReminderStartRecording}
+            // 別の日を見ていても、常に「今日」の記録を開く。
+            onStartRecording={() => openRecord(todayValue, "in_app_reminder")}
           />
         )}
-        {step === "home" && <LiaisonMemoNotice />}
         <div
           key={`${step}-${stepTransition.seq}`}
           className={`flex flex-1 flex-col justify-end gap-3.5 ${
@@ -411,26 +403,13 @@ function HomeContent() {
                 : "step-enter-left"
           }`}
         >
-          {step === "home" && (
-            <HomeStepView
-              loaded={loaded}
-              selectedOutcome={selectedOutcome}
-              reasonTags={form.reasonTags}
-              isTodaySelected={isTodaySelected}
-              onPointerDown={handleRecordPointerDown}
-              onPointerUp={handleRecordPointerUp}
-              onRecordClick={handleRecordClick}
-              onEditRecord={() => withPausedDraftCheck(date, startEditingExisting)}
-              onStartRecording={() => withPausedDraftCheck(date, () => startRecording("home_start_button", diffInDays(todayValue, date)))}
-            />
-          )}
-          {/* 初めて使う人向けの説明(#543)。記録ボタンを押し下げないよう、その下に置く。閉じると二度と出ない。 */}
+          {/* 初めて使う人向けの説明(#543)。カレンダーを押し下げないよう、その下に置く。閉じると二度と出ない。 */}
           {step === "home" && (
             <FirstTimeTips
               storageKey="asa-note:first-time-tips"
               tips={[
                 "毎朝のようすを選ぶだけで記録できます。理由やメモは、書ける日だけで大丈夫です。",
-                "記録はあとから直せます。記録ボタンを左右にスワイプすると、前の日・次の日に切り替わります。",
+                "記録はあとから直せます。カレンダーの日付をタップすると、その日の記録を開けます。",
                 "ログインすると、家族と記録を共有できます。ログインしないと、この端末の中だけに残ります。",
               ]}
             />

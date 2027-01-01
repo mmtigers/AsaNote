@@ -22,7 +22,7 @@ export function notifyDraftChanged() {
   store.notify();
 }
 
-// 入力途中(保存前)の記録が残っているかどうか。BottomNavの「記録する」タブに
+// 入力途中(保存前)の記録が残っているかどうか。BottomNavの「ホーム」タブに
 // 再開を促すバッジを出すために使う。
 export function useHasDraft(): boolean {
   return store.use() !== null;

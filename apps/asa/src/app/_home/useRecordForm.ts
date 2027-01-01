@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { findLatestOwnRecordForDate, saveRecord } from "@/lib/db/records";
-import { MEMO_MAX_LENGTH, NEGATIVE_REASON_TAGS, OUTCOME_OPTIONS, POSITIVE_REASON_TAGS, type Outcome } from "@/constants/choices";
+import { MEMO_MAX_LENGTH, NEGATIVE_REASON_TAGS, POSITIVE_REASON_TAGS, type Outcome } from "@/constants/choices";
 import { useOwnRecordsForReasons } from "@/lib/db/queries";
 import { normalizeTags } from "@/lib/normalizeTag";
 import { countReasonUsage, rankReasonOptions } from "@/lib/reasonOptions";
@@ -48,7 +48,8 @@ export function useRecordForm({
   getIdleSeconds,
 }: Options) {
   const [form, setForm] = useState(emptyForm);
-  const [loaded, setLoaded] = useState(false);
+  // 読み込みを終えた記録(日付+子ども)。日付を変えた直後の、まだ前の日の内容が入っている描画を「読み込み済み」としない。
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [customReasonTags, setCustomReasonTags] = useState<string[]>([]);
   // 保存の完了は、レイアウトにある共通のトーストで知らせる(#524)。ホームへ戻っても出る。
   const showToast = useToast();
@@ -82,11 +83,12 @@ export function useRecordForm({
   }
 
   const restoreKey = `${date}:${childId ?? ""}`;
+  const loaded = loadedKey === restoreKey;
 
   useEffect(() => {
     let active = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 日付切り替え直後に前の日付のフォーム内容を一瞬でも出さないための同期リセット
-    setLoaded(false);
+    setLoadedKey(null);
     // 前の日付/子どもでセットされた値が残ったままだと、このセッションのhandleSaveが
     // 別の記録のis_edit判定を使ってしまう(バグ)。日付・子どもが変わるたびに
     // 一旦「不明」へ戻す。
@@ -107,7 +109,7 @@ export function useRecordForm({
         restoreStep(draft.step);
         track("record_flow_resumed", { resumed_step: draft.step }, { userId, recordId: draft.form.id });
       }
-      setLoaded(true);
+      setLoadedKey(restoreKey);
       return () => {
         active = false;
       };
@@ -146,7 +148,7 @@ export function useRecordForm({
           );
         }
       }
-      setLoaded(true);
+      setLoadedKey(restoreKey);
     });
     return () => {
       active = false;
@@ -269,8 +271,6 @@ export function useRecordForm({
     draftRestoredKeyRef.current = `${nextDate}:${childId ?? ""}`;
   }
 
-  const selectedOutcome = OUTCOME_OPTIONS.find((o) => o.value === form.outcome);
-
   return {
     form,
     setForm,
@@ -280,7 +280,6 @@ export function useRecordForm({
     saveError,
     reasonOptions,
     preview,
-    selectedOutcome,
     selectOutcome,
     reasonsCleared,
     handleSave,

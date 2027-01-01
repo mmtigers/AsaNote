@@ -32,7 +32,7 @@ interface RecordReminderNoticeProps {
 }
 
 // ホーム画面のカレンダー下に埋め込むインラインの通知(#6)。固定表示のトースト類とは
-// 違い、記録ボタンや画面上部のヘッダーと重ならないよう、通常のブロックとして流し込む。
+// 違い、画面上部のヘッダーなどと重ならないよう、通常のブロックとして流し込む。
 export function RecordReminderNotice({ child, onStartRecording }: RecordReminderNoticeProps) {
   const { session } = useAuth();
   const now = new Date();

@@ -52,7 +52,7 @@ describe("saveDraft / loadDraft", () => {
   });
 
   it("保存するとBottomNavなどの購読者へ通知が飛ぶ", () => {
-    // 通知が飛ばないと「記録する」タブの再開バッジが出ない。
+    // 通知が飛ばないと「ホーム」タブの再開バッジが出ない。
     const listener = vi.fn();
     window.addEventListener("asa-note:draft-changed", listener);
 

@@ -19,7 +19,7 @@ beforeEach(() => {
 
 describe("track", () => {
   it("userIdが無ければ何もしない(未ログイン時はオフライン専用利用のため)", () => {
-    track("record_flow_started", { entry_point: "home_start_button" }, { userId: null, recordId: "r1" });
+    track("record_flow_started", { entry_point: "home_calendar" }, { userId: null, recordId: "r1" });
 
     expect(getSupabaseClientMock).not.toHaveBeenCalled();
   });
