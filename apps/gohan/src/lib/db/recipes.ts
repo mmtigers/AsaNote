@@ -25,7 +25,7 @@ import {
 
 // レシピ・版・記録・スクショの読み書き(docs/SPEC.md §4)。見られる・直せる範囲はサーバー(RLS)が決める。
 // 写真の実体はバケット gohan-photos の `<送った人の id>/<レシピの id>/<スクショまたは記録の id>.jpg`。
-// 送るときは実体→行の順、消すときは実体→行の順(行があるのに実体が無い、を作らない)。
+// 送るときは実体→行の順、消すときは行→実体の順(行があるのに実体が無い、を作らない。#732)。
 
 export const PHOTO_BUCKET = "gohan-photos";
 
@@ -204,12 +204,21 @@ async function removeFiles(paths: string[]): Promise<void> {
   if (error) throw error;
 }
 
-/** レシピを消す。スクショ・記録の写真の実体を先に消し、行(版・記録・スクショは連鎖で消える)を消す。 */
+/**
+ * 行を消せたあとに、写真の実体を消す。その場で消せるのは自分が送った写真だけ(Storage の権限)。家族の写真と、消すのに失敗した
+ * 写真は、行が消えたときに DB のトリガーが「消す予定」に入れ、サーバーが後で消す(#492)。行はもう無いので、失敗にはしない。
+ */
+async function removeFilesAfterRows(paths: string[]): Promise<void> {
+  await removeFiles(paths).catch((e) => reportHandledError("gohan/photo-remove", e));
+}
+
+/** レシピを消す。行(版・記録・スクショは連鎖で消える)を先に消し、消せたときだけスクショ・記録の写真の実体を消す(#732)。 */
 export async function deleteRecipe(recipe: Recipe, logs: readonly Log[]): Promise<void> {
   if (recipe.virtual) return;
-  await removeFiles([...recipe.shots.map((s) => s.path), ...logs.filter((l) => l.recipeId === recipe.id && l.photoPath).map((l) => l.photoPath as string)]);
-  const { error } = await getSupabaseClient().from("gohan_recipes").delete().eq("id", recipe.id);
+  const { data, error } = await getSupabaseClient().from("gohan_recipes").delete().eq("id", recipe.id).select("id");
   if (error) throw error;
+  if ((data ?? []).length === 0) return;
+  await removeFilesAfterRows([...recipe.shots.map((s) => s.path), ...logs.filter((l) => l.recipeId === recipe.id && l.photoPath).map((l) => l.photoPath as string)]);
 }
 
 /** スクショを足す(1品10枚まで)。送れた枚数を返す。 */
@@ -235,10 +244,11 @@ export async function addShots(recipeId: string, currentCount: number, files: re
   return list.length;
 }
 
+/** スクショを消す。行→実体の順(#732)。 */
 export async function removeShot(shot: Shot): Promise<void> {
-  await removeFiles([shot.path]);
-  const { error } = await getSupabaseClient().from("gohan_shots").delete().eq("id", shot.id);
+  const { data, error } = await getSupabaseClient().from("gohan_shots").delete().eq("id", shot.id).select("id");
   if (error) throw error;
+  if ((data ?? []).length > 0) await removeFilesAfterRows([shot.path]);
 }
 
 export interface RecordValues {
@@ -338,12 +348,12 @@ async function removeUnusedVersion(recipeId: string, n: number): Promise<void> {
   }
 }
 
-/** 記録を取り消す。写真の実体→記録→(その記録で作られた版)の順に消す。定番だった版は DB が元の版に戻す。 */
+/** 記録を取り消す。記録→写真の実体→(その記録で作られた版)の順に消す(#732)。定番だった版は DB が元の版に戻す。 */
 export async function undoRecord(recipe: Recipe, logs: readonly Log[], log: Log): Promise<void> {
   const supabase = getSupabaseClient();
-  if (log.photoPath) await removeFiles([log.photoPath]);
-  const { error } = await supabase.from("gohan_logs").delete().eq("id", log.id);
+  const { data, error } = await supabase.from("gohan_logs").delete().eq("id", log.id).select("id");
   if (error) throw error;
+  if (log.photoPath && (data ?? []).length > 0) await removeFilesAfterRows([log.photoPath]);
   const n = versionToRemoveOnUndo(recipe, logs, log);
   if (n !== null) {
     const { error: versionError } = await supabase.from("gohan_versions").delete().eq("recipe_id", recipe.id).eq("n", n);

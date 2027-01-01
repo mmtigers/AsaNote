@@ -68,7 +68,7 @@ describe("useOsake の書き込みの失敗", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     const draft = { drinkId: null, kind: "beer", name: "テスト", wineColor: null, origin: null, shared: false, tastedOn: result.current.today, rating: 3, body: 3, axis: 3, cups: 1, scene: null, memo: "" };
     await act(async () => {
-      await result.current.record(draft as never);
+      await result.current.record(draft as never, null, { drinkId: "d1", tastingId: "t1" });
     });
     expect(createDrink).toHaveBeenCalled();
     expect(result.current.error).toBeTruthy();

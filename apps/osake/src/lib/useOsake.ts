@@ -18,6 +18,7 @@ import {
   removePhotos,
   setDrinkShared,
   setTastingPhoto,
+  tastingExists,
   updateDrink as updateDrinkRow,
   updateTasting as updateTastingRow,
   uploadPhoto,
@@ -31,6 +32,12 @@ import type { Drink, Tasting } from "@/lib/types";
 
 /** 直すときの写真の扱い(#599)。keep: そのまま / remove: 外す / replace: とりかえる。 */
 export type PhotoChange = { type: "keep" } | { type: "remove" } | { type: "replace"; file: Blob };
+
+/** 新しく作るお酒・記録の id。入力の画面を開いたときに決める(やり直しても同じ行になり、二重にならない。#733)。 */
+export interface RecordIds {
+  drinkId: string;
+  tastingId: string;
+}
 
 export interface Person {
   id: string;
@@ -110,7 +117,7 @@ export function useOsake() {
    * 成功したら、記録したお酒を返す。失敗したら null(エラーは error に入る)。
    */
   const record = useCallback(
-    async (draft: RecordDraft, photo: Blob | null = null): Promise<Drink | null> => {
+    async (draft: RecordDraft, photo: Blob | null, ids: RecordIds): Promise<Drink | null> => {
       const problem = validateDraft(draft, today);
       if (problem) {
         setError(problem);
@@ -131,7 +138,7 @@ export function useOsake() {
         let drink =
           (draft.drinkId ? drinks.find((d) => d.id === draft.drinkId) : null) ?? findSameDrink(drinks, draft.kind, draft.name);
         if (!drink) {
-          drink = await createDrink({
+          drink = await createDrink(ids.drinkId, {
             kind: draft.kind,
             name: draft.name,
             wineColor: draft.wineColor,
@@ -139,29 +146,30 @@ export function useOsake() {
             shared: draft.shared,
           });
         }
-        // 写真を置いてから、記録の行を作る。行が作れなければ、置いた写真を消す。
-        const tastingId = crypto.randomUUID();
+        // 写真を置いてから、記録の行を作る。
+        const tastingId = ids.tastingId;
         let photoPath: string | null = null;
         if (jpeg && me) {
           photoPath = tastingPhotoPath(me, drink.id, tastingId);
-          await uploadPhoto(photoPath, jpeg);
+          await uploadPhoto(photoPath, jpeg, { replace: true });
         }
-        let tasting;
+        let tasting: Tasting;
         try {
           tasting = await createTasting({
-          id: tastingId,
-          photoPath,
-          drinkId: drink.id,
-          tastedOn: draft.tastedOn,
-          rating: draft.rating!,
-          body: draft.body!,
-          axis: draft.axis!,
-          cups: draft.cups,
-          scene: draft.scene,
-          memo: draft.memo,
+            id: tastingId,
+            photoPath,
+            drinkId: drink.id,
+            tastedOn: draft.tastedOn,
+            rating: draft.rating!,
+            body: draft.body!,
+            axis: draft.axis!,
+            cups: draft.cups,
+            scene: draft.scene,
+            memo: draft.memo,
           });
         } catch (e) {
-          if (photoPath) await removePhotos([photoPath]);
+          // 行が無いと確かめられたときだけ、置いた写真を消す(応答だけが失われて、行は入っていることがある。#733)。
+          if (photoPath && !(await tastingExists(tastingId).catch(() => true))) await removePhotos([photoPath]);
           throw e;
         }
         const saved = drink;
@@ -169,8 +177,9 @@ export function useOsake() {
           prev
             ? {
                 ...prev,
-                drinks: prev.drinks.some((d) => d.id === saved.id) ? prev.drinks : [saved, ...prev.drinks],
-                tastings: [tasting, ...prev.tastings],
+                drinks: prev.drinks.some((d) => d.id === saved.id) ? prev.drinks.map((d) => (d.id === saved.id ? saved : d)) : [saved, ...prev.drinks],
+                // やり直しでは、前の試行の記録を読み直して持っていることがある。
+                tastings: [tasting, ...prev.tastings.filter((t) => t.id !== tasting.id)],
               }
             : prev,
         );

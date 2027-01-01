@@ -94,16 +94,18 @@ describe("スクショ", () => {
     expect([...fake.files(PHOTO_BUCKET)]).toEqual([]);
   });
 
-  it("写真の実体を消せなかったら、行を残す(消し直せるように)", async () => {
+  it("行を消せなかったら、写真も残す。行を消せたら、写真の実体を消せなくても成功にする(サーバーが後で消す。#732)", async () => {
     await addShots("r1", 0, [file()]);
     const { id, image_path } = fake.rows("gohan_shots")[0] as { id: string; image_path: string };
     const shot = { id, path: image_path, width: 10, height: 20 };
-    fake.failNext(PHOTO_BUCKET, "remove");
+    fake.failNext("gohan_shots", "delete");
     await expect(removeShot(shot)).rejects.toBeTruthy();
     expect(fake.rows("gohan_shots")).toHaveLength(1);
+    expect([...fake.files(PHOTO_BUCKET)]).toEqual([image_path]);
+
+    fake.failNext(PHOTO_BUCKET, "remove");
     await removeShot(shot);
     expect(fake.rows("gohan_shots")).toEqual([]);
-    expect([...fake.files(PHOTO_BUCKET)]).toEqual([]);
   });
 });
 
@@ -130,11 +132,19 @@ describe("消す・取り消す", () => {
     expect([...fake.files(PHOTO_BUCKET)]).toEqual(["me/r2/x.jpg"]);
   });
 
-  it("写真の実体を消せなかったら、レシピを残して失敗を返す", async () => {
+  it("レシピの行を消せなかったら、写真も残して失敗を返す(#732)", async () => {
     const { recipe, log: l } = await seed();
-    fake.failNext(PHOTO_BUCKET, "remove");
+    fake.failNext("gohan_recipes", "delete");
     await expect(deleteRecipe(recipe, [l])).rejects.toBeTruthy();
     expect(fake.rows("gohan_recipes")).toHaveLength(1);
+    expect([...fake.files(PHOTO_BUCKET)]).toEqual([l.photoPath]);
+  });
+
+  it("もう無い・消せない行だったら、写真に触れない", async () => {
+    const { recipe, log: l } = await seed();
+    await deleteRecipe({ ...recipe, id: "other" }, [{ ...l, recipeId: "other" }]);
+    await undoRecord(recipe, [l], { ...l, id: "other" });
+    expect([...fake.files(PHOTO_BUCKET)]).toEqual([l.photoPath]);
   });
 
   it("まだ行の無いはじめの料理は、サーバーに触れない", async () => {
@@ -156,11 +166,12 @@ describe("消す・取り消す", () => {
     expect(fake.rows("gohan_versions").map((v) => v.n)).toEqual([1, 2]);
   });
 
-  it("記録の行を消せなかったら、版は消さずに失敗を返す", async () => {
+  it("記録の行を消せなかったら、写真も版も消さずに失敗を返す(#732)", async () => {
     const { recipe, log: l } = await seed();
     fake.failNext("gohan_logs", "delete");
     await expect(undoRecord(recipe, [l], l)).rejects.toBeTruthy();
     expect(fake.rows("gohan_logs")).toHaveLength(1);
+    expect([...fake.files(PHOTO_BUCKET)]).toEqual([l.photoPath]);
     expect(fake.rows("gohan_versions").map((v) => v.n)).toEqual([1, 2]);
   });
 });
