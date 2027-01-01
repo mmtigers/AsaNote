@@ -50,7 +50,7 @@ import ChildrenSettingsPage from "./page";
 const ME = "user-me";
 const SESSION = { user: { id: ME } } as never;
 
-const GROUP = { id: "g1", name: null, created_by: ME, created_at: "2026-09-01T00:00:00Z" };
+type Group = { id: string; name: string | null; created_by: string; created_at: string };
 const child = (id: string, name: string, birth_date: string | null = null) => ({
   id,
   name,
@@ -60,7 +60,7 @@ const child = (id: string, name: string, birth_date: string | null = null) => ({
 });
 
 // 画面が期待する既定の応答。個々のテストで必要な分だけ上書きする。
-function setupSignedIn({ group = null as typeof GROUP | null, children = [] as ReturnType<typeof child>[] } = {}) {
+function setupSignedIn({ group = null as Group | null, children = [] as ReturnType<typeof child>[] } = {}) {
   mocks.useAuth.mockReturnValue({ session: SESSION, loading: false });
   mocks.getMyGroup.mockResolvedValue(group);
   mocks.getGroupMembers.mockResolvedValue([]);
