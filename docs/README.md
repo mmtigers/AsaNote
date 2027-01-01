@@ -6,7 +6,7 @@
 
 1. [ルートの README](../README.md) — どんなアプリがあるか、起動の仕方
 2. [監査レポートの 2 章](AUDIT_REPORT.md#2-現在の構造) — 構造の図
-3. [CLAUDE.md](../CLAUDE.md) — 検証の仕方、マージの決まり、本番に自動で反映されるもの
+3. [AGENTS.md](../AGENTS.md) — 検証の仕方、マージの決まり、本番に自動で反映されるもの
 4. 触るアプリの `apps/<app>/docs/SPEC.md`(要件・画面・データ・判断の理由)
 5. [保守チェックリスト](MAINTENANCE_CHECKLIST.md) — 変更の前後にすること
 
