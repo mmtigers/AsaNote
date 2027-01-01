@@ -69,15 +69,10 @@ const INVITE = {
   used_by: null,
   created_at: "2026-09-01T00:00:00Z",
 };
-const child = (id: string, name: string) => ({
-  id,
-  name,
-  created_by: ME,
-  created_at: "2026-09-01T00:00:00Z",
-});
+type Child = { id: string; name: string; created_by: string; created_at: string };
 
 // 画面が期待する既定の応答。個々のテストで必要な分だけ上書きする。
-function setupSignedIn({ group = null as typeof GROUP | null, children = [] as ReturnType<typeof child>[] } = {}) {
+function setupSignedIn({ group = null as typeof GROUP | null, children = [] as Child[] } = {}) {
   mocks.useAuth.mockReturnValue({ session: SESSION, loading: false });
   mocks.getMyGroup.mockResolvedValue(group);
   mocks.getGroupMembers.mockResolvedValue([]);

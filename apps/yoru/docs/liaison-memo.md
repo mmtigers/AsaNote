@@ -209,6 +209,18 @@
 - デプロイは手動。`apps/yoru/docs/push-notifications-setup.md` に、Secrets の登録・関数のデプロイ・cron の SQL を足す。
 - ログに記録の中身・下書きの本文を出さない(子どもの情報のため)。
 
+### API の契約(開発に使う AI とは別)
+
+連絡メモは、**アプリの機能として** Claude API を使う。契約・支払い・キー(`ANTHROPIC_API_KEY`)は、このリポジトリの開発に使う AI とは別。
+
+- **開発に使う AI をやめたり、ほかの AI に替えたりしても、Claude API の契約とキーは残す。** 一緒に解約すると、連絡メモが作れなくなる
+  (画面には「作れませんでした」と出る)。
+- 連絡メモをやめるときは、先に全員の設定をオフにし、cron を止めてから解約する。
+- 連絡メモの AI を替えるときは、関数だけでなく、送り先の会社名を書いた次の文面も直す。送り先が変わるので、同意を取り直すかどうかも決める。
+  - オンにするときの同意の説明(`packages/core/src/childRecord/components/LiaisonSection.tsx` の `CONSENT_TEXT`)
+  - プライバシーの説明(`packages/core/src/platform/components/LegalPages.tsx`)
+- キーの期限と更新は #303。
+
 ## 10. 段階と、実装に含めるもの
 
 | 段階 | 内容 |

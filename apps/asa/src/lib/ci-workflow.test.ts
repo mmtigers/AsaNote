@@ -398,7 +398,7 @@ describe("共通表のスタブの廃止(#362)", () => {
   it("スタブとその検査(shared-tables-stub・check:stub・yoru-stub)が、どこにも残っていない", () => {
     expect(existsSync(`${ROOT}apps/yoru/supabase/ci`)).toBe(false);
     expect(existsSync(`${ROOT}apps/yoru/scripts/check-shared-stub.mjs`)).toBe(false);
-    for (const p of [".github/workflows/_app-ci.yml", ".github/workflows/ci-yoru.yml", ".claude/verify.steps", "apps/yoru/package.json", "CLAUDE.md"]) {
+    for (const p of [".github/workflows/_app-ci.yml", ".github/workflows/ci-yoru.yml", ".claude/verify.steps", "apps/yoru/package.json", "AGENTS.md", "CLAUDE.md"]) {
       expect(read(p), p).not.toMatch(/shared-tables-stub|check:stub|yoru-stub/);
     }
   });
@@ -467,7 +467,7 @@ describe("core の共通表の型(#363)", () => {
     expect(read("packages/core/src/platform/db/shared.types.ts")).toBe(read("apps/asa/src/lib/db/database.types.ts"));
   });
 
-  it("CLAUDE.md の db:types の対象に core が入っている", () => {
-    expect(read("CLAUDE.md")).toMatch(/db:types[^\n]*packages\/core/);
+  it("AGENTS.md の db:types の対象に core が入っている", () => {
+    expect(read("AGENTS.md")).toMatch(/db:types[^\n]*packages\/core/);
   });
 });

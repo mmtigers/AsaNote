@@ -132,7 +132,7 @@
 | 静的出力 | `output: "export"` にすると `next.config.ts` の `headers()`(CSP 等)が効かなくなる。Vercel 用のビルドと分ける必要 | 中 | — |
 | CI の費用 | iOS のビルドは macOS ランナーで、無料枠の**10倍の速さで分を消費**する(Actions の無料枠は月2,000分。`docs/MONOREPO.md` #225)。ストア向けのビルドは手元の Mac か EAS / Codemagic 等の外部サービスで行う方が現実的 | 高 | 手元に Mac があるか |
 | 署名の鍵・証明書 | Apple の証明書・プロビジョニングプロファイル、Android のアップロード鍵の保管。紛失すると Android は更新できなくなる | 中 | 保管場所(パスワード管理ツール等) |
-| verify.steps / CI の更新 | ネイティブ部分のビルド・lint を CI に足すなら `.claude/verify.steps` も同じ順で更新(CLAUDE.md) | 低 | — |
+| verify.steps / CI の更新 | ネイティブ部分のビルド・lint を CI に足すなら `.claude/verify.steps` も同じ順で更新(AGENTS.md) | 低 | — |
 
 ## 10. 費用と体制
 
@@ -148,7 +148,7 @@
 
 | 論点 | 現状と根拠 | 影響 | 判断に必要な情報 |
 |---|---|---|---|
-| 同じ方式で横展開するか | 3アプリとも同じ構成(`apps/*/public/sw.js`)。ログイン(`LoginView`)・SW 登録(`ServiceWorkerRegister`)は core にあるので、**core を変えると全アプリに効く**(CLAUDE.md の横展開ルール、`docs/MONOREPO.md`) | 高 | よるノートもアプリにするか |
+| 同じ方式で横展開するか | 3アプリとも同じ構成(`apps/*/public/sw.js`)。ログイン(`LoginView`)・SW 登録(`ServiceWorkerRegister`)は core にあるので、**core を変えると全アプリに効く**(AGENTS.md の横展開ルール、`docs/MONOREPO.md`) | 高 | よるノートもアプリにするか |
 | 1つのアプリにまとめるか | あさノート・よるノートは同じ Supabase プロジェクト・同じアカウント(`docs/MONOREPO.md`)。1つのアプリにタブでまとめれば、審査・費用・通知の基盤が1回で済む。おやノートは別 DB | 中 | ブランドを分けたいか |
 | core の変更の版上げ | core を変えると両アプリで `releases.ts` と version の更新が要る(`docs/MONOREPO.md` #200) | 低 | — |
 

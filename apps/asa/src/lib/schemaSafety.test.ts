@@ -115,11 +115,11 @@ describe.each(apps)("%s の schema.sql", (app, config) => {
 });
 
 describe("本番のデータを失う文の検査", () => {
-  // 共通表の正(ルート)は check-schema-safety.mjs の「誰の表か」の検査を通らないので、ここで見る。おやノートは別の DB だが同じ決まりにする。
+  // 共通表の正(ルート)は「誰の表か」の検査を通らないが、データを失う文は同じに見る(本番へ流す前にも見る。#705)。おやノートは別の DB だが同じ決まりにする。
   const files = ["supabase/schema.sql", "apps/oya/supabase/schema.sql", ...apps.map(([app]) => `apps/${app}/supabase/schema.sql`)];
   const read = (file: string) => readFileSync(resolve(ROOT, file), "utf-8");
 
-  it.each(files)("%s に、確認していない削除・改名・型の変更が無い", (file) => {
+  it.each(files)("%s に、確認していない削除・改名・型の変更・値の書き換えが無い", (file) => {
     expect(findDestructiveStatements(read(file))).toEqual([]);
   });
 
@@ -141,6 +141,12 @@ describe("本番のデータを失う文の検査", () => {
     "alter table yume_items alter column title type int using 0;",
     "alter table yume_items alter title set data type int;",
     "do $$ begin delete from yume_items; end $$;",
+    "update yume_items set title = '';",
+    "update only public.yume_items as i set title = '';",
+    "do $$ begin update yume_items set title = ''; end $$;",
+    "do $$ begin execute v_sql; end $$;",
+    "do $$ begin execute format(v_template, v_table); end $$;",
+    "do $$ begin execute format('alter table %I drop column title', v_table); end $$;",
   ])("見つける: %s", (sql) => {
     expect(findDestructiveStatements(sql)).toHaveLength(1);
   });
@@ -156,6 +162,11 @@ describe("本番のデータを失う文の検査", () => {
     "create policy \"yume\" on yume_items for delete using (true);",
     "create or replace function f() returns void language sql as $$ delete from yume_items; $$;",
     "-- drop table groups;",
+    "insert into storage.buckets (id) values ('x') on conflict (id) do update set public = false;",
+    "create policy \"yume\" on yume_items for update using (true);",
+    "do $$ begin execute format('revoke all on table yume_items from %I', v_role); end $$;",
+    "do $$ begin execute 'revoke all on table yume_items from anon'; end $$;",
+    "create or replace function f() returns void language plpgsql as $$ begin update yume_items set title = ''; end $$;",
   ])("見つけない: %s", (sql) => {
     expect(findDestructiveStatements(sql)).toEqual([]);
   });

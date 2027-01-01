@@ -33,7 +33,7 @@ devx/          Claude Code 用の共通スキルの原本
 Node のバージョンは [.nvmrc](.nvmrc) が正(CI の `setup-node` も、これを読む)。上げるときは `.nvmrc` だけを直す。
 Vercel・`engines`・`@types/node` の major(現在 26)は、これとは別に管理している(意図的。#116)。
 
-構成の経緯・Vercel の設定・切り戻し手順は [docs/MONOREPO.md](docs/MONOREPO.md)。
+Vercel の設定と運用の決まりは [docs/MONOREPO.md](docs/MONOREPO.md)。
 
 ## よく使うコマンド(リポジトリのルートで)
 

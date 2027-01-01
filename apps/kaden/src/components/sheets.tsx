@@ -51,9 +51,10 @@ export function EventSheet({ state, id }: { state: KadenState; id: string }) {
         tone="danger"
         onConfirm={() => {
           setAskDelete(false);
-          updateState((s) => removeEvent(s, ev.id));
           shell.close();
-          shell.toast("消しました");
+          void updateState((s) => removeEvent(s, ev.id), "消せませんでした").then((ok) => {
+            if (ok) shell.toast("消しました");
+          });
         }}
         onCancel={() => setAskDelete(false)}
       />
@@ -256,10 +257,11 @@ export function EmpEditSheet({ state, id }: { state: KadenState; id: string }) {
         tone="danger"
         onConfirm={() => {
           setAskDelete(false);
-          updateState((s) => removeEmp(s, emp.id));
           shell.close();
-          shell.toast("消しました");
           router.push("/appliances");
+          void updateState((s) => removeEmp(s, emp.id), "消せませんでした").then((ok) => {
+            if (ok) shell.toast("消しました");
+          });
         }}
         onCancel={() => setAskDelete(false)}
       />

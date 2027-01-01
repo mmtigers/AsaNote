@@ -270,10 +270,28 @@ describe("モノレポの文書と実体のずれ(#368)", () => {
     .filter((d) => d.isDirectory() && existsSync(resolve(ROOT, "apps", d.name, "package.json")))
     .map((d) => d.name);
 
-  it("CLAUDE.md の verify.steps の対象に、apps/ の全アプリが載っている", () => {
-    const line = read("CLAUDE.md").split("\n").find((l) => l.startsWith("- `verify.steps` の対象")) ?? "";
+  it("AGENTS.md の verify.steps の対象に、apps/ の全アプリが載っている", () => {
+    const line = read("AGENTS.md").split("\n").find((l) => l.startsWith("- `verify.steps` の対象")) ?? "";
     expect(line).not.toBe("");
     for (const app of apps) expect(line, app).toContain(`apps/${app}`);
+  });
+
+  // ルールの正本は AGENTS.md(#709)。next dev が書き直す目印の中に書くと消えるので、外側にあることも見る。
+  it("指示書のルールは AGENTS.md の、next dev が書き直さない場所にある。CLAUDE.md はそれを読み込む", () => {
+    const agents = read("AGENTS.md");
+    const own = agents.replace(/<!-- BEGIN:nextjs-[\s\S]*?<!-- END:nextjs-[a-z-]+ -->/g, "");
+    for (const rule of ["- 検証: ", "- `supabase/schema.sql` の変更は", "- PR の進め方: ", "- `verify.steps` の対象"]) {
+      expect(own, rule).toContain(rule);
+    }
+    expect(read("CLAUDE.md").split("\n")[0]).toBe("@AGENTS.md");
+  });
+
+  // ルートに CLAUDE.md があるので、アプリの AGENTS.md は、隣に CLAUDE.md が無いと Claude Code に読まれない。
+  it("AGENTS.md があるアプリには、それを読み込む CLAUDE.md もある", () => {
+    for (const app of apps.filter((a) => existsSync(resolve(ROOT, "apps", a, "AGENTS.md")))) {
+      expect(existsSync(resolve(ROOT, "apps", app, "CLAUDE.md")), app).toBe(true);
+      expect(read(`apps/${app}/CLAUDE.md`), app).toContain("@AGENTS.md");
+    }
   });
 
   it("verify.steps に、全アプリのステップがある", () => {
@@ -291,6 +309,19 @@ describe("モノレポの文書と実体のずれ(#368)", () => {
     const doc = read("docs/MONOREPO.md");
     expect(doc).toContain(`計${n}か所の \`tsconfig.json\``);
     expect(doc).toContain(`計${m}か所の \`eslint.config.mjs\``);
+  });
+
+  it("手で反映する Edge Function・cron・trigger は、すべて manual-deploys.md の表にある(#702)", () => {
+    const doc = read("docs/manual-deploys.md");
+    const dirs = ["supabase", ...apps.map((a) => `apps/${a}/supabase`)].filter((d) => existsSync(resolve(ROOT, d)));
+    const manual = dirs.flatMap((d) => {
+      const functions = existsSync(resolve(ROOT, d, "functions")) ? readdirSync(resolve(ROOT, d, "functions"), { withFileTypes: true }) : [];
+      const sqls = readdirSync(resolve(ROOT, d)).filter((f) => /^cron-.*\.sql$|-trigger\.sql$/.test(f));
+      return [...functions.filter((f) => f.isDirectory() && f.name !== "_shared").map((f) => `${d}/functions/${f.name}`), ...sqls.map((f) => `${d}/${f}`)];
+    });
+    expect(manual.length).toBeGreaterThan(10);
+    for (const m of manual) expect(doc, m).toContain(`| \`${m}\` |`);
+    expect(doc.match(/^\| `[^`]*supabase\//gm)).toHaveLength(manual.length); // 無くなったものの行を残さない
   });
 
   it("ルート package.json の description に、全アプリの名前が出ている", () => {

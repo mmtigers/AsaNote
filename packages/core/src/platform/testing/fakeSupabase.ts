@@ -221,6 +221,10 @@ export function createFakeSupabase(options: FakeOptions = {}) {
         filters.push((r) => r[column] === value);
         return builder;
       },
+      match(values: Row) {
+        filters.push((r) => Object.entries(values).every(([k, v]) => r[k] === v));
+        return builder;
+      },
       neq(column: string, value: unknown) {
         filters.push((r) => r[column] !== value);
         return builder;

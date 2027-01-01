@@ -13,6 +13,7 @@
 // (client_errors_enforce_cap。"cl(ie)nt")を置き換える文も通っていた(#494)。
 //
 //   node scripts/db/check-schema-safety.mjs <app> [schema.sql のパス]      (app: yoru | sakuhin | yume | gohan | ie | kaden | osake | eiga | tabi)
+//   node scripts/db/check-schema-safety.mjs root      (共通表の正。データを失う文だけを見る)
 //   新しいアプリは APPS に足す(docs/NEW_APP.md)。
 
 import { readFile } from "node:fs/promises";
@@ -165,10 +166,14 @@ export function findUnsafeStatements(sql, config) {
 // そこで、表・列・行を消す文と、列の改名・型の変更は、下の一覧に理由つきで書いたもの以外を違反にする。
 // 必要なときは、先にバックアップを取り、同じ PR で一覧へ足す(消してよい理由をレビューで確かめるため)。
 // 関数の中の delete は、呼ばれたときに動くもの(掃除・退会など)なので対象にしない。
-// 自分の表の `update ... set` と、変数で組み立てた SQL(execute format)は、ここでは見つけられない。
+// 値の書き換え(関数の外の `update … set`)も、上書きした値は戻せないので、同じ一覧で確かめる(#705)。
+// `do $$ … $$` の中の execute は、文の形が文字列でそのまま書いてあるもの(execute format('…', …) / execute '…')だけを通す。
+// 文の形ごと変数で渡されると、何をするのか検査で読めないため。
 export const REVIEWED_DESTRUCTIVE = [
   // 適用を終えた移行。何度流しても、もう何も消さない。
   "alter table sakuhin_works drop column if exists keep_original",
+  // 額縁の種類を減らした移行。新しい3つの値の行には触れないので、2回目からは何も変えない。
+  "update sakuhin_works set frame = case frame when 'white' then 'silver' when 'black' then 'silver' when 'color' then 'gold' else 'copper' end where frame not in ('copper', 'silver', 'gold')",
   // time 型から文字列への移行。text への変換で値は失われず、2回目からは text → text で変わらない。
   "alter table evening_records alter column t_arrive type text using t_arrive::text, alter column t_hw_start type text using t_hw_start::text, alter column t_bath type text using t_bath::text, alter column t_bed type text using t_bed::text",
 ];
@@ -180,6 +185,9 @@ const DESTRUCTIVE = [
   /\balter table\b.*\bdrop (?!constraint\b|default\b|not null\b|identity\b|expression\b)/i,
   /\balter table\b.*\brename\b/i,
   /\balter table\b.*\balter (?:column )?\S+ (?:set data )?type\b/i,
+  // `on conflict … do update set`(足す文の一部)は対象にしない。
+  /\bupdate (?:only )?(?!set\b)\S+ (?:(?:as )?(?!set\b)\S+ )?set\b/i,
+  /^do\b.*(?<!grant |revoke )\bexecute (?!format ?\( ?'|')/i,
 ];
 
 // データを失いうる文のうち、REVIEWED_DESTRUCTIVE に無いものを返す(空なら安全)。
@@ -190,20 +198,27 @@ export function findDestructiveStatements(sql, reviewed = REVIEWED_DESTRUCTIVE) 
   });
 }
 
+// 共通表の正(ルートの schema.sql)。ほかのアプリの表に触れるかは見ず(自分が正なので)、データを失う文だけを見る。
+const ROOT_ID = "root";
+
 async function main() {
   const [app, schemaPath = "supabase/schema.sql"] = process.argv.slice(2);
   const config = APPS[app];
-  if (!config) {
-    console.error(`使い方: node scripts/db/check-schema-safety.mjs <${Object.keys(APPS).join(" | ")}> [schema.sql のパス]`);
+  if (!config && app !== ROOT_ID) {
+    console.error(`使い方: node scripts/db/check-schema-safety.mjs <${[ROOT_ID, ...Object.keys(APPS)].join(" | ")}> [schema.sql のパス]`);
     process.exit(2);
   }
   const sql = await readFile(schemaPath, "utf-8");
   const destructive = findDestructiveStatements(sql);
   if (destructive.length > 0) {
-    console.error(`${schemaPath} に、本番DBのデータを失いうる文(表・列・行の削除、改名、型の変更)があります:`);
+    console.error(`${schemaPath} に、本番DBのデータを失いうる文(表・列・行の削除、改名、型の変更、値の書き換え、中身の読めない execute)があります:`);
     for (const p of destructive) console.error(`  - ${p}`);
     console.error("必要な変更なら、バックアップを取ったうえで(docs/backup-restore.md)、scripts/db/check-schema-safety.mjs の REVIEWED_DESTRUCTIVE に理由を書いて足してください。");
     process.exit(1);
+  }
+  if (!config) {
+    console.log(`${schemaPath}: 確認していない、データを失いうる文はありません。`);
+    return;
   }
   const problems = findUnsafeStatements(sql, config);
   if (problems.length === 0) {

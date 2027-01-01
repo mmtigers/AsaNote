@@ -99,6 +99,9 @@ export async function listDisplayNames(): Promise<Map<string, string>> {
   return names;
 }
 
+/** 重なり(同じ id の行がすでにある)の誤り。やり直しで、前の試行の行が入っていたときに起きる(#733)。 */
+const isDuplicate = (error: { code?: string } | null) => error?.code === "23505";
+
 export interface NewDrink {
   kind: Kind;
   name: string;
@@ -107,27 +110,27 @@ export interface NewDrink {
   shared: boolean;
 }
 
-export async function createDrink(input: NewDrink): Promise<Drink> {
-  const { data, error } = await getSupabaseClient()
-    .from("osake_drinks")
-    .insert({
-      kind: input.kind,
-      name: input.name.trim(),
-      wine_color: input.kind === "wine" ? input.wineColor : null,
-      origin_country: input.origin.country,
-      origin_pref: input.origin.pref,
-      origin_region: input.origin.region,
-      shared: input.shared,
-    })
-    .select(DRINK_COLUMNS)
-    .single();
+/** お酒を登録する。id は入力の画面ごとに決めておく(やり直しても同じ行になる。前の試行で入っていれば、いまの入力に直す。#733)。 */
+export async function createDrink(id: string, input: NewDrink): Promise<Drink> {
+  const supabase = getSupabaseClient();
+  const values = {
+    kind: input.kind,
+    name: input.name.trim(),
+    wine_color: input.kind === "wine" ? input.wineColor : null,
+    origin_country: input.origin.country,
+    origin_pref: input.origin.pref,
+    origin_region: input.origin.region,
+    shared: input.shared,
+  };
+  let { data, error } = await supabase.from("osake_drinks").insert({ id, ...values }).select(DRINK_COLUMNS).single();
+  if (isDuplicate(error)) ({ data, error } = await supabase.from("osake_drinks").update(values).eq("id", id).select(DRINK_COLUMNS).single());
   if (error) throw error;
   return toDrink(data as unknown as DrinkRow);
 }
 
 export interface NewTasting {
-  /** 写真をつけるときは、先に決めた記録の id(写真の置き場所に使う) */
-  id?: string;
+  /** 入力の画面ごとに決めた記録の id(写真の置き場所にも使う)。やり直しても同じ行になる(#733)。 */
+  id: string;
   photoPath?: string | null;
   drinkId: string;
   tastedOn: string;
@@ -139,25 +142,44 @@ export interface NewTasting {
   memo: string;
 }
 
+/** 記録を足す。同じ id の記録がすでにあれば(応答だけが失われたあとのやり直し)、いまの入力に直す(#733)。 */
 export async function createTasting(input: NewTasting): Promise<Tasting> {
-  const { data, error } = await getSupabaseClient()
-    .from("osake_tastings")
-    .insert({
-      ...(input.id ? { id: input.id } : {}),
-      photo_path: input.photoPath ?? null,
-      drink_id: input.drinkId,
-      tasted_on: input.tastedOn,
-      rating: input.rating,
-      body: input.body,
-      axis: input.axis,
-      cups: input.cups,
-      scene: input.scene,
-      memo: input.memo.trim() || null,
-    })
-    .select(TASTING_COLUMNS)
-    .single();
+  const supabase = getSupabaseClient();
+  const values = {
+    photo_path: input.photoPath ?? null,
+    tasted_on: input.tastedOn,
+    rating: input.rating,
+    body: input.body,
+    axis: input.axis,
+    cups: input.cups,
+    scene: input.scene,
+    memo: input.memo.trim() || null,
+  };
+  const insert = () => supabase.from("osake_tastings").insert({ id: input.id, drink_id: input.drinkId, ...values }).select(TASTING_COLUMNS).single();
+  let { data, error } = await insert();
+  if (isDuplicate(error)) {
+    ({ data, error } = await supabase
+      .from("osake_tastings")
+      .update(values)
+      .eq("id", input.id)
+      .eq("drink_id", input.drinkId)
+      .select(TASTING_COLUMNS)
+      .maybeSingle());
+    if (!error && !data) {
+      // 別のお酒の記録として入っていた(やり直しの前に、お酒を選び直した)。どのお酒の記録かは書き換えられないので、消して入れ直す。
+      await deleteTasting(input.id);
+      ({ data, error } = await insert());
+    }
+  }
   if (error) throw error;
   return toTasting(data as unknown as TastingRow);
+}
+
+/** その id の記録がサーバーにあるか。 */
+export async function tastingExists(tastingId: string): Promise<boolean> {
+  const { data, error } = await getSupabaseClient().from("osake_tastings").select("id").eq("id", tastingId).maybeSingle();
+  if (error) throw error;
+  return data !== null;
 }
 
 export type DrinkChanges = Pick<NewDrink, "kind" | "name" | "wineColor" | "origin">;
@@ -225,7 +247,6 @@ export async function setDrinkShared(drinkId: string, shared: boolean): Promise<
   if (error) throw error;
 }
 
-/** お酒を消す(記録も一緒に消える)。 */
 /**
  * お酒を消す(記録は連鎖で消える)。行を先に消し、消せたときだけ写真(photoPaths。自分のフォルダのもの)を消す(#492)。
  * 行を消せなかったら(失敗・消す権限が無い)、写真は残す(写真の欠けた記録を作らない)。
@@ -245,9 +266,19 @@ export async function deleteTasting(tastingId: string, photoPaths: readonly stri
 
 // ---- 写真(非公開のバケット osake-labels) ----
 
-/** 写真を置く(JPEG に変換済みのもの)。 */
-export async function uploadPhoto(path: string, jpeg: Blob): Promise<void> {
-  const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).upload(path, jpeg, { contentType: "image/jpeg", upsert: false });
+/**
+ * 写真を置く(JPEG に変換済みのもの)。上書きは許していない(Storage の権限)ので、replace なら、前の試行で置いた写真があれば
+ * 消してから置き直す(やり直しの前に、写真を選び直していることがある。#733)。
+ */
+export async function uploadPhoto(path: string, jpeg: Blob, options: { replace?: boolean } = {}): Promise<void> {
+  const bucket = getSupabaseClient().storage.from(PHOTO_BUCKET);
+  const upload = () => bucket.upload(path, jpeg, { contentType: "image/jpeg", upsert: false });
+  let { error } = await upload();
+  if (options.replace && error && String(error.message).includes("exists")) {
+    const { error: removeError } = await bucket.remove([path]);
+    if (removeError) throw removeError;
+    ({ error } = await upload());
+  }
   if (error) throw error;
 }
 

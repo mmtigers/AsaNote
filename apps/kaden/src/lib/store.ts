@@ -152,12 +152,23 @@ export function refreshIfIdle() {
 
 // ---- 書き込み ----
 
+/** 送り終える前に閉じようとしたら、ブラウザの確認を出す(#708)。列はメモリの中だけにあり、閉じると送れないため。 */
+function warnBeforeUnload(e: BeforeUnloadEvent) {
+  e.preventDefault();
+}
+
+// 送るものが無い間は外しておく(付けたままだと、確認は出なくても、ブラウザの「戻る」の高速表示が効かなくなることがある)。
+function trackPending(delta: 1 | -1) {
+  pending += delta;
+  if (typeof window === "undefined") return;
+  if (pending > 0) window.addEventListener("beforeunload", warnBeforeUnload);
+  else window.removeEventListener("beforeunload", warnBeforeUnload);
+}
+
 /** 書き込みを順に1つずつ流す。task の結果(失敗も)を、そのまま呼び出し元へ返す。 */
 function runQueued<T>(task: () => Promise<T>): Promise<T> {
-  pending++;
-  const run = queue.then(task).finally(() => {
-    pending--;
-  });
+  trackPending(1);
+  const run = queue.then(task).finally(() => trackPending(-1));
   queue = run.then(
     () => undefined,
     () => undefined,
@@ -183,19 +194,6 @@ function enqueue(task: () => Promise<void>, fallback: string): Promise<void> {
 export function currentState(): KadenState {
   if (!snap.state) throw new Error("家の読み込みが終わっていません");
   return snap.state;
-}
-
-/** 操作: すぐ画面に出し、変わった行をサーバーへ送る(送り終わりは待たない。失敗は画面の上の帯で知らせる)。結果を待って知らせる操作は commitState。 */
-export function updateState(fn: (s: KadenState) => KadenState): KadenState {
-  const prev = currentState();
-  const next = fn(prev);
-  const id = homeId;
-  set({ state: next });
-  if (id) {
-    const ops = diffState(id, prev, next);
-    if (ops.length) void enqueue(() => applyOps(id, ops), "保存に失敗しました");
-  }
-  return next;
 }
 
 export type SaveResult = { ok: true } | { ok: false; message: string };
@@ -226,6 +224,16 @@ export function commitState(fn: (s: KadenState) => KadenState, fallback = "保�
   });
 }
 
+/**
+ * 操作: フォームの無いもの(お手入れの「やった」・消す)。すぐ画面に出し、サーバーへ送り終えたら true を返す(#708)。
+ * 「残しました」「消しました」は、true を待ってから出す。送れなかったら、画面の上の帯で理由を知らせ、サーバーの状態に戻して false を返す。
+ */
+export async function updateState(fn: (s: KadenState) => KadenState, fallback = "保存できませんでした"): Promise<boolean> {
+  const saved = await commitState(fn, fallback);
+  if (!saved.ok) set({ notice: saved.message });
+  return saved.ok;
+}
+
 /** 写真を送り、できごとに付ける。実体を先に送り、送れたら行を足す(行は、できごとの行のあとに送られる)。行まで送り終えてから結果を返す。 */
 export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean> {
   if (!userId) return false;
@@ -239,12 +247,7 @@ export async function attachPhoto(eventId: string, blob: Blob): Promise<boolean>
     set({ notice: describeErrorForUser(e, "写真を送れませんでした") });
     return false;
   }
-  const saved = await commitState((s) => addPhoto(s, { id: photoId, event: eventId, path }), "写真を送れませんでした");
-  if (!saved.ok) {
-    set({ notice: saved.message });
-    return false;
-  }
-  return true;
+  return updateState((s) => addPhoto(s, { id: photoId, event: eventId, path }), "写真を送れませんでした");
 }
 
 /** 自分のフォルダの写真の実体だけを消す(家族が送った写真は、行が消えたあとは消せない。Storage の権限)。失敗は知らせない。 */
@@ -333,5 +336,6 @@ export function resetStoreForTest() {
   homeId = null;
   userId = null;
   pending = 0;
+  window.removeEventListener("beforeunload", warnBeforeUnload);
   queue = Promise.resolve();
 }

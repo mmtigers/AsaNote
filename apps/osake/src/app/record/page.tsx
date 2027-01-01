@@ -13,7 +13,7 @@ import { SignInPrompt } from "@/components/SignInPrompt";
 import { setRecordedKind } from "@/lib/flash";
 import { takePrefillDrink, takePrefillFamous } from "@/lib/prefill";
 import { isRecordDraft, newDraft, validateDraftField, type DraftField, type RecordDraft } from "@/lib/record";
-import { useOsake } from "@/lib/useOsake";
+import { useOsake, type RecordIds } from "@/lib/useOsake";
 
 // 記録のシート(docs/SPEC.md §4・§5)。下に固定したバーに 左「← もどる」・右「保存する」。
 // 保存すると「記録しました」と知らせて、開いていた画面に戻る(「好み」の種類は、記録したお酒の種類に切り替える)。
@@ -24,6 +24,8 @@ export default function RecordPage() {
   const [draft, setDraft] = useState<RecordDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
+  // 新しいお酒・記録の id(保存をやり直しても同じ行になり、二重にならない。#733)。
+  const [ids] = useState<RecordIds>(() => ({ drinkId: crypto.randomUUID(), tastingId: crypto.randomUUID() }));
   // 入力の不足は、その欄のすぐ下に出し、その欄へ移る(#515)。
   const [fieldError, setFieldError] = useState<{ field: DraftField; message: string } | null>(null);
   // 「もう一度飲んだ」から来たら、そのお酒を選んだ状態で始める(一度だけ受け取る)。
@@ -57,7 +59,7 @@ export default function RecordPage() {
       return;
     }
     setSaving(true);
-    const saved = await osake.record(current, photo);
+    const saved = await osake.record(current, photo, ids);
     setSaving(false);
     if (!saved) return;
     formDraft.clear();

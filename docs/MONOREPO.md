@@ -1,5 +1,7 @@
 # モノレポ運用メモ
 
+今も守る決まりだけを書く。済んだ切り替えの手順は [history/monorepo-switch.md](history/monorepo-switch.md)。
+
 ## 構成と方針
 
 - npm workspaces(`apps/*`)。依存のロックはルートの `package-lock.json` 1つ。
@@ -42,19 +44,10 @@
 `package-lock.json` の `packages["apps/<app>"]` を見る)。
 `packages/core/src/` の変更は、**そのアプリから届く core のモジュールのときだけ**、そのアプリの「ユーザー向けの変更」として扱う(#200、#359)。届くかどうかは、アプリのソース(テスト・e2e・docs を除く)が `@note/core/*` で import するモジュールと、そこから core の中の相対 import で辿れるモジュール(`coreModulesReachableFrom`)で決める。つまり core を変えたら、**そのモジュールを使うアプリだけ**で更新履歴と版上げが要る(あさノート・よるノートは core のほぼすべてに届く。かでんノートなどは一部だけ)。動的な `@note/core/${…}` の import や、解決できない import があって絞れないときは、安全側として core の変更をすべて対象にする。lint・型・単体テスト・ビルドは、引き続き全アプリで走る(絞るのは更新履歴の要求だけ)。載せない変更は `[skip release-note]` / `no-release-note` で除外する(例外指定は PR 全体に効く)。
 
-## Vercel の設定(あさノート・本番切り替え時)
+## Vercel のプロジェクト
 
-プロジェクトの Settings で:
-
-1. **Root Directory** を `apps/asa` にする。
-2. **Include source files outside of the Root Directory in the Build Step** を有効のままにする(既定は有効)。
-   Phase 1 で `packages/core` を使う時に必須。
-3. Install Command は既定(`npm install`。ルートの lock を使う)のままで良い。Build Command も既定。
-4. 環境変数・ドメインは変更不要。
-
-### よるノートの Vercel プロジェクト
-
-別プロジェクトで、Root Directory を `apps/yoru` にしている(「ルート外のファイルを含める」も有効)。
+アプリごとに別のプロジェクトで、Root Directory を `apps/<app>` にしている。「Include source files outside of the Root Directory in the Build Step」は有効のまま(既定)にする
+(`packages/core` とルートの `scripts/` を使うため)。Install Command・Build Command は既定のまま。
 
 | アプリ | Vercel のプロジェクト名 | 本番 URL | つなぐリポジトリ |
 |---|---|---|---|
@@ -120,21 +113,6 @@
 - 公開するアプリが増えると、`main` へのマージ1回の記録も増える(10アプリで10件)。上限は 86400 秒あたり 100 件なので、そのときはマージを1日10回ほどまでにする。
 - 新しいアプリを足したら、その `apps/<app>/vercel.json` にも同じ形で入れる(`newAppChecklist.test.ts` が見る)。
 
-### 切り替えの順序
-
-1. PR のプレビュー(Vercel の Preview)が、Root Directory 変更前は**失敗する**のは想定どおり。
-2. 立ち会える時間に、Vercel の Root Directory を `apps/asa` に変更する。
-3. **直後に** PR を `main` へマージする(変更〜マージの間に `main` のビルドが走ると、旧構成の `main` が失敗する)。
-4. 本番デプロイの成功と、画面・同期の動作を確認する。
-
-ビルドが失敗しても、公開中の本番(直前の成功デプロイ)は置き換わらない(Vercel の通常の挙動)。
-
-### 切り戻し
-
-1. GitHub で、この変更のマージコミットを revert する PR を `main` へ入れる(旧構成に戻る)。
-2. Vercel の Root Directory を空(リポジトリのルート)に戻す。
-3. 急ぐ場合は、Vercel の Deployments から直前の成功デプロイを **Promote to Production**(即時に戻せる)。
-
 新しいアプリを足すときのチェックリストは `docs/NEW_APP.md`(#366)。
 
 ## 共通の設定(tsconfig・ESLint)
@@ -177,8 +155,9 @@
 
 ## 注意
 
-- `next dev` はアプリのディレクトリに `AGENTS.md` / `CLAUDE.md` を自動生成する(内容はルートと同じ)。
-  生成物なのでコミットして差し支えない。
+- `next dev` は、起動したアプリの `AGENTS.md` に Next.js の節(使い方の注意と、更新の案内)を書く。目印の外側は書き換えない。
+  生成物なのでコミットして差し支えない。コミットするときは、`@AGENTS.md` だけの `CLAUDE.md` も隣に置く。
+- このリポジトリのルールの正本は、ルートの `AGENTS.md`。`CLAUDE.md` は、その読み込みと Claude Code だけの補足(#709)。
 - コード中の `#62` などの Issue 番号は、取り込み前のリポジトリでは別々の番号体系だった。
   よるノート側(`apps/yoru`)の番号は、アーカイブした旧 `yorunote` リポジトリの Issue を指す。
 
@@ -243,7 +222,7 @@
   - アプリごとの値に依存する部分(例: `useEffectiveChildId` は選択中の子ども)は、アプリ側のラッパー(`src/lib/db/children.ts`)に残す。
     各アプリの `src/lib/appStorageKeys.test.ts` が、キー名とイベント名が変わっていないことを固定している(変えると端末の保存済みの値が消える)。
   - 例: ログイン画面(`LoginView`)と更新履歴の画面(`UpdatesView`)は core にあり、各アプリの `app/login/page.tsx`・`app/updates/page.tsx` は、アプリの値(`createOtpCooldown(APP_ID)` のインスタンス、`releases`、`markVersionSeen`)を渡すだけの薄いラッパー。
-  - 例: 同期(`sync.ts`)のうち、両アプリで同一の部分(ページ送りの取得 `fetchAllPages`、前面に戻ったときの取り込みの組み立て、同期の起動の購読、失敗の報告)は `@note/core/childRecord/cloudSync`。
+  - 例: 同期(`sync.ts`)のうち、両アプリで同一の部分(ページ送りの取得 `fetchAllPages`、前面に戻ったときの取り込みの組み立て、取り込んだ記録の端末への反映、記録の送信と削除、同期の起動の購読、失敗の報告)は `@note/core/childRecord/cloudSync`。
     **push・pull の本体(どのテーブルを、どう変換して送る・取り込むか。よるノートは写真もある)は、アプリごとに違うので各アプリの `sync.ts` に残す**(#202 で、同期の流れ全体を core に置く案は、読みにくさと事故のリスクが重複の解消を上回るとして見送った)。
 - 端末内データのキー名は変えない(変えるとユーザーの保存済みの状態が消える)。
 - **UI 部品は「表示は core、値はアプリ」に分ける**(例: `SyncFailureNotice` は `failing` と `onDismiss` を props で受け取り、
