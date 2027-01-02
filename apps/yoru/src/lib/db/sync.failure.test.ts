@@ -13,6 +13,12 @@ vi.mock("@note/core/platform/supabase/client", () => ({
   }),
 }));
 vi.mock("./syncStatus", () => ({ reportSyncOutcome: m.report }));
+// 同期の失敗の報告(client_errors)は非同期で送られ、前のテストの報告が次のテストの m.from に届くことがある。
+// ここでは報告の中身は見ないので、送らないようにする(送る内容のテストは core の clientErrors.test.ts)。
+vi.mock("@note/core/platform/clientErrors", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@note/core/platform/clientErrors")>()),
+  reportClientError: vi.fn(),
+}));
 
 const makeRecord = (over: Partial<LocalRecord> = {}): LocalRecord => ({
   id: "r1",
