@@ -28,7 +28,7 @@ test("観たいに映画を足すと一覧に出て、再読み込みしても�
   const fake = new FakeSupabase();
   await fake.install(page);
   await page.goto("/wants");
-  await expect(page.getByRole("heading", { name: "観たい" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "観たい", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "＋ 足す" }).click();
   const editor = page.getByRole("dialog", { name: "観たい映画を足す" });
@@ -73,11 +73,11 @@ test("観たい映画を「観た」で記録すると、観たに出て、ラ�
   await expect(page.getByRole("button", { name: /新しい映画/ })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "メインメニュー" });
   await nav.getByRole("link", { name: /観た$/ }).click();
-  await expect(page.getByRole("heading", { name: "観た" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "観た", exact: true })).toBeVisible();
   await expect(page.getByText("新しい映画")).toBeVisible();
 
   // ランキングは 新しい映画 → 前に観た映画 の順。
   await nav.getByRole("link", { name: /ランキング/ }).click();
-  await expect(page.getByRole("heading", { name: "ランキング" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ランキング", exact: true })).toBeVisible();
   await expect(page.locator("ol > li")).toHaveText([/新しい映画/, /前に観た映画/]);
 });
