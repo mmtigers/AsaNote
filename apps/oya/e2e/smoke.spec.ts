@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Supabase に接続しない本番ビルド(placeholder の URL)で、画面・セキュリティヘッダ・PWA の配信と、
-// 未ログインのときの画面を確かめる(ログイン・家族の操作は、実際の Supabase が要るので単体テストで確かめる)。
+// 未ログインのときの画面を確かめる(家族の操作は、実際の Supabase が要るので単体テストで確かめる。親の記録の流れは e2e/flow.spec.ts で、偽の Supabase を使う)。
 // ビルド時の NEXT_PUBLIC_SUPABASE_URL(CI では placeholder)が接続先として許可される。
 const SUPABASE_ORIGIN = "https://placeholder.supabase.co";
 
