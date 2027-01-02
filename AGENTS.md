@@ -30,3 +30,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## dev-hub(開発の管理)
+
+動く場所・起動や反映や再開の手順・使うWebサービス・鍵の名前や置き場所を変えたら、[dev-hub の AsaNote の頁](https://github.com/mmtigers/dev-hub/blob/main/docs/repos/AsaNote.md) の更新案も、別の PR で出す(マージは所有者)。秘密の値は、どちらにも書かない。

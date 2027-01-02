@@ -46,3 +46,7 @@ npm run test           # 全アプリ・共通コードの単体テスト
 
 アプリ単体のコマンド(`build` / `test:e2e` / `db:types` など)は、`apps/<app>` へ移動して実行するか、
 `npm run <script> --workspace apps/<app>` で実行する。
+
+## 開発の管理(dev-hub)
+
+このリポジトリが動く場所、起動・反映・再開の手順の要点、使うWebサービス、鍵の名前と置き場所は、非公開の管理用リポジトリ [dev-hub の AsaNote の頁](https://github.com/mmtigers/dev-hub/blob/main/docs/repos/AsaNote.md) にまとめている。リポジトリをまたぐことは dev-hub が正。このリポジトリの中の細かい手順は、これまでどおりここの文書が正。
