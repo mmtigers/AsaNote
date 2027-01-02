@@ -2,6 +2,7 @@
 //
 // このリポジトリの vitest 既定環境は jsdom だが、jsdom では import.meta.url が
 // file: URL にならず fileURLToPath が落ちる。ファイルを読むだけの検査なので
+import { execFileSync } from "node:child_process";
 // このファイルだけ node 環境に切り替える。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -310,6 +311,19 @@ describe("Actions の分数を守るトリガー(#225)", () => {
     for (const path of ['"apps/*/docs/**"', '"apps/*/README.md"', '"apps/*/AGENTS.md"', '"apps/*/CLAUDE.md"']) {
       expect(block, path).toContain(path);
     }
+  });
+
+  it("リポジトリ直下のどれを変えた PR でも、必須チェックを持つ CI が1つは走る(起動しないとマージできない。#712)", () => {
+    const block = onBlock(readFileSync(`${WORKFLOWS_DIR}ci.yml`, "utf8"));
+    const listed = [...block.matchAll(/^\s*- "([^"]+)"/gm)].map((m) => m[1]);
+    const root = `${WORKFLOWS_DIR}../../`;
+    const tracked = execFileSync("git", ["ls-tree", "--name-only", "HEAD"], { cwd: root, encoding: "utf8" })
+      .split("\n")
+      .filter((name) => name !== "" && name !== "apps" && name !== "packages");
+    const missing = tracked.filter(
+      (name) => !listed.includes(name) && !listed.includes(`${name}/**`) && !(name.endsWith(".md") && listed.includes("*.md")),
+    );
+    expect(missing).toEqual([]);
   });
 });
 
