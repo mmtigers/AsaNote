@@ -15,6 +15,12 @@ on:
       - "scripts/**"
       - "docs/**"
       - "*.md"
+      # 全体の文書のテスト(docsConsistency)は、ほかのアプリの文書も読む(#722)。
+      # アプリの文書だけを変えた PR でも、ここで検査する(リンク切れが、次の無関係な PR で見つかるのを防ぐ)。
+      - "apps/*/docs/**"
+      - "apps/*/README.md"
+      - "apps/*/AGENTS.md"
+      - "apps/*/CLAUDE.md"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"

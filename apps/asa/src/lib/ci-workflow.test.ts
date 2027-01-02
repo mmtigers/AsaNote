@@ -304,6 +304,13 @@ describe("Actions の分数を守るトリガー(#225)", () => {
     expect(onBlock(readFileSync(`${WORKFLOWS_DIR}ci-oya.yml`, "utf8"))).toContain('"apps/oya/**"');
     expect(onBlock(readFileSync(`${WORKFLOWS_DIR}ci-sakuhin.yml`, "utf8"))).toContain('"apps/sakuhin/**"');
   });
+
+  it("あさノートの CI は、ほかのアプリの文書だけを変えた PR でも走る(全体の文書のテストがここにある。#722)", () => {
+    const block = onBlock(readFileSync(`${WORKFLOWS_DIR}ci.yml`, "utf8"));
+    for (const path of ['"apps/*/docs/**"', '"apps/*/README.md"', '"apps/*/AGENTS.md"', '"apps/*/CLAUDE.md"']) {
+      expect(block, path).toContain(path);
+    }
+  });
 });
 
 describe("ドラフトの PR では CI を走らせない(#225)", () => {
