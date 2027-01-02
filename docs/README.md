@@ -35,6 +35,7 @@
 | アプリを足す | [NEW_APP.md](NEW_APP.md) |
 | 本番DBの控えを取る・戻す | [backup-restore.md](backup-restore.md)(おやノートは [専用の文書](../apps/oya/docs/backup.md)) |
 | 通知・Edge Function・cron(手で反映) | [あさノート](../apps/asa/docs/push-notifications-setup.md)・[よるノート](../apps/yoru/docs/push-notifications-setup.md) |
+| `main` を守る設定・緊急時の戻し方 | [branch-protection.md](branch-protection.md) |
 | 手で反映したあとの記録 | [manual-deploys.md](manual-deploys.md) |
 | 写真の後片づけ | [storage-cleanup.md](storage-cleanup.md) |
 | 古いグループ・ログの片づけ | [group-cleanup.md](group-cleanup.md)・[log-retention.md](log-retention.md) |

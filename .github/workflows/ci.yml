@@ -21,6 +21,13 @@ on:
       - "apps/*/README.md"
       - "apps/*/AGENTS.md"
       - "apps/*/CLAUDE.md"
+      # 必須チェック(ルールセット protect-main)は、起動しない PR をマージできなくする(#712)。
+      # どのアプリの paths にも入らないファイルだけの PR でも、ここで必須チェックを起動する。
+      - "devx/**"
+      - "eslint.base.mjs"
+      - "tsconfig.base.json"
+      - ".gitignore"
+      - "LICENSE"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"
